@@ -10,7 +10,6 @@ Start with the [language charter](design/RegionalSemanticPlatformCharter.md), th
 - [Module worlds and flat TLS bindings](design/ModuleWorlds.md)
 - [Namespace modules with `__modu__.cod`](design/NamespaceModules.md)
 - [CoD project layout and bootstrap dependency roots](design/CodProjectStructureAndPkgMgmt.md)
-- [Type-level programming in CoD](design/TypeLevelProgramming.md)
 
 ### Values, types and operations
 
@@ -19,38 +18,39 @@ Start with the [language charter](design/RegionalSemanticPlatformCharter.md), th
 - [Scalar units, strict brands and array index domains](design/ScalarUnitsAndIndexTypes.md)
 - [Named quantities and lossless numeric compatibility](design/NamedQuantitiesAndNumericCompatibility.md)
 - [Fixed-width fractions and representation-independent units](design/FixedWidthFractions.md)
-- [Collection interfaces and bundled collections](design/CollectionsAndBuiltinContainers.md)
-- [Ranged for-loops and synchronous generators](design/RangedForAndGenerators.md)
 - [UTF-8 strings and C string arguments](design/Utf8Strings.md)
 - [Building and rendering UTF-8 text](design/StringBuilding.md)
+- [Type-level programming in CoD](design/TypeLevelProgramming.md)
 
 ### Owners, storage and construction
 
 - [CoD regional ownership: syntax, semantics and use](design/RegionalOwnership.md)
-- [Regional and lexical storage: reference-model refactoring](design/RegionalAndLexicalStorageRefactor.md)
 - [CoD Regional Memory Vision and Implementation Tracker](design/GraphGrainedMemoryManagement.md)
+- [Regional and lexical storage: reference-model refactoring](design/RegionalAndLexicalStorageRefactor.md)
 - [CoD construction, bits ADTs and region acquisition](design/ConstructionAndAcquisition.md)
 - [Reuse managers and placement](design/ReuseImplementationPlan.md)
 - [Native C interoperability](design/NativeInterop.md)
 
 ### Calls, effects and control
 
-- [Function values, here callables and declared place aliases](design/CallableViewsAndCaptures.md)
 - [Callable storage and direct lexical access](design/CallableStorageAndHereAccess.md)
-- [Callable result-type inference](design/CallableResultInference.md)
+- [Function values, here callables and declared place aliases](design/CallableViewsAndCaptures.md)
 - [Scalar call results and receiving storage](design/ScalarCallResults.md)
+- [Callable result-type inference](design/CallableResultInference.md)
 - [CoD symbols, dynamic scope and callable kinds](design/SymbolicDynamicScope.md)
+- [Global Variables Done Right: Module Worlds and TLS Bindings](design/GlobalVariablesDoneRight.md)
 - [CoD exception control and regional cleanup](design/ExceptionControl.md)
 - [Static checks for deferred execution](design/DeferredExecutionChecks.md)
-- [Global Variables Done Right: Module Worlds and TLS Bindings](design/GlobalVariablesDoneRight.md)
-- [Pure functions, knot-tying and tail calls: deferred research plan](design/ConstFunctionsAndTailCalls.md)
-- [Actors and typed chan: network and cluster research](design/ActorChannels.md)
 - [Ahead-of-time execution preparation and runtime micro-dispatch](design/AheadOfTimeExecutionPreparation.md)
+- [Actors and typed chan: network and cluster research](design/ActorChannels.md)
+- [Pure functions, knot-tying and tail calls: deferred research plan](design/ConstFunctionsAndTailCalls.md)
 
 ### Library and research directions
 
-- [Parser combinator lib support](design/ParserCombinatorLibSupport.md)
+- [Ranged for-loops and synchronous generators](design/RangedForAndGenerators.md)
+- [Collection interfaces and bundled collections](design/CollectionsAndBuiltinContainers.md)
 - [Producers and Transformers for Nondeterministic Comprehensions](design/ProducersAndTransformers.md)
+- [Parser combinator lib support](design/ParserCombinatorLibSupport.md)
 
 For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.md).
 
@@ -58,13 +58,13 @@ For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.m
 
 | Paper | Repository | Research question |
 | --- | --- | --- |
+| [Memory Management at the Right Granularity — Coarse-Grained Ownership Tracking](https://github.com/e-wrks/cod-mem-mgmt/blob/main/papers/CoarseGrainedOwnership.md) | [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) | How does grouping allocations by owner affect lifetime, retention and fragmentation? |
 | [Composing Operations with Different Lifetimes — Scoped Callbacks and Region-Owned Plans](https://github.com/e-wrks/cod-effects/blob/main/papers/ComposingAcrossLifetimes.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | What must a composition retain when its parts have different lifetimes? |
 | [Effectful Lambda — The Ultimate Trivially Composable Monad Library](https://github.com/e-wrks/cod-effects/blob/main/papers/EffectfulLambda.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | What must operation authors provide when one library supplies action sequencing? |
 | [The Marginal Cost of Composition — Independent Extension and Local Reasoning in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/MarginalCostOfComposition.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | How much source changes when operations and enclosing scopes evolve independently? |
 | [Algebraic Effects Is All You Need — Software Defined HLVMs](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | When can a prebuilt interpreter execute new programs from an existing domain vocabulary? |
 | [Closed Event Pipelines — Typed Feedback and Nonlocal Return](https://github.com/e-wrks/eps/blob/main/papers/ClosedEventPipelines.md) | [eps](https://github.com/e-wrks/eps) | Which feedback, return and cleanup guarantees make synchronous pipeline stages interchangeable? |
 | [A Vocabulary for Propagating Event Effects — Composing Domain Rules with Open Event Sinks](https://github.com/e-wrks/eps/blob/main/papers/EventEffectPropagation.md) | [eps](https://github.com/e-wrks/eps) | How can independently authored event rules compose across asynchronous or reactive boundaries? |
-| [Memory Management at the Right Granularity — Coarse-Grained Ownership Tracking](https://github.com/e-wrks/cod-mem-mgmt/blob/main/papers/CoarseGrainedOwnership.md) | [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) | How does grouping allocations by owner affect lifetime, retention and fragmentation? |
 | [Domain-Specific Database Solutions in CoD — Direct Access and Native DML with DBMR](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md) | [dsds](https://github.com/e-wrks/dsds) | Which guarantees follow from typed persistent graphs, and which need transaction and recovery rules? |
 
 ## Compiler repositories
