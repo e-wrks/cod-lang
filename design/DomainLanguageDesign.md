@@ -1,0 +1,1415 @@
+# Domain language design: discussion and decision tracker
+
+Discussion revision: 267
+
+Recorded: 2026-12-06
+
+Phase: coordinated language/SNN design, implementation planning and validation.
+
+
+## Declaration annotations
+
+Type annotations use one colon: `val count:i64`, `ref node:Node in O`, `symbol @limit:u64`, `region arena:Root` and `where {region r:NodeStore}`. Callable result annotations use an arrow, such as `function size(node:Node in O) -> const u64 where {owner O}`. Double-colon syntax rejects with a migration diagnostic. `<:` remains the separate subtype token; module paths are quoted; UoM and planned fraction syntax retain their existing roles. H-318 covers this source grammar and migration, with no numeric or representation change.
+
+## Module-world architecture
+
+Each module constructs its own world, explicitly exports information available to receivers, and merges information about identical imported identities in its own copy. Cross-module world editing is impossible at compile time and runtime under H-245. Compilation determines the flattened TLS shape; runtime effects change and restore typed symbolic pointers. Registered symbol objects, types, callable declarations and methods are module-world entities. Definitions/extensions compose those semantics without effects; reached handler definitions install scoped activations. Bare symbol lookup, TLS reads, construction and invocation are distinct. [Module worlds](ModuleWorlds.md) records the construction, publication and execution boundaries.
+
+H-236 requires architecture to govern local lookup behavior. Receiver-owned identity records unify information reached through several aliases; selected callable interpretations retain their distinct contexts. H-235 keeps construction and invocation machinery internal. Ordinary calls do not require a public world object or an invocation protocol. Local-value versus direct-call lookup remains a separate naming question; this architecture does not silently decide it.
+
+H-237/H-238 distinguishes different entity sets rather than two views of the same generic objects. H-239 defines TLS as a flat collection of typed symbolic pointers: symbol and type identities are independent, and a current value may originate from another module-world copy if its type identity is compatible. H-240 gives each module its own semantic world, using Julia as a comparison. H-241 places this architecture in [Global Variables Done Right](GlobalVariablesDoneRight.md). Execution stage is a separate dimension; [D-15](ModuleWorlds.md) inventories the entities, construction rules and their WPO implementation. No cross-module world editor is part of the model.
+
+H-247 defines export as publication of an identity under an alias. H-248 requires identity-centered records with independent local/public aliases; source selection is read-only. H-253 requires conflicting inherited or selected overloads to reject. Future arbitration syntax and full-document qualification remain pending-human.
+
+H-375 confirms actual-type family dispatch, including abstract parameters and results; direct method selection is an optimization. H-376 requires WPO/AOT coverage before execution of the selected composition. H-396 directs shared native method bodies and local micro-dispatch, using concrete-type discriminators and proven facts at call sites; coverage does not require tuple-specific method bodies. The remaining H-251 questions concern physical type evidence, ABI and reflection, not whether a valid abstract call may dispatch dynamically. [Concrete-type evidence](ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence) and [D-21](AheadOfTimeExecutionPreparation.md) separate that mechanism work from the settled behavior. Static parallel module interpretations coexist independently of the AOT/JIT strategy.
+
+H-257/H-258 requires nearest lexical callee lookup, shadowing warnings, distinct callable identities and signature-only declarations, and separate evaluated bits/storage places. Declarations require parameter/result signatures and permit type parameters and varargs. H-256 reserves fraction comments; H-260/H-261 requires representation-independent quantities and lossless widening. D-16 remains the fraction compatibility constraint; current compiler coverage is recorded separately.
+
+## Confirmed direction
+
+Cross-process send/receive of regional packets and region-backed resources shared through dynamic context are distinct scenarios under H-180. They share storage/lifetime invariants, but capture replay, resource installation and packet consumption are different operations. Neither scenario defines the other’s access or cleanup contract.
+
+These are summaries of the user's statements, not inferred approval of the preceding assistant's recommendations. The original statements and their provenance are recorded in,.
+
+| Goal | Confirmed direction | Discussion coverage |
+| --- | --- | --- |
+| G-01 | Use a memory region (`mem_region` in the discussion) as an IPC packet. Its header includes the total binary length. After complete reception, invoke a designated member method on the packet's entry object to apply it. | DL-02, DL-04, DL-05 |
+| G-02 | Use DBMR as the local ontology database, supporting business retrieval, statistics and CRUD. Ordinary operations do not reclaim space; periodically rebuild its payload and backing file for compaction. | DL-06–DL-09 |
+| G-03 | Give the domain language explicit ADT semantics, including sum/product types, method invocation and memory management. | DL-01–DL-03 |
+| G-04 | Provide C/C++ compatibility interfaces for interoperability with other language runtimes. | DL-11 |
+| G-05 | Advance language and SNN design, implementation and validation together, using simulator requirements to choose useful initial language features. | H-96; DL-12–DL-16 |
+| G-06 | Nominal symbols, Actor-local scoped effects, captured/current procedure invocation, lexical functions and lexical or symbol-bound procedures, with whole-program call-path checking. | H-96–H-98, H-102–H-104, H-180; DL-02, DL-14, DL-15 |
+| G-07 | User storage defaults to lexical or regional placement. The intrinsic `crt` owner permits explicit manual heap storage. Captures are bits or regional pointers. Each region contains one direct-pointer graph. Relationships between regions are logical business associations. | H-99/H-100/H-156/H-157, P-851, DL-03, DL-08, DL-15 |
+
+H-352 assigns update/versioning behavior to the selected library's `<-` methods rather than one mandatory DBMR-wide policy. Actor-model design supplies language-level facilities for application outcomes and recovery; applications choose their business protocol. Snapshot save/replace and intrinsic SPI support are planning directions, with their operational interfaces still to be designed.
+
+## Scope and invariants
+
+The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
+
+The governing context is [the charter](RegionalSemanticPlatformCharter.md), especially §§2–8, 11–14, with the human-confirmation limits recorded under D-00. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+
+H-96 puts coordinated language/application development in scope. Each implemented increment needs a bounded contract grounded in the recorded human decisions; the direction does not select all mechanisms or authorize toolchain/configuration changes. Build and test operations retain the repository rules. It does not select a concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language or code-generation dependency. The scope of the first language version is open; broader GADT, kind-level and multi-domain goals remain in view when choosing a smaller initial scope.
+
+`apply`, `Result`, `execution_context` and similar names below are explanatory notation, not chosen syntax or API names. H-143 selects direct LLVM IR for execution lowering; C++ supplies native system services and compatibility boundaries. C++ compatibility does not determine the domain language's semantics.
+
+## Discussion dashboard
+
+**Status vocabulary:** `open` means discussion is needed; `proposed` means a candidate answer is recorded; `confirmed` requires an explicit human decision for the stated scope/revision; `superseded` preserves an older decision and links its replacement. Topic progress and implementation qualification are separate: a topic can contain a useful proposal while its design authority remains `pending-human`.
+
+The sixteen topics contain confirmed local propositions and open implementation/design questions. DL-14/DL-15 link the current symbol, callable and storage decisions; DL-16 links the application-owned development plan. Topic completion does not follow from a direction alone.
+
+| Topic | Decision to reach | Related topics |
+| --- | --- | --- |
+| [DL-01](#dl-01) | Semantic units, ADTs and the initial type/ontology core | DL-02, DL-08, DL-10 |
+| [DL-02](#dl-02) | Methods, effects and entry-object execution | DL-01, DL-03, DL-05 |
+| [DL-03](#dl-03) | Region ownership, borrowing and allocation | DL-04, DL-07, DL-08 |
+| [DL-04](#dl-04) | Packet lifecycle, framing and binary compatibility | DL-01, DL-03, DL-08 |
+| [DL-05](#dl-05) | Application outcomes, durability and retry behavior | DL-02, DL-06, DL-09 |
+| [DL-06](#dl-06) | Database updates, visibility and history | DL-05, DL-07, DL-09 |
+| [DL-07](#dl-07) | Retrieval, statistics and indexes | DL-03, DL-06, DL-08 |
+| [DL-08](#dl-08) | Identity, references, versions and domain integration | DL-01, DL-03, DL-09 |
+| [DL-09](#dl-09) | Compaction, retention and backing-file publication | DL-05, DL-06, DL-08 |
+| [DL-10](#dl-10) | Source representation, diagnostics and semantic editing | DL-01, DL-08, DL-12 |
+| [DL-11](#dl-11) | C/C++ and foreign-runtime interfaces | DL-02, DL-03, DL-04 |
+| [DL-12](#dl-12) | Initial implementation scope and execution strategy | DL-01, DL-02, DL-10, DL-11 |
+| [DL-13](#dl-13) | Worked examples, acceptance and development timing | All topics |
+| [DL-14](#dl-14) | Symbols, dynamic bindings and whole-program call-path checking | DL-02, DL-08, DL-12 |
+| [DL-15](#dl-15) | Callable kinds, expression results, storage and captures | DL-01–DL-03, DL-14 |
+| [DL-16](#dl-16) | Paired language/SNN implementation and validation increments | DL-12–DL-15 |
+
+## Topic records
+
+<a id="dl-01"></a>
+### DL-01 — Semantic units, ADTs and ontology
+
+**Question:** What does the language define and preserve: domain types and values, method/program graphs, ontology relations, or which initial subset of them?
+
+- Preserve strict branded identity under H-125 and independent compile-time UoM identities under H-128; structural layout alone does not establish equivalence. Use the named sum constructors and [case contract](#case-expressions-and-branch-local-variables) for ordinary alternatives and advisory coverage. Recursive types, equality and admissible regional fields retain their own scopes. Keep semantic type identity separate from physical layout.
+- Distinguish ordinary ADTs from indexed GADTs. Specify the initial role of type parameters, kind checking, inference and type equivalence without silently treating the full long-term type theory as already selected.
+- Decide which ontology relations and constraints are first-class, what is explicitly asserted versus inferred, and how independently defined domain concepts can be mapped. Similar field layouts do not establish conceptual equivalence.
+- Explain how domain signatures can be loaded and checked without requiring every domain constructor to become a fixed host-language enum. Distinguish published definitions from parser/solver scratch state.
+
+**Current scalar discussion:** [ScalarUnitsAndIndexTypes](ScalarUnitsAndIndexTypes.md), D-11, compares newtype-style wrappers with UoM arithmetic against actual pool formulas. Arrays declare an index type; scalar operations must preserve or explicitly transform its meaning. H-128 makes UoMs independent named compile-time entities with first-class type identities, same-name distinct definitions and identity-preserving local aliases; they are not represented by symbols. H-130 supplies pure conversion methods with Julia-style argument-type dispatch; H-134 specifies fresh UoM definitions and one-shot using selections, with no UoM import. H-135–H-138 specify parameter-controlled conversion and compile-time route choice. H-131 adds parenthesized operator names such as `(+)` for readable method definitions; D-11 distinguishes pure conversion/index functions from the mixed function/procedure operation overloads specified by H-153–H-155/H-158/H-159 in D-10; unary/binary methods use argument count and types. H-132 plans compound UoMs for future physical-quantity use and defers their implementation; compound equivalence/inference does not block this increment. Index origins and literal rules remain open within the bounded interface discussion. H-126 requests analysis before selecting the mechanism.
+
+**Planned fraction compatibility:** [FixedWidthFractions](FixedWidthFractions.md), D-16, describes intrinsic fixed-width `Int64//Int32`-style bits representations independent of UoM, unreduced arithmetic, explicit same-type `canonical`, `//` construction/output and `#` line comments. The compiler reserves `//` with a diagnostic and uses `#` comments under K-401. Fraction implementation is deferred. K-401/K-402 establish the separate H-256 comment/UoM prerequisites; H-260/H-261 supplies independent unit declarations, typed quantities and lossless primitive widening. Subsequent language designs and implementations must check this plan; conflicts with accepted requirements are design obstacles for human discussion before implementing the affected choice. Exact promotion, layout, qualifier and precedence rules remain open. This does not introduce denominator units, arbitrary precision or fraction-specific ownership.
+
+**Proposal to discuss:** start from a small explicit sum/product and method core whose checked representation can express business logic and evolve toward the charter's GADT graphs. Decide the necessary indexed features from concrete programs.
+
+**Decision evidence:** one domain definition, one business program with a result-dependent branch, an invalid construction that is rejected, and the exact boundary between value, type and kind representations.
+
+#### Comma-separated fields and receivers
+
+A comma separates adjacent entries in the following lists. A nonempty list permits one final comma before its closing delimiter. The last entry also completes at the delimiter itself. A leading comma, an empty interior entry, a doubled trailing comma, or a missing comma between entries is a syntax error. A semicolon is invalid both between entries and immediately before the closing delimiter. A newline has the same effect as a space. Each construct retains its existing minimum number of entries. For example, an empty receiving spec is valid and an empty enum is invalid.
+
+| List | Example |
+| --- | --- |
+| Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
+| Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
+| Intrinsic structural region roots | `region State { count:UInt64, ptr next:Node }` |
+| Enum members | `enum Mode:UInt8 { Read = 1, Write = 2, }` |
+| Structural result fields and labeled protocol offers or feedback | `{ count:UInt64, ready:bool }` |
+| Positional or labeled reception, including case, standalone, here and generator headers | `Both { val lo, _ }` or `Bounds { val lo <- low, val hi <- high }` |
+
+The same entry and trailing-comma rule applies to positional make by init and named return lists. A named return already uses commas, as in `return { n -> count, ok -> ready }`. An omitted source label in a labeled receiving item ends at the comma or the closing delimiter. In `{ val count <-, val ready <- } := inspect()`, each receiver selects its same-named field. The comma introduces no evaluation, new scope or sequencing guarantee. Each production preserves its field order, access and evaluation rules. [Receiving specifications](ConstructionAndAcquisition.md#receiving-specifications)
+
+Executable blocks keep ordinary statement boundaries. For example, `make Bounds in r { high <- 9; low <- 3 }` runs two field writes. The same distinction applies to ctor bodies, exception initialization and case arm bodies. The vertical bar still separates sum alternatives. A semicolon after a closing delimiter belongs to the enclosing production. [Statement boundaries](SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux)
+
+Both bootstrap readers and their internal CoD inputs switch together. Migrate bundled modules, booter declarations and patterns, active inputs and source generators by grammatical role in one cutover. Both readers reject the retired separator in these lists. Verify the real seed-to-booter build with the converted sources, valid and malformed lists through each supported reader, later independent diagnostics and preservation of prior outputs on rejection.
+
+#### Abstract types and data declarations
+
+H-209 separates declarations by purpose: `type` declares an abstract type; `data` declares a concrete product/sum representation. H-210 uses `<:` to declare subtype relationships. Both are type definitions with nominal module-defined identities; data is not a value declaration, and an abstract type is not a symbolic dynamic variable.
+
+The bundled module `"cod/lang"` declares the abstract type `Reuse` and the `@reuse` procedure family. Concrete storage managers declare ordinary nominal conformance. In the module defining `Page`, `reuse Page { bytes }` implicitly extends that family. For a per-instance choice the author writes `import "cod/lang" proc @reuse` and defines the method with ordinary CoD control flow. Omitting both forms selects shallow reuse everywhere. [Field policy and example](RegionalOwnership.md#intrinsic-field-selection-for-reuse)
+
+Illustrative product and abstract declaration headers follow. Abstract declarations have no Interface body:
+
+```text
+type RegionStore;
+type NodeStore <: RegionStore;
+
+data ArenaRoot <: NodeStore { used:u64, limit:u64 }
+data PoolRoot  <: NodeStore { head:u32, count:u32 }
+```
+
+The abstract NodeStore <: RegionStore edge is nominal and inherits methods. Data-to-abstract <: explicitly declares interface conformance under H-218; it is required rather than informational. Neither relationship implies shared fields or offsets. The illustrative names/headers specify no allocator behavior and are not executable fixtures. Type aliases preserve the original nominal identity, independently of whether a conformance declaration is visible in the receiving module.
+
+| Declaration role | Design boundary |
+| --- | --- |
+| Abstract type | Declares a nominal abstraction; its methods are separate declarations that may be distributed across modules. There is no Interface body or directly constructible layout. |
+| Product data | Declares the concrete fields/constructor of a region-resident user object. |
+| Sum data | Declares the fixed alternatives and payloads described under [named sum constructors](#named-sum-constructors). The physical tag representation remains open. |
+| Intrinsic type | Primitive bits, region ownership and intrinsic owner-bearing outcomes retain their language-defined rules; a user data declaration cannot manufacture those privileges. |
+
+Abstract-to-abstract <: stays nominal; similar method signatures do not make abstract declarations parent/child or identical. An abstract type may have multiple abstract parents. Each declared parent contributes its nominal inherited methods and applicable abstract-method obligations; ordinary visibility, declaration compatibility and unique-best method selection continue to govern their use. This is not concrete-layout inheritance or a second data representation. A concrete data identity may independently conform to several abstractions through explicit declarations.
+
+H-218 requires a declared relation for data applicability to an abstract constraint. Matching method signatures or fields cannot manufacture that relation. With an available declaration, the compiler can select methods constrained by the abstraction and then validate each demanded call's signature, access, effects, lifetime and visible implementation. An uncalled missing implementation does not invalidate the declaration. There is no Interface body, eager complete-body inventory or structural-conformance inference.
+
+Head-only declarations refer to the same separately defined data identity and may occur in different modules. Illustrative adapter modules:
+
+```text
+# adapter-a.cod
+import "model.cod" SomeADT;
+import "interfaces.cod" SomeAbsType;
+data SomeADT <: SomeAbsType;
+
+# adapter-b.cod
+import "model.cod" SomeADT;
+import "interfaces.cod" AnotherAbsType;
+data SomeADT <: AnotherAbsType;
+```
+
+H-527–H-535 adds [disjoint declarations with existing endpoint-ancestry exemptions](SymbolicDynamicScope.md#disjoint-declarations-and-exempt-inheritance-paths) as a separately scoped constraint on the fused inheritance graph. A shorter conformance declaration for an already established indirect relation accepts with a warning: show the existing path and explain that intermediate abstractions and their method contracts remain applicable. This does not add a new independent path, erase an old path or eagerly require every method implementation. Publication carries the original record; H-532 requires a locally defined or explicitly imported endpoint for each newly constrained pair. A subtype cannot independently select two listed parents: X <: A followed by X <: B rejects even when B <: A is exempt; X <: B followed by X <: A only restates an existing relationship and warns. This general rule also prevents adding Error conformance to an established checked exception. The existing type graph supplies exemptions without a separate path store. D-10 retains finite generic/cyclic proof boundaries.
+
+Neither adapter defines fields, allocates an object or creates another identity named SomeADT. The declarations add explicit relationships between resolved identities. A relation to a child abstraction can reach its nominal ancestors; satisfying multiple unrelated abstractions does not rank those abstractions against one another. If methods constrained by two unrelated applicable abstractions are equally specific, ordinary unique-best dispatch still reports ambiguity rather than choosing a declaration order.
+
+H-220 distinguishes declaration permission from consumer visibility. An adapter must explicitly import the ADT before declaring `data D <: A;`; merely using D supplies no permission to extend it. A third-party consumer can use the adapter to obtain the declared conformance, without acquiring extension permission. The abstract endpoint must resolve to its intended type identity; H-220 does not impose an additional import requirement on that endpoint just to name the relation.
+
+Illustrative consumer selection with the existing resource-selection shape:
+
+```text
+using "adapter-a.cod" SomeADT;
+```
+
+This source view can carry the adapter's declared conformance together with the existing data identity. An import of that adapter may additionally grant extension permission; using suffices for conformance-aware calls. Exact association, batch selection and re-export syntax remain to be completed. Module inclusion alone is not a substitute for selecting the adapter's exposed resources. Using SomeADT from its original representation module does not automatically discover relationships supplied only by an unrelated adapter. Aliases retain the same data identity; selecting several adapter views should compose their visible relationships without creating alias-specific types.
+
+A declaration supplies admissibility, not a method body, storage permission or promise of complete behavior. Generic parent implementations become candidates through declared relationships, not through circular proof that those candidates themselves demonstrate conformance. The previous circular structural-inference issue therefore no longer requires a solver; method lookup, inherited applicability and demanded body checking still require precise rules. Duplicate declarations of the same identity pair should be idempotent evidence rather than repeated methods; that diagnostic/merging policy remains proposed.
+
+Methods for an abstraction may be declared in several modules. There is no Interface body and no requirement for the defining module to enumerate or implement a closed method inventory. A module may provide one operation and another module a different operation; absence of an unused implementation does not invalidate the type or its claim. A demanded call must find a visible, applicable implementation during WPO compilation. “At the call” means compile-time checking of the demanded program path, not a runtime missing-method trap. Ambiguous calls, invalid signatures, forbidden effects and lifetime errors retain their existing checks.
+
+Inheritance and visibility are independent: inheriting a method does not make an unselected module globally visible. Conformance declarations may reach consumers through using or import of the adapter; declaring new conformance on an external ADT requires import permission. Source-preserving using/import retains the body's lexical identities and captures; mixin supplies a new receiving definition. The current prototype combines source methods with caller-selected ordinary implementations and preserves established conformance of concrete arguments. H-230 changes the target identity boundary to extension-module identities; H-232 makes using preserve a source helper's implementation context and import adapt it to the receiving module, as specified below. Inherited applicability does not require cloning a body, recapturing effects, or allocating an object-layout prefix. Inclusion of inherited/generic methods in a type's source-visible selection also remains part of the association contract.
+
+Neither nominal abstract inheritance nor an explicit data conformance declaration implies a shared concrete field layout. Code constrained by NodeStore uses the applicable visible methods; field access still requires a concrete representation or a separately valid operation. A region must be created with a concrete supported root representation, rather than attempting to allocate an unspecified abstract root. Root matching retains the actual concrete RT and owner instance.
+
+Generic argument matching and generic subtyping must remain distinct. The intended root method can constrain a parameter R by `R <: NodeStore` and receive region :R; this does not automatically establish `region :ArenaRoot <: region :NodeStore` as a mutable-value conversion. The generic bound/header syntax is still proposed. Similar constraints apply to array element types, const access and owning qualifiers; <: cannot erase ownership or permission differences.
+
+Sum alternatives and abstract descendants serve different roles. A nominal data sum declares a fixed set of alternatives suitable for exhaustive matching. An abstract family may acquire nominal abstract descendants and explicitly conforming data types in other modules; neither current set is an implicit closed sum. The defining sum determines alternative identity. A selected module world may add initializer overloads for an existing data constructor to the parent type’s constructor overload family. Future GADT constructors may refine indices of the declared data family; subtype syntax alone does not define those refinements or permit unchecked casts.
+
+Storage classification is independent of nominal declaration identity. H-563 excludes callable-view values from regions; H-567/H-568 confines whole-payload transfer to pure bits and rejects C++ object copying/moving semantics. D-22 reviews return-only structural result signatures and named mapping to independent lexical variables. This candidate introduces no first-class aggregate or stored field and leaves ordinary ADT field permissions unchanged; callable-bearing named ADTs remain a separate unapproved extension. H-383/H-384 admits recursively finite bits ADTs to lexical or regional storage; stored references, ownership carriers, managed environments and implicit cleanup exclude that category. H-478/D-28-ADT extends placement to same-owner pointer-bearing lexical graphs while retaining the same nominal ADT. Full native layouts/initialization coverage remain outstanding; regional instances still use relative edges and C++ regional types remain region-only. The `data` keyword alone does not establish bits eligibility, immutability or GC. [D-22](ConstructionAndAcquisition.md#confirmed-requirements) records the confirmed boundary and its incomplete implementation. Ordinary references borrow, const non-bits references restrict holder writes without freezing aliases, and owned remains an intrinsic resource responsibility. User data containing owned-region fields, including through variants/generic instantiation, remains forbidden by H-196. Builtin resource optional/results are a separate intrinsic facility.
+
+Static abstract bounds on a selected named root do not require a runtime object wrapper or a whole-region-to-object conversion. Persisting heterogeneous abstract-typed fields or dispatching on a runtime sum nevertheless needs a sound representation/discrimination contract; WPO does not make runtime alternatives constant. No object header, fat pointer or general inheritance runtime is selected solely to support the first root-policy method.
+
+**Primary-language comparison:** Julia explicitly declares nominal subtyping, makes abstract types non-instantiable and concrete types non-subclassable, and does not generally make parametric types covariant. These are useful reference points; CoD has its own data sums, storage and ownership semantics. [Julia types](https://docs.julialang.org/en/v1/manual/types/)
+
+**Prototype implementation:** `type A;` and `type B <: A;` declare nominal abstractions; `data D { ... }` declares a region-only product, and `data D <: A;` adds explicit conformance without layout changes. The prototype also accepts an abstract conformance in the data declaration head. The new [product storage inheritance](#product-storage-inheritance) has a separate implementation scope. An adapter imports the data identity before adding a relation. Selecting that data type through the adapter carries its source-visible relations, including relations already selected by the adapter; selecting only an unrelated source method does not publish them. Type-associated methods can be selected implicitly. Abstract parameter/result checks preserve the concrete representation and its established explicit conformance while WPO specializes the call. Conditional values with the same concrete type and owner retain the most specific nominal ancestor guaranteed by both branches; this alone does not establish a child-interface claim. Concrete storage/provenance remains unchanged. `type { ... }` and `regional type` are rejected. Concrete data requires regional allocation and explicit references for stored object edges in the current syntax. The native extension/union identity and export subset is described below; compound cross-alias context/extension policies, sum constructors and generic syntax remain unfinished. Repeated identical conformance declarations and abstract stored-reference layouts are explicitly outside this subset, not selected permanent language policies.
+
+A library fold accumulator retains its explicit type guarantees and facts for its concrete value and possible stored-reference targets, including cycles. Unrelated facts visible only in a factory module do not become loop invariants. This is evidence preservation, not structural interface inference; unknown layouts cannot justify erasing required guarantees.
+
+Lean acceptance must show one data identity with head-only conformance declarations in different modules, rejection of structural lookalikes without a declaration, adapter-import permission versus using-only declaration rejection, and consumer acceptance through using the adapter, invalid direct abstract construction, deterministic unique-best selection and an ambiguous crossed-specialization rejection. Product/sum construction and exhaustiveness need separate acceptance cases; no full GADT or general multiple-inheritance implementation is implied by this declaration split.
+
+#### How receiver dispatch works
+
+CoD combines receiver-based OO dispatch with multiple dispatch within a method family. The receiver and the written operation help select and prioritize eligible families. An OO method receives `x` as its implicit `self`. The spelling of the operation determines where family lookup begins. Resolve the written operation in the module interpretation of the call. Within an eligible family, the receiver and the other arguments participate in ordinary applicability and specificity. A free call such as `quote(x)` starts with the lexical binding of `quote`. A local binding can therefore change the free call even when the type and object passed as `x` are unchanged.
+
+Consider two methods in a shipping desk’s `quote` family.
+
+```cod
+func const ShippingDesk.quote(parcel:Letter) -> UInt64 { return 2:UInt64 }
+func const ShippingDesk.quote(parcel:Crate) -> UInt64 { return 15:UInt64 }
+```
+
+Hold `desk` fixed. At `desk.quote(parcel)`, a `Letter` supplied through a common abstract parcel view costs 2 and a `Crate` costs 15. The actual type of the non-receiver argument selects the overload. A **receiver override** specializes an inherited operation for a child receiver. An ordinary dotted call through a parent view can select it. Both rules describe which method runs, independently of how the compiler emits the call.
+
+| Written operation | What identifies the field or family |
+| --- | --- |
+| `x.id` | A stored field is selected through the receiver’s declared view. A computed accessor invokes the visible accessor for that member. Stored fields and computed accessors of the same spelling conflict when brought together. |
+| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. If OO lookup finds no applicable method, try the visible free `quote` family with the receiver as its first argument. An explicit `super.quote(args)` starts at the lexical storage parent. |
+| `x(args)` for a data receiver | The selected type carries its own `(())` family. A forwarding `here` call retains the receiver and the supplying view. |
+| `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](CollectionsAndBuiltinContainers.md#abstract-defaults-and-free-indexing-operators) for abstract defaults and free operators. |
+| `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
+
+Two calls on the same object illustrate the distinction. Given a `Child` with its own stored `id` and `score` method, a `Parent` reference reads the parent’s `id` but can invoke the child’s `score()`. An ancestor implementation reached by `super` can itself call an ordinary member on `self`, which again uses the actual child. Both references retain the same object throughout. Selecting a more specific body preserves readonly access. [Field shadowing](#product-storage-inheritance) · [Super-calls](#super-calls-in-oo-bodies)
+
+For indexing, keep **family priority** separate from **specificity within a family**. A fixed free two-index value transfer can specialize an operation for which the concrete receiver provides a variadic implementation. An explicit pack expansion admits only variadic methods. Two equally good, unrelated abstract defaults give an ambiguity even when a free method could handle the call. A runtime failure from the selected method propagates at that call. For each family the call can select, the pre-2.0 checker adds its outstanding effects to the caller’s requirements after accounting for local installations. It diagnoses missing supply when checking the compiled entry. A lower family that cannot win adds no obligation. Ahead-of-time compilation covers the possible selections in the chosen module interpretation and can emit a direct call when the actual type is known. [Indexing examples and evaluation order](CollectionsAndBuiltinContainers.md#receiver-families-for-indexing) · [Family-wide effects](SymbolicDynamicScope.md#family-wide-effect-requirements-before-20) · [AOT coverage](AheadOfTimeExecutionPreparation.md#actual-type-dispatch-and-wpo-coverage)
+
+#### When a dotted call uses a free callable
+
+Suppose a module can see a free `quote(x)` returning 9. For an actual receiver with no applicable member or abstract default, `x.quote()` returns **9**. If an applicable member returns 2, the dotted call returns **2** and a directly written `quote(x)` still returns **9** in that module. Selecting a different adapter can therefore change the dotted call while the free callable’s identity stays fixed. The free name follows ordinary lexical lookup at the call in its selected interpretation, including shadowing, aliases and extension permissions. Bind the prepared receiver as its first actual and check the selected signature’s access, owners, result and effects. A missing implementation or an ambiguous winning level gives the ordinary diagnostic. An error or throw from a selected body keeps its original failure path.
+
+For a concrete example, let the only OO implementation be `func const Grid.quote(args:Int64...) -> Int64 { 1 }` and let the visible free `quote(g, i:Int64)` return 3. Then `g.quote(7)` returns 1 and `quote(g, 7)` returns 3. With the equivalent indexed read methods, `g[7]` returns 3. An explicit expansion restricts eligibility to variadic methods in the lookup belonging to its written call form.
+
+The production compiler (`e-wrks/cod`) emits a **warning by default** at a dotted call site that can select a free implementation. A compile-time option lowers this finding to **info**. Identify the written member and the resolved free callable by its canonical name. At a generic site, say which receiver can reach the free callable. Rewriting that site as `quote(x)` would also change the receivers that currently use members. Suggest an explicit free call only where it preserves the intended behavior. When all admitted targets use members, there is no fallback to report. Both severities preserve the selected method and its execution. The diagnostic applies to named dotted calls. An intentional free call and an indexed write reaching its free operator have their own call forms. Seed and booter delivery carry no requirement to issue this production diagnostic.
+
+The [indexed read examples](CollectionsAndBuiltinContainers.md#fixed-arity-oo-indexed-reads) cover both an inherited pack and a pack declared directly on the child. An applicable fixed one-index abstract default wins in both cases.
+
+#### Constructor and call-operator method families
+
+A nominal data type owns its constructor overload family. Each data constructor (dctor) is a method of that family. The type can also provide a call-operator family. The source operation selects the family before overload resolution, even when the explicit argument lists coincide.
+
+| Expression | Method family | Instance at entry | Result |
+| --- | --- | --- | --- |
+| `make Accepted(7u64) in batch` | Constructor family of `Receipt`, selecting its `Accepted` dctor | The destination supplies its owner and the selected fields as initialization places. | A reference to the initialized instance on success. |
+| `r(7u64)` for `r:Receipt in batch` | Call operators for the data receiver | The receiver supplies a reference to an initialized instance with its actual owner and access. | The selected method’s ordinary result. |
+
+Adding a call operator leaves the initializer count of every constructor unchanged. A constructor overload alone cannot make a data value callable. See [named sum constructors](#named-sum-constructors) for the field contract and [functor receivers](#functor-receivers-and-callback-arguments) for receiver access and here arguments.
+
+#### Product storage inheritance
+
+`data Child extends Parent { ... }` declares a nominal product with one direct product storage parent. The definition fixes that parent, including across module selections and aliases. The chain must be acyclic. A child has the inherited fields and its declared fields in one object. It is usable through a reference to any storage ancestor and retains the ancestor’s established nominal conformance. An adapter may establish an ordinary abstract conformance under the existing import rules. It cannot add or replace a storage parent. A sum still owns its fixed alternatives.
+
+A borrow through the parent selects the original target with the same actual owner, access and lifetime. Two references selecting the same field declaration observe each other’s writes to that field. Upcasting a target gives no permission to rebind a caller’s child-typed slot to a plain parent, or to use a writable array of children as an array of parents. Storage classification examines all inherited and declared fields. A new independent value follows ordinary construction and bits-transfer rules. The reference relationship supplies no implicit slicing operation or fixed native field offsets. [Reference slots](RegionalOwnership.md#reference-assignment-and-the-ownershipbits-transfer-operator) · [Construction and storage](ConstructionAndAcquisition.md#confirmed-requirements)
+
+**A child may shadow an inherited stored field.** Each declaration denotes its own storage, with its own type and initialization obligation. A stored-field selection starts at the product type through which the receiver is viewed and selects the nearest declaration on its storage-parent chain. Inside a method declared on the parent, `self` selects stored fields through the parent view even when the concrete object is a child.
+
+```cod
+data Parent { id:u64 }
+data Child extends Parent { id:u64 }
+
+func Parent(raw:u64) { id <- raw }
+func Child(parent_id:u64, child_id:u64) {
+    id <- child_id
+    super(parent_id)
+}
+```
+
+For `ref c = make Child(7u64, 9u64)`, `c.id` reads 9. Bind `ref p:Parent = c` and `p.id` reads 7 from the same object. Writing `p.id <- 11u64` changes only the parent field. An ordinary call such as `p.score()`, when defined, still dispatches on the actual concrete type. The child constructor’s bare `id` means its own field both before and after `super(parent_id)`. Only the parent constructor initializes the embedded parent. [Parent readiness](ConstructionAndAcquisition.md#initializing-the-storage-parent-of-a-product)
+
+Two stored declarations named `id` in the same product still conflict. Shadowing applies between ordinary stored fields on distinct levels. The existing [member-name collision rule](#receivers-in-field-accessors-and-member-methods) rejects a stored field against a computed accessor or named method of the same spelling, including across levels. Reserved intrinsic members such as the exception catch binding’s [`tip`](ExceptionControl.md#the-catch-bindings-readonly-tip-field) retain their contracts. A method specialized on the child may belong to the same family as the parent method. Ordinary visibility, extension permission and unique-best selection apply.
+
+The child constructor starts with an uninitialized embedded parent. Before reading or writing inherited fields it must explicitly complete `super(...)` on the direct parent. Successful construction requires that parent and the child’s own fields to be ready. The [parent initialization contract](ConstructionAndAcquisition.md#initializing-the-storage-parent-of-a-product) covers branches, failure and the distinction from a member call.
+
+#### Production diagnostic for a shadowed stored field
+
+When a child declares a stored field whose spelling already denotes an inherited stored field, the production compiler in `e-wrks/cod` reports a **warning by default**. Report at the child’s field name and point to the nearest ancestor declaration it hides. In the example above the primary location is `Child.id` and the related location is `Parent.id`. Report the shadow once at its declaration even if neither field is read. A grandchild that only inherits `Child.id` adds no warning.
+
+The user may explicitly select **info** to retain the finding as an informational message, or **error** to make the compilation fail. At warning or info severity the otherwise valid example compiles and its two fields keep their independent values. All three settings apply only to legal stored-field shadowing. A duplicate field within one product or a collision with a named method or computed accessor still fails its own required check. Configuration spelling is left to the production compiler. Diagnostics by compiler stage (planned `e-wrks/cod-seed`)
+
+#### Super-calls in OO bodies
+
+`super.method(args)` starts receiver lookup at the direct storage parent of the type **declaring the body**. `super(Ancestor).method(args)` starts it at the named strict storage ancestor. If that ancestor inherits the method, its inherited implementation is eligible. Resolve the name and other arguments in the ordinary selected method world. A descendant overload cannot re-enter the candidate set for this receiver. The selected body receives the original `self`. Its own ordinary calls on `self` dispatch on the actual concrete type again.
+
+```cod
+data Base { code:u64 }
+data Sub extends Base { detail:u64 }
+data Leaf extends Sub { attempt:u64 }
+
+func const Base.score() -> u64 { return self.code }
+func const Sub.score() -> u64 { return super.score() + self.detail }
+func const Leaf.score() -> u64 { return super(Base).score() + self.attempt }
+```
+
+For a leaf whose `code`, `detail` and `attempt` fields hold 10, 3 and 1 respectively, an ordinary call through a borrowed `Base` returns 11. Replacing only `super(Base)` with `super` in the leaf body gives 14. Inside `Sub.score`, `super` continues to start at `Base` even on a leaf. An assertion such as `(leaf:Base).score()` uses [ordinary concrete-type dispatch](#concrete-data-dispatch-through-abstract-parameters) and gives the same result as `leaf.score()`.
+
+In an application module authorized to override the upstream `Sub.score()` of this example, the following method delegates with the current `self`.
+
+```cod
+func const Sub.score() -> u64 { return default score() }
+```
+
+On a `Sub` with `code` 10 and `detail` 3, this returns 13 through the upstream `Sub.score()`. Replacing the body with `return super.score()` returns 10 through `Base.score()` on that same object. The former selects the preceding module view of the family. The latter starts at the storage parent of the type declaring the body. [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
+
+A super-call requires the implicit receiver of an OO member method, field accessor or functor call-operator body. An ordinary helper taking the same reference cannot perform that call. Neither an unrelated type nor a `<:` conformance supplies the required storage ancestry. The named form rejects the declaring type itself, a sibling or a descendant. There is no first-class `super` reference to store or pass. Check receiver access and ownership, other arguments in written order, checked failures, and normal cleanup just as for the selected ordinary signature. A readonly `self` cannot invoke a writable-only ancestor method. The restriction on receiver selection ends with the call.
+
+<a id="nominal-type-families-and-member-types"></a>
+<a id="generic-adts-and-member-types"></a>
+
+#### Type families and member types
+
+The declaration `data deque[T] { … }` introduces the **type family** `deque`. Like a method family, a type family has its own nominal identity and can be selected under a new name. Its individual members retain their own identities. A type application selects a **member type** by its ordered type arguments. With `UInt64` supplied, `deque[UInt64]` is a **concrete member type**. An object made by `make deque[UInt64]()` is an **instance** of that type.
+
+In a discussion of kinds, `deque` is a *unary type constructor* of kind `Type → Type`. In a signature, `deque[T]` applies that constructor to an in-scope parameter. In the declaration head, `T` introduces the parameter. Method overload selection applies when an operation is called. Forming `deque[UInt64]` needs only the family and the type argument.
+
+**Identity rule.** Two applications denote the same member type exactly when their type family identities and corresponding canonical arguments agree, including the chosen mode of any declared element-mode parameter. A transparent synonym for `UInt64` selects the same member. `deque[Int64]` selects a different member. Argument order matters for families with several parameters. Storage owner, field layout and code sharing do not enter this identity.
+
+Suppose `first.cod` and `second.cod` each declare and export their own `deque[T]`, with identical definitions. A consumer can select each under its own name.
+
+```cod
+using "./first.cod" deque as WorkQueue
+using "./second.cod" deque as OtherQueue
+```
+
+`WorkQueue[UInt64]` names the original member from `first.cod` under a new spelling. `OtherQueue[UInt64]` belongs to an independently declared type family, so a parameter requiring `WorkQueue[UInt64]` cannot accept it on layout alone. If `second.cod` instead re-exports `deque` from `first.cod`, both applications have the same identity. The same rule applies recursively when an argument is itself an applied type. [Module-world identity and aliases](ModuleWorlds.md#identity-records-aliases-and-publication) · Transparent type synonyms (planned julia.cod repository)
+
+For a sum, `Maybe[UInt64]` is a member type of `Maybe`. `Just` and `Nothing` are alternatives of that sum. Use *type-level function* for a computation on types. The proposal for such computations builds on [static module parameters for mixin](TypeLevelProgramming.md#module-parameters-and-nominal-identity).
+
+<a id="brackets-in-generic-type-heads"></a>
+
+#### Brackets in type family heads
+
+A generic product declares its type parameters in square brackets after its name. In a declared type, brackets after a nominal type name supply its ordered type arguments. This applies to fields, lexical bindings, parameters and results, including nested applications. A construction head can supply those arguments before its ordinary initializer and optional placement.
+
+```cod
+data Link[T] { item:T, ptr next:Link[T] }
+data Pair[A, B] { first:A, second:B }
+
+# r is a live writable owner.
+ref link:Link[UInt64] in r = make Link[UInt64] in r { item <- 7; next = null }
+```
+
+Here the field and the call site select the same concrete `Link[UInt64]`. The declaration supplies the field modes. `Link[ptr UInt64]` cannot select a different mode for `item`. The same grammar admits `deque[UInt64]`, `map[K,V]` and the [public deque constructor](CollectionsAndBuiltinContainers.md) in `make deque[UInt64]()`. A type application resolves a generic declaration and supplies its required type arguments. A trailing parameter can declare a default type in the defining family, as in `vector[E, I = UInt32]`. Omitting that argument supplies its declared default before determining the member's canonical identity. `vector[E]` and `vector[E, UInt32]` denote one member. A required argument without a default must still be supplied. [Array and vector index domains](CollectionsAndBuiltinContainers.md#static-array-literals)
+
+Brackets are delimiters. A value expression such as `q[i]` uses indexing. The existing `where {T, owner R}` method binders keep their meaning. [Value-only generic items](CollectionsAndBuiltinContainers.md) · [Operator tokens](SymbolicDynamicScope.md#symbolic-operator-tokens)
+
+In an expression annotation, the same nominal type grammar consumes one bracketed argument list after the type name. In `x:T[i]` the annotation target is the type application `T[i]`. The parser commits to this grouping before name resolution. If `T` is an ordinary concrete type, `i` names only a value, or the arity is wrong, report the type error at the written application. To index the annotated expression, write `(x:T)[i]`. In `x:Table[K][i]` the first bracket group completes the annotation and the second indexes the result.
+
+A line break or a `#` comment between the name and the opening bracket preserves this grouping. Both lines below form one expression. An editor can identify `K` as a type argument from these tokens alone. [Postfix expression annotations](SymbolicDynamicScope.md#expression-type-conversion-and-assertion) · [Newlines between tokens](SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux)
+
+```cod
+x:Table # key type follows
+    [K]
+```
+
+#### Generic named arrays
+
+```cod
+array SourceBytes[UInt64]:UInt8
+array VectorCells[T][UInt64]:T
+
+# In a body with writable owner r and length n.
+ref cells:VectorCells[UInt8] in r = make VectorCells[UInt8](n, 0) in r
+val first <- cells[0]
+```
+
+In a named array declaration with one bracket group, the group declares the index domain. With two successive groups, the first binds the family's ordered type parameters and the second declares its single index domain. Here `VectorCells[UInt8]` is a concrete member type with `UInt8` elements and `UInt64` indices. Its identity is determined by the defining family and its canonical type argument. The ordinary named-array construction takes a length and fill value. For positive `n`, the indexed read in the example yields zero. A multi-axis indexed read uses ordinary library dispatch. [Builtin array rank](CollectionsAndBuiltinContainers.md#builtin-containers-and-related-forms)
+
+#### Element modes and placement in a family head
+
+A family declares which element modes it admits. Consider the following *candidate* for repeated fields in a telemetry report. A bucket count is appended by value. For an exemplar the report builder can return a writable reference to the new entry so the caller can fill its measurement and trace information. The [collection design](CollectionsAndBuiltinContainers.md#candidate-for-type-family-specialization) compares this option with two dedicated collections. The names below illustrate CoD syntax.
+
+```cod
+array FieldSlots[(val | ref) E][UInt64]:E
+data ReportField[(val | ref) E] {
+    size:UInt64,
+    ptr slots:FieldSlots[E],
+}
+
+data HistogramFields {
+    ptr counts:ReportField[UInt64],
+    ptr examples:ReportField[ref Exemplar],
+}
+data Bad { ptr examples:ReportField[ptr Exemplar], }   # Rejected at the application
+```
+
+`ReportField[UInt64]` abbreviates `ReportField[val UInt64]`. For a given underlying type the value and required-reference modes select distinct member types. Forwarding `E` into `FieldSlots[E]` preserves its mode. An ordinary parameter such as `T` in `Link[T]` still takes only a type. With this two-mode head, naming `ReportField[ptr Exemplar]` fails before constructor or method lookup. The outer `ptr examples` is a field binding with its own nullability. A rename or synonym preserves the admitted modes. The mode constraint concerns the immediate element; fields inside its type follow their own declarations.
+
+A value slot receives its element under ordinary transfer rules. A required-reference slot binds an initialized target in the containing owner. Relocating the backing preserves that selected target, and retiring the backing alone never surrenders the pointee. Spare capacity contributes no logical elements. A positive-length ordinary array of required references still requires a valid fill.
+
+An author whose collection needs a root can bind its placement owner alongside its type parameter, as in `data WorkList[T, owner O:CollectionStore] { const ref reuser:Reuse, size:UInt64, }`. The placement requirement applies to an instance, including an empty or inline instance. The family takes one written type argument and its member identity is independent of the actual owner. Placement initializes `reuser` with the selected manager. Subsequent backing acquisition through `self.reuser` uses that instance’s [root binding](RegionalOwnership.md#owner-root-binding-at-placement). Element-mode selection and a structural placement requirement can be used independently or in the same head.
+
+<a id="specializing-the-operations-of-a-type-family"></a>
+
+#### Type family specializations
+
+A *type family specialization* describes the members selected by a narrower argument pattern. The defining module may use narrower `data` heads to give disjoint groups their own stored fields, constructors and methods. An abstract `type` family retains its interface role. Use *member type* for a particular type and *type application* for an expression such as `vector[E]` in a generic method. [Shared vocabulary](../docs/CoDGlossary.md#types-and-families)
+
+As a syntax illustration, a measurement table has a logical row for each sample time. One column must have a reading at every row. Another may start with all readings missing and accept late arrivals. A library can express both contracts in the same family. In this illustration `ReadingCells` stores contiguous entries and `ReadingPages` represents a page directory.
+
+```cod
+data ReadingColumn[(val | ref | ptr) E] { size:UInt64, }
+data ReadingColumn[(val | ref) E] { ptr cells:ReadingCells[E], }
+data ReadingColumn[ptr E] { ptr pages:ReadingPages[E], }
+```
+
+All three members can share `len()`. The nullable member's length constructor can establish three missing readings and populate the middle one on arrival, even if its measured value is zero. The observation is then missing, present zero, missing, with length three. A constructor for three required references would need live targets. Each constructor initializes its member's fields. Choosing paged storage would need separate evidence about the actual workload. A missing reading can also be encoded as a value. A caller depends on the published field and operation contracts.
+
+Check narrower heads for overlap at declaration. For example, `(val | ref) E` and `(ref | ptr) E` both claim `ReadingColumn[ref Reading]` and reject together. The full head contributes common declarations to every member. The defining family determines the stored fields across imports and aliases. Any future property that selects fields must have a stable answer for the member across callers.
+
+Member selection determines the available constructors and methods. Ordinary call overload resolution then uses the written arguments in the selected view. If only the nullable group declares a length-only constructor, `make ReadingColumnref Reading (planned `e-wrks/cod-seed`)` fails at constructor lookup for a valid member. In the earlier two-mode field family, even naming `ReportField[ptr Exemplar]` fails at type formation. [Collection design workloads](CollectionsAndBuiltinContainers.md#workloads-for-the-collection-design)
+
+#### Element-mode coverage in a shared method
+
+A shared method can state that it accepts any admitted member of a family. In a method’s input pattern, a bare method parameter `E` occupying an element-mode position in `F[E]` binds the actual member’s **mode and underlying type**. Its domain comes from that position of the defining family in the selected revision. The `where` clause introduces the name once.
+
+```cod
+func len(field:const ReportField[E] in O) -> UInt64
+    where {E, const owner O} {
+    return field.size
+}
+```
+
+The histogram exporter can call this method on both its counts and its exemplars. If the family later admits `ptr`, the same declaration covers the new members when compiled against that revision. It reads the shared size, so the presence of any particular exemplar is immaterial. The qualifier `const` applies to the field being inspected. Element mode describes what the field stores.
+
+| Method input pattern | What the author asks to match |
+| --- | --- |
+| `ReportField[E]` with `where {E}` | Every mode admitted in that position. Forwarding `E` into another mode-aware position preserves both components. |
+| `ReportField[ref T]` with `where {T}` | Required-reference elements only. Here `T` binds the underlying type. Use `ReportField[val T]` for an explicitly value-only method. |
+| `ReportField[E]` with `where {(val \| ref) E}` | An explicitly bounded group. Adding `ptr` to the family leaves this method’s coverage at `val` and `ref`. |
+
+The shorthand is specific to matching a method binder in a mode-aware input position. A concrete type application such as `ReportField[UInt64]` still denotes `ReportField[val UInt64]`. An ordinary type-only family parameter continues to take a type. Two mode-aware input patterns that use the same `E` must agree on both components. For example, `ReportField[val Reading]` and `ReportField[ref Reading]` cannot jointly satisfy two `ReportField[E]` inputs. A method expressly relating those two cases can write `ReportField[val T]` and `ReportField[ref T]` to share only the underlying type.
+
+The resolved signature determines coverage. In the measurement example, a method that uses `ReadingColumn.cells` can declare the narrower `val | ref` group that provides the field. If a broad method is checked for a `ptr` member that lacks `cells`, report the invalid field access. Silently dropping `ptr` from its signature would hide an error and could change overload selection. Renames preserve the defining family, and any newly applicable overload follows the ordinary specificity and ambiguity rules.
+
+Both spellings can use the same bound method pattern. With automatic coverage its mode set comes from the selected family parameter. A written restriction supplies the additional filter. For each actual input the concrete member already determines its mode. Record the family-head dependency so a change to the admitted modes refreshes the affected signature and its checks. This requires no mode search in method bodies, runtime test of a collection element, or source pass restart. The bootstrapping work common to both spellings includes carrying mode in the canonical application and method substitution wherever it distinguishes members. The current seed matches the family and its ordered arguments, and the booter’s admitted generic call profile obtains its substitution from a prepared concrete receiver. Seed member matching (planned `e-wrks/cod-seed`) · Booter receiver matching (planned `e-wrks/cod-seed`) · Booter method instance lookup (planned `e-wrks/cod-seed`)
+
+#### Stored element modes and shared type bounds
+
+An element-mode parameter carries the mode and underlying type into an array element, a product field or a sum payload. The defining family chooses the admitted modes. In the following three declarations, a concrete argument `ref Reading` makes the array element, the `item` field and the `Just` payload each select a present `Reading` in the containing owner. An argument `ptr Reading` permits a null selection. A concrete `Reading` argument uses inline value storage.
+
+```cod
+array Samples[(val | ref | ptr) E][UInt64]:E
+data TaggedSample[(val | ref | ptr) E] { tag:UInt64, item:E, }
+data Maybe[(val | ref | ptr) E]
+  = Nothing {}
+  | Just { E }
+```
+
+`bits` constrains an underlying type wherever a parameter is bound. For example, `[bits T]` in a family declaration requires each actual type to support independent bits transfer. In a method, `where {bits T}` imposes that requirement on the method’s own type parameter. A type application supplies the actual type and any declared storage mode. Writing `Maybe[bits T]` at a use site is invalid.
+
+```cod
+func first_snapshot(field:const ReportField[ref T] in O) -> val Maybe[val T]
+    where {bits T, const owner O}
+```
+
+The fixed `ref T` input binds the underlying type of the selected item. The result stores an independent snapshot. A live inspection can instead return `ptr const T in O` from that same field, including when `T` contains a reference. The result loan keeps its actual owner and access. [Bits classification](ConstructionAndAcquisition.md#bits-classification-and-representation-obligations)
+
+An abstract family can expose a logical item type through explicit nominal conformance. Here a telemetry pipeline relates two independently selected types through a shared sample type.
+
+```cod
+type Container[T]
+type SampleSource[T] <: Container[T]
+type SampleSink[T] <: Container[T]
+
+proc forward_one(src:const C in S, dst:D in R, row:UInt64) -> void
+    where {bits T, C <: SampleSource[T], D <: SampleSink[T],
+           const owner S, owner R}
+```
+
+Matching the written inputs and visible conformances must establish one common canonical `T`. For `C <: Container[T], D <: Container[T]` the same rule applies. Two paths to the same type count once. If a source offers both `LatencyNs` and `ByteCount` and the sink accepts only `LatencyNs`, the shared type is `LatencyNs`. Different nominal brands stay distinct even with the same backing. Zero common types makes the signature inapplicable. Two remaining distinct common types leave its substitution ambiguous. Each call in the body still resolves on its own written operands. In particular, a sink expecting `LatencyNs` cannot select between two reads of `src` that differ only in result. These are ordinary bounds on type family members. A general type-level equality expression remains a separate design question.
+
+#### Typed enums
+
+A [typed enum](TypedEnums.md#declaration-and-value-identity) declares a closed nominal bits type with named members. Two member names can denote one value for source compatibility. Select members using the type selector and match them by name in a short or parenthesized case head. An enum member requires no allocation or constructor call.
+
+#### Named sum constructors
+
+Each alternative of a nominal sum has a directly visible data constructor name. The same identity selects the alternative in `make Accepted(...)` and tests it in `r isa Accepted`. The predicate checks the active alternative without calling an initializer. An initialized null ptr tests false. A successful ptr test refines the target and non-null facts while the binding and the active alternative remain stable. The parent sum supplies the nominal result type.
+
+```cod
+data Receipt
+  = Accepted { id:u64, ptr prior:Receipt }
+  | Skipped {};
+
+func Accepted(raw:u64) -> ref Receipt in O where {owner O} {
+    assert raw != 0u64;
+    id <- raw;
+    prior = null;
+}
+
+# batch is a live writable owner.
+ref a:Receipt in batch = make Accepted(42u64) in batch;
+ref s:Receipt in batch = make Skipped in batch {};
+```
+
+The destination owner comes from ordinary `make` placement. The header may omit the result annotation because the constructor declaration already determines the parent sum, reference mode and actual destination owner. An explicit annotation must agree. The body can name the supplied owner with `where {owner O}`. The construction destination supplies this owner even for a fieldless alternative. Writing an ordinary callable result annotation still cannot invent an owner.
+
+The selected alternative’s fields enter the ctor as individual initialization places. Here they behave as `init val var id:u64` and `init ptr var prior:Receipt in O`. Field writes, reads of initialized fields and delegation to an `init` helper follow the [place rules](ConstructionAndAcquisition.md#init-destinations-and-declared-place-aliasing). Explicit parameters determine overload matching and can include references to other initialized objects. A parameter with the same name as an implicit field at the same binding level is a duplicate declaration.
+
+The object under construction has no initialized instance receiver anywhere in the ctor body or its deferred cleanup, including after the last field write. A destination address passed by the compiler grants only the source-level field permissions. The caller [reserves the fixed-layout target before preparing the constructor arguments](ConstructionAndAcquisition.md#make-by-ctor-and-make-by-init). The ctor follows ordinary lexical scope, effects and cleanup. Every normal exit must establish that all fields of the selected alternative are ready after cleanup. Only then does `make` deliver the reference. An escaping failure delivers no completed result. Bare and value-bearing returns targeting the ctor are forbidden, including from its deferred actions. A nested callable or standalone `{{ ... }}` owns its own returns.
+
+Within the type’s merged constructor family, check for user-declared initializer overloads **for the named dctor, before testing applicability**. With the declaration above, `make Accepted in batch { id <- 0u64; prior = null; }` rejects and `make Accepted() in batch` reports a missing applicable overload. A `proc` initializer still counts when the call site only permits a `func`. Skipped has no initializer overload, so its empty block supplies a complete payload. An initializer-free alternative with required fields must initialize each on every normally completing path. For a sum, reserve a named alternative under the [sum construction rule](#sum-object-construction-and-reference-storage). A constructor-backed alternative needs its initializer before it can become an ordinary readable result.
+
+#### Positional and labeled sum payloads
+
+Each sum alternative declares its own payload form. Types listed in braces declare positional fields in public order. Labeled fields have their established names and modes. The two forms can occur in different alternatives of the same sum. A use must follow the selected alternative's form.
+
+```cod
+data Maybe[(val | ref | ptr) E]
+  = Nothing {}
+  | Just { E }
+data Limits = Both { Int64, Int64 } | Bounds { low:Int64, high:Int64 }
+
+ref n:Maybe[Int64] in r = make Nothing in r
+ref j:Maybe[Int64] in r = make Just in r { 7 }
+ref pair:Limits in r = make Both in r { 3, 9 }
+ref bounds:Limits in r = make Bounds in r { high <- 9; low <- 3 }
+```
+
+The selected member determines the stored item mode. For `Maybe[Int64]`, initialize `Just` from a cell holding 7, then write 13 to the source cell. Receiving `Just { val x }` yields 7. For `Maybe[ref Node]`, `Just` retains its selected same-owner target. For `Maybe[ptr Node]`, `Just` can hold a null of that owner, and the active tag still matches `Just`. Borrowing the optional object or its payload follows ordinary owner and access rules. [Optional results and telemetry patch](CollectionsAndBuiltinContainers.md)
+
+For direct positional construction supply one operand per field, in declaration order. Evaluate each reached operand once from left to right. A singleton needs no trailing comma. Labeled initialization retains its field writes, ordinary initializer blocks and readiness rules. The declaration determines how to interpret a single expression in braces. Positional and labeled braces both request [make by init](ConstructionAndAcquisition.md#make-by-ctor-and-make-by-init), which requires zero visible ctor overloads for the selected alternative in the current method world. Parentheses request make by ctor and invoke the selected method. A user-defined initializer may validate or transform its input before it publishes the alternative.
+
+Case reception reads the stored fields after matching the tag. For example, the two `Limits` arms can both return the lower limit:
+
+```cod
+return case limits of {
+    Both { val lo, _ } -> lo;
+    Bounds { val lo <- low } -> lo
+}
+```
+
+A positional receiving spec accounts for each position, with `_` skipping an unneeded field. A labeled spec can select any subset in any written order. The existing tag-only head, such as `Just -> found()`, needs no payload spec. A one-field positional arm can bind `Just { val x } -> x`. Reject a label on `Just`, a positional list on `Bounds`, and a mix of selectors and positions within one spec. Apply the same shape check to direct initialization. Preserve ordinary transfer, target selection, owner, access and readiness for each field. Matching reads the stored result even when a constructor method computed it.
+
+For a fieldless alternative with no ctor overload in the selected family, `make Nothing in r` is shorthand for make by init with empty braces. It and `make Nothing in r {}` complete the same tagged object in `r`, with the same allocation and failure behavior. The ordinary lexical placement follows the same rule. A generic use still needs a determined nominal sum instance. A constructor-backed alternative requires its selected initializer to complete, even when it has no fields. [Typed reservation and completion](ConstructionAndAcquisition.md#typed-reservation-and-completed-construction)
+
+#### Sum object construction and reference storage
+
+For a nominal sum, the operand naming the object in `make` must select a data constructor. With the declaration below, `Node` is the type accepted by variables, parameters and reference fields. `Link` and `End` select layouts for construction. Reject `make Node in graph`, `make Node() in graph` and `make Node in graph { ... }` even when the receiving type or some field names are known. A product such as `data Pair { left:u64, right:u64 }` retains its existing `make Pair` spelling: the product name also identifies its sole constructor. Scalar allocation and intrinsic resource construction retain their own forms.
+
+```cod
+data Node = Link { key:u64, ref next:Node } | End {};
+
+# No Link initializer overloads in this world. graph is a writable region.
+ptr a:Node in graph = make Link in graph;
+ptr b:Node in graph = make Link in graph;
+a.key <- 1u64;
+b.key <- 2u64;
+a.next = b;
+b.next = a;
+ref first:Node in graph = a;  # The required component is ready here.
+```
+
+Bare `make Link in graph` reserves one target with a known alternative and a stable identity. Forming destinations for its Link fields uses that construction evidence. Binding another edge can use the identity before the payload is readable. An ordinary payload read still requires initialization. `make End in graph` and `make End in graph {}` both complete the fieldless alternative when End has zero initializer overloads. `make DCtor(args) in graph`, including a call with zero arguments, selects an initializer by the ordinary overload rules. If Link has an overload, scattered field writes cannot substitute for it. For a ref group with explicitly reserved targets, [`init a(args)`](ConstructionAndAcquisition.md#in-place-construction-in-a-ref-group) invokes that alternative’s initializer on the existing target. A constructor can bind a same-owner edge to a peer supplied as `not init ref`. Its fields become ordinarily readable when the required component is ready.
+
+A declaration such as `ref r:Node in graph;` makes a local binding whose eventual non-null target must belong to graph. `ptr p:Node in graph = null;` gives a local binding an initialized absence with that same target owner. An uninitialized slot has no readable reference identity. Neither declaration allocates a Node. Named roots and fields can already store references, and `var edge -> graph.head;` can name an existing root slot.
+
+The forms `make ref Node in graph` and `make ptr Node in graph` allocate anonymous reference and pointer slots, respectively. In this regional example the result denotes a writable place in graph, subject to the same regional rule as a stored edge: every non-null target must also belong to graph. Whether a lexical slot points into another owner is already expressible by the named lexical declaration above. The new expression supplies a place to a declared place alias or compatible init-place parameter. It creates no Node and supplies no implicit forward reference.
+
+```cod
+var edge -> make ptr Node in graph;  # New uninitialized regional pointer slot.
+edge = null;                         # Now reading its identity is valid.
+ptr saved:Node in graph = edge;      # Independent lexical binding, currently null.
+edge = make End in graph {};
+# saved is still null.
+
+var required -> make ref Node in graph;
+required = edge;  # edge is known non-null here; required = null would reject.
+```
+
+Before the first binding write, `edge is null` would read an uninitialized slot. Passing the slot to a compatible `init ptr var` helper instead is valid. After binding, `=` changes the selected target and `<-` writes through it where the payload type admits that operation. A declared place alias or init-place parameter can use this storage directly. Anonymous lexical slot placement with a separately specified target owner is outside this scope.
+
+#### Publishing and selecting data constructors
+
+Exporting a nominal sum type publishes its constructor overload family. Every named alternative, including one with zero initializer overloads, has a dctor identity in that family. Selecting a dctor by name brings all its visible initializer overloads. The same identity determines `r isa Accepted` and which entries of the constructor family are eligible for `make Accepted(...)`. A product’s name identifies its sole dctor.
+
+The receiving module [merges contributions from each selected view of the same nominal type](ModuleWorlds.md#merging-type-owned-method-families). The `make` site uses the resulting family. Equal explicit parameter signatures on distinct dctors, such as `Accepted(u64)` and `Skipped(u64)`, coexist because the construction expression names the dctor. Two independent conflicting definitions of `Skipped(u64)` reject the module composition even without a `make Skipped` expression. An overload confined to a parallel world has no effect.
+
+The constructor selector goes after the existing module source and type name:
+
+```cod
+using  "model.cod" Receipt {Accepted};          # Select Receipt and the complete Accepted constructor.
+import "model.cod" Receipt {Accepted, Skipped}; # Explicitly import both named dctors with their overloads.
+import "model.cod" Receipt {..};                # Explicitly import all Receipt constructors.
+```
+
+Names in the list must denote constructors of the selected type. A misspelling or a constructor of a different type rejects. `using` preserves the published implementation context. `import` permits adding overloads to the selected constructor in the receiving world. Such an extension preserves the underlying alternative identity, so values remain recognizable across worlds that select that identity. The selector names constructors. Ordinary type-associated methods keep their existing `with methods` selection. No module operation selects an individual initializer out of a constructor.
+
+```cod
+# model.cod: Receipt includes the fieldless Skipped and declares no Skipped initializer.
+export Receipt;
+
+# audited.cod
+import "model.cod" Receipt {Skipped};
+func Skipped(reason:u64) { assert reason != 0u64; }
+export Receipt;
+
+# A client using the Skipped constructor from model.cod:
+ref first:Receipt in batch = make Skipped in batch {};
+
+# A different client using the Skipped constructor from audited.cod:
+ref next:Receipt in batch = make Skipped(7u64) in batch;
+# make Skipped in batch {} rejects here, even though Skipped has no fields.
+
+# ranges.cod contributes a different overload for that same dctor.
+import "model.cod" Receipt {Skipped};
+func Skipped(first:u64, last:u64) { assert first <= last; }
+export Receipt;
+
+# app.cod selects both views of Receipt.
+using  "audited.cod" Receipt {Skipped};
+import "ranges.cod" Receipt {Skipped};
+ref one:Receipt in batch = make Skipped(7u64) in batch;
+ref span:Receipt in batch = make Skipped(7u64, 9u64) in batch;
+```
+
+A constructor list makes the listed names explicit. For `using "model.cod" Receipt {Accepted};`, ordinary public-source fallback can still find Skipped at lower priority. That implicit selection grants no extension permission. Selecting a subset leaves the full set of alternatives intact for type checking and coverage diagnostics.
+
+Haskell 2010 spells the analogous import `import Model (Receipt(Accepted))` or `import Model (Receipt(..))`. Within explicit lists, bare `Receipt` selects the type alone. Haskell’s wildcard also covers exported record field names. CoD uses its ordinary `export Receipt;` to publish all constructors and their overloads. [Haskell 2010 Report, §§5.2–5.3](https://www.haskell.org/onlinereport/haskell2010/haskellch5.html)
+
+#### Case expressions and branch-local variables
+
+Grouped method arms use `=>` to introduce callable bodies. A `case` uses `->` to enter a selected branch within the executing body. Constant heads share typed literal and nominal enum matching with [method groups](SymbolicDynamicScope.md#grouped-method-definitions-and-value-dispatch). The surrounding construct determines selection and control.
+
+The full source form is `case subject of { (pattern) | guard -> { body }; ... }`. A guard is optional. In the full form, parentheses delimit the pattern and preserve the subject’s established result mode. Parentheses written around the subject itself follow ordinary expression rules. Every executable direct item in the case body must be an arm. An arm header and its `->` must be a direct item of the body of the case that owns it. An ordinary group, `if`, full scope or callback nested in that body cannot declare another arm of that case. A nested `case ... of` owns a new arm sequence. Arrows in other grammar productions, such as `value -> parameter` in a call, retain their ordinary interpretation. After `->`, single braces group statements in the enclosing callable and double braces invoke a full scope. An empty header `()` and a wildcard `(_)` accept any subject without binding it, including a null pointer. A written bare `|` before `->` supplies no predicate. Thus `() | -> {{ ... }}` is a catch-all with a local return. With `() | ready() -> {{ ... }}`, call ready once when reached and enter the body only if it returns true. A trailing here argument uses `=>` and has its own handoff contract. The seed expression grammar (planned `e-wrks/cod-seed`) provides `if` with `else`. Haskell’s case expressions supply the precedent for constructor patterns, source order and guards over pattern-bound names. [Haskell 2010 §3.13](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html#x8-460003.13)
+
+**Axis-relative slice patterns.** A [mirrored slice head](RangedForAndGenerators.md#matching-a-slice-in-a-case-arm) such as `(.. by val d)` selects the matching builtin slice shape and binds a supplied field. Its parentheses delimit the pattern. The optional guard and arm use the usual branch scope and control.
+
+<a id="short-case-heads-and-arm-separators"></a>
+**Short case heads and arm separators.** The following patterns may omit the outer parentheses at the start of a direct case item. Each admits the same optional guard as its full spelling.
+
+| Short head | What it matches or receives |
+| --- | --- |
+| `null`, `true`, `false` | Absence for a nullable subject, or the corresponding Boolean value. Recognize these literals before ordinary name lookup. |
+| `0`, `1:UInt8`, `-1` | An existing fixed-width integer literal pattern. Use the subject's context or the written numeric type and the usual range and type checks. Sign adjacency follows the [numeric literal grammar](NumericLiterals.md#group-first-then-recognize-a-sign). |
+| `Vacant`, `OldRejected`, `Accepted { val n <- id }` | A visible sum constructor or a member of the subject enum, with the same identity and field reception as the full head. A constructor may ignore its fields. Enum aliases use the subject's member table. A bare name introduces no local. |
+| `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
+| `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
+
+Recognize a complete pattern followed at case-item depth by the arm arrow or a standalone guard bar. A direct `Name -> expr` takes the established pattern interpretation even when a local has that name. A misspelled constructor or member is a pattern error. The parser recognizes a declaration such as `ref x = p` or a place alias such as `var slot -> place` in its ordinary grammar. If it occupies a direct case-item position, checking reports the misplaced declaration. The arrow in a place alias belongs to the declaration. In `ref node:Node in O | ready(node -> candidate) -> inspect(node)`, the inner arrow labels an argument and the final arrow introduces the body. Nested cases own their arms, and `||` and `|>` retain their operator meanings. Compound mirrored slice patterns such as `(.. by val step)` keep their delimiters. Matching an integer literal invokes no expression evaluation, user equality or conversion.
+
+After a short head a single result expression has the result and effects of the sole expression in a single-brace arm. Braced and double-brace bodies retain their respective control destinations. Multiple operations and explicit control transfers use the existing braced forms. The special unguarded `_ -> throw;` fallback retains its unbraced spelling and its fresh-error behavior. Full forms such as `(null) -> { … }` remain valid.
+
+An author may place a semicolon immediately before any direct arm, including the first arm after `of {`. Between items, a single semicolon can both terminate the preceding item and introduce the next arm. A preceding item with its own written terminator may also be followed by a prefixed arm. The separator contributes no case item, result or control transfer. The [production formatter](../docs/IdiomaticsGuideline.md#formatting-case-arm-separators) takes the separator style for this case from its first direct arm. The [usual semicolon guidance](SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux) still applies. A space, newline or comment between tokens has the same effect here.
+
+```cod
+func adjustment(code:Int32) -> Int32 {
+    return case code of {
+        ; 0  -> 10
+        ; -1 -> 20
+        ; _  -> code
+    }
+}
+```
+
+Putting the semicolon before `-1` makes the preceding expression boundary explicit. Writing `0 -> 10; -1 -> 20; _ -> code` gives the same arms and results. A parenthesized head accepts the same prefix. A malformed head still requires a located diagnostic and recovery through later independent arms.
+
+<a id="before-the-first-case-arm"></a>
+<a id="case-body-items"></a>
+**Direct case items.** Expressions and statements belong inside arms. Before the first arm, between arms, after the final arm, or as the sole item, a direct non-arm expression or statement is misplaced. This also applies after an exhaustive match. Comments and arm separators are ordinary non-executable source material.
+
+The parser recognizes the expression or statement in its own grammar and records it as a misplaced case item with its original span and first terminating semicolon when present. It continues with the following arm or the closing brace and retains independent errors. Checking rejects each misplaced item at its source, regardless of reachability. A well-formed misplaced call has a placement error at checking. A malformed operand can additionally require ordinary syntax recovery (planned `e-wrks/cod-seed`). A failed compilation preserves previous outputs. The formatter reproduces the misplaced span verbatim and formats the surrounding arms.
+
+To run an unconditional action inside the case before testing a specific pattern, write an unguarded wildcard arm with an explicit `fallthrough`.
+
+```cod
+case flag of {
+    _ -> { audit(); fallthrough }
+    true -> handle_true()
+    false -> handle_false()
+}
+```
+
+After the subject is evaluated, the wildcard matches every value. If `audit()` returns normally, `fallthrough` resumes scanning at `true`. An exception from `audit()` takes its ordinary exit. Both the unconditional action and the decision to keep matching are visible where they execute.
+
+In `case flag of { audit(); true -> 1; false -> 0 }`, the sole semicolon after `audit()` belongs to the misplaced expression. The first arm has no prefix. In `case flag of { audit(); ; true -> 1; false -> 0 }`, the second semicolon prefixes the first arm. Spaces, newlines and comments between those two tokens preserve that distinction. Both inputs report the same misplaced expression. Without a preceding expression, the single semicolon in `case flag of { ; true -> 1; false -> 0 }` prefixes the first arm.
+
+Using the Receipt declaration above, suppose `latest` is writable storage independent of the receipt fields. In this example `audit(n)` records n and returns bool.
+
+```cod
+proc classify(ptr r:Receipt in O, latest:UInt64 in O) -> UInt64 where {owner O} {
+    return case r of {
+        null -> 0:UInt64;
+        Accepted { val n <- id, latest <- id } | audit(n) -> n;
+        Accepted -> latest;
+        _ -> 0:UInt64
+    };
+}
+```
+
+**Entry order.** Evaluate the subject once. An independent bits value retains its bits. A borrowed subject retains its selected target, actual owner and locator. Rebinding the source variable cannot redirect this selection. Try headers in source order. A constructor test uses the identity and active alternative established by `isa`. Overload selection, initializer arguments and their effects play no part. Only after the test succeeds may the spec receive fields of that alternative. Check the spec as a group using the [declared positional or labeled shape](#positional-and-labeled-sum-payloads) and ordinary initialization, owner/access and overlap rules, then evaluate the optional Boolean guard once. A pattern miss or a false guard skips that body and resumes at the next arm. An unguarded match or true guard enters the body once. Normal body completion finishes the entire case immediately. An executed `fallthrough;` leaves the arm and resumes at the next arm, if any. Each later header runs its own test, reception and guard if reached.
+
+**Branch-local variables and effects.** A declaration in the spec introduces a branch-local variable. Its name is visible to this guard and body, and remains unavailable to sibling arms and code after the case. Simultaneous receiving items resolve their inputs and existing destinations in the preceding environment. Reusing the same local spelling in a sibling introduces a fresh binding. As with loop controls, a header can introduce its pattern bindings with either body spelling. A single-brace arm body forbids direct variable declarations, including through nested ordinary groups. A double-brace body may declare new variables local to that invocation. Its new declarations become visible in ordinary source order inside the body; the guard cannot see them. The arm has direct access to its enclosing lexical context, with the enclosing callable’s ordinary effect permissions and control destinations. Single braces supply no independent callable, cleanup scope, or implicit storage owner. Ordinary exits end the branch bindings. Escaping references, including deferred uses, need their own lifetime proof.
+
+A constructor mismatch in the example skips both reception and `audit`. If Accepted carries id 7 and `audit(7u64)` logs a rejection and returns false, reception has already written 7 to `latest`. The log and the write persist. The next Accepted arm can read the current outer slot. A guard or receiving operation that raises propagates the failure with its ordinary checked obligations. The compiler must preserve the observable order and frequency of attempted operations. A programmer who wants a write conditional on the guard puts the write in the body.
+
+**Fields and live references.** `(Accepted)` tests only the tag. `(Accepted { val n <- id, ptr previous = prior })` also fetches the id bits and binds the independent nullable reference slot to the selected prior target in its actual owner. A null prior is a valid received value. Omitted fields need no payload read. A readiness proof for the tag alone cannot authorize reading unfinished fields. A branch-local ref to an inline field needs the containing target and the field’s active alternative to remain valid at each use. A saved independent reference to another object retains that object’s own lifetime requirements. A guard may rebind an outer slot or call a procedure; use normal flow invalidation if it changes a necessary fact. The match supplies no snapshot of a graph. Further discrimination of a field can already be written as a nested case. The baseline uses an inner case for nested matching. It specifies no recursively nested field-pattern shorthand.
+
+**Types, assertions and coverage.** Typed heads such as `(ref n:Node in O)` test a present target’s membership under the existing nominal/conformance rules, then bind it with the proven owner and access. A null or nonmember can proceed to the next arm. A receiver annotation inside a constructor’s field spec has its ordinary declaration/receiving meaning. Readiness, owner, readonly or lifetime violations are static errors. For a value subject, `(val n:UInt8)` can match an actual `UInt8`. If the established subject type is `UInt64`, reject that concrete type pattern at its head. A failed value guard or a different active alternative of the subject’s nominal sum follows the ordinary ordered scan. For scalar alternatives, built-in Boolean and fixed-width integer literals use typed value matching. Numeric pattern extensions preserve unit and fraction type identity and the independent D-16 conversion rules.
+
+An explicit `x : T` in the subject, guard or body is an ordinary expression. For example, inside an arm receiving an abstract Entity ref, `ref n = x:ref Node in O` may raise TypeAssertionFailedError. A proved impossible assertion rejects statically. Nullable-to-ref requires a prior non-null fact. For example, given a nullable Entity slot p, `p isa Node` as a guard tests membership and establishes non-nullness on success. A later rebind of p requires fresh evidence for that slot. An ordinary numeric `x : u8` retains the specialization-based conversion and potential-loss rules. A failed `assert predicate;` raises AssertionFailedError under its own contract. None of these exceptions implicitly retries matching. [Type tests and assertions](SymbolicDynamicScope.md#expression-type-conversion-and-assertion)
+
+**Coverage diagnostics.** A void case may be partial, including over an open abstract type. A value-producing case requires static evidence of completion, supplied by exhaustive arms or by an explicit fallback. Both can benefit from diagnostics about omitted constructors or null, guards that can decline, and shadowed arms. A partial import leaves the declared sum intact. The compiler-wide diagnostic policy (planned `e-wrks/cod-seed`) assigns additional coverage analysis to the CoD-written compiler. Definite initialization, owner validity and sound field access remain mandatory.
+
+Join normal arm results under the [conditional result rules](ConstructionAndAcquisition.md#conditional-results). A single-brace `return` exits the enclosing callable. A double-brace `return v;` supplies this arm’s result after its own cleanup, and execution continues with the case’s consumer. A normally completing double-brace value tail supplies the same local arm result. Prepare it before running the arm’s [full-scope cleanup](ExceptionControl.md#full-scopes-as-immediate-ordinary-calls). Do not return a reference to that invocation’s fresh storage. A reference to a sufficiently long-lived outer target retains its ordinary owner. An early case break also supplies a result. Paths that leave by an enclosing return, throw or arm fallthrough contribute no result to the join.
+
+**Exhaustive arms or an explicit fallback.** A value-producing case can omit the final unguarded catch-all when the checker proves that scanning cannot reach the end without a result or an ordinary exit. Two completing arms for true and false suffice for a stable Boolean. For a closed enum, completing arms for its distinct [member identities](TypedEnums.md#names-and-case-matching) suffice, including when only some names were imported. For a non-null closed sum, one completing arm for each declared constructor suffices. Count constructor identities from the whole sum definition, including alternatives outside an explicit import list. A nullable subject also requires coverage of null unless a valid non-null fact excludes it. Enumerating known descendants alone gives no completeness proof for an open abstract type.
+
+```cod
+func fee(expedited:bool) -> UInt64 {
+    return case expedited of {
+        true -> 5:UInt64;
+        false -> 0:UInt64
+    };
+}
+
+func receipt_id(r:const Receipt in O) -> u64 where {const owner O} {
+    return case r of {
+        (Accepted { val n <- id }) -> { n };
+        (Skipped) -> { 0u64 };
+    };
+}
+```
+
+Check paths through the arm sequence. A guard that can decline leaves its input available to later arms. A reachable `fallthrough;` also continues at the following arm. For borrowed subjects, a call or write that may change the target’s discriminator invalidates prior elimination facts on that path. For example, testing a borrowed Boolean for true, writing true in a wildcard arm that falls through and then testing for false can miss both arms when the incoming value is false. Independent bits retain the original value. A receiving action or guard that throws leaves by ordinary exception control. Use established flow facts for these checks. An implementation may not depend on optimizations or executing a user guard to accept the basic Boolean and closed-sum cases.
+
+Where completion cannot be proved, require a final unguarded wildcard arm. Its head can be `_`, `(_)` or `()`. Its normal completion supplies the common result. It may also exit explicitly, for example by throwing. A reachable fallthrough past the last arm leaves the value requirement unsatisfied. A partial void case may finish normally. Discarding a successful result leaves the expression’s static result contract intact. The compiler never supplies an implicit throwing fallback.
+
+**Explicit throwing fallback.** As a direct, unguarded catch-all arm, `_ -> throw;`, `() -> throw;` and `(_) -> throw;` each mean `() -> throw UnexpectedCaseError;`. In ordinary construction syntax its body is `{ throw UnexpectedCaseError(); }`. If the scan reaches this arm, construct a fresh built-in unchecked error at its source site with no implicit cause. A throwing path satisfies completion without contributing a value to the result type.
+
+```cod
+func checked_id(ptr r:const Receipt in O) -> u64 where {const owner O} {
+    return case r of {
+        (Accepted { val n <- id }) -> { n };
+        (Skipped) -> { 0u64 };
+        () -> throw;
+    };
+}
+```
+
+Here the explicit fallback handles null. It has the same meaning inside a lexical catch. The braced arm `() -> { throw; };` contains an ordinary bare throw statement, which requires a current catch and propagates its incoming exception under the [exception rules](ExceptionControl.md#exception-construction-throw-and-rethrow). The shorthand introduces no general rule for omitting constructors in ordinary throw statements.
+
+**Actions during matching and fallthrough.** An unguarded wildcard arm runs on every path that reaches it. Write `fallthrough` in that arm to try the next pattern. An arm that completes normally finishes the case, even when it produces void. At the end of the case a final `_ -> { ... }` can perform an action and finish normally. A fallthrough path contributes no value to the case result.
+
+```cod
+# receipt is a nullable Receipt. The procedures below record or process it.
+case receipt of {
+    null -> { note_missing(); fallthrough }
+    _ -> { count_attempt(); fallthrough }
+    Accepted { val n <- id } | can_ship(n) -> { ship(n) }
+    _ -> { log_fallback(); manual_review() }
+}
+```
+
+| Subject and guard | Calls in order |
+| --- | --- |
+| null | `note_missing()`, `count_attempt()`, `log_fallback()`, `manual_review()` |
+| Accepted with id 7, guard true | `count_attempt()`, `can_ship(7)`, `ship(7)` |
+| Accepted with id 7, guard false | `count_attempt()`, `can_ship(7)`, `log_fallback()`, `manual_review()` |
+| Skipped | `count_attempt()`, `log_fallback()`, `manual_review()` |
+
+Each header establishes its own bindings and refinements. In the example `n` exists for the Accepted guard and body. Both wildcard arms can run with a null receipt. They have no `n` binding or proof of an Accepted receipt. An action can change outer state read by the next guard. If it throws, ordinary exception propagation applies.
+
+Only an arm body can execute `fallthrough;`. A guard cannot use it. In a single-brace body an ordinary nested `if` may choose the transfer on one path. Other paths can still complete the case. A nested case handles its own arms. A helper or independently nested full-scope callable cannot transfer to its caller’s arm. The model needs no following arm as a jump destination. A final arm may fall through to the end of a void case. A value case must prove that its scan cannot reach the end, including along an explicit fallthrough path.
+
+A directly attached `-> {{ ... }}` arm runs its full-scope cleanup on exit. A local `return v;` or a normal value tail supplies the completed arm’s result. An explicit `fallthrough;` requests continued scanning after cleanup succeeds. For example, `() -> {{ defer audit(); fallthrough; }};` runs audit before the next arm is tried. An escaping cleanup exception follows ordinary propagation. A local cleanup that explicitly returns and successfully delivers a replacement result completes this arm under the ordinary full-scope rule. A fallthrough request alone sets no callable return value. Independently nested full scopes and separately called helpers retain their own control boundaries.
+
+**Case scope for break and continue.** On entry to the case body, the case shadows both outer control destinations. It supplies a break destination for the case expression and blocks lookup of an outer continue destination. Resolve the construct that owns the statement lexically before checking its operand. This is a contextual source restriction. A loop or supplied single-brace here body nested in an arm establishes its own break and continue destinations under the [existing here control rules](CallableStorageAndHereAccess.md#break-and-continue-in-a-single-brace-here-body). An ordinary nested `if` introduces neither.
+
+```cod
+# items() and parts(n) are generators with void feedback.
+for val n <- items() {
+    val score <- case n of {
+        (0u64) -> { break 10u64; };
+        () -> {
+            for val part <- parts(n) {
+                if (part == 0u64) { continue; }
+                observe(part);
+            }
+            if (n == 1u64) { break 20u64; }
+            30u64
+        };
+    };
+    consume(score);
+    continue;
+}
+```
+
+For n equal to zero, `consume(10u64)` runs in the current outer iteration. For n equal to one, the nested traversal runs and `consume(20u64)` follows. Placing either `continue;` or `continue value;` directly in either arm is a source error, even when the enclosing loop accepts the corresponding feedback. The inner continue belongs to parts, and the final continue belongs to items. A nested case establishes its own boundary. Forwarding or inlining a here body preserves its original control destinations.
+
+In a single-brace arm, `break v;` can finish the case from any ordinary nested statement group. Evaluate v once and join this result with the other value-producing case paths under the ordinary conditional result rules, including mode, owner and lifetime. A bare `break;` is a void completion. A value/void mismatch rejects at the chosen case, even if an outer target could accept the exit. Throwing during operand evaluation follows ordinary exception control. Run cleanup for scopes actually exited before delivering the result. The enclosing callable’s return and deferred actions keep their ordinary destinations. Case completion itself registers no return in the enclosing callable. Fallthrough requires an active arm and resumes the scan. Double-brace arms retain their local return and the specific fallthrough permission above. There is no general transfer across an independently invoked full scope.
+
+#### Receivers in field accessors and member methods
+
+A field accessor is declared with `func T.@name()` and read as `x.name`. A member method is declared with `func T.name(...)` and called as `x.name(...)`. Both receive the initialized target selected by `x` as their implicit first argument, `self`. Write `const` immediately before the receiver type for readonly access. Omitting it requires writable access in either form. The declaration marker `@` identifies an accessor in this position. Reading the member uses its receiver without looking up a dynamic symbol.
+
+A library can expose virtual fields such as `.size` and `.shape` on its own array types through these accessors. Each library, including the independent `julia.cod` project, chooses its names, result types and dimension conventions. The one-dimensional builtin array has the language-defined [readonly size member](CollectionsAndBuiltinContainers.md#builtin-array-size).
+
+| Declaration head | Use | Implicit callee-local binding |
+| --- | --- | --- |
+| `func const T.@label()` | `x.label` | `const ref self:const T in O` |
+| `func T.@label()` | `x.label` | `const ref self:T in O` |
+| `func const T.inspect(n:u64)` | `x.inspect(n)` | `const ref self:const T in O` |
+| `func T.update(n:u64)` | `x.update(n)` | `const ref self:T in O` |
+| `func const T.(())(n:u64)` | `x(n)` | `const ref self:const T in O` |
+| `proc T.(())(n:u64)` | `x(n)` | `const ref self:T in O` |
+
+The leading `const ref` fixes the callee’s reference slot at entry for the whole invocation. A rebinding such as `self = other` is a source error even when `other` has the same type and actual owner. The slot also cannot be supplied to a helper that requires a rebindable reference slot. With a writable receiver, `self.n <- step` can update a writable field on the selected object. With a readonly receiver that write is a source error. The slot qualifier follows the ordinary callee-local parameter rule and adds no overload distinction.
+
+Here O denotes the actual owner of the receiver. The table introduces no implicit source name for that owner. Prepare the receiver once, before the written arguments, under ordinary reference and completion rules. If a later argument rebinds the source slot, the call keeps the already selected target. If preparation fails, its later effects and the member body do not execute. A readonly target admits a readonly receiver. A fixed reference slot can still supply a writable target. For overloads otherwise identical, ordinary receiver-access ranking gives the writable match to a writable target. [Reference parameters](RegionalOwnership.md#owner-qualified-reference-arguments) · [Call-operator precedent](#functor-receivers-and-callback-arguments)
+
+Receiver access, result access and allocation permission have separate contracts. A writable accessor returning `u64` supplies independent bits. Its receiver qualifier alone supplies no setter or destination for a write to the property. A borrowed result keeps its declared mode, target access and actual owner. `Exception.cause` already selects a nullable readonly target under the receiver’s owner. In contrast, `tip` belongs to the individual catch binding. Passing the matched object to a method supplies the ordinary receiver and its owner. Access to that catch’s incoming tip requires selecting it at the catch binding. [Call results](ScalarCallResults.md) · [Exception cause](ExceptionControl.md#returning-a-locally-caught-exception) · [Catch-binding tip](ExceptionControl.md#the-catch-bindings-readonly-tip-field)
+
+**Explicit receiver owner.** Write `func (T in O).method(...)` or `func (const T in O).method(...)` to associate the receiver with O. The same receiver head applies before `.@name()`. The ordinary `where` clause declares O and its allocation permission. In the following method, the selected exception and its nullable cause have the same actual owner. Another argument declared under P would introduce its own owner constraint.
+
+```cod
+func (const Exception in O).get_cause() -> ptr const Exception in O
+    where {const owner O} {
+    return self.cause
+}
+```
+
+**One name per visible member.** For a given receiver type a spelling can denote a stored data field, a computed accessor family or a named method family. Reject any collision between these categories where the declarations first become visible together, including at module composition. Two [stored fields on different storage-parent levels](#product-storage-inheritance) belong to the same category and may shadow. For example, `data Policy { check:Threshold }` conflicts with `func const Policy.check(n:u64)` even when the data field itself supports a call operator. A declaration of `Policy.@check()` also conflicts with that stored field. Check this when establishing the member set even if nobody writes `policy.check`. Unrelated receiver types may use the same spelling. Overloads within one family follow ordinary signature and access rules.
+
+A writable accessor can change its receiver. Two evaluated reads of `counter.next` invoke the accessor twice and may produce different values. The choice between that interface and a named `counter.advance()` method belongs to the program author. Both use ordinary function, evaluation and result rules. The same receiver head also applies to [the functor call operator](#functor-receivers-and-callback-arguments). Extension permissions, setter declarations and bound method extraction have their own scope.
+
+#### Functor receivers and callback arguments
+
+A functor is a here callable when its receiver supplies a compatible call operator to a here parameter. A direct call such as `limit(12u64)` invokes that operator on the data receiver. The selected method retains its own func/proc permissions. The here use grants bounded access to the receiver and carries no permission for its method body to read arbitrary caller locals.
+
+Declare a data call operator with an OO receiver head followed by `.(())`. This grammar applies to both `func` and `proc`, in signature-only declarations and in definitions. The head introduces `self` as a fixed reference to the initialized receiver, with the [same slot and target qualifiers as other OO members](#receivers-in-field-accessors-and-member-methods). It is the first internal dispatch argument. The parameter list after `.(())` contains only the caller’s explicit arguments. An explicit formal named `self` would duplicate the binding.
+
+```cod
+data Threshold { minimum:u64 }
+
+func const Threshold.(())(x:u64) -> bool { x >= self.minimum }
+
+func const Threshold.(())(x:u64, y:u64) -> bool {
+    x + y >= self.minimum
+}
+
+func (const Threshold in O).(())() -> ref const u64 in O where {const owner O} {
+    self.minimum
+}
+```
+
+These overloads admit `limit(x)`, `limit(x, y)` and `limit()` respectively. The zero-argument method names O because its result borrows a field from the selected receiver. Reading that result while the owner is live is valid. Returning or storing it where it could outlive that owner is an error. Use the same owner in a parameter when it must share the receiver’s actual owner. A short head leaves that owner unnamed.
+
+The receiver expression is evaluated once before the explicit arguments. With `limit.minimum` equal to 10 and `strict.minimum` equal to 20, `limit({{ limit = strict; return 12u64 }})` compares 12 against 10. The next `limit(12u64)` compares it against 20. A reserved, uninitialized target cannot supply the receiver. `make Threshold(...)` selects an initializer with field destinations. A direct call uses the initialized instance. Passing it synchronously to a compatible `here` parameter borrows it through the handoff. Binding a compatible `func` as a functor value retains its actual owner for every use. [Function value and functor value](CallableStorageAndHereAccess.md#function-value-and-functor-value)
+
+Put `const` before the receiver type for readonly target access. Omission requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `where {const owner O}` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
+
+For example, this procedure updates the selected Counter. After `count(3u64)` its initial value of 2 has become 5. Calling through `view` would require writable access to the same target.
+
+```cod
+data Counter { n:u64 }
+proc Counter.(())(step:u64) { self.n <- self.n + step }
+
+ref count = make Counter { n <- 2u64 }
+ref view:const Counter = count
+count(3u64)
+```
+
+**Diagnostic and rewrite.** The following signature is invalid source:
+
+```cod
+func (())(self:const Threshold in O, x:u64, y:u64) -> bool where {const owner O};
+```
+
+Locate the bare operator head and suggest this declaration:
+
+```cod
+func (const Threshold in O).(())(x:u64, y:u64) -> bool where {const owner O};
+```
+
+Move the receiver type, its access and its owner into the head. Keep the callable kind, remaining arguments in order, result, constraints and any body. Apply this diagnostic to definitions as well as promises, including `proc`. Check the body with the fixed `self` binding after rewriting the head. Any assignment that rebinds `self` still requires a source correction. The explicit owner survives even when the method returns independent bits. Ordinary operators such as `func (+)(...)` and `func (|>)(...)` keep their existing declaration syntax.
+
+For a predicate with one u64 input, `test` has **two outer parameters**. Its first parameter is itself callable.
+
+```cod
+func test(here pred(x:u64) -> bool, n:u64) -> bool {
+    return pred(n);
+}
+
+# current is a reference to a Threshold with the readonly call overload above.
+test(current, 12u64);                         # pred gets current; n gets 12.
+test(12u64) (x) => {{ return current(x); }};     # pred gets the trailing body; n gets 12.
+```
+
+With this signature, write `12u64` for `n:u64`. A bare `12` has type i64, which has no implicit whole-type widening to u64. The first argument supplies the predicate directly.
+
+The `x` in the signature belongs to pred. Calling `pred(n)` supplies x inside the predicate. In a parenthesized argument position, `{{ current = strict; return 12u64; }}` is an immediate [full-scope expression](ExceptionControl.md#full-scopes-as-immediate-ordinary-calls) with result type u64. Thus `test(current, {{ current = strict; return 12u64; }})` has a u64 second argument. In the trailing spelling above the braces supply the predicate and execute when test invokes it.
+
+**Receiver preparation.** Evaluate the receiver expression once at its written argument position. Bind its selected target, owner and access to the here argument. Forwarding the argument preserves that selection. If a later argument rebinds `current` from a threshold of 10 to one of 20, the direct predicate still tests 12 against 10 and returns true. If code instead changes the original target’s minimum to 20 before invocation, the same predicate returns false. An explicit body evaluating `current(x)` reads the lexical slot when invoked. A computed receiver such as `choose_limit()` runs once during argument preparation even when the callee skips or repeats the predicate. Ordinary checks must prove the target’s owner stays live throughout its use.
+
+**Competing data and here overloads.** Consider this overload family on its own. Both declarations can use the same Threshold defined above.
+
+```cod
+func test(rule:const Threshold in O, n:u64) -> bool where {const owner O};
+func test(here pred(x:u64) -> bool, n:u32) -> bool;
+
+test(current, 12u32);                  # Ambiguous.
+test(current -> rule, 12u32);          # Data overload. n widens to u64.
+test(current -> pred, 12u32);          # Here overload. n is u32.
+test(12u32) (x) => { current(x) };     # The trailing body supplies pred.
+```
+
+The first declaration accepts the receiver directly as data and needs numeric widening. The second binds the receiver as a here predicate and matches the numeric argument exactly. With the same remaining matches, direct receipt as data wins over binding the receiver as a here argument. In this example each declaration has a better match on a different argument. Reject the bare call as ambiguous. Apply the [named argument rules](SymbolicDynamicScope.md#named-arguments-defaults-and-complete-binding) to each signature before ranking. The distinguishing label selects a parameter that only one declaration has, so the ordinary second argument can remain positional. The trailing spelling explicitly asks for a first here parameter. Its body reads `current` when invoked. The directly supplied predicate retains the receiver selected at argument preparation.
+
+#### Type-level call-operator lookup
+
+The call `r(args)` selects the visible `(())` family of the nominal receiver type at the call site. Each applicable method competes only within that family. A direct functor-to-here argument uses the same lookup at its supplying site. Synchronous forwarding preserves the bound receiver and the family selected at the supplying site. Invocation follows ordinary method dispatch within that family.
+
+```cod
+# Each module publishes a data type with a call operator accepting u64.
+using "limits.cod" Threshold;
+using "scales.cod" Scale;
+
+func accepts(t:const Threshold in O) -> bool where {const owner O} {
+    t(12u64)
+}
+```
+
+Only Threshold’s methods participate in this call. For extension permission and competing adapters of the *same* type, see [publication of type-carried call operators](ModuleWorlds.md#publication-of-type-carried-call-operators).
+
+**Sum alternatives in method signatures.** Use the visible constructor name in the OO receiver head. Resolve it to its declaring sum before registering the call method. The implicit first dispatch argument then carries the alternative constraint.
+
+```cod
+func const Receipt.(())() -> u64 { 0u64 }
+func const Accepted.(())() -> u64 { self.id }
+
+func read_id(r:const Receipt in O) -> u64 where {const owner O} { r() }
+```
+
+The `const Accepted` head binds `self` as a readonly reference with the receiver’s actual owner to an initialized Receipt whose active alternative is Accepted. Entering that method establishes the fact needed to read `self.id`, subject to ordinary invalidation if the alternative changes. Both methods belong to Receipt’s call-operator family. Matching uses the alternative’s identity irrespective of which initializer built the receipt. This use in a parameter needs no new nominal subtype or predicate evaluation in overload lookup.
+
+The receiver is an ordinary dispatch argument. For an Accepted receipt, both signatures apply and the Accepted method is more specific. For a Skipped receipt, only the Receipt method applies. Thus `read_id(r)` returns 42 for an Accepted with id 42 and zero for a Skipped, including when the alternative is known only at runtime. A caller-side `isa` test is unnecessary. The [general dispatch and coverage rules](AheadOfTimeExecutionPreparation.md#actual-type-dispatch-and-wpo-coverage) allow direct selection when the compiler proves the alternative and require a prepared path for every admitted case.
+
+#### One callback parameter for different owner counts
+
+The same here signature accepts bodies using zero, one or several separately proved owners. Each body uses its own declaration sites and particular supplying activation. The receiving function can invoke it or forward it synchronously. A later use through a released target rejects even if its former slot now holds another live owner. See [the callable contract](CallableStorageAndHereAccess.md#what-an-invocation-needs) for recursion, relocation and a shared invocation interface.
+
+#### Standalone callable declarations
+
+With a complete public signature, `;` ends a declaration, `{ … }` supplies one method body, and `of { (…) => … }` supplies a group. The public parameters provide slots, labels and admitted types. Each arm may accept the full slot, refine its actual type, require a typed constant value or refine a fixed slot with a [slice pattern](SymbolicDynamicScope.md#slice-patterns-in-method-parameters). A single method may also write the slice pattern directly in its parameter list. A body-bearing group contributes real methods to the permitted named family, including a symbolic procedure family. An `effect` with a method group instead installs its own complete anonymous family when reached. [Canonical grammar and selection](SymbolicDynamicScope.md#grouped-method-definitions-and-value-dispatch) · [Method arm boundaries](SymbolicDynamicScope.md#method-arm-boundaries)
+
+[D-10](SymbolicDynamicScope.md#callable-declarations-and-methods) owns callable identities, signature declarations and methods. H-258 requires explicit parameter/result signatures on a bodyless declaration. [D-24](CallableResultInference.md#establishing-a-result-contract) applies H-423: an independently established declaration can supply a definition's omitted result contract. The same rules govern func/proc and named/anonymous definitions where applicable.
+
+A declaration supplies requirements, not an executable dispatch candidate. Ordinary body-bearing methods compete under the existing applicability/specificity rules. An applicable inherited or generic body may satisfy a more-specific declaration if it meets that declaration's result, kind, access and owner obligations. A declaration does not implicitly introduce a negative or abstract override that blocks an otherwise applicable body.
+
+A demanded call requires an applicable implementation satisfying the applicable declarations in its selected module world. A bodyless `func` requires a function target. A bodyless `proc` admits a function or procedure target. A result mismatch or a target exceeding an applicable callable-kind ceiling is an error even for a caller that could invoke the body independently. Multiple applicable declarations bind together. The ordinary argument rules select the method, independently of result type and declaration order. In a mixed family, caller permission depends on the possible selected targets. Each call contributes the visible family’s union to its caller after discharging bindings supplied at that call. The enclosing function or procedure carries the remainder to its own callers. [Method families and callable kinds](SymbolicDynamicScope.md#callable-declarations-and-methods)
+
+Declaration visibility, import/extension permission, explicit nominal conformance and selected module contexts remain governed by D-10/D-15. A declaration performs no capture or execution and does not manufacture a body, publish an unselected adapter or select general result covariance/effect subtyping. Earlier compiler support is recorded in the archived source capability reference (planned `e-wrks/cod-seed`).
+
+#### Type-associated method visibility and extension
+
+Using/import of a type makes its public source-visible behavior available. Under H-484, explicit source selection registers the source's published namespace for lower-priority fallback; symbol from uses the same model. A demanded public name can resolve there even if unrelated to the selected type. No recursive field/signature traversal is needed to introduce additional type names. H-231 excludes private resources, including private imported names; H-487/H-488 makes an intermediate private own binding a barrier unless the module explicitly publishes that alias, either for its local object or for a selected upstream object. A public re-export can coexist with the private local namesake. H-233 permits explicit re-exports in the published view; H-374 preserves whole symbol-family publication. Method identity, body context, lookup visibility and permission to add methods remain distinct.
+
+| Type selection | Available operations | Extension permission |
+| --- | --- | --- |
+| using a type | Find public operations through source-preserving fallback. | No extension permission from this selection. |
+| import a type | Find public operations through fallback with the selected import context. | Retain type-import permissions; a local method definition shadows the implicit name. Select the callable explicitly, by name or with methods, to choose a family for extension. |
+
+H-489/H-490 additionally admits the optional with methods suffix on using/import/symbol-from selections. Signature association identifies related callable objects; the clause explicitly selects every such callable's complete public family. All using/import callable selections use that same unit, never a subset of methods. Explicit mode follows the reuse form: using/symbol-from preserves context without extension permission; import supplies its existing receiving context and extension permission. Existing collision rules, private barriers and identity merging apply. A type/symbol alias does not rename its associated callable aliases. [D-15](ModuleWorlds.md#explicit-associated-callables-with-with-methods) records examples and acceptance; this is not current compiler coverage.
+
+H-212/H-232 separates three operations. Using preserves the selected definition and implementation context. Import permits extension and adapts an imported callable to the receiving implementation context; H-230 gives this extension context a distinct callable identity. It does not clone a type, rebind non-callable lexical resources or recapture effects. Mixin redefines a source body in the receiving lexical/dynamic context, with the existing compile-time symbol-map semantics. Import specialization is distinct from that new body-definition event. Categories beyond the existing procedure-body mixin mechanism remain open.
+
+H-225 defines signature membership of the source-visible associated set; H-231 supplies its public-selection boundary: include parameter and result occurrences of the selected type, including supported reference wrappers, and inherited applicable methods. Result-only factories are included. Membership does not scan bodies or force unrelated layouts or implementations. A repeated original method is one candidate; distinct equally specific implementations remain ambiguous. Association does not introduce mutable wrapper covariance or typed-region syntax absent from the prototype.
+
+H-483 makes a local declaration shadow implicitly brought method names after either using or import of a type. Mere spelling equality does not join the imported family. An explicit callable selection takes priority over the implicit tier. Explicit callable import-as chooses an extension target; unused implicit conflicts do not prevent type selection. Name resolution precedes argument dispatch: a failed explicit overload does not revive a shadowed implicit operation. Import permission belongs to the selected family, not an unrequested requirement to import every argument type.
+
+H-227 selects caller-selected ordinary implementation views rather than program-wide publication. The native implementation separates semantic-family provenance from selected callable identity. H-230 requires distinct extension-module identities: differently aliased selections retain separate method sets, while a same-alias virtual union has a fresh identity in the selecting module. H-232 connects this contract to H-227: using preserves the selected implementation context, while import adapts a helper's callable dependencies to the receiving module's implementations. In either case unique-most-specific dispatch applies to the selected method set; equally specific distinct bodies are ambiguous. Neither method selection nor aliasing publishes unrelated conformance, changes a procedure capture, or adds a runtime dictionary or module namespace.
+
+Compiler operation/intrinsic overloads retain lexical views in this increment, preserving source-helper native fallback. UoM's H-134 one-shot bundle selection and prohibition on copying/rebinding unit definitions remain unchanged. Source-preserving using/import, lexical/symbolic procedure mixin and once-only module incorporation retain their contracts; D-15 governs the emitted initialization order. Cross-alias extension grants and standalone abstract-signature syntax remain outside this increment.
+
+Julia permits unqualified extension after import, and also permits extension through qualified function names. CoD adopts the using/import extension distinction but H-214 excludes module-qualified callable names: there is no corresponding qualified-name bypass. Automatic type-associated method selection is a separate CoD contract. [Julia modules](https://docs.julialang.org/en/v1/manual/modules/#using-and-import-with-specific-identifiers,-and-adding-methods)
+
+H-214 keeps modules out of the receiving local namespace. A source path belongs in a selection declaration. The local name or a name/identity alias gives access to the selected definition. This retains package/version identity without introducing module-valued namespace objects. A diagnostic about a name selected under a name/identity alias shows the local spelling together with its canonical fully qualified name. IDE navigation can use the same identity. Object fields retain their usual dot syntax. Diagnostic qualification is display notation and grants no `Module.f` or `Module.@p` expression form. Names in diagnostics (planned `e-wrks/cod-seed`)
+
+H-215 proposes a separate explicit `import "source" method as local_alias;` declaration for local method renaming. It retains the source body and grants import's extension permission; H-232 also supplies receiving implementation-context adaptation. It does not perform mixin redefinition. A selector containing only a callable name naturally selects its source-visible overload family; H-490 excludes selecting a particular method signature as a using/import unit. Compile-time aliases and explicit TLS installation are separate: installing a compatible source-family view may deliberately target another identity without changing either method world. The prototype’s implicit symbolic-selection installation path requires migration under H-372/H-373.
+
+H-484 implements H-217/H-483's lower-priority names through a source-namespace fallback relationship instead of requiring copied implicit alias maps. This relationship is compiler lookup state, not a module value or runtime namespace. Explicit/local names resolve first, and fallback uses only published source views:
+
+| Binding source | Name lookup behavior |
+| --- | --- |
+| Explicit using/import callable alias | Shadows implicit names at that spelling. |
+| Local function/procedure declaration | Shadows a same-named implicit family after using/import of a type; explicit callable-import extension remains separate. |
+| Methods brought implicitly with a selected type | Supply names when no explicit binding shadows them. |
+| Types/methods carried implicitly by symbol from | Use the same lower-priority layer; a shadow never changes the selected symbol's declared type identity. |
+| Repeated paths to one original method | Preserve identity; do not create duplicate method implementations. |
+| Different implicit operations with one spelling | Prefer a clearly nearer source; peer or unorderable candidates require explicit selection when demanded. |
+
+For example:
+
+```text
+using "arena.cod" ArenaRoot;
+using "pool.cod" PoolRoot;
+import "arena.cod" reserve as arena_reserve;
+import "pool.cod" reserve as pool_reserve;
+```
+
+The explicit names select their respective source operations; an implicit `reserve` spelling need not be deleted. An explicit `import "pool.cod" reserve as reserve;` can instead shadow the implicit spelling directly. A single renaming preserves the selected source callable identity, method signatures and captures. H-230 separately gives an extension its module identity and gives same-alias composition a receiving-module union identity. The union rule concerns versions of the same semantic callable; how unrelated same-spelled families are combined is not inferred. Import permission still governs adding methods. H-232 governs the helper dependency context as discussed below.
+
+Name lookup precedes argument-type dispatch. The rule resolves one binding, then applies unique-most-specific dispatch within its visible methods. Failure to find a matching overload for an explicit binding does not revive a shadowed implicit operation. This prevents argument types from silently changing which module's operation a name denotes. It also preserves function/procedure restrictions, const/ownership permissions and argument evaluation order; aliases do not relax them. This lookup/dispatch boundary implements the H-217/H-483 priority distinction; execution evidence is recorded separately.
+
+Implicit-name ambiguity is diagnosed at demanded lookup; explicit callable extension must independently establish its selected identity. Explicit bindings may shadow unused conflicts. Scan-before-incorporation and explicit alias availability remain unchanged; these rules do not hoist module initialization or grant cross-alias extension permission.
+
+H-257 requires calls to resolve the nearest lexical value binding: a callable parameter or local supplies the callee, while a non-callable shadow makes the call ill-typed. [Lexical calls and shadowing](SymbolicDynamicScope.md#lexical-calls-and-shadowing) records the rule and shadowing diagnostics. This explicit decision is separate from the priority of implicitly selected type methods.
+
+#### Method-selection examples and evidence
+
+Callable identity, extension permission, selected implementations and body lexical context are separate. An imported extension has its receiving-module callable identity; a local declaration after using/import of a type shadows the implicit name with its local family. Combining equally specific distinct implementations remains ambiguous under H-209.
+
+The method-view fixtures (planned `e-wrks/cod-seed`) cover selected contexts, explicit aliases, result-only associations and repeated identities, but do not establish H-483/H-484's complete type/symbol selection and source-fallback behavior. [D-15](ModuleWorlds.md#type-selection-and-shadowable-associated-methods) owns current acceptance, conservative proximity and visibility boundaries. Explicit-family adaptation and unique-best dispatch retain their requirements; a local shadow has an independent identity and does not replace a helper dependency by spelling. H-485 reserves later information-level diagnostics at mentions resolved implicitly, suggesting an equivalent explicit selection. Current compiler availability remains separate.
+
+Callable-dependency analysis follows expression meaning: the selector in `record.field` is a compile-time field label even when a lexical function has the same spelling. It cannot make an otherwise source-bound method depend on the importing module. Calls in the object or stored-value expressions remain ordinary dependencies.
+
+Associated methods use declared signatures; body-inferred result types remain under separate review. Interface-only algorithms must select implementations from the permitted receiving context and check unavailable bodies when demanded.
+
+#### Concrete-data dispatch through abstract parameters
+
+H-229 requires dispatch to use the actual concrete data type. A parameter or result annotated Entity checks that interface requirement; it does not turn a Node into Entity for later method selection or erase a previously established Node <: Weighted relation. Source and caller-selected implementations still need a unique most-specific match for the concrete argument types. Abstract inheritance and explicit adapter selection determine applicability; field shape and mere module loading establish no conformance.
+
+A grouped public input may therefore admit `Shipment` while a method binds a readonly `Refrigerated` input in the same owner. If an independent method specializes another argument to the enum member `Express`, a refrigerated express shipment needs a unique best implementation at that intersection. The [worked example](SymbolicDynamicScope.md#grouped-method-definitions-and-value-dispatch) covers all four combinations.
+
+For Node <: Weighted <: Entity, the confirmed dispatch target is score(Weighted)=2 through direct, broad-parameter, nested and Weighted-helper calls. An exact score(Node)=7 remains more specific on all paths. Selecting the original Node without its adapter must still fail an Entity requirement.
+
+Concrete identity, region provenance and established conformance must survive argument/result forwarding and borrowed traversal. The compiler may retain the needed evidence as compile-time metadata; it must not add runtime interface wrappers or new ownership. Branch joins and loop-carried values cannot manufacture an interface fact that lacks justification on a reachable path. These checks preserve explicit selection rather than publishing unrelated adapter relations to every source body.
+
+Concrete dispatch chooses among visible candidates; the declared interface is not a ceiling on the actual concrete type. Direct, broad, nested, returned, field and nullable paths must preserve established concrete-type relations. A helper can use those relations for another instance of that concrete type without making unrelated caller relations ambient. Alias candidate visibility remains a separate review scope.
+
+Same-owner branches retain the common interface requirements and selected concrete target; returned views still alias original storage. Reject unsupported narrowing, cross-owner branch results and escaping local views. Returning from a factory does not publish its adapter conformance onto unrelated fresh caller values. Source-preserved and import-adapted implementations retain their distinct contexts.
+
+Symbolic reads retain the selected binding value’s established conformance facts. Perform uses the captured reference and its facts; behave uses the current reference and its facts. Rebinding does not accumulate previous interface guarantees on the symbol itself. This requires no runtime interface tag, new reference permission or owner-lifetime extension.
+
+#### Extension-module callable identities and local unions
+
+H-230 assigns distinct identities and method sets to base/ext1/ext2 versions of the same semantic callable. A using module preserves those identities when local aliases differ. When it selects those versions under the same alias, it forms a virtual method union with a fresh identity in that receiving module. This is compile-time composition, not mutation of the source modules or program-wide publication.
+
+```text
+using "base.cod" score as base;
+using "ext.cod" score as extended;
+function indirect(x:Sample) -> i64 { base(x) }
+# base defines score(Metric)=1; ext adds score(Sample)=7.
+base(x);      # required: 1
+extended(x);  # required: 7
+indirect(x);  # required: 1
+```
+
+Concrete dispatch uses Sample on all three calls. Candidate sets differ; entering a wrapper cannot add extended’s candidates to the distinct base identity. Acceptance requires the results 1, 7, 1.
+
+```text
+using "base.cod" score;
+using "ext.cod" score;
+# score names the consumer's new union identity.
+```
+
+The required composition must preserve original method definitions and source provenance. A shared inherited method reached twice is one candidate; two distinct equally specific implementations remain ambiguous under H-209. Source-defined unit constructors retain their lexical type identity and do not by themselves make an imported method context-dependent. Calls inside constructor arguments still participate in implementation selection. Declaration order cannot select a winner. A union through using does not grant import's extension permission. These constraints do not require a runtime registry, new object layout or module-qualified calls. Keeping provenance of the original semantic family separately from the selected identity is a compiler representation candidate, not a new user-visible symbol mechanism. Whether unrelated same-spelled families may be explicitly fused, and how a local method extends a union selected with mixed permissions, remain outside this confirmed scope.
+
+**Helper dependency context follows using/import.** H-232 confirms the following schematic source, with standalone export-list syntax proposed below:
+
+```text
+# base.cod
+function score(x:Metric) -> i64 { 1 }
+function twice(x:Metric) -> i64 { score(x) + score(x) }
+export score, twice;
+
+# ext.cod
+import "base.cod" score;
+function score(x:Sample) -> i64 { 7 }
+using "base.cod" twice;  # replace with import to select ext's implementation context
+export score, twice;
+
+# client.cod
+using "ext.cod" twice;
+twice(sample);
+```
+
+With `using "base.cod" twice;`, the client call returns2. Replacing that line with `import "base.cod" twice;` makes it return14. The consumer's using preserves whichever context ext exports. Import therefore has an observable adaptation role even when ext adds no overload to twice itself. It cannot be implemented as only an extension-permission bit on an otherwise unchanged callable alias.
+
+| Reuse form | Callable implementation context | Body and other lexical resources |
+| --- | --- | --- |
+| using | Preserve the selected source context. A further using/re-export does not substitute consumer implementations. | Source-defined body and its non-callable lexical bindings remain. |
+| import | Use the receiving module's selected implementations for the imported helper's callable dependencies; retain an extension-module callable identity. | Source-defined body and non-callable lexical bindings remain; this is not general body redefinition. |
+| mixin | Redefine the body in the receiving lexical/dynamic context under its existing contract. | Receiving definition rules, explicit symbol-role mappings and new captures apply. |
+
+This refines H-212's source-preserving import contract for callable implementation context, without changing type or symbol identity, private-resource selection permissions, source globals or captured effect values. Import is not an instruction to recapture a procedure, nor to replace every source name by an equal local spelling. The separately aliased base callable and a local wrapper using that alias must still return1; import adaptation cannot leak into unrelated calls. Definitions may share source bodies and machine code where equivalent, but compiler provenance must distinguish their selected contexts.
+
+For the reusable pool algorithm, an integration module imports the source-defined total and selects the adapter's lookup(Pool), then explicitly exports the integrated total. A consumer can use that exported helper without reconstructing the adapter context or duplicating the algorithm. Native acceptance must show the2/14 distinction, preservation through a further using/re-export, restoration between integration paths, deep demanded helper calls and the1,7,1 alias trace. Merely changing an expected output while retaining ambient caller-method accumulation is insufficient.
+
+H-253 requires conflicting inherited and receiver-selected overloads to reject during import adaptation. If A's helper uses score(Sample)=7 and the receiver selects B's score(Sample)=11, both definitions participate in the demanded dependency and neither silently wins. Repeated aliases of the same identity contribute once; repeated views of one declaration are distinguished from independent definitions. Ordinary unique-best typed dispatch detects conflicts and reports their locations. Direct alias selection and using-preserved helper contexts retain their own identity boundaries. Explicit conflict-arbitration syntax remains future design. The native compiler carries interpretation separately from source body resolution; import does not recapture procedures or become mixin.
+
+#### Whole-callable selections and shared aliases
+
+H-490 requires every using/import selection to select a whole callable; type association and with methods do not produce a method subset. Different selected module views may contribute their available family information, but aliases do not own filtered copies. When their identity is equal, the receiver merges the information into one local record. Both aliases and an adapted helper consult that record. Different identities remain distinct; spelling alone cannot merge their semantic records. Repeated import of one source callable into the same receiving module selects one receiver identity even when aliases differ. Locally declared overloads under an explicitly imported alias join that identity and are visible through its other aliases. This does not grant extension permission through using or merge distinct extension-module identities. H-252 requires a warning when one module declares overloads through multiple aliases of that shared identity, with opt-in promotion to an error. The prototype uses `-Wmulti-alias-extension`, `-Werror=multi-alias-extension` and the global `--warnings-as-errors` option; selecting aliases without multi-alias declarations remains warning-free. [D-15](ModuleWorlds.md#identity-records-aliases-and-publication) describes the identity-based check and preservation of helper contexts through successive imports.
+
+```text
+using "base.cod" First;
+using "base.cod" score as zipped;
+export import "base.cod" relay;
+```
+
+If the published score contains score(First) and score(Second), resolving it through fallback or explicitly as zipped accesses that family; the receiver's aliases and adapted relay share the corresponding information. Information from admitted source views still merges by identity. The source module's own information is unchanged. world-composition.cod (planned `e-wrks/cod-seed`) checks both concrete types through both aliases and an adapted helper. world-source-isolation.cod (planned `e-wrks/cod-seed`) rejects a source helper's attempt to use an unselected method even after the receiver has merged it.
+
+Compound adapted contexts and broader extension permission remain separate review boundaries.
+
+#### Explicit exports and private module resources
+
+H-231 requires `export`: every resource without an export declaration is private and cannot be selected by another module through using, import or mixin. This publication boundary applies before local aliasing or method-set composition. Import grants extension permission only after successful public selection; it cannot bypass privacy. H-233 requires an explicit re-export: an imported alias remains private in its receiving module until that module exports it. Export does not by itself grant consumers extension permission or change when module execution is incorporated.
+
+The native standalone form exports one existing local name:
+
+```text
+export Sample;
+export score;
+export @print;
+export (+);
+```
+
+H-233 also confirms export as a modifier before import:
+
+```text
+export import "base.cod" twice;
+export import "adapter.cod" Sample;
+```
+
+Each line performs the normal import and explicitly exports all resources that this import brings into the receiving module. This includes methods implicitly selected with an imported type, subject to the source export boundary; it does not expose unrelated receiving-module declarations or private source resources. The first line exports the receiving-context helper selected by H-232. A downstream using preserves that exported context. Plain import has the same adaptation/extension behavior but no publication. The modifier does not perform an extra dependency encounter, create a runtime export action, grant consumers import permission, or alter once-only source-module incorporation. An exported source name is not automatically re-exported by modules that select it. H-484/H-487 nevertheless permits downstream implicit lookup to follow source fallback relationships to deeper public names when no intermediate private binding without a matching public export blocks the path. Explicitly selecting the name from an intermediate module still requires its export; implicit reachability and that module's declared public aliases are distinct.
+
+H-488/H-491 adds `export from "source.cod" name [as public_name];` as publication-only source selection. It preserves the upstream object's identity/context and creates a public alias without creating an own local alias or extension target. A private local namesake remains private and keeps its local meaning; downstream lookup uses the explicit public identity. Ordinary export name still publishes the locally resolved object; export import still imports and publishes. The selected upstream resource must be public, and conflicting public alias identities reject. Source dependency/initialization rules remain; no TLS installation or capture is implied. [D-15](ModuleWorlds.md#publication-only-re-export) owns acceptance. Private resources, unexported aliases and ordinary imports are not automatically public.
+
+A symbolic procedure selected by export import is also explicitly public under its receiving alias. Its source captures remain intact; publishing it neither re-executes the source module nor recaptures the caller’s later bindings.
+
+Export import is the confirmed shorthand; analogous modifiers on using or mixin are not selected by this statement. Standalone re-export uses the same single-name export form. Grouped export lists remain an open surface-design detail.
+
+Here Sample, score and @print name existing local bindings, including selected aliases. Exporting score exposes its callable set; exporting Sample alone does not expose private functions whose signatures mention Sample. Type-associated selection must filter by the source's export boundary, preserving public result-only factories and inherited applicable methods. A public source-defined callable can still use private helpers internally without making those helpers directly selectable. UoM bundles likewise select exported aliases of their existing conversion entries; a private original spelling stays unavailable, and aliases of one formula/context do not multiply conversion paths. Ordinary callable import alone does not register a new conversion formula; D-11 keeps that broader adaptation/registration boundary explicit. An exported mixin body remains subject to its receiving-context name rules; export supplies no private-name bypass.
+
+Privacy, explicit re-export and export import are confirmed at the recorded named-resource scope. H-247 defines publication as public alias → identity. H-248 requires identity-centered compiler records with multiple aliases. Consumers resolve the published identity directly; the exporter's current local spelling is not another lookup step. `export import` publishes the actual imported identities, including associated methods, even when a different local binding has that spelling. world-export-alias.cod (planned `e-wrks/cod-seed`) checks both a competing local method and a frozen local helper; the imported identities remain public. A conflicting publication under the same public alias rejects. Grouped lists, broader non-callable bundles and cyclic re-exports remain draft details; H-490 excludes per-method using/import selection. H-491's export-from surface is confirmed but not implemented. A type appearing in an exported signature is not automatically directly selectable.
+
+Acceptance needs a public function using a private helper, rejected direct/private selections through all three reuse forms, alias re-export, private associated methods staying hidden, and public factories remaining available. Together with the identity increment it must check separate aliases yielding1,7,1, same-alias union deduplication and ambiguity, plus using-preserved2/import-adapted14 and export import publication without implicit re-export. Existing initialization, captures, conformance, concrete dispatch and owner checks remain relevant. Acceptance does not qualify unresolved compound contexts or the complete language contract.
+
+Lean acceptance should exercise explicit conformance without eager body completeness, rejection of undeclared conformance despite matching signatures, unrelated declared abstract constraints remaining ambiguous, and unused missing implementations remaining allowed while demanded missing implementations fail. An adapter's declared conformance must be usable through using without granting declaration permission; an unrelated same-identity view or mere WPO inclusion must not silently publish it. Different field layouts must be irrelevant to interface matching. Module cases need distributed parent/child methods, source-visible transitive methods, duplicate-path identity handling, using-only extension rejection and permitted import extension. Alias cases must show explicit shadowing of implicit conflicts, unchanged operation identity/source captures, and no fallback to a hidden operation after explicit dispatch fails. The native abstract checkpoint covers the explicit-conformance/applicability portion. The linked increment evidence covers the native association, name-priority and caller-view subset; unimplemented qualifier and owner contracts remain separate; K-400 covers the bounded typed-signature increment.
+
+<a id="dl-02"></a>
+### DL-02 — Methods, effects and entry execution
+
+H-492 admits declaration-only module cycles after identities and independent signatures are registered; callable bodies may refer across the cycle. H-495–H-498 requires static definitions in runtime module namespaces before executable initialization. The compiler orders each dependency prefix as one implicit postpon block with all explicit ordered postpon suffixes, retaining each module's context; the entry's ordinary executable prefix runs last, after its own postponed blocks. Emit a fixed native order, rejecting unproved/cyclic readiness without runtime scheduling or block splitting. [D-15](ModuleWorlds.md#module-dependency-cycles-and-initialization) owns ordering, entry default and explicit installation interactions and remaining proof/representation work.
+
+Package means the dependency/version unit; namespace means an internal grouping of modules, and a namespace segment names one level. The CLI selects the namespace containing the reserved local entry module `__main__`, with several selectable entry namespaces permitted per package (H-499/H-500). Other modules cannot select/re-export an entry. Namespace ancestry grants no imports, publication, module ownership or initialization, and unselected sibling entries do not execute. [D-15](ModuleWorlds.md#packages-namespaces-and-entry-selection) owns entry acceptance and the still-unselected CLI grammar/path mapping; existing file-based CLI support is not the new contract.
+
+**Confirmed local direction:** functions are lexical, may operate on explicitly supplied mutable memory, and exclude direct dynamic access and ordinary procedure calls (H-197/H-198). A [registered Reuse policy](SymbolicDynamicScope.md#reuse-operations-in-functions) may execute a procedure on a function’s behalf. Procedures may have ordinary lexical names or belong to symbol-identified module families and may access effects in either case. Bare symbolic definitions register/extend methods; explicit effects install compatible views (H-372). Actual argument types select family methods, with admitted combinations compiled ahead of execution (H-375/H-376). `perform` installs captured values temporarily; `behave` uses current dynamic bindings. Module top-level scopes survive initialization until process exit under H-166. H-180 preserves both captured and shadowed regional owners. [D-10](SymbolicDynamicScope.md) specifies callable and selected implementation contexts. The bounded source frontend implements typed dispatch; packet entry-method application and the broader ownership grammar remain separate design work.
+
+**Question:** What is a method's meaning, and how does the receiver select and execute the entry object's designated method?
+
+- Specify receiver binding, arguments/results, dispatch, method identity/version and access to the execution context. Decide whether definitions travel with a packet, are imported, or are resolved from already loaded definitions.
+- Distinguish explicit-argument operations from ambient dynamic-context access. A database write or external operation is not excluded from a function merely because it changes external state; its required inputs and allowed intrinsic contract must be explicit. Define ordering, errors and capability binding; suspension, persistent continuations and cancellation remain separate choices.
+- Keep business decisions expressible in the typed program representation. Identify which primitives are supplied by native handlers and how two environments can interpret the same business program.
+
+**Proposal to discuss:** an illustrative `entry.apply(context) -> Result<Response, ApplyError>` contract, with methods resolved against explicit definitions and bindings. Serialized native function/member-function addresses would not provide a relocatable cross-process method identity.
+
+**Decision evidence:** trace a method invocation, including dispatch resolution, a branch based on an effect result, a missing capability and an application error. Record the chosen semantics rather than merely the spelling of `apply`.
+
+<a id="dl-03"></a>
+### DL-03 — Regions, ownership and lifetimes
+
+H-262 permits a named non-optional owning region to supply an effect installation; after transfer its name is unavailable at compile time, with no implicit null value. H-182’s writable optional source is a separate facility for explicit optionality. H-183 still requires the remaining ownership language to be coherent. The [regional ownership draft](RegionalOwnership.md) coordinates construction, expression categories, writable-place syntax, optionality, borrow validity and cleanup. H-263 preserves pre-existing views while the new local owner remains alive and permits access; ending that scope or sending the region out revokes access. H-264 selects the first typed let/make/root-initializer form. H-267 qualifies D-17 E1–E5 for bounded typed construction, borrowing/owning calls and exception control; H-269 retains explicit causes beyond catch. K-414 records native acceptance. Extended qualifiers, reassignment and transport remain separate.
+
+**Confirmed local direction:** ordinary user storage uses lexical scopes and regions; H-277 additionally places symbolic bits payloads directly in TLS. Ordinary users can opt into [explicit heap placement in `crt`](ConstructionAndAcquisition.md#manual-heap-placement-in-crt) and take responsibility for its lifetime. H-180 reaffirms capture of permitted dynamic values; resource capture/replay does not copy the graph or consume ownership. H-277 admits region-symbol-backed interior references with lifetime checks; H-280/H-281 distinguishes their scoped rebinding from bits transfer. H-177 allows ordinary owning handles. Each region holds one direct-pointer graph, and all of its pointer edges stay inside that region. H-99/H-100/H-156/H-157. [Capture and lifetime discussion](SymbolicDynamicScope.md#storage-carriers-capture-types-and-lifetime)
+
+**Regional access:** functions operate on explicitly supplied regional data and may modify it; they cannot read/write dynamic bindings or invoke procedures. Procedures may call functions. H-197/H-198 establishes this mutable-state baseline; a separate const function may serve future read-only requirements. Regional references preserve their enclosing region association and lifetime across nested calls and returned views. See [D-10 storage semantics](SymbolicDynamicScope.md#storage-carriers-capture-types-and-lifetime).
+
+**Ownership boundary:** H-190 makes whole-region ownership intrinsic. Intra-region allocation/reuse policies belong to CoD user code, including free lists and pools. Typed slot reuse neither releases part of the region nor guarantees that an old reference still identifies the same logical item. D-14 prioritizes the missing ordinary holder, construction/result, optionality and reference-validity contract before chan transfer.
+
+Lifecycle acceptance requires each selected short-circuit scope to release its local region before the next iteration, skipped operands to allocate nothing, and captured/hidden enclosing owners to remain live. These requirements do not decide pending owning construction, transfer or chan choices.
+
+**Question:** Which region owns every value and reference throughout packet application, querying and persistence?
+
+- **Confirmed transfer mechanism:** cross-region object-graph transfer, including packet-to-DBMR and DBMR-to-DBMR reconstruction, uses `<-` with third-party library overloads for the graph data structures concerned (H-351). [The transfer contract](RegionalOwnership.md#bits-field-transfer-and-user-defined-graph-conversion) supplies owner/access checks and rejects default transfer of pointer-bearing objects without a matching method. Library algorithms define topology handling and failure behavior; this does not select a universal compiler-generated graph copier.
+- Distinguish packet construction/receive storage, persistent DBMR storage, query scratch and response storage. Define allocation, borrowing, mutation and region destruction rules.
+- The selected library defines which graph is transferred into DBMR and how its data is updated; the application's persistence protocol determines when those changes are durable. Independently retained regions participate through business identity/lifetime protocols; a short-lived packet pointer cannot become a stored cross-owner edge.
+- Require each selected graph-transfer library to state its sharing/cycle and runtime-resource semantics. Cross-region reconstruction neither copies/moves a regional C++ object nor transfers whole-region ownership merely by using the same operator spelling.
+- Specify when bindings or borrows pin a region and what happens on remapping, unloading and generation changes. Decide which guarantees the checker proves and which a runtime boundary verifies.
+
+**Application/library work:** select the packet/database graph library and document its update, failure and temporary-storage contracts for each workflow. The language does not select one update/history policy for all libraries. Actor support and snapshot persistence retain the separate design boundaries in DL-05/DL-09.
+
+**Decision evidence:** a lifetime diagram for one request, including a rejected escaping reference, a result surviving packet disposal and a query whose temporary allocations can be released.
+
+<a id="dl-04"></a>
+### DL-04 — Packet lifecycle, framing and compatibility
+
+**Question:** What exact bytes form a complete, interpretable packet, and when may its entry method run?
+
+**Initial compatibility decision (H-352):** use a manually assigned root-type compatibility identifier, such as a UUID. It records the producer/consumer's declared compatibility agreement; it is distinct from the compiler's type identity and does not itself derive compatibility from layouts. The identifier's exact declaration, encoding and location remain protocol details.
+
+**Later direction:** consider compatibility checking across the layouts of all ADTs involved, with a checksum for fast matching. The layout description, dependency coverage, comparison rules and checksum choice remain to be designed. This direction neither introduces general RTTI nor establishes cross-architecture portability by itself.
+
+- Define total-length meaning, header encoding, occupied bytes versus reserved capacity, root location/type and dependency identification. Decide what is carried in the packet versus pinned in the connection context.
+- On the inter-Actor AKCP/UDP path, partial bytes stay private until the complete region passes admission. A failed transfer publishes no root. Define region framing across bounded records, recovery of the next boundary, structural validation and disposal of partial storage. [Whole-region transfer](ActorChannels.md#regional-transport-over-akcp)
+- Specify the layout/ABI agreement represented by the initial manual identifier, including byte order, field widths and alignment. Semantic/schema versions remain distinct from layout and ABI compatibility; builds on multiple architectures do not establish image compatibility.
+- Decide mutation rights during construction, after sending and after reception. Whole-region relocation preserves valid relative layouts; arbitrary truncation or object movement does not follow from that property.
+
+**Proposal to discuss:** construction → sealing → complete reception → validation/binding → application. The total binary length is confirmed; sealing and this exact state model remain proposals.
+
+**Decision evidence:** annotated packet layout, split/combined input examples, an incompatible root/dependency example and a declared byte-order, width and alignment policy for the chosen peers.
+
+<a id="dl-05"></a>
+### DL-05 — Application, commit and retry
+
+**Question:** What observable event means that a packet has “taken effect”?
+
+**Assigned design responsibility (H-352):** [Actor-model design](GlobalVariablesDoneRight.md#actor-implementation-readiness) must design the language-level support applications use for outcomes, failure and recovery. The packet format and graph-transfer operator do not impose a database transaction protocol.
+
+- Actor design must state sending/receiving, handler completion and failure boundaries. D-10-ACTOR-CHAN refines H-168: sending is fire-and-forget except for reported systemic communication faults likely to compromise subsequent sends. It supplies no reception guarantee, receipt or application-completion acknowledgement.
+- Applications use the Actor facilities to define any response, retry, duplicate-handling or compensation protocol they need. Distinguish fully received, applied in memory and durably committed outcomes in that protocol.
+- Snapshot/file operations supply the persistence boundary in DL-09; their failure behavior must be explicit before applications can rely on it. D-10-ACTOR-CHAN fixes one dedicated OS thread per Actor. Priority/fairness policy, supervision, exactly-once application protocols and cross-region transactions retain their separate scope.
+
+**Decision evidence:** a small outcome table for failure before application, during application, after commit but before acknowledgment, and during retry. Select only the guarantees needed for the first business workflow.
+
+<a id="dl-06"></a>
+### DL-06 — Updates, visibility and history
+
+**Confirmed responsibility (H-352):** importing different libraries selects different `<-` overload logic for data processing. DBMR does not impose a universal overwrite, immutable-version or tombstone policy. Method selection follows the existing module-world and dispatch rules; an import does not mutate another module's methods.
+
+Each library/application contract must state:
+
+- Insertion/update/deletion behavior, visible records and statistics, retained history and any tombstone scheme.
+- The relation between logical updates, allocation/reuse, event history and audit records. Allocation policy alone does not require recording reads or retaining every prior value.
+- Writer/reader coordination, snapshot boundaries and index visibility using the selected Actor/persistence facilities.
+- Which facts are authoritative, which derived structures can be rebuilt and which changes invalidate cached results or specializations.
+
+These are contracts of the selected libraries and application, rather than one unresolved language-wide choice between overwrite and append.
+
+**Decision evidence:** show the visible records, statistics and retained bytes after create → update → delete, including the same sequence across close/reopen.
+
+<a id="dl-07"></a>
+### DL-07 — Retrieval, statistics and indexes
+
+**Question:** How does business code express queries, and what meaning, ownership and cost do their results have?
+
+- Express lookup, traversal, filtering and aggregate operations through user-program libraries under H-352's extension direction. Dedicated query syntax is not selected; library contracts define their available operations and costs.
+- Define result types, ordering where observable, visibility and errors. Decide whether results are borrowed views, iterators pinned to a snapshot, or independently owned response graphs.
+- Specify index semantics, maintenance and rebuildability. Record when an index is merely an acceleration structure versus part of a required business constraint.
+- Keep temporary query allocations distinct from permanent database growth; choose representative measurements before setting performance targets.
+
+**Decision evidence:** lookup plus a filtered aggregate before/after updates and compaction, with explicit result lifetimes and a correct path when a rebuildable index is absent.
+
+<a id="dl-08"></a>
+### DL-08 — Identity, references and versions
+
+**Question:** Which identities survive transport, independent region loading, compaction and definition changes?
+
+DL-04's root-type compatibility identifier identifies a representation agreement, not a business entity or its location. Libraries/applications still define the logical keys used to find transferred or rebuilt data.
+
+- Distinguish domain entity, graph node, type/method definition, region, physical location, execution and effect-occurrence identities. Decide which require persistent identifiers.
+- Define efficient intra-region references and business protocols for relationships between independently managed regions. The protocol determines identity and version selection, missing targets and any access lifetimes.
+- Decide how packets refer to existing entities when compaction moves them. Compare stable logical IDs and version-qualified business keys.
+- Specify schema evolution and migration boundaries, plus how independent domain identities and mappings remain explicit. Type identity, schema revision and layout compatibility are separate questions.
+
+**Proposal to discuss:** stable logical identity at externally retained boundaries, with compact relative references inside pinned regional layouts. The particular identifier, lookup structure and generation mechanism are open.
+
+**Decision evidence:** independently reload two related regions, then compact one and resolve an earlier packet's target under the chosen version policy.
+
+<a id="dl-09"></a>
+### DL-09 — Compaction and backing-file publication
+
+**Question:** Which retained semantic graph is rebuilt, and how does the new backing file become authoritative?
+
+**Language support direction (H-352):** plan an operation that saves a region snapshot directly to a disk file, including replacement of an existing file. Applications decide and implement the business workflow around it. This is a required design work item, not an implemented API or a selected crash/durability guarantee.
+
+- Applications and their libraries select roots, reachability and retention rules for current facts, history, tombstones, dependencies and live execution state. Retaining all history limits what compaction can discard.
+- Reconstruct retained graphs in the new region through third-party library `<-` methods under DL-03. The library supplies traversal and reference reconstruction for its structures, preserving the identities, sharing and cycles required by its declared semantics. Whole-region relocation and graph compaction remain different operations; the language does not acquire a universal compactor from this transfer contract.
+- Applications choose when to rebuild and how active users or queued requests are coordinated, then invoke the snapshot/file facility. An exclusive maintenance boundary and online rebuilding are application strategies, neither mandated by this language direction.
+- The snapshot operation still needs a precise capture/consistency, byte-range, error, replacement and durability contract. Applications use that contract to implement publication, reopening, recovery and old-file removal. File replacement alone does not supply a transaction or recovery protocol.
+
+**Remaining language work:** specify the snapshot save/replace interface and its observable outcomes. Library graph transfer supplies reconstruction; the application supplies compaction scheduling, retention and publication policy.
+
+**Decision evidence:** retained facts/identities and query results agree before/after rebuilding; discarded state no longer occupies the new payload; interrupted publication has the outcome promised by DL-05.
+
+<a id="dl-10"></a>
+### DL-10 — Source, diagnostics and editing
+
+**Question:** How do humans and tools author, inspect and modify the same semantics that DBMR stores and execution consumes?
+
+- Decide surface notation after representative semantic examples exist. Existing YAML conversions are useful references, not an automatically selected language syntax.
+- Distinguish readable partial projections from complete reconstructible source. Define how identity, sharing, cycles, bindings, imports, versions, comments and provenance survive a full round trip.
+- Connect diagnostics, completion, hover, definition navigation and semantic edits to the same checked definitions. Distinguish source locations from stable semantic identity.
+- Specify a bounded first editing workflow, including version conflicts and failed checks. Decide what is needed for the first language milestone versus later IDE integration.
+
+The native source prototype reports selected implementation contexts alongside ambiguous method candidates and identifies the selected procedure declaration when a function demands an effectful method. These are source/checker diagnostics, not an implemented semantic-graph IDE protocol.
+
+**Decision evidence:** render and reload a shared graph with imports; make one text edit and one equivalent structural edit; retain meaning and useful diagnostics. The current C++ clangd acceptance does not establish these future DSL capabilities.
+
+#### Definition doclets
+
+A triple-quoted token in leading documentation position attaches to the next named definition in the same declaration list. Put it directly before the definition, including its `export` or other declaration prefixes. Comments and whitespace, including blank lines, may intervene. An intervening statement separator or unrelated item ends this association. In a field or enum list, put the next member’s doclet after the separating comma and immediately before that member. Line placement alone cannot turn a return operand into documentation. Use grammar position to decide attachment for a declaration, method overload, data constructor or named field. A closing delimiter ends the current list. A doclet cannot drift across that boundary or past a malformed declaration onto its next valid sibling. A triple-quoted operand, initializer or callable result remains a [runtime text literal](Utf8Strings.md#multiline-string-literals).
+
+```cod
+"""Checks whether a row contains a node. See AstSlot (planned `e-wrks/cod-seed`)."""
+export func occupied(slot:const AstSlot in O) -> bool where {const owner O} {
+    case slot of { Occupied -> true; Vacant -> false }
+}
+```
+
+The seed and booter need only accept the documented definition and skip its doclet in that position. Doclets have no evaluation, storage, checked effects or export identity. Future `codmate` analysis retains the doclet’s source range and the documented declaration’s identity. A tooltip at a reference follows the resolved definition, including through renamed imports and re-exports. A call resolved to one overload shows that declaration’s documentation. Where an incomplete reference has multiple candidates, the IDE preserves the distinction between them.
+
+The tooltip supports navigable links in its text. In the example the link label is `AstSlot` and the destination is the definition selected by that name in the **documented declaration’s** context. Opening the tooltip in another module cannot retarget the link to that module’s same-spelled type. An unresolved or ambiguous link keeps its text available. Rich markup, rendering and IDE protocol details belong to the tooling. Verify the feature from a reference site with a renamed import and a shadowing name. Verify separately that adding the doclet leaves compiler behavior unchanged and returning the same text still produces its bytes.
+
+<a id="dl-11"></a>
+### DL-11 — C/C++ and other runtimes
+
+**Question:** What interoperability contract exposes useful operations while preserving regional and language semantics?
+
+**Planning direction (H-352):** provide a service provider interface (SPI) through which third parties can extend intrinsics; other extension logic belongs in CoD user-program libraries. External C and C++ systems can integrate through CoD’s C native interface. The SPI is the intended extension path. Provider registration and loading remain open.
+
+- Specify ownership of buffers/regions, borrowed-view lifetimes, allocation/deallocation symmetry, error results, calling threads and callbacks. Separate physical image compatibility from a function-call ABI.
+- Decide which foreign values must be materialized and which runtime handles can be temporarily bound. Native heap pointers, callbacks and operating-system handles need an explicit execution-lifetime treatment.
+- Define how providers expose typed intrinsic operations and how external runtimes construct/check packets, invoke methods, consume responses and bind effects while preserving language invariants. Provider selection must fit module-world visibility and function/procedure contracts; it does not imply mutable shared registries or dynamic code loading.
+
+**Remaining interface work:** typed provider declarations, compiler/runtime integration, native argument/result and error conventions, owner/lifetime checking and provider version compatibility. The CoD-facing interface uses C. A provider can adapt its own implementation language behind that boundary. Handle representation and the need for a wrapper depend on the operation. No third-party intrinsic extension is claimed implemented here.
+
+**Decision evidence:** trace one foreign-runtime caller through construction, application, result consumption and release, including an error and a rejected lifetime violation.
+
+<a id="dl-12"></a>
+### DL-12 — Initial scope and execution strategy
+
+**Question:** What is the smallest language and runtime implementation that can demonstrate the selected semantics without making the host language their only definition?
+
+- Use direct LLVM IR as the sole execution lowering path under H-143. Keep source semantics and future persistent semantic graphs distinct from derived .ll/.bc artifacts; use LLVM's standard optimization pipeline without a multi-backend framework or custom micro-optimizations.
+- Decide which typed representation, checking rules and handler interfaces are shared. Layout/validation facilities must follow one defined type contract; graph transfer/compaction algorithms remain library code under H-351/H-352, with no implicit compiler-generated universal traversal.
+- Bound syntax, ADT/GADT features, effects, query primitives and FFI for an initial version. Distinguish deliberate omissions from restrictions that would prevent multi-domain integration or later type/kind work.
+- H-106 separates complete dependency scanning/registration from entry-driven compilation of execution semantics. Top-level procedure declarations do not execute during scanning. H-495–H-498 orders once-incorporated initialization blocks statically, with static namespaces ready first and entry execution last.
+- Keep program intent separate from native code and caches. H-96/H-102 specify demand-driven whole-program compilation, with the complete caller paths available and no independent module compilation. Collect required symbolic variables, check binding availability/types, then lay out direct access in each Actor's dynamic context on its dedicated OS thread. Concrete lowering, specialization and cache dependencies remain to be specified; this does not select machine-code JIT.
+
+**Current bounded implementation:** the native source prototype (planned `e-wrks/cod-seed`) parses/checks CoD, specializes demanded call paths and emits LLVM IR/bitcode directly. The existing compiler/linker builds the native result with a small C++ system runtime. Experimental syntax and limits remain explicit. A persistent regional typed program core, general GADT and stable interoperation ABI remain design work. H-143 selects this execution path; H-144/H-145 require focused verification and removal of unnecessary complexity.
+
+**Decision evidence:** a scoped feature list, one lowering/execution trace and a comparison criterion between reference behavior and the selected production handler.
+
+<a id="dl-13"></a>
+### DL-13 — Worked examples and readiness for development
+
+**Question:** Which concrete example and acceptance boundaries make the first implementation worthwhile and reviewable?
+
+**Selected first application for discussion:** steady recurrent SNN activation (planned steady-snn repository), supplied by the user in H-08 and maintained separately under H-11. Its model, resource planning and application decisions belong to that document set. Only explicitly selected reusable requirements enter the language topics here.
+
+Candidate observations to agree during discussion:
+
+1. A checked sum/product model and typed method express a selected application state transition, including a branch based on an input or computed result.
+2. Framing, root resolution and entry invocation follow a stated protocol; incomplete or incompatible input cannot accidentally invoke the operation.
+3. Packet, persistent and temporary data obey the chosen lifetime rules; references do not outlive their storage.
+4. State visibility, statistics and any selected persistence/commit outcomes match the specified model, including its explicitly selected failure cases.
+5. Rebuilding preserves retained identities, graph relationships and query results while removing the state the retention policy permits discarding.
+6. One business program runs under reference and optimized interpretations, with the same defined semantics and explicitly bounded numerical differences where relevant. Persisting/reloading state is a separate acceptance item if included in the milestone.
+7. A source round trip and a foreign caller exercise the same checked semantics, at the scope selected for the milestone.
+
+This first local example is a possible intermediate milestone. The charter's broader validation target includes two independent domains, explicit integration and two effects interpretations; a single-domain demonstration alone would not establish that target. Decide when to add the second domain and integration example rather than dropping them implicitly.
+
+**Development boundary:** H-96 explicitly places joint development in scope. The paired development plan (planned steady-snn repository) proposes a small symbol/call-path core followed by one complete incoming-gather frame. Record each implemented portion's explicit decisions, value derivation, invariants, interfaces, non-goals and acceptance criteria as a qualified contract. Unrelated open topics need not all be solved first, but the selected portion's dependencies and unresolved limits must be clear. Build and test authorization remains governed by repository rules.
+
+<a id="dl-14"></a>
+### DL-14 — Symbols and dynamic call paths
+
+**Confirmed:** module-defined symbols have strict identity, imported aliases retain it, and independent origins/versions remain distinct. A typed symbol declaration fixes the binding type; use requires a supplied value along the demanded call path. Reads use `@name`; bits/ownership transfer uses `effect @name <- value`, and object-reference rebinding uses `effect @name = value`, restoring on scope exit. Bits symbols reject the equals form; reference effects satisfy their declared owner contract: region-selector/group forms retain their resource constraints, while H-561's explicit owner-parameter form admits proved lexical and ordinary regional owners. Each installation preserves its selected target and actual owner through restoration/capture. Runtime handler definition activation snapshots required symbolic bindings; module method registration does not; `perform` temporarily installs them, `behave` retains current bindings. Demand-driven WPO checks required bindings over caller paths; missing values are compilation errors, not runtime fallback.
+
+**Confirmed module practice:** H-242 vocabulary modules define typed symbols, types (primarily abstract, with some supporting ADTs) and their method collections, with comments explaining their meaning. Selecting the same resolved vocabulary establishes common identities across independent module-world copies; this does not create one shared mutable world. H-242 broadens H-105's earlier symbol-only idiom. The [two-world inventory](ModuleWorlds.md#vocabulary-modules-establish-shared-identities) records the identity role. The following using/import/mixin rules describe the confirmed prototype baseline whose detailed world interaction remains under architecture review: `using` preserves the selected source definition and callable implementation context. `import` retains its source body, non-callable lexical bindings and captures, selects the receiving module's ordinary callable implementation context, and permits extension under H-230/H-232. `mixin` redefines a source body in the receiving lexical/dynamic scopes under H-212. These definition and implementation choices are separate from `perform`/`behave`'s captured/current value choice. D-10 records the native subset and pending compound-selection boundaries. H-231/H-233 requires explicit publication at every module boundary, including re-export.
+
+**Confirmed module phases:** H-106/H-107 permit symbol/function definitions and bits globals initialized by literals or function calls, plus top-level `effect`/`perform`/`behave` expressions. Procedure definitions register during scanning; neither their definition semantics nor global initializers/top-level expressions execute during that scan. All entry dependencies are scanned/loaded before entry execution is compiled. Under H-495–H-498, static namespaces precede the fixed initialization sequence, dependency prefixes join that sequence as implicit blocks, and entry execution follows all initialization; source encounter does not override readiness.
+
+**Confirmed immediate review:** every cross-module reference triggers module execution semantics (H-109). Its top-level scope remains alive until process exit (H-166); `using`/`import`/`mixin` retain H-110’s explicit selection of effective resources. Initialization completion is not resource destruction. Every `effect` yields void (H-288); object-reference rebinding uses `=`. A body-bearing effect installs its own anonymous family. `effect proc @p;` activates an existing lexical family explicitly.
+
+**Implementation boundary:** the native subset checks typed bindings, demanded captures and bits-global initializers. Durable package/symbol identity encoding, general capture admissibility, scheduled initialization details and runtime layout/caching remain open; declaration-only cycles are permitted by H-492 but unimplemented in [SymbolicDynamicScope](SymbolicDynamicScope.md). The bounded implementation does not supply a persistent symbol ABI or independent module compilation.
+
+**Origin/alias review:** H-112 requires explicit provenance and local aliases. H-113 excludes lexical symbolic variables and ordinary assignment. Selections resolve symbol names at compile time. The bare expression provides the selected identity at runtime. The symbolic value read accesses its active binding. H-115 permits a body alias map with matching-name defaults, now belonging to mixin under H-212. The prototype H-116 destination form uses `mixin "module" @source as @local`; its implicit installation requires migration under H-372/H-373. [D-10's relationship model](SymbolicDynamicScope.md#symbol-origins-aliases-and-dynamic-values) separates identity selection, handler definition activation and body translation. H-117 proposes `symbol from "module" @source as @local` and `with { @local as @source_role; }`, read as supplying a local symbol for the source body’s role. H-118 authorizes implementing these discussed forms. The target compiler must separate selection from explicit effect installation and resolve body aliases before runtime capture analysis; existing implicit-installation paths require migration. Broader mapping edge policies remain open; unsupported cases receive explicit diagnostics.
+
+**Selection migration:** H-372/H-373 supersedes the implicit-installation portion of H-119/H-120’s using abbreviation. Selection/aliases and runtime installation must be separate; preserve same-identity aliases, explicit definition installation and once-only source initialization. The compiler’s current shorthand/destination paths remain implementation evidence pending coordinated migration, not the final stage contract. [D-10](SymbolicDynamicScope.md#source-selection-and-explicit-installation) identifies this boundary. Namespace and exact grammar choices remain DD-AOT-07 work.
+
+**Entry installation.** The command entry’s selected symbolic procedure family supplies a default when initial TLS can satisfy its capture. An ineligible family remains selected and can be installed explicitly once its requirements are available. See [entry procedure family defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults) and the [dependency-write boundary](AheadOfTimeExecutionPreparation.md#entry-installation-and-unused-dependency-code).
+
+**Decision evidence:** alias/version separation, nested effects, both call modes, transitive `behave` dependencies, a reachable path missing a required binding, scan-time absence of effects/captures and an encounter order different from dependency scan order. No independent module compiler is presumed.
+
+<a id="dl-15"></a>
+### DL-15 — Callable definitions, expressions and storage
+
+**Confirmed:** functions are lexically defined and use explicit inputs/outputs. H-184 permits procedures with ordinary lexical names or symbolic dynamic bindings; both may access effects. A named lexical procedure supports direct calls. A handler definition can call such a procedure by name. H-186/H-187 allows `proc @p(...) -> RT { ... }` to introduce the symbol and method; H-372 separates this compile-time registration from runtime installation. An effect with a body installs its written local method or [grouped installation](SymbolicDynamicScope.md#installing-a-local-family-with-several-methods) for dynamic calls. The keyword `proc` is optional in that form. `effect proc @p;` activates the selected family. A direct `@p(...)` call selects that family lexically and uses current dynamic bindings. A symbolic procedure signature uses `proc(T1, T2) -> RT`. H-189 gives direct lexical calls current dynamic bindings; symbolic perform alone replays captured values. Module initialization is the top-level dynamic scope. Symbol reads and writes are expressions, and `void` indicates a result with no meaningful value. User storage is stack or regions, with ordinary owners and region-backed dynamic resources as separate uses. H-180 reaffirms dynamic-value capture; shadowing preserves owners and does not release hidden regions. Physical references stay within their region. Business associations between regions follow H-157.
+
+**Open:** family-view compatibility/representation, concrete-type evidence through abstract results, coverage closure, namespace/staging and diagnostic mechanisms in D-21; the first regional GADT construction contract and business protocols for logical relationships between regions retain their separate scope. A scope-local `effect` restores on exit under either call mode; `behave` does not make rebinding permanent. No `malloc` closure, raw stack reference capture or user-visible host address is inferred.
+
+**Decision evidence:** lexical function lookup and dynamic handler selection, effect access rejected in functions, expression result typing, scope restoration, and capture/lifetime examples. H-98–H-104, D-10.
+
+<a id="dl-16"></a>
+### DL-16 — Language and SNN development together
+
+H-96 establishes coordinated language and SNN development within qualified scopes. LanguageCoDesign (planned steady-snn repository) proposes application-driven increments; [current source support](SymbolicDynamicScope.md) is maintained separately. H-94’s target-owned two-frame pull bounds the application without fixing neuronal equations or training algorithms.
+
+**Current increment:** H-221 authorizes ten hours of active language/runtime work, excluding waits, under the confirmed module, type, method and regional-access contracts. H-122/H-123 keeps SNN modeling and learning outside this scope. H-225–H-227 fixes associated signature membership, using/import-dependent local declarations and caller-selected ordinary implementation views. New unresolved policies remain queued for consolidated review under H-160. Application-shaped arithmetic fixtures validate programming facilities without becoming model equations.
+
+The native subset includes nominal regional data products, abstract interfaces with explicit adapter conformance, FP32/FP64 values, typed function/procedure dispatch, parenthesized intrinsic/operator overloads, named UoMs and selected conversion routes. Bounded loops/reductions, static SoA arrays, caller-region allocation, explicit-memory mutation, borrowed traversal/results and repeated multi-module A/B gathers have native evidence. Whole-image relocation and scope-lifetime checks retain their own evidence. Source syntax and owning-region specialization are bounded prototype conventions; no full storage ABI, cross-region representation or modeling acceptance is implied. H-139–H-141 motivates complex dependencies, once-only incorporation after scanning and measured initial inlining.
+
+Numerical evaluation motivates functions with explicit inputs; dynamic frame context and ambient services motivate procedures. Functions may edit explicitly supplied memory. Each increment requires semantic examples and execution evidence before optimization or SNN learning success is claimed. The case catalog (planned steady-snn repository) specifies application-driven targets; current compiler coverage is maintained in the source capability reference. Full catalog and neuronal acceptance remain separate.
+
+<a id="immediate-increment-decisions"></a>
+#### Immediate increment decisions
+
+H-133–H-138, H-148–H-150 and H-153–H-155/H-158/H-159 resolve the following choices without requiring another lifetime mechanism or compound-unit algebra:
+
+| ID | Decision | Current rule |
+| --- | --- | --- |
+| LI-01 | Result references from a function | H-133/H-197: returning an existing input-reachable reference retains its source-region lifetime. Mutation is allowed; returning a view cannot keep a locally released region alive. |
+| LI-02 | UoM definition reuse | H-134: fresh definitions and one-shot using only; no UoM import. Select the intended UoMs and their associated conversions together. Partial selections exclude conversions involving omitted UoMs; repeated using does not extend the bundle. |
+| LI-03 | Conversion during method selection | H-135: H-260/H-261 `amount:f64(m)` preserves unit identity while allowing lossless representation widening; `amount:f64(m*)` also permits selected unit conversions. This is a user-declared parameter policy, not a universal language restriction. |
+| LI-04 | Conversion route selection | H-136: discover routes at compile time, choose a unique route automatically, warn about unresolved alternatives and allow warnings-as-errors. H-137/H-138: a direct conversion wins; otherwise use the declared indirect route, illustrated by `m* <- cm <- mm`. |
+| LI-05 | Argument/conversion order | H-148: evaluate each argument once and finish its selected conversions before evaluating the next argument. An earlier failure prevents later argument effects. |
+| LI-06 | Local value names | H-149: nested scopes may shadow outer locals; declarations within one scope must be unique. The initializer sees the outer value, and scope exit restores its visibility. Function parameters and loop bindings share their body’s declaration scope. |
+| LI-07 | Reserved expression names | Reserve literal and control spellings that preclude lookup. The ten [ordinary names](SymbolicDynamicScope.md#ordinary-names-for-traversal-and-storage) use ordinary binding and dispatch. `touch @symbol` declares a symbolic dependency. |
+| LI-08 | Intrinsic/operator overloads | H-153–H-155: reserve ordinary keyword names and allow parenthesized operation methods of either callable kind. H-158: intrinsics use compiler-internal representation, separate from CoD symbols. H-159: a selected procedural operation uses current bindings, like `behave`. UoM conversions remain pure. |
+
+The run develops structured product values, named UoMs with these selection/conversion rules, Julia-style argument-type methods and parenthesized operator names, bounded numerical iteration, static SoA regional arrays and owner-tracked explicit-memory traversal. Regional references preserve lifetime and relocation. A first-field self-reference stores the enclosing object’s positive offset. [Local value shadowing](SymbolicDynamicScope.md#local-value-shadowing) follows H-149; symbolic writes still require `effect`. Compound-unit algebra, general GADT machinery, custom operator precedence and cross-region representation remain separate increments. H-161 reserves primary module-form words against ordinary declarations and aliases. H-162 selects the distinct `(=)` family; the [current indexed assignment signature](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads) is `([]=)(array, value, index)` while preserving nominal container/index types. Field writes use `record.field <- value` or `record.field = target` according to the destination. General computed field selectors remain open. The completed H-147 work period and H-160 review retain their historical scopes. No new SNN dynamics or learning rule enters this work.
+
+Validation uses CoD language/runtime component checks and arithmetic fixtures: strict versus convertible parameters, using-bundle selection, route preference/warnings, structured index conversion, rejected domain mismatches, nested alias-sensitive reads and writes, returned input references, and repeated numerical gather/A-B execution. Existing numeric failure behavior supplies a reference for invalid arithmetic; no new exception/recovery framework is required. Source-only compilation uses the repository's active build tree and normal build command; build configuration and toolchains remain unchanged.
