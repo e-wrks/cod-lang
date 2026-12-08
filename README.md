@@ -67,6 +67,8 @@ For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.m
 
 **Planned `e-wrks/cod-seed`.** The `seed/` directory will contain the C++ translator for trusted CoD. It builds the CoD-written bootstrap stage in `booter/`, which checks its own source and produces the next booter. Milestone GitHub Releases will identify delivered bootstrap versions.
 
-**Planned `e-wrks/cod`.** The production compiler owns compile-on-demand, optimized builds and production diagnostics. Planned `e-wrks/codup` supplies the matched toolchain.
+**Planned `e-wrks/cod`.** This repository will own `cod` for compile-on-demand, `cfe` for optimized builds, and `codp` for package management.
+
+**Planned `e-wrks/cod-mate`.** This repository will own the `codup` toolchain installer, the language server, and editor integrations.
 
 Propose changes and record user decisions in this repository’s [issues](https://github.com/e-wrks/cod-lang/issues) and [pull requests](https://github.com/e-wrks/cod-lang/pulls).
