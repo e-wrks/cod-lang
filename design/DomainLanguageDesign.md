@@ -29,7 +29,7 @@ H-257/H-258 requires nearest lexical callee lookup, shadowing warnings, distinct
 
 Cross-process send/receive of regional packets and region-backed resources shared through dynamic context are distinct scenarios under H-180. They share storage/lifetime invariants, but capture replay, resource installation and packet consumption are different operations. Neither scenario defines the other’s access or cleanup contract.
 
-These are summaries of the user's statements, not inferred approval of the preceding assistant's recommendations. The original statements and their provenance are recorded in,.
+The following table summarizes the scope of the working design. Use the published version and its specification to cite the released contract. [Design workflow](../AGENTS.md#design-issues-pull-requests-and-releases)
 
 | Goal | Confirmed direction | Discussion coverage |
 | --- | --- | --- |
@@ -47,15 +47,15 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
 
-The governing context is [the charter](RegionalSemanticPlatformCharter.md), especially §§2–8, 11–14, with the human-confirmation limits recorded under D-00. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+The governing context is [the charter](RegionalSemanticPlatformCharter.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
-H-96 puts coordinated language/application development in scope. Each implemented increment needs a bounded contract grounded in the recorded human decisions; the direction does not select all mechanisms or authorize toolchain/configuration changes. Build and test operations retain the repository rules. It does not select a concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language or code-generation dependency. The scope of the first language version is open; broader GADT, kind-level and multi-domain goals remain in view when choosing a smaller initial scope.
+H-96 puts coordinated language/application development in scope. Define a bounded contract for each increment and track unresolved choices in design issues. A concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language and code-generation dependency remain choices for their respective designs. Follow the implementing repository's rules for its toolchain, builds and tests. The scope of the first language version is open. Keep the broader GADT, kind-level and multi-domain goals in view when choosing it.
 
 `apply`, `Result`, `execution_context` and similar names below are explanatory notation, not chosen syntax or API names. H-143 selects direct LLVM IR for execution lowering; C++ supplies native system services and compatibility boundaries. C++ compatibility does not determine the domain language's semantics.
 
 ## Discussion dashboard
 
-**Status vocabulary:** `open` means discussion is needed; `proposed` means a candidate answer is recorded; `confirmed` requires an explicit human decision for the stated scope/revision; `superseded` preserves an older decision and links its replacement. Topic progress and implementation qualification are separate: a topic can contain a useful proposal while its design authority remains `pending-human`.
+**Status vocabulary.** An `open` topic needs discussion. A `proposed` topic has a candidate answer. The status `confirmed` marks a settled design with a stated scope. A `superseded` entry points to its replacement. Earlier `pending-human` entries mark open questions. Discuss open questions in their issues and link any specification changes to their PRs. The published version establishes the contract, and compiler coverage is tracked separately.
 
 The sixteen topics contain confirmed local propositions and open implementation/design questions. DL-14/DL-15 link the current symbol, callable and storage decisions; DL-16 links the application-owned development plan. Topic completion does not follow from a direction alone.
 

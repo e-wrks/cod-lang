@@ -21,10 +21,9 @@ concise and easy to find. Their smaller explanatory footprint does not reduce th
 
 ## Confirmed design is the sole language baseline
 
-1. Trace every normative semantic statement to the current confirmed decision and its exact scope.
-   Use the corresponding specification section for the contract and the deciding issue or PR
-   for its scope and any superseding decision.
-   Resolve genuine evidence gaps against the recorded human decision.
+1. Trace every normative semantic statement to the relevant published version and specification
+   section. Check the scope and any superseding release. Use the working specification while
+   preparing the first release.
 2. Adopt confirmed source behavior directly. Implementation progress, compiler coverage, engineering
    schedules and unfinished representation or proof work do not change the guide's language or
    examples. Keep implementation-status commentary and temporary implementation workarounds out of
@@ -32,9 +31,8 @@ concise and easy to find. Their smaller explanatory footprint does not reduce th
 3. Apply scope precisely. Whole-document review status does not cancel independently confirmed
    rules. Approval of one rule does not approve adjacent proposals. A surviving old example is not
    authority to revive a superseded rule.
-4. Resolve discrepancies already settled by recorded decisions without reopening those decisions.
-   List genuinely undecided source rules, conflicting current decisions and new semantic commitments
-   separately for discussion with the project user before writing dependent guidance.
+4. Correct discrepancies using the governing specification. Use the design issue to discuss
+   unresolved source rules, conflicts between current rules and proposed semantic changes.
 
 ## Quality requirements
 
@@ -286,18 +284,18 @@ permission. A lexical call to the selected family bypasses a dynamic replacement
 
 ## Handling undecided design
 
-Keep a separate discussion list for choices needed by prospective guidance. Each item should state:
+Use a design issue for a choice that prospective guidance depends on. Reuse a matching issue
+and confirm with the human user before creating a new one. Record:
 
-- the already confirmed behavior and its source;
+- the applicable version and specification, and the problem that prompted the question;
 - the exact unanswered source-language or API question;
 - the viable alternatives and their effect on how application code reads and behaves;
-- the decision and concrete examples needed to resolve it;
-- the design documents and authority records that need updating after the decision.
+- concrete examples and evidence needed to resolve it;
+- the discussion, outcome and affected specification sections.
 
-Discuss that choice with the project user before writing guidance that depends on it. Keep
-implementation progress out of this list. Treat text that contradicts an already settled decision as
-documentation maintenance, with the settled contract as its correction target. Do not ask the user
-to approve the same semantic rule again.
+Link the issue and the PR when the result changes the specification or guide. Give normative
+guidance within the scope of the applicable specification and record unfinished choices in their
+issues. [Design workflow](../AGENTS.md#design-issues-pull-requests-and-releases)
 
 ## Final review gate
 
@@ -312,7 +310,7 @@ Before accepting a revision of Idiomatic CoD, verify:
   an explicitly identified style violation being taught.
 - [ ] Coverage follows the important programming decisions and supports a coherent reading order.
 - [ ] Terminology, links and the distinction between rules and conditional recommendations agree.
-- [ ] Genuine open design choices have been discussed separately before dependent guidance is added.
+- [ ] Open design questions are linked to their issues, and dependent guidance stays within the specification's scope.
 - [ ] No implementation-status commentary or temporary implementation workaround defines an idiom.
 
 Semantic accuracy, valid authority, correct examples and canonical style are mandatory. The central

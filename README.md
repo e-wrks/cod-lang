@@ -71,4 +71,8 @@ For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.m
 
 **Planned `e-wrks/cod-mate`.** This repository will own the `codup` toolchain installer, the language server, and editor integrations.
 
-Propose changes and record user decisions in this repository’s [issues](https://github.com/e-wrks/cod-lang/issues) and [pull requests](https://github.com/e-wrks/cod-lang/pulls).
+Use this repository's [issues](https://github.com/e-wrks/cod-lang/issues) to propose changes
+and record the discussion. Confirm with the human user before opening a new issue.
+Link repository changes to their issue through a [pull request](https://github.com/e-wrks/cod-lang/pulls).
+A direct request from the human user can also authorize a PR on its own. The published
+version establishes the language contract. [Contributor workflow](AGENTS.md#design-issues-pull-requests-and-releases)

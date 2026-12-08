@@ -9,56 +9,50 @@ and programming guides in `docs/`. Use the owning repository for compiler
 delivery, tool changes and working-paper revisions. The
 [repository map](README.md) identifies those projects.
 
-## Design authority and decision records
+## Design issues, pull requests, and releases
 
-- Use this repository's published versions as the authority for approved
-  language decisions. Cite the version and relevant section of its released
-  specification, using the release notes to identify the scope of the change.
-  Read the [charter](design/RegionalSemanticPlatformCharter.md) and relevant
-  dependencies, and check for superseding releases, conflicts and uncovered
-  requirements. Use the current specification as the working text when
-  preparing the first release.
-- Obtain explicit project-owner confirmation for a new or revised language
-  commitment, including changes to value relationships, and for changes to
-  the charter, approval rules, user-set scope or acceptance. This includes
-  changes to behavior, defaults, interfaces or test expectations that alter
-  the contract. Check the published versions for decisions that already cover
-  the question. Mark unresolved scope `pending-human` or
-  `needs-reconfirmation` in its issue and continue independent work.
-- Track each unresolved design decision in a GitHub issue in the owning
-  repository. Reuse a matching issue when one exists. Cite the current
-  contract, give a concrete use case with observable outcomes, and describe the
-  alternatives and consequences. Name the evidence or milestone needed to resume
-  a deferred decision. Track compiler delivery and its verification in the
-  implementing repository and link that evidence from the design issue.
-- Submit every change to this repository through a pull request targeting
-  `main`. Link the issue and update the governing specification. Summarize
-  the confirmed decision, rationale, affected rules and acceptance boundary
-  in your own words. For a contract-preserving revision, including an
-  editorial revision, identify the published rule and the scope carried forward.
-- Honor any scoped merge delegation. Close the issue on merge when the PR
-  resolves it, and record the remaining question and review trigger when
-  it resolves only part of the issue. When publishing a version, include
-  the agreed changes and their approved scope in its release notes.
+- Use this repository's published versions as the authority for the language
+  contract. Cite the version and relevant section of its specification. Check
+  the release notes, the [charter](design/RegionalSemanticPlatformCharter.md)
+  and related rules when establishing what already applies. Use the current
+  specification as the working text when preparing the first release.
+- Use a GitHub issue to raise a design question, propose a change to a language
+  rule or project principle, or track an obstacle that could change an agreed
+  outcome. Reuse a matching issue in the owning repository. Get the human
+  user's confirmation before creating any new issue.
+- Keep the issue current as the discussion develops. Record what prompted it,
+  the relevant contract, a concrete case with expected and observed behavior
+  where available, the alternatives and their consequences, and remaining
+  questions. Summarize the outcome, rationale and scope in your own words.
+  For deferred questions, record what evidence or milestone would reopen the
+  discussion.
+- Submit repository changes through PRs against `main`. Create a PR when
+  there is a related issue or the human user directly requests the PR.
+  Link the issue and PR to each other when they address the same work. State
+  what the PR resolves and put normative changes in the governing
+  specification. Close the issue on merge if the PR resolves it, and record
+  any remaining question and its next review point in the issue.
+- When publishing a version, summarize the changes that version delivers in
+  its release notes. Link the released specification and the relevant issues
+  and PRs. The issue records the discussion and its outcome, and the released
+  version establishes the contract.
 
 ## Design review and delivery
 
 - Start with the real caller, its operation and the expected result. For syntax
   and semantics, use an example from the motivating workload. Use a generic
-  collection example when the workload itself calls for one. For delegated
-  syntax choices of comparable cost, prefer the form that states the author's
-  intent directly.
-- Development mainline owns implementation and delivery within the confirmed
-  design, including ordinary fixes, helper or fixture choices and verification.
-  Bring material structural or algorithmic choices and obstacles to a confirmed
-  guarantee to design review before implementing the affected choice, even when
-  the proposed change preserves source behavior. Show the failing input,
-  affected outcome, alternatives and cost. One design review covers an agreed
-  choice through delivery. Report material milestones and blockers as they arise
-  and continue authorized work.
+  collection example when the workload itself calls for one. For syntax choices
+  of comparable cost, prefer the form that states the author's intent directly.
+- Development owns implementation and verification within the design, including
+  routine fixes, helper and fixture choices, and delivery. Bring material
+  structural or algorithmic choices to the appropriate issue while the
+  alternatives are still open. If implementation exposes an obstacle to an
+  agreed guarantee, add the failing input, affected outcome and cost to the
+  issue. Link delivery evidence from the implementing repository and continue
+  independent work while the question is discussed.
 - Judge correctness, performance and maintainability against the workload.
   Check the existing path against the real caller when weighing reuse and
-  refactoring. Inspect the implementation or ask mainline for a concrete
+  refactoring. Inspect the implementation or ask its owner for a concrete
   input, command or missing result when evidence is incomplete.
   Before adding a delivery requirement, identify the confirmed obligation the
   simplest faithful implementation would miss. Keep proofs for optional
@@ -96,9 +90,9 @@ delivery, tool changes and working-paper revisions. The
   [Charter principles](design/RegionalSemanticPlatformCharter.md#核心原则) ·
   [Go launch](design/SymbolicDynamicScope.md#go-process-launch)
 - Preserve relocation without rewriting regional edges, owner lifetime,
-  allocator pairing and publication guarantees. Bring changes to those
-  invariants to design review. Keep YAML optional and handle conversion at the
-  I/O boundary independently of region allocation.
+  allocator pairing and publication guarantees. Discuss proposed changes to
+  these invariants in the relevant design issue. Keep YAML optional and handle
+  conversion at the I/O boundary independently of region allocation.
   [Regional ownership](design/RegionalOwnership.md) ·
   [DBMR publication](design/ConstructionAndAcquisition.md#publishing-a-newly-created-dbmr)
 - Check relevant changes against the planned fixed-width fractions, including
@@ -154,15 +148,13 @@ diagnostics and discussions.
 
 - Describe current contracts, limits and open questions in terms of this
   repository's specification and releases. Use external references where
-  needed for implementation evidence. Use issues and PRs to track work and
-  link it to the version that publishes the result. Keep journals, obsolete
-  snapshots and generated binaries outside Git. Review staged changes and
-  preserve concurrent work.
+  needed for implementation evidence. Keep journals, obsolete snapshots and
+  generated binaries outside Git. Review staged changes and preserve
+  concurrent work.
 - Use versioned release notes as the repository's release history. Publish
   notes with each version and summarize what that version delivers, including
   material language and documentation changes, compatibility impacts and known
-  limitations where relevant. Link the applicable specification sections,
-  issues and PRs for details.
+  limitations where relevant.
 - Keep the primary checkout on `main`. Use Git revision queries for read-only
   inspection and named linked worktrees for other branches. Check the primary
   branch at handoff. Use the host's established worktree location. Reuse a
