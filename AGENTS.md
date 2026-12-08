@@ -1,0 +1,175 @@
+# CoD language design contributor instructions
+
+Respond in English unless the user explicitly asks otherwise.
+
+## Repository scope
+
+Maintain the shared CoD language contracts in `design/` and the terminology
+and programming guides in `docs/`. Use the owning repository for compiler
+delivery, tool changes and working-paper revisions. The
+[repository map](README.md) identifies those projects.
+
+## Design issues, pull requests, and releases
+
+- Use this repository's published versions as the authority for the language
+  contract. Cite the version and relevant section of its specification. Check
+  the release notes, the [charter](design/RegionalSemanticPlatformCharter.md)
+  and related rules when establishing what already applies. Use the current
+  specification as the working text when preparing the first release.
+- Use a GitHub issue to raise a design question, propose a change to a language
+  rule or project principle, or track an obstacle that could change an agreed
+  outcome. Reuse a matching issue in the owning repository. Get the human
+  user's confirmation before creating any new issue.
+- Keep the issue current as the discussion develops. Record what prompted it,
+  the relevant contract, a concrete case with expected and observed behavior
+  where available, the alternatives and their consequences, and remaining
+  questions. Summarize the outcome, rationale and scope in your own words.
+  For deferred questions, record what evidence or milestone would reopen the
+  discussion.
+- Submit repository changes through PRs against `main`. Create a PR when
+  there is a related issue or the human user directly requests the PR.
+  Link the issue and PR to each other when they address the same work. State
+  what the PR resolves and put normative changes in the governing
+  specification. Close the issue on merge if the PR resolves it, and record
+  any remaining question and its next review point in the issue.
+- When publishing a version, summarize the changes that version delivers in
+  its release notes. Link the released specification and the relevant issues
+  and PRs. The issue records the discussion and its outcome, and the released
+  version establishes the contract.
+
+## Design review and delivery
+
+- Start with the real caller, its operation and the expected result. For syntax
+  and semantics, use an example from the motivating workload. Use a generic
+  collection example when the workload itself calls for one. For syntax choices
+  of comparable cost, prefer the form that states the author's intent directly.
+- Development owns implementation and verification within the design, including
+  routine fixes, helper and fixture choices, and delivery. Bring material
+  structural or algorithmic choices to the appropriate issue while the
+  alternatives are still open. If implementation exposes an obstacle to an
+  agreed guarantee, add the failing input, affected outcome and cost to the
+  issue. Link delivery evidence from the implementing repository and continue
+  independent work while the question is discussed.
+- Judge correctness, performance and maintainability against the workload.
+  Check the existing path against the real caller when weighing reuse and
+  refactoring. Inspect the implementation or ask its owner for a concrete
+  input, command or missing result when evidence is incomplete.
+  Before adding a delivery requirement, identify the confirmed obligation the
+  simplest faithful implementation would miss. Keep proofs for optional
+  optimizations with those optimizations. State what an evaluation can decide
+  or verify and finish changes that would materially affect its result. Reuse
+  existing evidence and gather fresh measurements for a concrete decision,
+  an acceptance requirement or a user request.
+- On handoff, identify the consuming feature and its end-to-end acceptance.
+  Review the real path, including ownership, failures and cleanup where
+  relevant. Recheck surprising prerequisites and changes of direction. Group
+  related findings by the feature they affect and keep uncovered paths visible.
+  Report actual coverage, limitations and expected rework when a decision
+  supersedes prior work. Retire superseded assumptions and documentation.
+
+## Language contracts and examples
+
+- Mark proposals and open questions explicitly. Describe compiler coverage
+  separately from the language contract and link to the implementation
+  evidence in its owning repository. A supported subset preserves the meaning
+  of accepted programs and diagnoses unsupported forms. Preserve specified
+  invalid-input behavior, including the
+  [default bounds exception](design/ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks).
+- Keep the distinction between trusted-source translation in the C++ seed and
+  soundness checking in the CoD booter and production compiler. Before 2.0,
+  check the family-wide incoming effect-symbol requirements after accounting
+  for local installations.
+  [Effect requirements](design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
+- Apply the charter's compiler and concurrency targets in relevant reviews.
+  Favor fast host compilation and direct execution in `cod`. Optimized builds
+  and cross-builds belong to `cfe`. Design concurrency for work across OS
+  threads, processes and machines. A production `go` launch needs an actual
+  target swarm and starts with fresh TLS on a dedicated OS thread. The main
+  process owns the swarm and child go processes borrow it. Swarm regions stay
+  within their live swarm. Typed `chan`s carry ordinary regions.
+  [Charter principles](design/RegionalSemanticPlatformCharter.md#核心原则) ·
+  [Go launch](design/SymbolicDynamicScope.md#go-process-launch)
+- Preserve relocation without rewriting regional edges, owner lifetime,
+  allocator pairing and publication guarantees. Discuss proposed changes to
+  these invariants in the relevant design issue. Keep YAML optional and handle
+  conversion at the I/O boundary independently of region allocation.
+  [Regional ownership](design/RegionalOwnership.md) ·
+  [DBMR publication](design/ConstructionAndAcquisition.md#publishing-a-newly-created-dbmr)
+- Check relevant changes against the planned fixed-width fractions, including
+  grammar, promotion, dispatch, layout, borrowing, transfer and formatting.
+  Keep the `//` reservation, `#` line comments and representation-independent
+  units in scope while fraction implementation remains deferred.
+  [Fraction compatibility](design/FixedWidthFractions.md)
+- Follow the [idiomatics guideline](docs/IdiomaticsGuideline.md) and check
+  affected examples against confirmed rules. Use
+  [commas in field, enum member and receiving lists](design/DomainLanguageDesign.md#comma-separated-fields-and-receivers).
+  In executable blocks, including labeled make by init, omit semicolons where
+  statement boundaries are clear. Use one to disambiguate the parse or clarify
+  grouping. Minimize mandatory semicolons in proposed syntax. Treat newlines
+  between tokens like horizontal whitespace.
+  [Statement boundaries](design/SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux)
+- In diagnostic designs, recover through the whole input with located error
+  nodes in the expected roles by default. Report later independent errors and
+  treat a recovered file with errors as a compilation failure. For a resolved
+  name/identity alias, show both the spelling at the use and the canonical
+  fully qualified name, including through renamed re-exports and runtime
+  reports tied to a named source use.
+- Use manually prepared project and package roots in bootstrap examples. The
+  project and each immediate directory under `.cod/packages/` are module
+  roots. Production package management belongs to `e-wrks/cod`.
+  [Directory layout](design/CodProjectStructureAndPkgMgmt.md#directory-layout)
+
+## Terminology
+
+Use the [CoD glossary](docs/CoDGlossary.md) in specifications, guides,
+diagnostics and discussions.
+
+- Call `data deque[T]` a **type family**, `deque[UInt64]` a **member type**
+  or **concrete member type**, and an object of that type an **instance**.
+  [Type families](design/DomainLanguageDesign.md#type-families-and-member-types)
+- Use **function value** for `func …` and **functor value** for a
+  receiver-bound `func … in O`. Assignment requires the matching callable kind.
+  [Callable terminology](design/CallableStorageAndHereAccess.md#function-value-and-functor-value)
+- Use **indexed read**, **indexed value transfer** and **indexed reference
+  binding** for bracket operations. Reserve getter and setter terminology for
+  field accessors.
+  [Indexing terminology](design/CollectionsAndBuiltinContainers.md#indexing-terminology)
+- Use the qualified terms for bits transfer, reference binding, ownership
+  transfer, callable construction and capture, and graph transfer. Preserve
+  CoD permissions independently of native byte copies and C++ moves. Preserve
+  callable views' lexical storage requirement, including within compound
+  values. Keep declared place aliasing, runtime target aliasing and
+  name/identity aliasing distinct. State the relevant access, actual owners,
+  lifetimes and permitted overlap.
+  [Transfer terminology](design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer) ·
+  [Alias terminology](design/CallableViewsAndCaptures.md#alias-terminology)
+
+## Documentation and repository hygiene
+
+- Describe current contracts, limits and open questions in terms of this
+  repository's specification and releases. Use external references where
+  needed for implementation evidence. Keep journals, obsolete snapshots and
+  generated binaries outside Git. Review staged changes and preserve
+  concurrent work.
+- Use versioned release notes as the repository's release history. Publish
+  notes with each version and summarize what that version delivers, including
+  material language and documentation changes, compatibility impacts and known
+  limitations where relevant.
+- Keep the primary checkout on `main`. Use Git revision queries for read-only
+  inspection and named linked worktrees for other branches. Check the primary
+  branch at handoff. Use the host's established worktree location. Reuse a
+  checkout after verifying that its previous work is preserved and has no
+  remaining need for that checkout.
+- When temporary work can outlive a chat, record its path, purpose, continuing
+  owner, cleanup trigger and next review point. Arrange custody before creating
+  it. On pause, leave a reachable commit or a scoped patch with its required
+  inputs. At merge, cancellation, completion or handoff, verify that active
+  consumers and unique work are accounted for before removing disposable
+  worktrees or outputs. Verify removal of both the worktree registration and
+  directory. The continuing owner reviews remaining paths at their recorded
+  triggers or during routine hygiene.
+- Close external worklogs when their required evidence is available in an
+  issue, merged PR or release notes and active consumers have what they need.
+  Keep reusable tools in the shared tools area with their source repository
+  and full commit ID.
+  Keep documentation-only PRs focused on documentation.

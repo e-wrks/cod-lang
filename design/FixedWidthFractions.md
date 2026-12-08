@@ -5,12 +5,12 @@ Discussion revision: 9 · Recorded: 2026-11-30 · Status: design draft; implemen
 
 ## Priority prerequisites and deferred fraction implementation
 
-H-256 requests prompt follow-up in the main project chat for two prerequisites:
+H-256 establishes two implementation priorities:
 
 1. **Reserve `//` in CoD source and retain `#` line comments.** Update the CoD lexer and migrate affected CoD comments, embedded/generated CoD sources and language examples coherently. Reserving the token does not require implementing fractions now; unsupported construction must not silently discard the rest of a line as a comment. C++ and other host-language comment grammars are unaffected.
 2. **Refactor UoM to be independent of numerical representation.** Keep unit identities/aliases and selected conversion semantics while making accepted input and produced output representations explicit in typing. The same unit must be usable with multiple supported representations. Conversion-path applicability must account for representation compatibility. Preserve argument sequencing, module-world isolation and diagnostics. Consult D-11 for the implementation-planning boundary.
 
-These priorities supersede only the blanket deferral of those two prerequisites. The fraction type, constructor execution, arithmetic, canonicalization and formatting remain planned future work. Their open grammar/promotion/layout decisions are not silently authorized by prioritizing the prerequisites. Main-chat implementation planning must surface concrete design obstacles before selecting an incompatible policy.
+These priorities apply to the two prerequisites. The fraction type, constructor execution, arithmetic, canonicalization and formatting remain planned future work. Grammar, promotion and layout remain open. Record implementation obstacles and the affected behavior in the relevant design issue.
 
 ## Purpose and type model
 
