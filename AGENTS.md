@@ -164,6 +164,11 @@ diagnostics and discussions.
   questions in the maintained documents. Use Issues, PRs and commit permalinks
   for decision history. Keep journals, obsolete snapshots and generated
   binaries outside Git. Review staged changes and preserve concurrent work.
+- Use versioned release notes as the repository's release history. Publish
+  notes with each version and summarize what that version delivers, including
+  material language and documentation changes, compatibility impacts and known
+  limitations where relevant. Link the applicable specification sections,
+  issues and PRs for details.
 - Keep the primary checkout on `main`. Use Git revision queries for read-only
   inspection and named linked worktrees for other branches. Check the primary
   branch at handoff. Use the host's established worktree location. Reuse a
@@ -177,7 +182,8 @@ diagnostics and discussions.
   worktrees or outputs. Verify removal of both the worktree registration and
   directory. The continuing owner reviews remaining paths at their recorded
   triggers or during routine hygiene.
-- Close external worklogs when their required evidence is in the published
-  record and their active consumers have what they need. Keep reusable tools
-  and their source repository and full commit ID in the shared tools area.
+- Close external worklogs when their required evidence is available in an
+  issue, merged PR or release notes and active consumers have what they need.
+  Keep reusable tools in the shared tools area with their source repository
+  and full commit ID.
   Keep documentation-only PRs focused on documentation.
