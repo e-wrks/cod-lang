@@ -1403,36 +1403,48 @@ alias leaves the root free to offer only `book_shipment` by default. The
 [worked consignment](../design/NamespaceModules.md#follow-one-consignment-through-the-public-interfaces)
 shows where each caller starts and which operation actually reserves capacity.
 
-An omitted selector takes the module's declared defaults. `{..}` selects its complete public
-table. `export from` can publish an upstream public name directly. `export import` can
-publish a receiving-context interpretation. [Selection and publication](../design/ModuleWorlds.md#public-definitions-and-grouped-selections)
+An omitted selector takes the module's declared defaults. If the module declares no defaults,
+write an explicit selector. `{..}` selects its complete public table. `export from` can publish
+an upstream public name directly. `export import` can publish a receiving-context interpretation.
+[Selection and publication](../design/ModuleWorlds.md#public-definitions-and-grouped-selections)
 
 ### State whether a module path is relative or logical
 
 For `using` and `import`, an extensionless path selects the named directory's `__modu__.cod`.
-An ordinary file requires its `.cod` suffix. From the customs namespace, `"./origin"` selects
-the nested namespace and `"./origin.cod"` selects the sibling file. A parent namespace's
-`__modu__.cod` can explicitly select a private name through a path beginning with `./`,
-including one below another namespace module. An ordinary client uses the published names.
+An ordinary file requires its `.cod` suffix. From a source file in `freight/customs/`,
+`"./origin"` and `"./origin/__modu__.cod"` select the same namespace module.
+`"./origin.cod"` selects the sibling file. A parent namespace's `__modu__.cod` can select a
+private descendant name through a named `using` or `import` with a path beginning with
+`./`. An ordinary client selects the names the target publishes.
 
-Write the complete logical path even for another module in the same package. Package modules take
-precedence over a bundled module of the same path, with a warning for that shadowing. A failed read
-or check of the selected module reports its error; it does not silently choose the fallback.
-Neither the process working directory nor an ordered directory search list determines the
-interpretation of a logical dependency.
-
-A namespace can contain both a library interface (`__modu__.cod`) and a command entry
-(`__main__.cod`). Selecting the library initializes its dependencies. Running the command
-selects its own entry and dependencies.
+Write the complete logical path even for another module in the same package. Distinct package
+roots claiming that path make the selection ambiguous. A package module takes precedence over a
+bundled module of the same path, with a shadowing warning. Only a missing package target permits the
+bundled fallback. A failed read or check of the selected module reports that module's error.
+Logical dependencies use the resolved package roots. Relative dependencies begin with `./` and
+use the selecting file's directory.
 
 [Source module paths](../design/ModuleWorlds.md#resolving-source-module-paths)
+
+### Keep the command entry separate from its library interface
+
+A namespace can provide both files. In the freight example, `using "freight"` selects the
+library interface in `freight/__modu__.cod`. If the package also provides
+`freight/__main__.cod`, selecting `freight` as a command runs that entry's ordinary top-level
+code after dependency initialization and the entry's `postpon` blocks.
+
+Put reusable operations in the library interface or an ordinary module. A command entry is
+an execution root. Callers select library modules for shared functionality. The command can
+select its adjacent library explicitly. During startup each reached library module initializes
+once, even if several imports reach it or name it through equivalent paths.
+
 [Project layout](../design/CodProjectStructureAndPkgMgmt.md#default-production-project-layout)
 [Entry selection](../design/ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
 ### Select a symbol's identity before using its current binding
 
-A module can share a symbolic variable's identity without reading an installed value. These two
-alternative declarations select the same published output identity after the [text-library cutover](../design/NamespaceModules.md):
+A module can share a symbolic variable's identity without reading an installed value. Both
+declarations below select the same published output identity from the text library.
 
 ```cod
 using "string" { var @sout }
@@ -1456,7 +1468,7 @@ installation and invocation as separate decisions.
 
 ## Give domain values a display vocabulary
 
-After the [booter cutover](../design/NamespaceModules.md), select the text namespace’s defaults to collect or join text:
+Select the text namespace's defaults to collect or join text.
 
 ```cod
 using "string"

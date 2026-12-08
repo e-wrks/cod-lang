@@ -18,7 +18,7 @@ A caller writes `using "cartons"` and can call `fits_pallet(24:UInt64)`. The def
 
 ## Select a library by its namespace
 
-For a CoD source operand of `using` or `import`, a path without the `.cod` suffix selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths use the existing package roots and toolchain fallback. Resolution uses the requested target even when a same-stem file and directory coexist.
+For a CoD source operand of `using` or `import`, an extensionless path selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths use the existing package roots and toolchain fallback. Resolution uses the requested target even when a same-stem file and directory coexist.
 
 | Operand | Selected module |
 | --- | --- |
@@ -27,7 +27,7 @@ For a CoD source operand of `using` or `import`, a path without the `.cod` suffi
 | `"./origin.cod"` | The ordinary sibling `origin.cod` |
 | `"./origin/__modu__.cod"` | The same nested module as `"./origin"` |
 
-The two paths to one resolved file share its module identity and once-only initialization. Only actual dependencies initialize. A namespace may also have a `__main__.cod` for command execution. Its library interface is `__modu__.cod`. [Entry and initialization](ModuleWorlds.md#packages-namespaces-and-entry-selection)
+The two paths to one resolved file share its module identity and once-only initialization. A namespace can also provide a separate `__main__.cod`. Selecting the namespace as a command chooses that execution root. A source selection using the namespace path addresses the library interface in `__modu__.cod`. Entries are unavailable as dependencies or re-exports. Directory ancestry and adjacency supply no dependency edges. At startup, `__modu__.cod` initializes only if the selected entry reaches it through an actual dependency. [Entry and initialization](ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
 ## One public operation backed by private modules
 

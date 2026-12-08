@@ -277,7 +277,7 @@ For `using` and `import` of CoD source, an extensionless operand selects the nam
 A library author can mark existing public names as the default selection and can also mark a name at its definition:
 
 ```cod
-# Public names in string/__modu__.cod after cutover
+# Default selectors in string/__modu__.cod
 default { str, repr, (++) }
 
 # In a different library
@@ -403,7 +403,7 @@ using "./SourceStorage.cod" { SourceBytes, SourcePosition as Position }
 using "./CompilerStatus.cod" { CompilerStatus { Rejected, OpenFailed } }
 ```
 
-The outer braces group public selections. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. Existing per-item `as`, `with methods` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
+The outer braces group source selections. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. Existing per-item `as`, `with methods` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
 
 The outer `}` completes an explicit module selection group. At end of file or before the next module item, the trailing semicolon is optional for `using`, `import`, `mixin` and grouped `export import`. The rule applies to every admitted item kind and to a module-level `{..}` wherever that verb admits it. For example, both directives here are complete:
 
