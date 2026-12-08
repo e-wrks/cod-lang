@@ -5,6 +5,8 @@ Guideline revision: 12 · Updated: 2026-12-02
 
 ## Purpose and reader
 
+The planned production formatter is `ffe` (Format For Ever) in `e-wrks/cod`. The source-formatting rules below guide its output.
+
 This document governs the preparation and review of [Idiomatic CoD](IdiomaticCoD.md). That guide is
 for readers who already have programming experience and want to make sound choices in CoD. It should
 help them express business intent through the language's types, storage, ownership, calls, dynamic
