@@ -11,20 +11,20 @@ delivery, tool changes and working-paper revisions. The
 
 ## Design authority and decision records
 
-- Start with the [charter](design/RegionalSemanticPlatformCharter.md), the
-  current confirmed specification, its dependencies and the original decision
-  evidence. Check the exact scope and look for superseding decisions, conflicts
-  and uncovered requirements. Use the
-  [historical authority registry](https://github.com/complyue/cod-project/blob/c8cf2dc1963a908038efd627858d1cb7cfe081c1/design/DesignAuthorityRegistry.md)
-  to trace decisions inherited from `cod-project`.
+- Use this repository's published versions as the authority for approved
+  language decisions. Cite the version and relevant section of its released
+  specification, using the release notes to identify the scope of the change.
+  Read the [charter](design/RegionalSemanticPlatformCharter.md) and relevant
+  dependencies, and check for superseding releases, conflicts and uncovered
+  requirements. Use the current specification as the working text when
+  preparing the first release.
 - Obtain explicit project-owner confirmation for a new or revised language
   commitment, including changes to value relationships, and for changes to
   the charter, approval rules, user-set scope or acceptance. This includes
   changes to behavior, defaults, interfaces or test expectations that alter
-  the contract. Look for recorded authorization first. Mark unresolved scope
-  `pending-human` or `needs-reconfirmation` in its issue and continue
-  independent work.
-
+  the contract. Check the published versions for decisions that already cover
+  the question. Mark unresolved scope `pending-human` or
+  `needs-reconfirmation` in its issue and continue independent work.
 - Track each unresolved design decision in a GitHub issue in the owning
   repository. Reuse a matching issue when one exists. Cite the current
   contract, give a concrete use case with observable outcomes, and describe the
@@ -32,19 +32,14 @@ delivery, tool changes and working-paper revisions. The
   a deferred decision. Track compiler delivery and its verification in the
   implementing repository and link that evidence from the design issue.
 - Submit every change to this repository through a pull request targeting
-  `main`. Link the issue and the source of the decision when applicable. Update
-  the governing specification and any affected authority notes together.
-  Record the decision, rationale and scope once and link that record from the
-  other places that need it. For a contract-preserving revision, including an
-  editorial revision, record why the existing authority continues to apply and
-  what coverage the revision carries forward.
-- Honor the user's scoped merge delegation, including authorization already
-  given for the PR or its originating discussion. For a substantive decision,
-  preserve the decision's source and date, affected rules and acceptance
-  boundary. Use the resulting commit on `main` to identify the published
-  change. Close the issue on merge when the PR resolves it, and record the
-  remaining question and review trigger when it only resolves part of the issue.
-  [PR authorization and evidence](https://github.com/complyue/cod-project/blob/c8cf2dc1963a908038efd627858d1cb7cfe081c1/design/ImplementationArchitecture.md#pull-request-authorization-and-design-evidence)
+  `main`. Link the issue and update the governing specification. Summarize
+  the confirmed decision, rationale, affected rules and acceptance boundary
+  in your own words. For a contract-preserving revision, including an
+  editorial revision, identify the published rule and the scope carried forward.
+- Honor any scoped merge delegation. Close the issue on merge when the PR
+  resolves it, and record the remaining question and review trigger when
+  it resolves only part of the issue. When publishing a version, include
+  the agreed changes and their approved scope in its release notes.
 
 ## Design review and delivery
 
@@ -77,7 +72,6 @@ delivery, tool changes and working-paper revisions. The
   related findings by the feature they affect and keep uncovered paths visible.
   Report actual coverage, limitations and expected rework when a decision
   supersedes prior work. Retire superseded assumptions and documentation.
-  [Design and delivery responsibilities](https://github.com/complyue/cod-project/blob/c8cf2dc1963a908038efd627858d1cb7cfe081c1/design/ImplementationArchitecture.md#design-review-and-delivery-responsibilities)
 
 ## Language contracts and examples
 
@@ -126,8 +120,6 @@ delivery, tool changes and working-paper revisions. The
   name/identity alias, show both the spelling at the use and the canonical
   fully qualified name, including through renamed re-exports and runtime
   reports tied to a named source use.
-  [Parser recovery](https://github.com/complyue/cod-project/blob/c8cf2dc1963a908038efd627858d1cb7cfe081c1/applications/cod-booter/README.md#whole-file-parser-recovery) ·
-  [Diagnostic names](https://github.com/complyue/cod-project/blob/c8cf2dc1963a908038efd627858d1cb7cfe081c1/applications/cod-booter/README.md#names-in-diagnostics)
 - Use manually prepared project and package roots in bootstrap examples. The
   project and each immediate directory under `.cod/packages/` are module
   roots. Production package management belongs to `e-wrks/cod`.
@@ -160,10 +152,12 @@ diagnostics and discussions.
 
 ## Documentation and repository hygiene
 
-- Describe current contracts, implementation evidence, limits and open
-  questions in the maintained documents. Use Issues, PRs and commit permalinks
-  for decision history. Keep journals, obsolete snapshots and generated
-  binaries outside Git. Review staged changes and preserve concurrent work.
+- Describe current contracts, limits and open questions in terms of this
+  repository's specification and releases. Use external references where
+  needed for implementation evidence. Use issues and PRs to track work and
+  link it to the version that publishes the result. Keep journals, obsolete
+  snapshots and generated binaries outside Git. Review staged changes and
+  preserve concurrent work.
 - Use versioned release notes as the repository's release history. Publish
   notes with each version and summarize what that version delivers, including
   material language and documentation changes, compatibility impacts and known
