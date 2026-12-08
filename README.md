@@ -56,12 +56,16 @@ For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.m
 
 ## Working papers
 
-| Repository | Research question |
-| --- | --- |
-| [cod-effects](https://github.com/e-wrks/cod-effects) | What do operations capture, and what can independent authors compose from them? |
-| [eps](https://github.com/e-wrks/eps) | How do feedback, control and timing change across event pipelines? |
-| [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) | How does choosing the lifetime of an owner affect retention, reuse and fragmentation? |
-| [dsds](https://github.com/e-wrks/dsds) | What does a domain database gain from shared typed graphs, and which guarantees come from transaction and recovery protocols? |
+| Paper | Repository | Research question |
+| --- | --- | --- |
+| [Composing Operations with Different Lifetimes — Scoped Callbacks and Region-Owned Plans](https://github.com/e-wrks/cod-effects/blob/main/papers/ComposingAcrossLifetimes.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | What must a composition retain when its parts have different lifetimes? |
+| [Effectful Lambda — The Ultimate Trivially Composable Monad Library](https://github.com/e-wrks/cod-effects/blob/main/papers/EffectfulLambda.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | What must operation authors provide when one library supplies action sequencing? |
+| [The Marginal Cost of Composition — Independent Extension and Local Reasoning in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/MarginalCostOfComposition.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | How much source changes when operations and enclosing scopes evolve independently? |
+| [Algebraic Effects Is All You Need — Software Defined HLVMs](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md) | [cod-effects](https://github.com/e-wrks/cod-effects) | When can a prebuilt interpreter execute new programs from an existing domain vocabulary? |
+| [Closed Event Pipelines — Typed Feedback and Nonlocal Return](https://github.com/e-wrks/eps/blob/main/papers/ClosedEventPipelines.md) | [eps](https://github.com/e-wrks/eps) | Which feedback, return and cleanup guarantees make synchronous pipeline stages interchangeable? |
+| [A Vocabulary for Propagating Event Effects — Composing Domain Rules with Open Event Sinks](https://github.com/e-wrks/eps/blob/main/papers/EventEffectPropagation.md) | [eps](https://github.com/e-wrks/eps) | How can independently authored event rules compose across asynchronous or reactive boundaries? |
+| [Memory Management at the Right Granularity — Coarse-Grained Ownership Tracking](https://github.com/e-wrks/cod-mem-mgmt/blob/main/papers/CoarseGrainedOwnership.md) | [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) | How does grouping allocations by owner affect lifetime, retention and fragmentation? |
+| [Domain-Specific Database Solutions in CoD — Direct Access and Native DML with DBMR](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md) | [dsds](https://github.com/e-wrks/dsds) | Which guarantees follow from typed persistent graphs, and which need transaction and recovery rules? |
 
 ## Compiler repositories
 
