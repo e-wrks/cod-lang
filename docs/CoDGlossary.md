@@ -11,7 +11,7 @@
 
 ### Project and tools
 
-**CoD** names the language. The production command **`cod`** (Compile on Demand) compiles an entry for the host and runs it immediately. **`cfe`** (Compile for Ever) builds an optimized executable for later use on the host or a supported cross target. **`codup`** installs the toolchain, including the native tools and target components used to build packages. Compiler modes (planned `e-wrks/cod-seed`) · Toolchain components (planned `e-wrks/cod-seed`)
+**CoD** names the language. The production command **`cod`** (Compile on Demand) compiles an entry for the host and runs it immediately. **`cfe`** (Compile for Ever) builds an optimized executable for later use on the host or a supported cross target. **`codup`** installs the toolchain, including the native tools and target components used to build packages. The planned `e-wrks/cod` repository owns `cod`, `cfe`, and the package manager `codp`. The planned `e-wrks/cod-mate` repository owns `codup` and editor tooling.
 
 ### Modules and identity
 
