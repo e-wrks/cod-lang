@@ -156,6 +156,8 @@ type identity. [Numeric and opaque brands](../design/ScalarUnitsAndIndexTypes.md
 
 ### ASCII members in a byte scanner
 
+See [ASCII codes and member names](../spec/libraries/String.md#byte-oriented-ascii-names) for the complete table.
+
 Use `UPPER_SNAKE_CASE` for published named compile-time constants. Control-code abbreviations
 such as `LF` and `CR` already fit that convention. Give both letter cases distinct readable
 names, for example `UPPER_A` and `LOWER_A`. Name style has no effect on lookup or dispatch.

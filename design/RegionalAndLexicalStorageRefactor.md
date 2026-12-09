@@ -84,11 +84,7 @@ action receiver in O. Each is enough to declare the allocation requirement.
 For an action result, its outer `in O` names the receiver owner. An owner
 used only in that action's invocation signature describes a later call.
 
-| Contract for an independently established O | Admissible owner declaration | Construction through O |
-| --- | --- | --- |
-| A writable-target parameter in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority. |
-| Readonly inputs and a declared ref, ptr or action receiver result in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority, including for a readonly result. |
-| Readonly inputs and no returned target or action receiver in O | `const owner O` | Rejected. |
+A scheduling factory that borrows its inputs readonly can still allocate its declared action result in O when the call supplies that authority. [Owner-qualified construction cases](../spec/Storage.md#owner-qualified-construction)
 
 `const owner O` is available even with a writable target or a result in O.
 It permits ordinary access to the selected targets and forbids allocation

@@ -38,20 +38,15 @@ conversion function cm_to_m(x::Float64(cm))::Float64(m) {
 function distance(x::Float64(m*))::Float64 { scalar(x) }
 ```
 
-Units are compile-time identities; quantities combine one identity with a numeric representation. Aliases do not change either component. The existing concrete representations have these additional implicit destinations:
+Units are compile-time identities; quantities combine one identity with a numeric representation. Aliases do not change either component. The first quantity design uses whole-type lossless widening.
 
-| Source | Lossless destinations |
-| --- | --- |
-| UInt8 | UInt32, UInt64, Int64, Float32, Float64 |
-| UInt32 | UInt64, Int64, Float64 |
-| Float32 | Float64 |
-| Int64, UInt64, Float64 | none |
+For example, every `UInt32` fits in `Float64`, whereas some `UInt32` values lose precision in `Float32`. [Numeric conversion table](../spec/Storage.md#numeric-conversions)
 
 Identity conversions remain valid. Bool is not numeric. The rule concerns every value of a source type, rather than the magnitude of one literal. In particular, Int64/UInt64→Float64 and UInt32→Float32 require explicit conversion. Fraction-specific promotion remains deferred. Floating widening preserves numerical values, signed zeros and infinities, not a promise about NaN payload encodings.
 
 Exact applicable methods take precedence. Otherwise there must be a unique most-specific applicable signature under lossless widening; incomparable candidates reject. Builtin mixed scalar arithmetic chooses the unique least common safe representation: UInt32 with Float32 uses Float64, whereas Int64 with Float64 has none. Quantity operations retain their declared overloads; widening can adapt their arguments while preserving the unit identity. Mutable reference targets are not widened.
 
-Quantity parameter `Float64(m)` permits safe representation widening within m; `Float64(m*)` additionally permits selected unit conversions. Each declared conversion has typed input/output quantities. A route may widen to an input or from an output only under the table above; its intermediate representation must remain compatible. Numeric widening is compatibility, not another semantic conversion edge or an extra source of path ambiguity. Direct unit conversion remains preferred, then an explicit unit itinerary, then the existing searched-route/warning policy. Conversions complete before the next argument's effects. No implicit narrowing, ordinary return-type-only overload selection, runtime unit tag or source-world editing is introduced.
+Quantity parameter `Float64(m)` permits safe representation widening within m; `Float64(m*)` additionally permits selected unit conversions. Each declared conversion has typed input/output quantities. A route may widen to an input or from an output only under the [specified widening rules](../spec/Storage.md#numeric-conversions); its intermediate representation must remain compatible. Numeric widening is compatibility, not another semantic conversion edge or an extra source of path ambiguity. Direct unit conversion remains preferred, then an explicit unit itinerary, then the existing searched-route/warning policy. Conversions complete before the next argument's effects. No implicit narrowing, ordinary return-type-only overload selection, runtime unit tag or source-world editing is introduced.
 
 <a id="explicit-numeric-conversion-and-loss-warnings"></a>
 ### Explicit scalar numeric conversions

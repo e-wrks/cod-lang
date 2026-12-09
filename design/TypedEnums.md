@@ -87,7 +87,7 @@ Use ordinary name lookup first for a bare identifier in an expression. If the na
 
 The expected value type can come from an established callable result, a typed initialization or value store, or an independently established parameter type for an argument or default. Propagate the expected type to the expressions that supply that value, including the result arms of `if` and `case`, a case-completing `break e`, and an eligible value tail. Use the contract of the actual return destination to check `e` in `return e`. Each subject, guard and independent callable uses its own typing context. [Callable result contracts](CallableResultInference.md#establishing-a-result-contract)
 
-The booter's command-line mappings illustrate two independent enum domains in each case. The pattern uses the subject type and each result expression uses the declared result type. Only the types need to be selected.
+For every position that supplies an expected member type, see [Expected enum members](../spec/Source.md#expected-enum-members). The booter's command-line mappings illustrate two independent enum domains in each case. The pattern uses the subject type and each result expression uses the declared result type. Only the types need to be selected.
 
 ```cod
 using "./options.cod" { ArgumentKind, LimitOption, CommandLineResult }

@@ -259,12 +259,7 @@ This permits an intermediate dependency change or a new nearer binding to change
 
 Classify the decoded path by its spelling **before** filesystem normalization. A leading `./` resolves the request relative to the directory of the source module containing the selection. Only this form gets that interpretation. A relative miss is an error at that dependency site. Other source module paths are logical namespace paths in the project's resolved package set, including the project's own package. Specify the complete namespace path even when both modules are in the same package. A bare filename requests that exact root namespace entry. A leading `../` or an absolute filesystem spelling cannot turn into an implicit relative or host-file import. This rule governs dependency edges. The launcher may still accept a filesystem path to an entry source.
 
-| Source operand | Lookup |
-| --- | --- |
-| `"./origin.cod"` | The ordinary file in the directory of the selecting source. |
-| `"./origin"` | The nested namespace module in `origin/__modu__.cod` relative to that same directory. |
-| `"billing/text/format.cod"` | The exact module path in the project package namespace, then the bundled library namespace on a miss. |
-| `"string"` | A package’s `string/__modu__.cod`, with the bundled text namespace as fallback under the active compiler’s toolchain root. |
+For a sibling file use `"./origin.cod"`. The namespace spelling `"./origin"` selects its `__modu__.cod`. [Dependency spellings and lookup order](../spec/Modules.md#selecting-a-module)
 
 Bootstrap package lookup uses the project root and its [hand-prepared dependency roots](CodProjectStructureAndPkgMgmt.md#directory-layout). Distinct eligible package modules claiming the same logical path are ambiguous. Directory enumeration and the invoking process’s working directory cannot give one package priority over another. CoD has no Java-style classpath. A failed read or check of a selected module reports that module's error. Only an absent package module selects the bundled fallback. The active compiler supplies its bundled library location from its toolchain root. The physical installation layout and the development-tree mapping are implementation concerns. Existing intrinsic resources with catalog identities such as `std:exceptions` retain their checked identity. A matching source spelling cannot grant an intrinsic capability.
 
@@ -292,12 +287,7 @@ default export func version() -> u64 { 1u64 }
 
 `default { ... }` names public entries under the module's exported spellings, including public re-exports. An unknown or private entry rejects. `default export` publishes a named definition under the ordinary export rules and adds that public entry to the same set. Marking one method selects its whole published overload family. Repeated marks for the same entry are idempotent. `default` is contextual in these module declarations.
 
-| Consumer spelling | Explicit selection |
-| --- | --- |
-| `using "string"`, `import "string"` or `mixin "string/__modu__.cod"` | Substitute the publisher's selector list for the omitted braces, then apply the written verb. A module with no defaults requires explicit selection and the diagnostic may suggest `{..}`. |
-| `import "string" {..}` or `using "string" {..}` | All explicitly published entries of the selected module, including named re-exports. |
-| `import "string" { emitStr, emitRepr }` | The written entries, with ordinary binding, naming and extension rules. |
-| `using "./palette.cod" Color {..}` | The members of the selected type under its existing rules. |
+For example, `using "string"` selects the formatter defaults, while `using "string" {..}` also brings in the writer and builder interfaces. [Public selectors](../spec/Modules.md#public-selectors)
 
 For a public enum `ASCII`, the module can write `default { ASCII { HT, LF, CR, SPACE, HASH } }`.
 A consumer's `using "ASCII"` then selects the same type and member bindings as
@@ -709,28 +699,11 @@ The ordinary `runtime` procedure [`actor_done() -> ⊥`](ActorChannels.md#finish
 
 A module can use `using "os" { argv, executable, launcher_executable, entry_module_path, entry_module_dir, project_root }` in a dependency initializer as well as in the command body. These readonly exports describe the launch. Each readonly path is canonical and absolute when supplied. Its recorded spelling stays available throughout the invocation. A later change of working directory, rename or unlink leaves the recorded value intact.
 
-| Readonly export | What it identifies |
-| --- | --- |
-| `executable` | The executable image of the running OS process. When `cod` starts a separately compiled cached binary, this is the path to that binary. |
-| `launcher_executable` | The CoD launcher that started this execution. The launcher can supply its own canonical path across the launch. Direct execution of an installed command has no CoD launcher. |
-| `entry_module_path` | The selected CoD entry source file, including the `__main__.cod` basename for a namespace entry. The selector supplies this location even when it is several directories below the project root. |
-| `entry_module_dir` | The directory containing that same file. It lets a source-run tool locate a file beside its entry module from any working directory. |
-| `cod_entry_name` | Non-null immutable `CString` containing the selected command’s slash-separated logical name. A package-root entry yields `""`. The compiled command retains the name across deployment. |
-| `launch_dir` | The working directory at application launch. This gives relative launch arguments a stable base if the program later changes its working directory. |
-| `project_root` | The resolved project source root for this invocation, as selected by the toolchain. Nested command namespaces in one project can share this root and have different entry directories. |
+The [host module reference](../spec/BuiltinModules.md#host-modules) lists the launch fields, their availability and the values seen by a deployed command.
 
 For example, running a project’s `tools/report` command from `/tmp` can give `entry_module_path` as `/work/acme/tools/report/__main__.cod`, `entry_module_dir` as `/work/acme/tools/report`, and `project_root` as `/work/acme`. A source location supplied at launch continues to identify the selected input if the file is later removed.
 
-The same module provides ordinary queries for process and filesystem state.
-
-| Operation | Result |
-| --- | --- |
-| `getenv(name)` | Takes a readonly `CString` key. An unset key returns `null`. A present value, including `""`, returns an immutable `CString` owned by the full lexical scope containing the call. |
-| `pwd()` | The ordinary niladic procedure queries the OS for the current absolute working directory each time. It works with a missing or stale `PWD`. [Result and failure](#live-working-directory) |
-| `realpath(path)` | Resolves an existing path to its canonical absolute spelling, including relative components and symbolic links under the host’s rules. A missing or inaccessible target reports lookup failure. |
-| `path_kind(path)` | Queries the target of a path and distinguishes a regular file, directory, other kind and missing target. A failed inspection such as denied access reports an error. |
-| `home_dir()`, `temp_dir()` | Report the current user’s home directory and the host’s selected temporary directory, respectively, when available. The result is a directory location. Creating a temporary file or checking write access is a separate operation. |
-| `getpid()` | Returns the hosting OS process ID. CoD workers in the same OS process observe the same ID. |
+For working-directory and environment queries, the result lifetime affects what a caller can observe across two calls. The [operation table](../spec/BuiltinModules.md#host-modules) gives the full interface.
 
 Apply the existing [OS path contract](Utf8Strings.md#operating-system-paths) and [text borrowing rules](Utf8Strings.md#source-text). A successful text read yields immutable, owner-valid text. Use stable host backing or take a snapshot while it is valid. An environment value requested as text must satisfy the ordinary UTF-8 text boundary. Report an actual query failure separately from a successful empty value or an absent variable. These exports are available before any ordinary module initializer. Each query reads the host state when called.
 
@@ -747,14 +720,7 @@ For acceptance, launch a command through a symlink from an unrelated working dir
 
 The following values are available from the first dependency initializer. Suppose a project has a command in the namespace `tools/report`. Run it from source with that selector, then build it with `cfe`, copy it to `/opt/bin/audit` and invoke it from that directory as `./audit`.
 
-| Value | `cod` runs the selected source command | The host starts the deployed `cfe` command directly |
-| --- | --- | --- |
-| `cod_entry_name` | `"tools/report"` | `"tools/report"`, including after renaming the image and removing its sources |
-| `entry_module_path`, `entry_module_dir`, `project_root` | Canonical locations from source selection | All three are `null` by default, including when the original source tree is still present on the build machine |
-| `executable` | The actual running image, including a cached binary | The running image on this host, here `/opt/bin/audit` |
-| `launcher_executable` | The CoD launcher for this invocation | `null` |
-| Application `argv[0]`, when present | For an explicit entry selector, the driver supplies its written spelling, here `tools/report` | The host-supplied spelling, here `./audit` |
-| `launch_dir`, `pwd()`, `getenv(name)` | Taken from the executing process | Taken from the executing process on the deployment host |
+In this example the logical command name stays `tools/report` in both runs. The deployed process sees `./audit` as its host-supplied first argument and `/opt/bin/audit` as its executable. Its source paths are absent even if the old checkout still exists. [Launch values by mode](../spec/BuiltinModules.md#host-modules)
 
 The other application arguments retain their supplied order and empty elements. A published command can carry its logical namespace without embedding the build machine’s absolute checkout path. Launching it on the build machine follows the same rule as launching it remotely. The default launch performs no filesystem search for the original project.
 
@@ -776,7 +742,7 @@ A separate test, `launcher_executable is not null`, answers whether a CoD launch
 
 ### Static namespaces and the startup sequence
 
-H-495–H-498 and the [entry default rule](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults) establish the following order for the selected entry and its incorporated dependency closure:
+The [module startup sequence](../spec/Modules.md#entry-and-lifetime) specifies the observable order. H-495–H-498 and the [entry default rule](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults) establish the following order for the selected entry and its incorporated dependency closure:
 
 1. Static definitions populate the runtime module namespaces before any initialization block executes. Establish declared identities, types, signatures, method definitions and selected public-name relationships in their module contexts.
 2. The host has initialized its [intrinsic module facilities](#command-body-and-host-modules) before any CoD module initializer. With static entry selections resolved, establish eligible [entry procedure family defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults) against fresh default TLS.

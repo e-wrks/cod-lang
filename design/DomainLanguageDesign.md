@@ -100,16 +100,9 @@ The sixteen topics contain confirmed local propositions and open implementation/
 
 #### Comma-separated fields and receivers
 
-A comma separates adjacent entries in the following lists. A nonempty list permits one final comma before its closing delimiter. The last entry also completes at the delimiter itself. A leading comma, an empty interior entry, a doubled trailing comma, or a missing comma between entries is a syntax error. A semicolon is invalid both between entries and immediately before the closing delimiter. A newline has the same effect as a space. Each construct retains its existing minimum number of entries. For example, an empty receiving spec is valid and an empty enum is invalid.
+Product fields and enum members need unambiguous boundaries when an author splits a declaration across lines.
 
-| List | Example |
-| --- | --- |
-| Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
-| Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
-| Intrinsic structural region roots | `region State { count:UInt64, ptr next:Node }` |
-| Enum members | `enum Mode:UInt8 { Read = 1, Write = 2, }` |
-| Structural result fields and labeled protocol offers or feedback | `{ count:UInt64, ready:bool }` |
-| Positional or labeled reception, including case, standalone, here and generator headers | `Both { val lo, _ }` or `Bounds { val lo <- low, val hi <- high }` |
+A product such as `data SourceSpan { first:UInt64, past:UInt64 }` separates its two fields in the same way as a pattern receiving them. [Complete list of comma-separated forms](../spec/Source.md#comma-separated-lists)
 
 The same entry and trailing-comma rule applies to positional make by init and named return lists. A named return already uses commas, as in `return { n -> count, ok -> ready }`. An omitted source label in a labeled receiving item ends at the comma or the closing delimiter. In `{ val count <-, val ready <- } := inspect()`, each receiver selects its same-named field. The comma introduces no evaluation, new scope or sequencing guarantee. Each production preserves its field order, access and evaluation rules. [Receiving specifications](ConstructionAndAcquisition.md#receiving-specifications)
 

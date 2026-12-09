@@ -15,6 +15,8 @@ Use `String` and `CString` as builtin type names in the ordinary type-name gramm
 
 ### Multiline string literals
 
+The [literal reference](../spec/Source.md#numeric-inference-and-text-literals) lists the escapes and delimiter rules.
+
 In a leading documentation position the same token is a [definition doclet](DomainLanguageDesign.md#definition-doclets). Three consecutive double quotes open a multiline `String` literal in a runtime expression. The first unescaped sequence of three double quotes closes it. Opening and closing delimiters may occur anywhere an ordinary text expression can occur. Six consecutive quotes give the empty string. One or two unescaped quotes in the content are ordinary characters unless they begin the closing delimiter. To include a run of three quotes or content quotes immediately before the closing delimiter, use the existing `\"` escape for each such content quote.
 
 ```cod

@@ -1,6 +1,6 @@
 # CoD language design
 
-The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s goals. These chapters record confirmed rules, proposals and open questions. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
+The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s goals. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
 ## Language and modules
 

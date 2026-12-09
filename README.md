@@ -5,7 +5,7 @@ The [language charter](design/RegionalSemanticPlatformCharter.md) sets the proje
 ## Specification and design
 
 - [Language specification](spec/README.md) — language rules, builtin modules and bundled libraries.
-- [Language design](design/README.md) — detailed contracts, design decisions and open questions.
+- [Language design](design/README.md) — motivating examples, design decisions and open questions.
 
 ## Working papers
 

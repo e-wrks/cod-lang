@@ -4,8 +4,12 @@ Respond in English unless the user explicitly asks otherwise.
 
 ## Repository scope
 
-Maintain the shared CoD language contracts in `design/` and the terminology
-and programming guides in `docs/`. Use the owning repository for compiler
+Maintain the language reference in `spec/`. For each covered feature, keep the
+complete list of forms, public names or cases and their contracts in its
+specification chapter. Use `design/` for motivating examples, rationale,
+alternatives and open questions. Link the examples to the relevant specification
+section and update it when the contract changes. Maintain terminology and
+programming guides in `docs/`. Use the owning repository for compiler
 delivery, tool changes and working-paper revisions. The
 [repository map](README.md) identifies those projects.
 

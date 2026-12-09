@@ -103,13 +103,9 @@ Each call to `emit_object` has its own lexical workspace. A synchronous stream w
 
 ## User-defined display and diagnostic representations
 
-| Library call | Result and destination |
-| --- | --- |
-| `emitStr(x)` | Write the display form to the currently installed `@sout` and return void. |
-| `emitRepr(x)` | Write the diagnostic form to the currently installed `@sout` and return void. |
-| `str(x)` and `repr(x)` | Return a reference to a completed immutable String in the caller’s full lexical scope. The library collects through the corresponding streaming method. |
+An object manifest can use `emitStr` while streaming to a file and `str` when a caller needs the completed text in memory. [Complete string interface](../spec/libraries/String.md#building-and-rendering)
 
-The type author implements the first two ordinary proc families. A method takes the value being rendered. Standard output failure can propagate through an unannotated formatter. Other checked operations in its body follow the ordinary callable contract. It calls `emit` for literal pieces and `emitStr` or `emitRepr` for nested values. If the two representations coincide, a method can explicitly delegate. Ordinary module-world selection applies to every family. A missing or ambiguous method rejects on the required path, and a failing method propagates its exception once.
+The type author implements the ordinary `emitStr` and `emitRepr` procedure families. A method takes the value being rendered. Standard output failure can propagate through an unannotated formatter. Other checked operations in its body follow the ordinary callable contract. It calls `emit` for literal pieces and `emitStr` or `emitRepr` for nested values. If the two representations coincide, a method can explicitly delegate. Ordinary module-world selection applies to every family. A missing or ambiguous method rejects on the required path, and a failing method propagates its exception once.
 
 For example, the booter adapter (planned `e-wrks/cod-seed`) represents a SourcePosition (planned `e-wrks/cod-seed`) using a one-based line and byte column. Both coordinates are zero for an unavailable position. A receiving module can export its adapted collectors and renderers together.
 

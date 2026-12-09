@@ -7,19 +7,7 @@ Design revision 66 · 2026-12-08 · Source design draft
 
 ## First edition scope
 
-A catalog reader needs three different answers about A, F, B, F. Traversing the occurrences produces the packing slip. Looking up F in the tally gives two. Visiting the checklist gives A, F, B. The table pairs ordinary CoD library interfaces with the builtin storage they can use. The call shapes use the actual provider's element type `T`, index type `I`, key `K` and value `V`. `len` yields an independent `UInt64` logical count. Require a nominal abstract type where a consumer takes several providers, as plotting does for `series`. A caller needing one ordinary method can select that method directly.
-
-| Caller and provider | First-edition calls | Item, access and outcome |
-| --- | --- | --- |
-| Packing slip or editor reading a pinned sequence of sheet keys | `len(xs)`, `visit(xs) (index, item) => { … }`, `xs[i]` for an indexed provider | The index is in the provider's declared domain. Visit all occurrences in order, including duplicates. A read in bits context returns the value. A borrow requires an addressable element and follows the provider's actual owner and access. An editor constructs the next revision in the chosen order. |
-| Stock reservation through `map[K,V]`, with a bundled `dict[K,V]` tally | `key in tally`, `contains(tally, key)`, `lookup(tally, key)`, `put(tally, key, value)`, `remove(tally, key)`, `len(tally)`, `visit(tally) (key, value) => { … }` | Lookup yields a nullable loan of the stored V, readonly through a readonly map. Put returns void on successful insertion or update. Remove returns a Boolean indicating whether a member was removed. Visit yields const K and, for a writable receiver, writable V. The dictionary enumerates in insertion order. |
-| Sheet-key report through `sorted_map[K,V]`, with a bundled `tree_map[K,V]` tally | The same map operations, including `visit(tally) (key, value) => { … }` | Visit each entry in key order. With ascending spelling, a tally built from A, F, B, F visits A, B, F and reports two for F. |
-| Sheet membership through `set[K]`, with a bundled `hash_set[K]` for first-seen order | `key in seen`, `contains(seen, key)`, `add(seen, key)`, `remove(seen, key)`, `len(seen)`, `visit(seen) (key) => { … }` | Add and remove return true on a membership change. Equal keys denote one member. The hash set uses the dictionary’s equality and hash rules and keeps the first insertion position. A readonly set permits membership and traversal. Failed key preparation or growth preserves the previous members and order. |
-| Key-sorted sheet checklist through `sorted_set[K]`, with a bundled `tree_set[K]` | The same set operations, including `visit(seen) (key) => { … }` | Visit each distinct key once according to the key ordering. |
-| FIFO packing station and LIFO declaration walk with bundled `deque[T]` | `push_back(q, item)` with `pop_front(q)` for FIFO. `push_back(s, item)` with `pop_back(s)` for LIFO. The deque also provides `push_front`. | A push prepares the value in the deque owner before linking the node. Failure leaves both endpoints intact. Pop on a writable deque yields a nullable pointer to a detached item slot, including for the last item. A later push cannot recycle that slot. |
-| Availability bins backed by a builtin named array | `bins.size`, `bins[row]`, `bins[row] <- count` | One fixed declared index domain. Reading and writing the last row succeeds. A same-width index of a different strict domain rejects. A checked out-of-range destination fails before evaluating the RHS. |
-| Two figures reading a column through abstract `series` | `len(column)`, `column[i]` in value context for a logical ordinal, ordered `visit` derived from those reads | For the first numeric consumer the value is an independent sample. An ordinary column and a strided or computed view can serve the same read. The data source supplies row correspondence. See [series](#series-as-a-container-abstraction). |
-| Totals, removal and optional results | `fold(xs, seed) (acc, item) => { … }`; provider-specific `take_at(xs, i)` and `drain(xs)`; bundled `Maybe` for a tagged optional payload | Fold follows visitation order and returns the seed on empty input. Removal requires structural write access. A consuming handoff commits one removal and leaves the suffix on early exit. Select a pointer result for a slot loan, and `Maybe` when absence must be distinguished from a present nullable item. |
+A catalog reader needs three different answers about A, F, B, F. The packing slip visits all four occurrences. A dictionary tally returns two for F. A sorted set visits A, B, F once each. These observable differences determine the interface required by each caller. A plotter reading independent samples can accept any provider of `series`, including a strided view. [Interface and provider catalog](../spec/libraries/Collections.md#interfaces-and-providers) · [Collection operation contracts](../spec/libraries/Collections.md#collection-operations)
 
 The tally operations have different access requirements. In a map owned by `O`, a writable lookup can yield `ptr V in O`, while a readonly lookup yields `ptr const V in O`. The lookup key is read under its own actual owner. Probing grants no write access to it. Creating an entry needs storage in the map owner, and the bundled dictionary compares keys when hashes collide. For sets, membership probes borrow the supplied key. Inserted keys live under the set’s owner, and traversal lends them readonly. Deque pushes likewise need the destination owner's allocation permission. The existing deque signatures (planned `e-wrks/cod-seed`) admit pop with structural write access and no fresh allocation.
 
@@ -61,17 +49,13 @@ The free procedure `canonicalize(full)` resolves an existing target and returns 
 
 **Parent at a selected root.** The path module supplies the bits value symbol `@fs_root_parent` of enum type `RootParentMode`. The library supplies `FollowHost` as its ordinary default binding before a query needs it. A caller can install a scoped override with, for example, `effect @fs_root_parent <- StayAtRoot`. `canonicalize` reads the active mode for this invocation. The pure join needs no binding. [Scoped value symbols](SymbolicDynamicScope.md#declaring-a-bits-value-symbol)
 
-| Mode | Result for a parent step whose host lookup would leave the selected root |
-| --- | --- |
-| `FollowHost` (default) | Follow ordinary host lookup. For an accessible `/mnt/out`, `/mnt/data/../out` can resolve to `/mnt/out` when `/mnt/data` is a mount. |
-| `StayAtRoot` | Resolve that step to the selected root and continue there. The example looks up `/mnt/data/out`. |
-| `RejectCrossing` | Raise checked `IOException` at that step even if the outside target exists. |
+For a mounted `/mnt/data`, following its host parent can reach `/mnt/out`. Clamping the same step to the selected root looks up `/mnt/data/out`. [All root traversal modes](../spec/libraries/Paths.md#root-traversal)
 
 Apply the mode when resolving a parent step at the actual selected root, including a step reached through symlink resolution. For a host root whose parent is itself, no crossing occurs. Ordinary parent steps elsewhere follow the host. This option governs upward traversal at that root. A symlink can independently select another target. If lookup reaches a different root, the returned full path names the resolved target in the host namespace. A resolved spelling describes the successful query at the time it ran. [Linux mount traversal](https://docs.kernel.org/filesystems/path-lookup.html) · Booter package resolver (planned `e-wrks/cod-seed`)
 
 #### Parsing and using a path component
 
-The bundled free function `os/path.parse_component(text)` takes a readonly `String` and returns an immutable `PathComponent` in the full lexical scope of the call. Parsing performs no I/O. Every component spelling has a normal result, including empty text and text containing U+0000. A caller may retain, match, forward or display any of the four alternatives after reusing the input scratch. Both `PathName` and `InvalidPathComponent` retain the original spelling for that lifetime. Allocation follows the ordinary storage failure rules. [CoD text and OS paths](Utf8Strings.md#operating-system-paths)
+The [path and component types](../spec/libraries/Paths.md#path-and-component-types) enumerate every parse outcome. The bundled free function `os/path.parse_component(text)` takes a readonly `String` and returns an immutable `PathComponent` in the full lexical scope of the call. Parsing performs no I/O. Every component spelling has a normal result, including empty text and text containing U+0000. A caller may retain, match, forward or display any of the four alternatives after reusing the input scratch. Both `PathName` and `InvalidPathComponent` retain the original spelling for that lifetime. Allocation follows the ordinary storage failure rules. [CoD text and OS paths](Utf8Strings.md#operating-system-paths)
 
 `InvalidPathComponent { spelling, reason, byte_offset }` exposes three readonly fields. `spelling` is the complete original `String`. `reason` identifies the violated component rule. `byte_offset` is a zero-based `UInt64` position in the original UTF-8 encoding. On POSIX the reasons are `EmptyComponent`, `ContainsSeparator` for `/`, and `ContainsNul` for U+0000. Empty input reports position zero, where a component was expected. For nonempty input the first offending byte in written order determines the reason and position.
 
@@ -303,11 +287,7 @@ After a collection receiver, commas inside brackets separate positional argument
 
 **Indexing** (下标访问) covers the three bracket operations. Name the operation when discussing an overload, a diagnostic or a dispatch decision.
 
-| Operation | Written use | Selected call |
-| --- | --- | --- |
-| Indexed read (下标读取) | `m[r, c]` | `([])(m, r, c)` |
-| Indexed value transfer (下标传值) | `m[rows, c] <- value` | `([]<-)(m, value, rows, c)` |
-| Indexed reference binding (下标引用绑定) | `m[r, c] = target` | `([]=)(m, target, r, c)` |
+In a sheet update, `m[rows, c] <- value` selects `([]<-)(m, value, rows, c)`. [All bracket operations and their operand order](../spec/libraries/Collections.md#indexed-storage-and-traversal)
 
 An **indexed read method** implements `([])`. Its declared result determines whether the caller receives a value or can borrow a place. Reserve *field getter* and *field setter* for named field accessors such as a computed `x.size`.
 

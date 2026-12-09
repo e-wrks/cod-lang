@@ -1048,11 +1048,7 @@ A lexical procedure keeps its definition context. A helper that reaches perform/
 
 H-185 specifies the call forms: `p(...)` resolves a lexical procedure; `perform @p(...)` and `behave @p(...)` resolve a procedure through its symbolic binding. H-189 makes direct lexical calls use the caller's current dynamic bindings. `perform` temporarily installs the selected handler’s saved bindings; `behave` uses current values. Both `perform` and `behave` require a procedure symbol. Direct `@p(...)` uses the lexical family for a procedure symbol and the installed function for a [function-valued symbol](#calling-a-function-valued-symbol). An ordinary function cannot invoke a procedure or read a dynamic binding.
 
-| Call form | Callee lookup | Established invocation rule |
-| --- | --- | --- |
-| `p(...)` | Nearest lexical binding | Check the selected callee. A direct named procedure uses current dynamic bindings. |
-| `perform @p(...)` | Active handler definition for the symbol | Temporarily install that handler’s saved bindings. |
-| `behave @p(...)` | Active handler definition for the symbol | Use current dynamic values. |
+For example, replaying a saved handler with `perform @p(...)` can observe a different binding from calling it with `behave @p(...)`. [Procedure call forms](../spec/Calls.md#procedure-call-forms)
 
 ### Lexical calls and shadowing
 
@@ -2127,10 +2123,7 @@ Write `n <- -1` to store negative one, `! !flag` or `not not flag` to negate twi
 
 The archive uses `g · f` to apply a filing policy and then a shelf policy. The monad library defines and exports `(·)` alongside `(<$>)` and `(>>=)`. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes. [Bundled module scope](ModuleWorlds.md#scope-of-the-bundled-codlang-module)
 
-| Operands of `g · f` | Call operator of the resulting member |
-| --- | --- |
-| Two receiver-bound functions, f taking A to B and g taking B to C | A `func` call method taking A to C, preserving the stages’ checked departures. Both stored selections must support the function call. The result receiver can supply a `func(A)->C in O` functor value. |
-| Two compatible unary operands in O of which at least one supplies an action contract | A `proc` call method taking A to C. Its checked ceiling is the union of both stages' checked ceilings. Its incoming requirement is the union of their incoming symbol sets. |
+Two bound shelf policies can compose into a callable accepted by a function caller. Following a procedural report with the same shelf policy gives a procedural workflow that retains the report’s incoming requirements. [Function and procedure layouts of composition](../spec/libraries/Monad.md#function-and-procedure-layouts-of-composition)
 
 The function layout declares `inner:func(A)->B in O` and `outer:func(B)->C in O` with their respective checked ceilings. Both are checked same-owner receiver fields. The procedural layout uses typed action fields. Either stage can receive a compatible bound function when the other stage requires the procedural layout. Thus `mapper · report` directly composes a bound archive function with the reporting procedure, and `report · book` composes two procedures. Check the presented operand contracts during factory selection. Two compatible function contracts select the function layout. An operand presented through a general action contract requires the procedural layout, even when its current receiver happens to select a function.
 

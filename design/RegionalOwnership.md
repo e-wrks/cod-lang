@@ -31,12 +31,7 @@ The wider ownership draft retains its separate qualification and implementation 
 
 H-366–H-369 give one qualifier rule for ordinary declarations, parameters, fields and aliases. Declaration-leading `const` restricts mutation of the declared binding/storage. Type-leading `const` restricts access to its target. The two restrictions combine independently; neither freezes storage globally or extends a lifetime.
 
-| Reference declaration | Rebind this slot | Write through the resulting view |
-| --- | --- | --- |
-| `ptr p:T` / `ref p:T` | Allowed by owner/type/nullability constraints | Allowed by target access |
-| `const ptr p:T` / `const ref p:T` | Forbidden | Allowed by target access |
-| `ptr p:const T` / `ref p:const T` | Allowed by the underlying slot contract | Forbidden |
-| `const ptr p:const T` / `const ref p:const T` | Forbidden | Forbidden |
+For example, `const ref p:T` keeps the binding fixed and permits writes through a writable target. [All binding and target qualifier combinations](../spec/Storage.md#binding-access-and-placement)
 
 A readonly source never becomes writable through a declaration, cast, alias, rebind, helper call, capture or returned view. With an omitted annotation, the initializer supplies its target-access restriction. An explicit writable target annotation must be satisfied by the source. Initializers establish a const binding once; target payload initialization remains a separate operation. Group-leading const applies to every declared binding, while each type annotation controls its own target access.
 
@@ -58,12 +53,7 @@ Acceptance covers the four reference combinations, fields and grouped/inferred d
 
 H-311 distinguishes direct value storage from stored references. H-310 applies to fields explicitly declared ref or ptr, including scalar targets; it does not require every field to be reference-marked.
 
-| Field declaration | Storage in the containing object | Access contract |
-| --- | --- | --- |
-| `count:i64` | The i64 bits directly; equivalent to val for field storage. | Read/write the field payload, subject to initialization and access checks. |
-| `val count:i64` | The i64 bits directly. | Same storage contract as an unmodified bits field. |
-| `ref shared:i64` | A reference to i64 storage in the same owner. | The ref initialization-check direction applies. |
-| `ptr next:Node` | A potentially null reference to Node in the same owner. | Dereference may produce checked NPE under D-17. |
+For example, a count travels in the object itself. A neighbor link selects a separate target within the same owner. [Field storage and access](../spec/Storage.md#stored-fields)
 
 ```text
 data Node {
@@ -799,6 +789,8 @@ Registration belongs to the constructed instance. An alias, a helper parameter, 
 The intrinsic owner written `in handle` is read-only and has no Reuse manager. The distinct `crt` owner supplies one fixed root, `crt.reuser`, established by the runtime. This is the only valid manager for that owner. It accepts a whole outstanding CRT allocation for immediate release under the [manual heap contract](ConstructionAndAcquisition.md#manual-heap-placement-in-crt). Regional and full lexical owners retain bounded field and residual offers and can register several manager instances in the same owner.
 
 ### Intrinsic field selection for reuse
+
+The [intrinsic storage reuse interface](../spec/BuiltinModules.md#intrinsic-storage-reuse) gives the public manager type and procedure declaration.
 
 The bundled module `"cod/lang"` declares the nominal abstract type `Reuse` and the symbolic procedure family `@reuse`. Its source belongs at `cod/library/cod/lang/__modu__.cod`. Concrete managers such as `LinkedReuse` and `SizeClassReuse` live in libraries and declare ordinary nominal conformance. The caller selects the manager instance that receives offers.
 

@@ -13,28 +13,11 @@ Checkedness is a semantic type contract, not a test of the identifier's suffix. 
 
 For currently implemented categories, the compiler descriptors (planned `e-wrks/cod-seed`) supply canonical names to vocabulary selection, native emission and services. Concrete supported categories retain their checkedness. The checker enforces declared Exception obligations separately from exact-category facts. The Error root and arbitrary user exception payloads remain unimplemented. Only canonical imports are admitted; no compatibility aliases for retired names are provided. User-selected aliases retain the resolved type's obligations.
 
-| Canonical name | Classification | Current compiler support |
-| --- | --- | --- |
-| Exception | Checked declaration contract; general root including Error | Common-root values/catches and separate declared-obligation enforcement; new Error-root integration remains separate |
-| Error | Unchecked root; Error <: Exception | Design only; root/conformance integration unimplemented |
-| AssertionFailedError | Unchecked predicate failure | Predicate assert construct not implemented |
-| InexactError | Unchecked failure of an explicit conversion to an integer outside its exact domain | Language contract, compiler delivery pending |
-| TypeAssertionFailedError | Unchecked type-assertion mismatch | Expression type assertion not implemented |
-| OutOfMemoryError | Unchecked | Callable, deferred-record and cause allocation failures |
-| DiskSpaceExhaustedError | Unchecked | Planned intrinsic DBMR filesystem space or quota refusal, including at publication |
-| BackingIOError | Unchecked | Filesystem I/O fault during acquisition or growth of private DBMR backing |
-| RegionCapacityExceededError | Unchecked | Category/vocabulary; source regional construction remains outside the current compiler slice |
-| InvalidCapacityError | Unchecked | Category/vocabulary; source regional construction remains outside the current compiler slice |
-| InvalidSliceStepError | Unchecked | Design contract for an explicit zero step during slice construction |
-| IndexOutOfBoundsError | Unchecked | Bounds checks for indexed access. Cause-link absence uses ordinary pointer rules. |
-| UnexpectedCaseError | Unchecked, freshly constructed by an explicit throwing catch-all arm | Design only |
-| MissingReturnError | Unchecked | Required-value fallthrough |
-| RethrownException | Checked standard wrapper; requires a checked cause | Design only; constructor, trace and ownership integration unimplemented |
-| RethrownError | Unchecked standard wrapper; requires an unchecked cause | Design only; constructor, trace and ownership integration unimplemented |
-| UnhandledDeferError | Unchecked aggregate of residual deferred exceptions | The seed delivers and forwards the aggregate after the pass. It retains FIFO members and the separate body failure internally. Source projections of retained failures and member operations remain unimplemented. |
-| UnsoundRuntimeTypingError | Unchecked | Category/vocabulary; outside-catalog typing validation remains separate |
-| NullPointerException | Checked | Nullable target access or explicit non-null argument selection |
-| StaticallyUnknownTypeException | Checked | Category/declaration obligations; outside-catalog interpretation remains separate |
+The [standard exception catalog](../spec/BuiltinModules.md#standard-exceptions-and-output) gives each public identity, its classification and the condition it describes. The following implementation notes belong to the original bootstrap review.
+
+- The checker distinguished common-root catches, declared obligations, null selections and bounds failures. It tracked `StaticallyUnknownTypeException` in checked declarations. Assertions, general user exception graphs, checked integer conversions and full wrapper integration had separate delivery work.
+- The seed forwarded the deferred aggregate and retained its FIFO members and separate body failure internally. Source projections and member operations had their own delivery boundary.
+- The reviewed allocation paths included callable, deferred-record and cause allocation. DBMR construction and publication, regional capacity checks and out-of-catalog typing validation require their corresponding providers.
 
 **Acceptance:** every concrete canonical built-in name agrees with its existing checkedness; root Exception accepts both categories; aliases retain obligations; assertion failure is attributed to the author's assertion without weakening checks/refinement; existing catches, declared failures, causes and cleanup preserve their semantics. Vocabulary, diagnostics and services use the same canonical descriptors. A typed Exception catch follows the ordinary catch-all path, including aliases and generic substitutions, without catching sibling-handler failures or weakening checked rethrow obligations. It does not by itself implement missing assertion/bounds operations or qualify broader user exception graphs. No backward-compatibility aliases are selected here.
 
@@ -100,16 +83,7 @@ Once an exception type's defining contract establishes checkedness, adding confo
 
 H-510–H-515 gives construction and propagation separate responsibilities. An exception's trace is captured when the exception is newly constructed. Throwing, forwarding, storing a reference to, or catching an existing exception preserves its identity, owner and construction trace. Only construction creates a new exception object.
 
-| Form | Result |
-| --- | --- |
-| `throw e;` | Evaluate e once, select an existing exception through the catch-local identity rule below, and propagate it unchanged, including its type, fields, cause and trace. The operand may independently perform construction or other effects. |
-| `throw;` | Propagate the nearest lexically available catch context's incoming tip unchanged. Requires that context under ordinary scope/capture rules. |
-| `make exception T(...)` or `make exception T { ... }` | Produce a freshly constructed owning exception as a normal result. Choose fresh-region capacity or an explicit cause using the [placement grammar](#make-exception-expressions). |
-| `throw SomeEx [from cause] { ... };` | Select the cause and its owner, or acquire fresh storage if omitted. Initialize the named exception and propagate the completed object. Its creation trace identifies this construction site. |
-| `throw SomeEx(args...) [from cause];` | Construct the explicitly named exception operand, then propagate it. Construction captures the trace; throw adds no further exception or trace. Without from, no implicit caught cause is supplied. |
-| `rethrow SomeEx(args...) [from cause];` | Construct and propagate the explicitly named exception with a fresh creation trace. An explicit from supplies its cause; omission uses the nearest lexically available catch context's incoming tip. |
-| `rethrow;` | Construct a new RethrownException around a checked caught value, or RethrownError around an unchecked caught value, with the retained incoming tip as cause and a new creation trace; propagate the wrapper. Requires a caught context. |
-| `rethrow from cause;` | Evaluate the explicit cause once, apply the catch-local identity selection below, then construct and propagate a fresh RethrownException for a checked cause or RethrownError for an unchecked cause. Capture a new creation trace; no caught context is required when the cause is explicit. |
+A writer can propagate its original failure with `throw` or translate it by creating a new exception with an explicit cause. [All construction and propagation forms](../spec/Calls.md#exception-construction-and-propagation)
 
 Here SomeEx must resolve to an admitted constructible exception type; spelling an ordinary value or factory callable like a type does not make it constructor syntax. Type aliases and generic specialization follow their ordinary semantic identity rules. The constructor-form throw is explicit operand construction, not permission to attach a cause to an existing exception. `throw e from cause` and `rethrow e` for an already created value are not the selected forms. An ordinary factory expression can still be evaluated by plain throw; any exception construction occurs inside the factory under its own context.
 

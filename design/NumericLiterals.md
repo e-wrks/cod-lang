@@ -3,6 +3,8 @@
 
 ## Dispatch before literal typing
 
+[Specification of numeric inference and literal typing](../spec/Source.md#numeric-inference-and-text-literals)
+
 1. Match the call with each bare numeric literal still untyped. Use its spelling and mathematical value for the applicable integer or floating matching rule, alongside the other arguments and the ordinary dispatch rules for the call form. If no candidate applies, report a no-match error. Multiple candidates still tied after specificity give a static ambiguity.
 2. Once dispatch selects a unique signature, infer each literal argument’s type from its corresponding parameter and the available constraints. For a concrete formal the parameter type determines the representation, including any rounding of a floating literal during argument preparation.
 3. Consult the written site’s ordered numeric `default` list only for a literal whose type is still undetermined after all other type inference is exhausted. This includes a standalone binding with no other type evidence. A failed or ambiguous dispatch ends at step 1.

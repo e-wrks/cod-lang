@@ -671,12 +671,7 @@ Use `own region state:State <- make region { … }` to create a private RAM regi
 
 A [nominal region type](GraphGrainedMemoryManagement.md#opaque-nominal-region-types) gets its constructor parameters from its package declaration. Selecting that constructor binds its declared inputs. Intrinsic backing options belong to the intrinsic acquisition, and root labels belong to the structural initializer.
 
-| Optional label | Meaning | When omitted |
-| --- | --- | --- |
-| `capacity_hint` | A `UInt64` byte estimate for the initial virtual reservation and any OS-supported commitment hint. | The backend chooses an initial reservation that covers the actual allocation. |
-| `ptr_bits` | Integer width of unsigned base-relative graph pointers. Supported values are 32 and 64. | Create a 32-bit graph. |
-| `max_backing_size` | A `UInt64` hard ceiling in bytes on the **total logical backing**, including magic, header, alignment, root and data. | The selected pointer format, host representation and backing availability bound growth. |
-| `publish_hint` | A path whose parent selects the publication filesystem for a private DBMR builder. The final name is chosen by `publish`. | The constructor selects private RAM backing. |
+The packet example below uses `max_backing_size` to impose a hard budget. [All intrinsic region construction options and defaults](../spec/Storage.md#region-construction-options)
 
 Evaluate each option once in written order. A runtime expression may select `ptr_bits`. An unsupported value throws immediately at that option, before later options, acquisition or root initialization. Values other than 32 and 64 are reserved. Unknown or repeated labels reject. The hint can be specified independently of the hard maximum. Every allocation must fit the logical backing limit even if page rounding reserves more virtual space. Apply the smaller of the explicit maximum and the format’s representable backing size, using checked arithmetic. A 4 GiB limit for a 32-bit format covers the **whole** backing. The size of a reservation is independent of the width of its stored pointers. [Graph layout and owner rules](RegionalAndLexicalStorageRefactor.md#backed-graph-pointer-layout)
 

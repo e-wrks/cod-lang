@@ -1,23 +1,33 @@
 # CoD language specification
 
-The first edition specifies how a program selects a module, obtains storage, calls an operation and observes its result. The library chapters apply those rules to text, shipment workflows, collections and paths. Read the specification and its linked design sections at the same release tag. The initial language design was published in [v0.1.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.1.0).
+Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-| Chapter | Question it answers |
+| Chapter | Reference |
 | --- | --- |
-| [Reading CoD source](Source.md) | How are declarations, literal types, case arms and statement boundaries read? |
-| [Modules and program execution](Modules.md) | What does an import select, which module runs, and when are bindings available? |
-| [Values, types and owners](Storage.md) | Where does a value live, who may allocate, and what survives a backing move? |
-| [Calls, effects and failures](Calls.md) | Which operation runs, what must its caller supply, and what happens on departure? |
-| [Builtin modules and intrinsic identities](BuiltinModules.md) | Which facilities does the language or host provide, and how does source select them? |
-| [Strings and ASCII](libraries/String.md) | How do programs build, render, retain and pass text? |
-| [Monad](libraries/Monad.md) | How can independently authored operations become a single callable in their shared owner? |
-| [Container interfaces and collections](libraries/Collections.md) | Which providers preserve order, lend slots or transfer an item on removal? |
-| [Filesystem paths](libraries/Paths.md) | Which path operations are pure, and which query the host or raise an exception? |
+| [Reading CoD source](Source.md) | Expected enum members, delimiters, comma-separated forms, numeric inference and text literals. |
+| [Modules and program execution](Modules.md) | Dependency path forms, public selectors, entry selection, startup and shutdown order. |
+| [Values, types and owners](Storage.md) | Numeric conversions, reference qualifiers, allocation authority, relocation and region construction options. |
+| [Calls, effects and failures](Calls.md) | Callable storage and forwarding, procedure call forms, incoming bindings, exception construction and propagation. |
+
+## Builtin modules and bundled libraries
+
+| Module or resource | Public reference |
+| --- | --- |
+| `std:exceptions`, `std:io` | [Standard exception identities, classification and output](BuiltinModules.md#standard-exceptions-and-output) |
+| `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
+| `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
+| `string` | [Text types](libraries/String.md#immutable-text) and [builder, rendering and UTF-8 writer interfaces](libraries/String.md#building-and-rendering) |
+| `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
+| `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
+| `collections` and related sequence providers | [Interfaces and providers](libraries/Collections.md#interfaces-and-providers), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
+| `os/path` | [Path types and component alternatives](libraries/Paths.md#path-and-component-types), [operations](libraries/Paths.md#operations) and [root traversal modes](libraries/Paths.md#root-traversal) |
 
 A rule in these chapters describes the observable behavior of a conforming program. Compiler coverage is a separate question. A compiler supporting a subset must preserve the specified behavior of programs it accepts and diagnose unsupported forms. An explicitly open question remains open at publication. Subsequent changes to this specification follow the [design issue, PR and release process](../AGENTS.md#design-issues-pull-requests-and-releases).
 
 ## Scope of this edition
 
-The chapters give the rules needed to read and write library clients. Their linked design sections supply the detailed contracts, including initialization order, numeric conversions, borrowing and cleanup. The [glossary](../docs/CoDGlossary.md) defines the shared terminology. The [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) give longer examples.
+These chapters cover the core forms and public library interfaces listed above. The [design chapters](../design/README.md) explain the choices with worked examples. The [glossary](../docs/CoDGlossary.md) defines the shared terminology, and the [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) illustrate usage.
 
-The full grammar, native interoperability, generator protocols, persistent storage formats and concurrency merit dedicated chapters in later editions. Their existing specifications continue to apply, including the distinctions between established rules, planned facilities and research questions. [Language design](../design/DomainLanguageDesign.md) · [Native calls](../design/NativeInterop.md) · [Generators](../design/RangedForAndGenerators.md) · [DBMR](../design/ConstructionAndAcquisition.md#dbmr-modes) · [Actors and channels](../design/ActorChannels.md)
+The catalogs describe the public language and library contracts in this edition. A toolchain can also provide compiler and storage helpers for its own implementation.
+
+The full grammar, native interoperability, generator protocols, persistent storage formats and concurrency await dedicated specification chapters. The design discussions for those topics distinguish established decisions, proposals and open questions.

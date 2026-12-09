@@ -24,3 +24,32 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 A symbol has a canonical identity. A scoped installation supplies its active value or procedure for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](../design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
 
 Checked exception ceilings and incoming symbol requirements are independent. A checked departure needs a covering handler or declaration. An unchecked `Error` can still be caught. On a departure, skip the unexecuted normal continuation and perform the applicable cleanup. An owning exception handoff retains its live region until responsibility is transferred or released. The trusted seed can translate valid inputs without performing all soundness checks. The booter and production compiler must enforce the checks for the forms they accept. [Exception obligations](../design/ExceptionControl.md#declared-handling-obligations) · [Exception owners](../design/ExceptionControl.md#exception-object-owners-and-release)
+
+## Procedure call forms
+
+| Written call | Selection and dynamic bindings |
+| --- | --- |
+| `p(...)` | Call the lexical binding. A named procedure sees the caller’s current dynamic bindings. |
+| `@p(...)`, procedure symbol | Call the lexical procedure family for that symbol under current bindings. |
+| `@f(...)`, function-valued symbol | Read and invoke the installed function under its declared contract. |
+| `perform @p(...)` | Select the active procedure handler, temporarily install its saved bindings, and restore the caller’s bindings on exit. |
+| `behave @p(...)` | Select the active procedure handler and use current dynamic values. |
+
+A function cannot read a dynamic binding or invoke a procedure. A synchronous `here` callback can use the actual live slots of its defining activation. Forwarding it preserves that activation and its access permissions.
+
+## Exception construction and propagation
+
+| Form | Object and cause |
+| --- | --- |
+| `make exception T(...)`, `make exception T { ... }` | Construct an owning exception and return it normally. |
+| `throw e` | Evaluate the operand once and propagate the selected existing exception with its identity, cause and trace. |
+| `throw` without an operand | Forward the nearest lexically available catch’s incoming tip unchanged. Requires its ownership obligation to remain live. |
+| `throw T [from cause] { ... }` | Select the explicit cause and its owner, or acquire fresh storage without a cause. Initialize fields in written order before propagation. |
+| `throw T(...) [from cause]` | Construct and propagate T. Omission supplies no implicit cause, including inside a catch. |
+| `rethrow T(...) [from cause]` | Construct and propagate T with the explicit cause, or with the incoming tip of the nearest available catch. |
+| `rethrow` without an operand | Wrap the active catch’s incoming tip and propagate the new wrapper. |
+| `rethrow from cause` | Evaluate the explicit cause once, wrap it and propagate the new wrapper. This form is also available outside a catch. |
+
+In `make exception T(args...) [placement]` or `make exception T [placement] { ... }`, omitting placement selects a fresh region with the image default capacity. Use `in region (bytes -> capacity)` for an explicit fresh capacity or `from cause` to construct in the cause’s owner.
+
+Construction captures a fresh trace. Direct propagation preserves it. When an explicitly supplied cause or propagated operand identifies the object matched by the nearest active lexical catch, use that catch’s incoming tip. Otherwise use the supplied object. A standard wrapper is `RethrownException` for a checked cause and `RethrownError` for an unchecked cause. Initialization failure propagates the actual failure before delivery of the intended exception. [Standard exception identities](BuiltinModules.md#standard-exceptions-and-output)

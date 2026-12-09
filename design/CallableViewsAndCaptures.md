@@ -40,31 +40,22 @@ At the shipment field initializer, `issued = pure(issued_id)` means `issued = ma
 
 #### Mapping a report action
 
-A shipment returns an action that can run without arguments. The monad library maps its normal result with an already-bound function. For a source returning a value A and a mapper taking A to B, the library can declare the following receiver, factory and call method.
+An archive can file the same shipment under two shelf policies. The caller passes the bound policy and the ready shipment into the same factory each time. The [mapping receiver, factory and call method](../spec/libraries/Monad.md#one-mapped-receiver-family) give their exact contracts.
 
 ```cod
-export data (<$>)[A, B, X1, X2, F, owner O] {
-    action source:[-> A] throwing X1 from F in O,
-    action mapper:[A -> B] throwing X2 in O,
-}
+using "monad" { (·), (<$>), (>>=) }
 
-export proc (<$>)(mapper:func(A)->B throwing X2 in O,
-                  action source:[-> A] throwing X1 from F in O)
-    -> ref (<$>)[A, B, X1, X2, F] in O where {A, B, X1, X2, F, owner O} {
-    return make (<$>)[A, B, X1, X2, F] in O {
-        source = source
-        mapper = mapper
-    }
-}
-
-proc const (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
-    return self.mapper(self.source())
+proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
+                 action workflow:[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O)
+    -> action[-> ArchiveShelf] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
+    where {owner O} {
+    return mapper <$> workflow
 }
 ```
 
 Prepare the written mapper and source operands once, left to right. The source might be an action already held by the caller, a workflow factory call, or a policy call selecting between two actions. The factory requires allocation authority in their shared actual owner. A failed reservation leaves the result unpublished and skips field initialization. The receiver binds the prepared operands. Its later call preserves their checked departures, result mode, access, owner and outstanding incoming requirements. A source failure skips mapping. An action-valued mapper result is delivered to the caller.
 
-In the archive, `mapper <$> policy(quote)` selects a filing action during operand preparation. Each later call runs that selection under the live invocation bindings. A report that still takes a booking outcome uses `mapper · report`. The resulting procedure calls `report(outcome)` and maps the returned ID. A unary source fails the monad mapping factory’s source check. Both forms can retain distinct archive policies for report 171080 and reach shelves 17 and 99 across lexical holder expiry and relocation of the desk. [Composition layouts](SymbolicDynamicScope.md#function-composition) · [Client examples](../spec/libraries/Monad.md#one-mapped-receiver-family)
+In the archive, `mapper <$> policy(quote)` selects a filing action during operand preparation. Each later call runs that selection under the live invocation bindings. A report that still takes a booking outcome uses `mapper · report`. The resulting procedure calls `report(outcome)` and maps the returned ID. A unary source fails the monad mapping factory’s source check. `mapper <$> shipment(request, limit, report)` constructs the shipment during operand preparation and runs it only when the resulting receiver is called. Both forms can retain distinct archive policies for report 171080 and reach shelves 17 and 99 across lexical holder expiry and relocation of the desk. [Composition layouts](SymbolicDynamicScope.md#function-composition) · [Monad operation families](../spec/libraries/Monad.md#operation-families)
 
 #### Selecting a report by reference
 
