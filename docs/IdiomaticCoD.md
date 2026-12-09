@@ -820,20 +820,23 @@ export own proc consult_supervisor(team:UInt64) -> bool {
 }
 ```
 
-The desk can allocate receivers, and its `report` action takes a `BookingOutcome` and produces
-a `ReportId`. Select both `(·)` and `(<$>)` from the monad library. In the shipment example
-that library is `"./surface/monad.cod"`. The first binding gets its placement from `report`.
-The other bindings name the desk once.
+The desk can allocate receivers. Its `report` stage takes a `BookingOutcome` and files a
+`ReportId`. Its shipment workflow runs without arguments. Select `(·)` and `(<$>)` from
+the monad library, here `"./surface/monad.cod"`. Bind the archive policy once in the desk
+and use the operator that matches the source.
 
 ```cod
-action shelved = (shelf_for_batch · filing_batch) <$> report
 func locate in desk = shelf_for_batch · filing_batch
+action shelve_report = locate · report
+action shelve_shipment = locate <$> shipment(request, limit, report)
 action check in desk = consult_supervisor
 ```
 
-Calling `shelved(outcome)` files once. For report 171080 the batch is 171 and the shelf is 17.
-A later `check(team)` consults the duty binding installed for that call. The views can outlive
-these local bindings while the desk stays live.
+Calling `shelve_report(outcome)` files once. For report 171080 the batch is 171 and the shelf is 17.
+Calling `shelve_shipment()` runs the shipment first. A failed quote skips the archive policy.
+If a policy takes a quote and returns a ready filing action, write `locate <$> policy(quote)`.
+This selects the action now and runs it on invocation. A later `check(team)` consults the duty
+binding installed for that call. The receivers stay usable through valid borrows while the desk lives.
 
 When using a version of `filing_batch` that omits `own`, an application can supply its own
 forwarding receiver.

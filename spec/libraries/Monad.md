@@ -6,19 +6,19 @@ The `monad` library provides ordinary CoD receivers, factories and call methods 
 using "monad" { (·), (<$>), (>>=) }
 
 proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
-                 action report:[BookingOutcome -> ReportId] from (@report_base, @print) in O)
-    -> action[BookingOutcome -> ArchiveShelf] from (@report_base, @print) in O
+                 action workflow:[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O)
+    -> action[-> ArchiveShelf] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
     where {owner O} {
-    return mapper <$> report
+    return mapper <$> workflow
 }
 ```
 
-The domain types and symbols in this excerpt are supplied by the shipment application. The mapper and the reporting action must select live compatible receivers in the same actual O. The call to the factory requires authority to allocate there. A missing authority or a foreign receiver is an error. Reserving the result can fail. A failed reservation leaves the result unpublished and skips field initialization. Each successful field binding retains its prepared receiver and call interpretation. A later backing move, reassignment or expiry of the supplying lexical holder preserves the selection. [Mapping a report action](../../design/CallableViewsAndCaptures.md#mapping-a-report-action) · [Factory result owner](../Storage.md#binding-access-and-placement)
+The domain types and symbols in this excerpt are supplied by the shipment application. The mapper and the shipment action must select live compatible receivers in the same actual O. The call to the factory requires authority to allocate there. A missing authority or a foreign receiver is an error. Reserving the result can fail. A failed reservation leaves the result unpublished and skips field initialization. Each successful field binding retains its prepared receiver and call interpretation. A later backing move, reassignment or expiry of the supplying lexical holder preserves the selection. [Mapping a report action](../../design/CallableViewsAndCaptures.md#mapping-a-report-action) · [Factory result owner](../Storage.md#binding-access-and-placement)
 
 | Operation | Behavior when the result is called |
 | --- | --- |
-| `g · f` | Call `f(x)`, then pass its normal result to `g`. Two compatible receiver-bound functions produce a member with a `func` call method. Two unary action operands produce a member with a `proc` call method. |
-| `mapper <$> source` | Call the source with its declared arguments, then call the bound mapping function with the normal result. If the mapper returns an action, deliver that action as the result. |
+| `g · f` | Call `f(x)`, then pass its normal result to `g`. Two compatible receiver-bound functions produce a member with a `func` call method. The action overload produces a member with a `proc` call method. Either compatible unary stage may supply a receiver-bound function to this overload. |
+| `mapper <$> source` | Invoke the zero-argument source, then pass its normal result to the bound mapping function. A source requiring an argument is inapplicable. If the mapper returns an action, deliver that action as the result. |
 | `p >>= k` | Invoke the first action, then pass its normal result to the selected second action. A value intermediate supplies its bits. A borrowed intermediate retains the selected target, access and owner. |
 | `pure` | The value member saves an independent bits value. The reference member retains the original target and returns a borrow on each invocation. |
 | `join` | Invoke the selecting action, then invoke the selected same-owner action. A departure from the selecting action skips the second invocation. |
@@ -29,8 +29,16 @@ At construction, prepare written operands once in source order. Thus `g · f` pr
 
 ## One mapped receiver family
 
-The library supplies one `data (<$>)` family with typed `action source` and `action mapper` fields. Its unary member calls `self.mapper(self.source(outcome))`. Its niladic member calls `self.mapper(self.source())`. Arity belongs to the stored source call contract. A caller must be able to use both forms through the same imported operator. Two calls through `shelve_with` can map report 171080 to different shelves, 17 and 99, by retaining different mapper receivers. [Mapped receiver contract](../../design/CallableViewsAndCaptures.md#mapping-a-report-action)
+The monad factory binds a same-owner mapping function and a ready, zero-argument action into the typed fields of one `data (<$>)` family. Its procedural call method computes `return self.mapper(self.source())`. If the source throws, the mapper is skipped. Two calls to `shelve_with` can retain different policies for the same workflow and deliver shelf 17 or shelf 99 for report 171080. The choice survives scope exit of the supplying lexical holder and relocation of the shared backing. [Library fields and call body](../../design/CallableViewsAndCaptures.md#mapping-a-report-action)
 
-**Open declaration details.** The source spelling for the two field signatures in that single family remains to be settled. The function member of `data (·)` also needs a field declaration that enforces function selection on every write. These questions concern library declarations. The client call contracts above determine the behavior each declaration must express. [Family specialization](../../design/DomainLanguageDesign.md#type-family-specializations) · [Function-only field invariant](../../design/CallableViewsAndCaptures.md#typed-action-fields)
+| Shipment expression | At construction | When the resulting receiver is called |
+| --- | --- | --- |
+| `mapper <$> shipment(request, limit, report)` | Prepare the mapper, construct the shipment action, then retain both receivers. | `filed()` runs the shipment. Only a successful report reaches the mapper. |
+| `mapper <$> policy(quote)` | Prepare the mapper, then call the policy with its quote to select an action. A departure here prevents construction of the mapped receiver. | `filed()` runs the previously selected action and maps its normal result. |
+| `mapper · report` | Retain the mapper and the unary reporting receiver. The procedural layout accepts the bound mapper directly. | `filed(outcome)` calls the report with that outcome and maps its normal result. |
 
-A bare named `own func` can supply a forwarding receiver when the expected functor signature and actual owner are unique. For example, `(shelf_for_batch · filing_batch) <$> report` can retain both named selections in the report’s owner if each family has opted in. An already-bound functor directly supplies its selected receiver. A direct ownerless call such as `shelf_for_batch(filing_batch(id))` requires no wrapper. [Forwarding receivers](../Calls.md#callable-selection-and-storage)
+**Migration from v0.2.0.** Replace a unary `mapper <$> report` with `mapper · report`. For an immediate result, write `mapper(report(outcome))`. A policy that returns an action must receive its quote before that action can be supplied to `<$>`. A named mapper can use the ordinary `own` shorthand when the expected contract and owner are established. [Released unary form](https://github.com/e-wrks/cod-lang/blob/v0.2.0/spec/libraries/Monad.md#one-mapped-receiver-family) · [Forwarding receivers](../Calls.md#callable-selection-and-storage)
+
+## Function and procedure layouts of composition
+
+When both operands supply the required bound function contracts, the function layout of `data (·)` declares `inner:func(A)->B in O` and `outer:func(B)->C in O`, with the applicable checked ceilings. Its `func` call method may invoke both fields. The procedural layout declares typed action fields and calls them in a `proc`. It admits compatible bound functions alongside actions, including a function following a procedural stage. Both layouts use the same call order, `self.outer(self.inner(x))`. [Data field contract](../Calls.md#callable-selection-and-storage) · [Composition overloads](../../design/SymbolicDynamicScope.md#function-composition)

@@ -1,6 +1,6 @@
 # Callable storage and direct lexical access
 
-Design revision: 21 · 2026-12-09 · Confirmed source contract
+Design revision: 22 · 2026-12-09 · Confirmed source contract
 
 
 ## Callable value kinds
@@ -12,7 +12,7 @@ Design revision: 21 · 2026-12-09 · Confirmed source contract
 | **Function value** | `func …` | A capture-free function selection and its checked signature. It carries no bound receiver. |
 | **Functor value** | `func … in O` | A selected `func` call operator bound to a particular initialized data receiver under its actual owner `O` and checked access. |
 
-The final `in O` here qualifies the callable value as a whole. An owner on an explicit parameter or result, or the storage owner of a borrowed callable holder, has its own meaning. **Stored functor** refers to a stored functor value. Use **receiver** for the data object and **call operator** for the selected operation. A supplied `here` body has its own synchronous use and control rules.
+The final `in O` here qualifies the callable value as a whole. An owner on an explicit parameter or result, or the storage owner of a borrowed callable holder, has its own meaning. **Stored functor** refers to a stored functor value. Use **receiver** for the data object and **call operator** for the selected operation. In a backed data declaration, a field such as `policy:func(ReportId)->ArchiveShelf in O` retains a same-owner receiver edge and its checked function call selection. Reading that field produces a lexical functor view. A supplied `here` body has its own synchronous use and control rules.
 
 Type-check the kind at initialization, assignment, symbol installation, argument passing and result delivery. Assigning a function value to a functor-value destination or a functor value to a function-value destination is a type error, even with identical parameter and result types and a provably live owner. A functor-value destination also checks the actual owner, receiver access and lifetime. Rebinding the source receiver slot leaves the selected receiver unchanged. [Symbol installation and reception](SymbolicDynamicScope.md#installing-a-functor-value)
 
@@ -29,10 +29,10 @@ func shelf_for(id:ReportId) -> ArchiveShelf {
     return shelf_for_report(id)
 }
 
-action shelved = shelf_for <$> report
+action shelved = shelf_for <$> workflow
 ```
 
-Here `report` produces a `ReportId`. The second method supplies the call, and the first method's marker makes the family eligible. Check the complete selected family under ordinary overload rules. The marker has no ranking weight. A function call contract requires every selection it admits to be a function. An action may call a procedure even when its checked and incoming sets are empty. The marker on a method supplies eligibility in either case. Moving or repeating the marker among methods of the same family preserves eligibility. Eligibility follows the marked method in the selected family view. A rename or transparent re-export preserves that view. Marking a method in an extension enables the extended family in that interpretation and leaves the upstream declaration under its own author's control. [Publication of a callable family](ModuleWorlds.md#public-definitions-and-grouped-selections) · [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
+Here `workflow` is a zero-argument shipment action that produces a `ReportId` when called. The second method supplies the call, and the first method's marker makes the family eligible. Check the complete selected family under ordinary overload rules. The marker has no ranking weight. A function call contract requires every selection it admits to be a function. An action may call a procedure even when its checked and incoming sets are empty. The marker on a method supplies eligibility in either case. Moving or repeating the marker among methods of the same family preserves eligibility. Eligibility follows the marked method in the selected family view. A rename or transparent re-export preserves that view. Marking a method in an extension enables the extended family in that interpretation and leaves the upstream declaration under its own author's control. [Publication of a callable family](ModuleWorlds.md#public-definitions-and-grouped-selections) · [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
 
 **Where a bare name constructs a receiver.** Apply the shorthand to a name denoting the eligible declaration when an argument, field initializer, binding or return requires a receiver and the call contract and actual owner are uniquely established. Use ordinary bindings directly when they already satisfy the requested contract. An ownerless function-valued destination still receives an ordinary function value. A lexical variable holding a runtime-selected ownerless function supplies no named declaration for this shorthand. A direct invocation such as `shelf_for(id)` requires no wrapper.
 
@@ -40,7 +40,7 @@ A short local declaration can supply the placement once. `func locate in desk = 
 
 **Construction and invocation.** The compiler supplies one ordinary forwarding data type per distinct resolved selection and concrete callable contract. Each wrapping occurrence constructs a fresh receiver in its required lexical or regional owner under the ordinary `make` rules. The marker on a declaration supplies no allocation authority. A function receiver forwards through its `func` call method. A procedural action receiver forwards through its `proc` call method with the bindings active at invocation. Preserve ordinary argument and result modes, owner relations, access, checked departures and incoming requirements. The receiver carries no lexical holder, live activation or saved handler. Reject wrapping if a required defining activation could expire before the call. A fresh synchronous `here` argument supplied when invoking the wrapper follows the ordinary forwarding rules. [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
 
-In `(shelf_for_batch · filing_batch) <$> report`, both named functions must be eligible. The statically established owner of `report` constrains the inner expression. Prepare the shelf wrapper, the batch wrapper and the composed receiver in order, then evaluate the report operand and construct the mapped receiver. A failed reservation skips the later work. No call to a wrapped operation occurs while forming the expression. Both operators retain their ordinary library factories and call bodies. [Function composition](SymbolicDynamicScope.md#function-composition) · [Mapping a report action](CallableViewsAndCaptures.md#mapping-a-report-action) · [Persistent wrapper identity](AheadOfTimeExecutionPreparation.md#stable-tags-for-forwarding-receivers)
+In `(shelf_for_batch · filing_batch) <$> workflow`, both named functions must be eligible. The statically established owner of the zero-argument `workflow` constrains the inner expression. Prepare the shelf wrapper, the batch wrapper and the composed receiver in order, then evaluate the workflow operand and construct the mapped receiver. A failed reservation skips the later work. No call to a wrapped operation occurs while forming the expression. Both operators retain their ordinary library factories and call bodies. [Function composition](SymbolicDynamicScope.md#function-composition) · [Mapping a report action](CallableViewsAndCaptures.md#mapping-a-report-action) · [Persistent wrapper identity](AheadOfTimeExecutionPreparation.md#stable-tags-for-forwarding-receivers)
 
 ### Here use and procedure calls
 
