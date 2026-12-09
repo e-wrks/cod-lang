@@ -55,8 +55,20 @@ Start from the original entry file to find the nearest enclosing project with a 
 For the example, a seed run should print `42`. Declaration checking, provider generation and object emission in the booter should select that same file. Adding `vendor-b/billing/rates.cod` under `.cod/packages/` makes the import ambiguous. A project claim that shadows the active toolchain's bundled module wins with a warning. A broken selected module reports its own error. Each new invocation observes the directories as prepared for that run. [Lookup and diagnostics](ModuleWorlds.md#resolving-source-module-paths)
 
 
+### Building against an unpublished dependency
+
+On a host with directory symlinks, the bootstrap project can stage a developer’s working copy directly. For example, with `.cod/packages/` already present, `ln -s /work/archive-working .cod/packages/archive-dev` makes that worktree a dependency root. A module at `/work/archive-working/archive/schema.cod` still has the logical path `archive/schema.cod`. After editing a selected source file, rebuild the entry to use that edit. A push is unnecessary. [Local worktree dependencies](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
+
+## Migrating saved filing records with two local branches
+
+An archive clerk has a saved filing for report `171080`. Two stable branches of the archive's Git repository each export `FilingRecord` from `archive/schema.cod`. On the old branch the record holds `report_number:UInt64`. On the new branch it holds `ref issued:IssuedReport`, whose `number` field contains that same report number. The migration command needs both definitions in one build.
+
+The developer selects the old branch's worktree and a second worktree containing the new definition. The new branch can still be local, and its latest field change can still be uncommitted. The command must compile against that edited definition even if the remote still describes the old shape. Moving either worktree to another directory leaves its package identity intact. [Local worktree dependencies and explicit package selection](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
+
+The clerk opens the original image with the old reader. The migration reads `report_number`, constructs an `IssuedReport` containing `171080` in the new region, binds the new record's `issued` field to it, and publishes a fresh image. Reading the new record's `issued.number` yields `171080`. The old reader can still read the original. Supplying the old record directly where the new reader expects its own `FilingRecord` fails the nominal type check. [DBMR migration contract](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+
 ## Terminology
 
 A **package** is a dependency and versioning unit. A **project root** supplies the project's own namespace tree. A **staged dependency root** supplies one more namespace tree. A **module** has its own declarations and module world. A namespace can contain several modules or an entry. [Namespace and entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
-Source acquisition and version selection happen before the bootstrap compiler runs. The user prepares the directories directly. The planned `e-wrks/cod` repository owns the package manager `codp` alongside `cod` and `cfe`. Its dependency commands, metadata formats and version policy are future design work. For packages with native sources, the production build uses the toolchain installed by `codup` (planned `e-wrks/cod-mate`).
+Source acquisition and version selection happen before the bootstrap compiler runs. The user prepares the dependency roots directly. A local build can obtain a dependency’s sources from a selected worktree. The planned `e-wrks/cod` repository owns the package manager `codp` alongside `cod` and `cfe`. Its dependency commands, metadata formats and version policy are future design work. For packages with native sources, the production build uses the toolchain installed by `codup` (planned `e-wrks/cod-mate`).

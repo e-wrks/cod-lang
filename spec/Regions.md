@@ -42,9 +42,15 @@ Check root readiness and persistent layout. Trim only the unused tail, set capac
 | Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
 | The machine loses power | Process-exit visibility alone does not specify directory durability. The power-loss contract remains open. |
 
+## Migrating a DBMR between stable branches
+
+A single local migration entry can select the old and new branches of the same Git package. A package-defined nominal type in a persistent schema keeps its defining package identity at every occurrence, including nested fields and concrete type arguments. A stored callable selection likewise retains the defining identities needed to interpret it. A compatible reader built from another checkout of the same package can reopen the image. Distinct branches can publish types and callable families with identical names while retaining distinct identities. [Git package identity and local worktrees](Modules.md#git-package-identity-and-local-worktree-dependencies)
+
+Open the source image readonly under the old schema. Construct the destination privately under the new schema, explicitly mapping the values, graph edges and saved callable selections that the migration retains. A tag identifying an old selection cannot authorize calling a same-named new method. Publish the completed image at a fresh name. A reader selecting the new schema can reopen it. Ordinary layout, reference and callable compatibility checks apply to each image.
+
 ## Stable receiver identity
 
-For a persisted forwarding receiver, hash a canonical encoding of the defining package identity including its declared stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
+For a persisted forwarding receiver, hash a canonical encoding of the defining package's Git repository URL and stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
 
 The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. A booter using direct tags must detect conflicting meanings and refuse an unknown or incompatible required selection before use. The production toolchain owns the per-image type table. Producer and reader must agree on the encoding and hash for a supported format. The full durable table format and broader schema evolution remain design work.
 

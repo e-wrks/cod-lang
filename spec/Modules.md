@@ -2,6 +2,14 @@
 
 A package is the unit of dependency resolution. A namespace locates modules inside a package. Each module has its own declarations, interpretations of callable families and explicit exports. A name selected under an alias keeps its defining identity. An ordinary selection does not install a dynamic binding. [Module identities and publication](#visibility-and-family-identity)
 
+## Git package identity and local worktree dependencies
+
+A Git package's identity is the pair **(Git repository URL, stable branch)**. The branch is the author's compatibility line. A checkout path, staging label or selected revision can change while the package identity stays the same. A module defined by the package retains its defining module name within that package through imports and re-exports.
+
+A local project can select a Git worktree as the source of a dependency. A build with that selection reads the package inputs present in the worktree, including local commits and uncommitted changes. The worktree or its commits may exist only locally. Dependency resolution must honor that selection even when a different revision is published or cached. A worktree's location identifies where to read those sources for this build. The dependency retains its Git URL and stable branch for type and module identity.
+
+One entry module may incorporate packages from different stable branches of the same Git URL, including from two local worktrees. When both provide the same module path, the entry can explicitly select each package and bind their exports under distinct local names. An unqualified logical path with multiple eligible definitions remains ambiguous. Each selected module uses its own package identity, including for its nominal declarations, callable families and module initialization. Repeated selections of the same resolved module still initialize it once. The metadata format for supplying a package identity, the local worktree binding and the spelling of an explicit package selection remain open.
+
 ## Selecting a module
 
 | Dependency spelling | What it selects |
