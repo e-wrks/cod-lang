@@ -1,6 +1,6 @@
 # CoD language design
 
-Start with the [language charter](design/RegionalSemanticPlatformCharter.md), the [glossary](docs/CoDGlossary.md), or the [guide to writing CoD](docs/IdiomaticCoD.md). This repository is the shared reference for what a CoD program means. Individual chapters distinguish confirmed rules, proposals and open questions. A compiler can implement a subset. The [design topics](docs/DesignTopics.md) identify questions that still need a concrete use case.
+Start with the [CoD language specification](spec/README.md) for the language rules, builtin modules and bundled libraries. The [language charter](design/RegionalSemanticPlatformCharter.md) sets the project’s goals, the [glossary](docs/CoDGlossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use. The design chapters below distinguish confirmed rules, proposals and open questions. A compiler can implement a subset. The [design topics](docs/DesignTopics.md) identify questions that still need a concrete use case.
 
 ## Specification and design
 
