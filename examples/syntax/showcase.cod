@@ -333,15 +333,26 @@ if (1:SheetRow not in seen) { record_missing_sheet() }
 using "cod/lang" { (·) }
 using "./surface/monad.cod" { (>>=), (<$>) }
 
+export own func filing_batch(id:ReportId) -> FilingBatch {
+    return ((id:UInt64) / 1000:UInt64):FilingBatch
+}
+
+export own func shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
+    return ((batch:UInt64) / 10:UInt64):ArchiveShelf
+}
+
+export own proc consult_supervisor(team:UInt64) -> bool {
+    behave @print(50:UInt64 + team)
+    return @on_duty != 0:UInt64
+}
+
+action shelved = (shelf_for_batch · filing_batch) <$> report
+func locate in desk = shelf_for_batch · filing_batch
+action check in desk = consult_supervisor
+
+## Explicit alternative for a version of filing_batch without the marker.
 data BatchOfReport {}
 func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
-
-data ShelfOfBatch {}
-func const ShelfOfBatch.(())(batch:FilingBatch) -> ArchiveShelf { shelf_for_batch(batch) }
-
-func val batch:(ReportId)->FilingBatch in desk <- make BatchOfReport in desk {}
-func val shelf:(FilingBatch)->ArchiveShelf in desk <- make ShelfOfBatch in desk {}
-action shelved = (shelf · batch) <$> report
 
 proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
               report:const ReportRequest in O)

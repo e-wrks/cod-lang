@@ -789,8 +789,8 @@ That permits a general function library to drive caller-supplied work without gi
 own statements permission to access dynamic bindings. The choice of braces also controls return
 and exception destinations; choose those boundaries deliberately.
 
-Procedures remain directly callable definitions or symbol-selected handlers, not ordinary callable
-values. Saving a named procedure in a local, ordinary parameter or returned callable is rejected.
+A named procedure is directly callable. A local, ordinary parameter or result cannot hold a
+procedure value. An eligible name can initialize an action by constructing a forwarding receiver.
 For delayed business work, keep the operation's data and dispatch to a named procedure in the
 delivery context. A synchronous callback uses `here` while that context is still live.
 
@@ -800,32 +800,51 @@ See [callable kinds](../design/CallableStorageAndHereAccess.md#callable-value-ki
 
 ### Retain an archive policy in its owner
 
-For one lookup, call `shelf_for_batch(filing_batch(id))`. When a desk will file future reports,
-give each policy a receiver in that desk. A stateless receiver can delegate to the same named
-function. For example, the two archive policies below keep their branded argument and result types.
+For an immediate lookup, call `shelf_for_batch(filing_batch(id))`. When a report action should
+apply those policies later, the archive module can offer them as owner-bound receivers. Use
+`own` on one method of each family that clients may wrap. The supervisor procedure follows the
+same rule and reads the duty and print bindings when the action runs.
+
+```cod
+export own func filing_batch(id:ReportId) -> FilingBatch {
+    return ((id:UInt64) / 1000:UInt64):FilingBatch
+}
+
+export own func shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
+    return ((batch:UInt64) / 10:UInt64):ArchiveShelf
+}
+
+export own proc consult_supervisor(team:UInt64) -> bool {
+    behave @print(50:UInt64 + team)
+    return @on_duty != 0:UInt64
+}
+```
+
+The desk can allocate receivers, and its `report` action takes a `BookingOutcome` and produces
+a `ReportId`. With `(·)` from `cod/lang` and `(<$>)` from the monad library, the first
+binding below gets its placement from `report`. The other bindings name the desk once.
+
+```cod
+action shelved = (shelf_for_batch · filing_batch) <$> report
+func locate in desk = shelf_for_batch · filing_batch
+action check in desk = consult_supervisor
+```
+
+Calling `shelved(outcome)` files once. For report 171080 the batch is 171 and the shelf is 17.
+A later `check(team)` consults the duty binding installed for that call. The views can outlive
+these local bindings while the desk stays live.
+
+When using a version of `filing_batch` that omits `own`, an application can supply its own
+forwarding receiver.
 
 ```cod
 data BatchOfReport {}
 func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
-
-data ShelfOfBatch {}
-func const ShelfOfBatch.(())(batch:FilingBatch) -> ArchiveShelf { shelf_for_batch(batch) }
 ```
 
-Suppose `desk` holds the report action and the caller can allocate there. Import `(·)` from
-`cod/lang` and `(<$>)` from the monad library. Bind each receiver as a functor, then map the
-composed functor over the source action:
-
-```cod
-func val batch:(ReportId)->FilingBatch in desk <- make BatchOfReport in desk {}
-func val shelf:(FilingBatch)->ArchiveShelf in desk <- make ShelfOfBatch in desk {}
-action shelved = (shelf · batch) <$> report
-```
-
-Calling `shelved(outcome)` files once. If the report number is 171080, `batch` yields 171 and
-`shelf` yields 17. The mapped action borrows the receivers for the desk’s lifetime. The local
-bindings can go out of scope before the action runs under the caller’s reporting context. For two procedural action
-views, `report · book` instead describes booking a quote and filing the resulting outcome.
+Use `make BatchOfReport in desk {}` where an explicit receiver is needed. The shorthand for a
+marked declaration has the same observable construction and allocation-failure behavior.
+[Named callable wrappers](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables) ·
 [Function composition](../design/SymbolicDynamicScope.md#function-composition) ·
 [Mapping a report action](../design/CallableViewsAndCaptures.md#mapping-a-report-action)
 
