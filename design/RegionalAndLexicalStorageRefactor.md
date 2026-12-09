@@ -77,23 +77,59 @@ Acceptance compares many references to one owner with references to several owne
 
 ## Owner-qualified construction
 
-H-438 selects a common allocation-access rule for lexical and regional owners. In a callable signature, at least one parameter referencing a writable target in O permits `where {owner O}`. If all parameters referring into O have readonly target access, only `where {const owner O}` is admissible. A callable may deliberately use `const owner O` even with writable target parameters: target writes and allocation permission are independent. Both owner bindings have a fixed actual identity; const here restricts owner operations, not rebinding of that identity.
+The allocation-access rule applies to lexical and regional owners. A signature
+can declare `where {owner O}` when an input borrows a writable target in O or
+when an independently established result contract returns a reference or
+action receiver in O. Each is enough to declare the allocation requirement.
+For an action result, its outer `in O` names the receiver owner. An owner
+used only in that action's invocation signature describes a later call.
 
-| Inputs associated with O | Admissible owner declaration | Construction through O |
+| Contract for an independently established O | Admissible owner declaration | Construction through O |
 | --- | --- | --- |
-| At least one writable-target reference | `owner O` or deliberately weaker `const owner O` | Permitted only through `owner O`. |
-| Only readonly-target references | `const owner O` | Forbidden, including construction of readonly results. |
-| No input establishing O | Neither declaration invents an actual owner | Require an independently admitted owner input; a result annotation alone is insufficient. |
+| A writable-target parameter in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority. |
+| Readonly inputs and a declared ref, ptr or action receiver result in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority, including for a readonly result. |
+| Readonly inputs and no returned target or action receiver in O | `const owner O` | Rejected. |
 
-Target constness is decisive. `ref x:const T in O` is readonly; `const ref x:T in O` only forbids rebinding x and still supplies writable target access. The rule applies to ref/ptr and implicit external-borrow parameter forms. Independent val expressions and default by-value parameter copies do not establish an external owner. Borrowing an existing val variable instead refers to that storage and retains its owner under D-23. A nullable ptr retains its owner and access even when null, so an admissible writable-target ptr can carry the required association without a dereference. Creating an owner-qualified null cannot upgrade a const owner capability.
+`const owner O` is available even with a writable target or a result in O.
+It permits ordinary access to the selected targets and forbids allocation
+through that role. Both owner declarations bind a fixed actual identity.
+Target access follows the parameter or result type, independently of the
+owner qualifier.
 
-For example, this constructor helper has the required owner access; lexical Node placement still depends on the separately reviewed ADT layout contract:
+Before entering the callable, resolve the actual O through the ordinary
+owner-binding rules and check the caller's authority for that specific owner.
+A readonly input can identify O while the caller supplies allocation access
+through an available path to the same actual owner. A call with an unresolved
+owner, const-only access to O or allocation access only to a different owner
+fails that requirement. Ordinary result reception checks the already selected
+owner. Establish the result contract independently of the allocating body
+under the [callable result inference rules](CallableResultInference.md).
+
+For the parameter route, `ref x:const T in O` has readonly target access.
+`const ref x:T in O` has a fixed binding and writable target access. The rule
+applies to ref, ptr and implicit external-borrow parameter forms. Independent
+val expressions and default by-value parameter copies do not establish an
+external owner. Borrowing an existing val variable refers to its storage and
+retains its owner under D-23. A nullable ptr retains its owner and access even
+when null, so an admissible writable-target ptr can carry the required
+association without a dereference. Creating an owner-qualified null cannot
+upgrade a const-owner capability.
+
+The following builders request allocation through O. The first has a
+writable-target input. The second uses a readonly input to identify O and
+declares a readonly result there. Ordinary ADT placement rules apply.
 
 ```text
 data Node { value:u64, ptr next:Node }
 proc prepend(ptr head:Node in O, n:u64)
     -> ref Node in O where {owner O} {
     return make Node in O { value <- n; next = head; };
+}
+
+data ShipmentReport { number:UInt64, }
+proc draft_report(source:const ShipmentReport in O)
+    -> ref const ShipmentReport in O where {owner O} {
+    return make ShipmentReport in O { number <- source.number };
 }
 
 proc update_only(x:u64 in O) where {const owner O} {
@@ -107,13 +143,32 @@ proc inspect(x:const u64 in O) -> val u64 where {const owner O} {
 # Replacing inspect's const owner O with owner O rejects its signature.
 ```
 
-The call boundary checks both target access and the selected owner requirement. A non-const owner can satisfy a const-owner requirement; const-owner access cannot satisfy a non-const-owner requirement. Thus update_only can forward x to another const-owner helper but cannot obtain allocation indirectly by calling a helper requiring owner O. Aliases, null values, returns and permitted captures cannot strengthen a retained owner capability. Where another independently available non-const owner path exists, it may allocate under its own contract; const owner does not globally freeze that actual owner or prevent backing growth.
+Check target access and owner requirements independently at a call. An
+allocation-capable path can satisfy a const-owner requirement. A const-owner
+path fails a non-const-owner requirement, including an indirect allocation
+through a helper. Receiving, discarding or forwarding the result preserves
+the call's owner requirements. Aliases, null values, returns and permitted
+captures keep their existing access limits. Another independently available
+non-const owner path may allocate under its own contract.
 
-Mixed inputs to one O permit allocation when the declared owner is non-const, but readonly parameters stay readonly. Distinct formal roles can have different permissions even when their actual owner is equal: `owner D` and `const owner S` may share runtime identity/resolution information without granting S allocation or making source views writable. The compiler tracks these role permissions independently of any shared runtime record; no per-pointer permission tag or owner registry is mandated.
+Readonly targets retain their access in calls that allocate in the same
+owner. Distinct formal roles such as `owner D` and `const owner S` retain
+their permissions even when they share actual owner and resolution
+information. The compiler tracks permission for each role independently
+of any shared runtime record.
 
 `make T in O` uses the actual owner's construction path. The caller supplies the checked association through H-437 shared owner information, without an additional user-visible builder argument solely for allocation permission. A plain owner binder requires no roots. A [structurally constrained owner](RegionalOwnership.md#structural-roots-on-general-owners) can supply named policy bindings. Operations requiring a borrowed region itself still require a region-specific binder. The native allocator dispatch/state is still an engineering contract to establish. Allocation remains subject to admitted T placement, initialization, policy, capacity and failure behavior. Allocation may grow private backing under the same owner. Release, consuming resize, graph copy and lifetime extension require their own authority. Implicit target materialization into O, when otherwise admitted, has the same allocation-access check.
 
-Acceptance covers mixed/all-readonly inputs, leading versus target const, deliberate const-owner restriction with writable targets, null forwarding without dereference, indirect capability escalation, equal actual owners with distinct qualified roles, omitted-owner construction and unchanged region capacity/cleanup. Explicit region-resource inputs keep their separately admitted contracts; a signature with no supporting input cannot infer an owner from its desired result.
+For acceptance, call `draft_report` with a readonly source under a caller-owned
+region and from a wrapper holding only `const owner O`. The first call
+constructs a distinct report in the source owner and returns a readonly
+reference. The second call rejects, including if the wrapper supplies an
+allocation-capable path to a different region. Repeat with a supported
+lexical placement. A `const owner O` callable may forward an existing
+readonly result. Changing `inspect` to require `owner O` still rejects its
+readonly inputs and independent result. Preserve the existing controls for
+mixed access, null forwarding, separate owner roles, capacity failure and
+cleanup. Explicit region-resource inputs keep their own contracts.
 
 ## Reference identity and the is operator
 
