@@ -1,6 +1,6 @@
 # Function values, here callables and declared place aliases
 
-Design revision: 140 · Recorded: 2026-12-09 · Status: scoped callable contract; implementation boundaries recorded separately.
+Design revision: 141 · Recorded: 2026-12-09 · Status: scoped callable contract; implementation boundaries recorded separately.
 
 
 ## Language model: no closure abstraction
@@ -23,7 +23,9 @@ Acceptance rejects regional storage through nested and generic carriers as well 
 
 `action[-> A] throwing X from F in O` denotes a computation in the role of Haskell’s `m a`. A lexical action view borrows the selected receiver in O. A typed action field in a backed product stores a same-owner edge to that receiver and enough evidence to interpret its declared call. Initializing the field selects the original target once. Reading it creates a fresh lexical view. The receiver survives a backing move through its owner-relative edge. Each invocation uses the current bindings for F and the declared checked ceiling X. Ordinary function views, functor views and live `here` activations retain their lexical storage rules. [Shipment protocol](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#what-is-fixed-by-in-o)
 
-An already-bound functor parameter may initialize a compatible typed action field. Bind the receiver selected when the operand was prepared, with its call operator and checked access. A later reassignment or the end of the lexical holder leaves the field's edge intact. Binding a foreign-owner target is an error, even when its type and access match. For a member whose call body invokes such a field inside a `func`, the member's field contract must require a function selection on every initialization or rebind. A general action field can admit a `proc` and therefore cannot by itself justify that call. These rules also apply to user-defined receiver types. [Function and functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
+An already-bound functor parameter may initialize a compatible typed action field. Bind the receiver selected when the operand was prepared, with its call operator and checked access. A later reassignment or the end of the lexical holder leaves the field's edge intact. Binding a foreign-owner target is an error, even when its type and access match.
+
+A backed data field written `inner:func(A)->B in O` binds a same-owner receiver and the checked function call selection. Include the checked ceiling when the signature requires one. Enforce type, receiver access and actual owner at every initialization and permitted rebind. Reading the field yields a fresh lexical functor view. A procedure selection, or an action view admitting a procedure, fails the function-field check even if its effect sets are empty. The stored edge remains usable across relocation and expiry of the supplying lexical holder. A field declared with ownerless `func(A)->B` cannot use this storage rule. The same field declarations are available to library and application authors. [Function and functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
 
 The library checks the two action fields of `data (>>=)` against their declared views. Its ordinary call method has the checked ceiling `throwing X1 | X2` and the incoming requirement `from F1 | F2`. The two sets have distinct kinds. The union preserves checked subtype coverage and canonical symbol identity through aliases. A wider declared view keeps its promise, and the existing handler and local-supply rules apply. The factory’s own construction effects and failures occur when it prepares the composite. Invoking it later runs its methods in the caller’s current context. [Shared operator and independent authors](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#one-library-for-independently-authored-actions)
 
@@ -38,22 +40,31 @@ At the shipment field initializer, `issued = pure(issued_id)` means `issued = ma
 
 #### Mapping a report action
 
-The monad library supplies one `data (<$>)` family with typed `action source` and `action mapper` fields, an ordinary factory `proc (<$>)`, and a `proc` call method. A desk can lend any compatible receiver-bound archive function to the imported factory.
+A shipment returns an action that can run without arguments. The monad library maps its normal result with an already-bound function. For a source returning a value A and a mapper taking A to B, the library can declare the following receiver, factory and call method.
 
 ```cod
-proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
-                action report:[BookingOutcome -> ReportId] from (@report_base, @print) in O)
-    -> action[BookingOutcome -> ArchiveShelf] from (@report_base, @print) in O
-    where {owner O} {
-    return mapper <$> report
+export data (<$>)[A, B, X1, X2, F, owner O] {
+    action source:[-> A] throwing X1 from F in O,
+    action mapper:[A -> B] throwing X2 in O,
+}
+
+export proc (<$>)(mapper:func(A)->B throwing X2 in O,
+                  action source:[-> A] throwing X1 from F in O)
+    -> ref (<$>)[A, B, X1, X2, F] in O where {A, B, X1, X2, F, owner O} {
+    return make (<$>)[A, B, X1, X2, F] in O {
+        source = source
+        mapper = mapper
+    }
+}
+
+proc const (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
+    return self.mapper(self.source())
 }
 ```
 
-At `mapper <$> report`, prepare the mapper and the source once, in written order. Inside the library factory the new receiver binds its `source` field to the selected report receiver and its `mapper` field to the selected functor receiver. Both edges use their shared actual owner O. The factory requires allocation authority in O. A failed reservation leaves the mapped receiver unpublished and skips field initialization.
+Prepare the written mapper and source operands once, left to right. The source might be an action already held by the caller, a workflow factory call, or a policy call selecting between two actions. The factory requires allocation authority in their shared actual owner. A failed reservation leaves the result unpublished and skips field initialization. The receiver binds the prepared operands. Its later call preserves their checked departures, result mode, access, owner and outstanding incoming requirements. A source failure skips mapping. An action-valued mapper result is delivered to the caller.
 
-For this unary source the library method computes `return self.mapper(self.source(outcome))`. For a niladic shipment it computes `return self.mapper(self.source())`. Forward the declared argument modes, pass the normal source result to the mapper with its declared access and owner, and deliver the mapper's result as declared. A mapper returning an action returns that action to the caller. Each invocation preserves the stages' checked departures and outstanding incoming requirements. A failed quote skips both subsequent filing and mapping, and a successful report reads the bindings active at invocation.
-
-Two calls through `shelve_with` can retain different archive policies for the same desk. Given report 171080, one maps it to shelf 17 and the other to shelf 99. Both selections survive reassignment and scope exit of the supplying lexical holder, and relocation of the desk backing. The authored call body applies to both. [Function composition](SymbolicDynamicScope.md#function-composition)
+In the archive, `mapper <$> policy(quote)` selects a filing action during operand preparation. Each later call runs that selection under the live invocation bindings. A report that still takes a booking outcome uses `mapper · report`. The resulting procedure calls `report(outcome)` and maps the returned ID. A unary source fails the monad mapping factory’s source check. Both forms can retain distinct archive policies for report 171080 and reach shelves 17 and 99 across lexical holder expiry and relocation of the desk. [Composition layouts](SymbolicDynamicScope.md#function-composition) · [Client examples](../spec/libraries/Monad.md#one-mapped-receiver-family)
 
 #### Selecting a report by reference
 

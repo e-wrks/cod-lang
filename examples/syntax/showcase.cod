@@ -345,8 +345,9 @@ export own proc consult_supervisor(team:UInt64) -> bool {
     return @on_duty != 0:UInt64
 }
 
-action shelved = (shelf_for_batch · filing_batch) <$> report
 func locate in desk = shelf_for_batch · filing_batch
+action shelve_report = locate · report
+action shelve_shipment = locate <$> shipment(request, limit, report)
 action check in desk = consult_supervisor
 
 ## Explicit alternative for a version of filing_batch without the marker.
