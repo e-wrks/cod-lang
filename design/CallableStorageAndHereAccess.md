@@ -18,6 +18,8 @@ Type-check the kind at initialization, assignment, symbol installation, argument
 
 ### Forwarding receivers for named callables
 
+See [Forwarding receivers and callable storage](../spec/Calls.md#callable-selection-and-storage).
+
 A report action can pass its `ReportId` to an archive policy and keep the selected policy in the report's owner. The policy author opts a named ownerless callable family into this construction by writing `own` before `func` or `proc` on any one of its methods.
 
 ```cod
@@ -175,6 +177,8 @@ The receiving activation may execute its body zero, once or several times. The b
 A function taking a here callable may run caller-supplied effects. Optimizers must account for its calls even when the body result is unused; a func declaration alone supplies no purity, duplicability or reorderability guarantee. Future pure functions require separate whole-invocation evidence. The receiver's parameter type and argument/result checks are established before the body is checked. Which names the block uses cannot choose an overload or introduce a second overload distinguished by here-proc versus here-func.
 
 ### Single-brace bodies for a here callable
+
+See [Direct lexical access and completion forms](../spec/Calls.md#direct-lexical-access).
 
 Write `visit() { ... }` to supply a group in its author’s lexical context. An ordinary receiver declares the parameter with `here`. A matching generator declares its body protocol with `yields`. Calling or forwarding the here parameter keeps track of both the body and its original control destinations. With `visit() {{ ... }}`, the supplied block has its own callable return and ordinary callback exception contract. Consider the same library definition with both spellings, assuming an installed @send that can throw RetryableException:
 

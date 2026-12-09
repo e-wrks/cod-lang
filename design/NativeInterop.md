@@ -10,6 +10,8 @@ The generated parts and implementation agree on the target C ABI for that build.
 
 ### Native callable kind and C linkage
 
+See [Native callable declarations and ordinary results](../spec/NativeInterop.md#declarations-and-scalar-results).
+
 Use `func "C"` when the operation can honor the ordinary [CoD function contract](SymbolicDynamicScope.md#callable-context-and-memory-access) using its explicit inputs, the owner selected at construction, and local resources. Use `proc "C"` when the implementation requires procedure permissions, including a call to an ordinary CoD procedure. This classification follows transitive behavior. A function may mutate an explicitly writable target, acquire a resource, or report a declared failure. Invoking a supplied synchronous `here` body hands control back to its supplier under that body's own permissions. These operations alone do not require a procedure declaration. The compiler checks CoD bodies and calls. For a handwritten provider, the declaration is a promise its implementation must uphold. Optimizers need independent evidence for memory-effect attributes.
 
 Both callable kinds preserve the actual owner of a regional argument. The declaration’s callable permissions and C linkage alone specify no address or owner-word layout for that argument. [Regional loans across callbacks](#regional-loans-across-callbacks)
@@ -26,12 +28,7 @@ The bundled path lookup uses a writable byte-array view for an immediate C leaf.
 
 The generated interface describes each CoD type exposed by a native signature and the operations permitted on its borrowed fields. Give C the field types, layout and access it needs for that signature. A borrowed object view pairs that description with the actual owner or lender, owner kind, addressing convention, bounds, access and duration of this loan. C can identify these through the generated type or the call’s resolution context. For a generic `in O`, use the owner selected at the call. Multiple fields can share the context. Use the owner of the selected target even when a reference binding lives elsewhere. A type or a numerical address alone cannot distinguish two live owners.
 
-| Target owner | Interpretation available to the C provider |
-| --- | --- |
-| `static` | A readonly program-image target with its declared layout and image lifetime. |
-| `handle` | A provider-supplied absolute pointer associated with the particular live lender and its bounded loan. Permission to write depends on the lent target. |
-| `crt` | A native absolute pointer into a manual heap allocation. An interior borrow carries its stated access. Whole-allocation release has its own authority. |
-| Backed lexical scope or intrinsic region | The actual backing and its pointer width determine the layout. Stored nullable graph edges are unsigned owner-base offsets with zero for null. The view distinguishes the backing kind and its access, including an immutable opened DBMR. |
+See [Owner and addressing contracts for native loans](../spec/NativeInterop.md#borrowed-locations).
 
 For example, a provider reading an exposed catalog link uses the field layout for that catalog’s `ptr_bits`. A nonzero edge selects a target in the same catalog. A writable, rebindable link admits a compatible target in that owner, encoded at the field’s width. Readiness and target access apply separately. After a callback, resolve the originally selected target again before access. The existing generated providers (planned `e-wrks/cod-seed`) implement selected array and record views. Their `DIRECT`, `REGION` and `LEXICAL` resolution modes cover those paths.
 
@@ -199,6 +196,8 @@ Every native handle disposal hook must keep control in native code until it retu
 Use `defer init(res_var)()` for cleanup written in CoD. At registration, `init(res_var)` runs and returns the callable to save. At scope exit, the final `()` invokes that callable. If the owning handle was acquired earlier in the same scope and is still held there, reverse registration order runs the CoD action while the handle is live, then runs native disposal. If initialization fails, that call registers no action. If the registered CoD cleanup throws, D-17 processes the failure and continues draining earlier releases. [Deferred work and explicit scopes](ExceptionControl.md#deferred-work-and-explicit-scopes)
 
 ### Declaring and borrowing native handles
+
+See [Native handle declarations and ownership](../spec/NativeInterop.md#native-handles).
 
 `handle type S;` declares a nominal resource type. CoD constructs an owning instance with `make own handle S(...)`. For `handle type T in S;`, CoD constructs a borrow with `make handle T(...) in s` under a live actual owner of type S. The opposite construction in either case rejects. A declaration alone supplies no constructor. Lending an existing owner to a handle formal and receiving a native loan at a C entry create no new owning instance. Here `LLVMSession` is a nominal type. At the use site, `session` is one live instance. Ordinary module lookup resolves the type identities. A dependent declaration such as `handle type ModuleView in LLVMSession` requires a nominal parent CType. Writing `handle type ModuleView in handle` selects the intrinsic owner and fails that requirement.
 

@@ -155,13 +155,7 @@ Conversion formulas keep their source lexical bindings and remain pure functions
 
 ## Parameter-controlled automatic conversion
 
-H-135 makes acceptance a declaration-site choice:
-
-| Parameter annotation | Meaning |
-| --- | --- |
-| `amount:f64(m)` | Require the `m` identity; permit lossless representation widening but no implicit unit conversion. |
-| `amount:f64(m*)` | Permit automatic conversion to `m` using the selected pure conversion functions. |
-| `amount:f64(m* <- cm <- mm)` | Permit conversion to `m`; a direct conversion wins, otherwise use the declared indirect route `mm → cm → m` when it connects the supplied unit to `m`. |
+H-135 makes acceptance a declaration-site choice. [Unit conversion policies for parameters](../spec/Storage.md#units-and-nominal-scalar-domains).
 
 The star is a parameter conversion policy, not a new UoM identity, a compound unit or a runtime flag on the numeric value. Matching `m` needs no conversion. An actual conversion changes the value through the selected pure formulas; it does not unify source and destination identities. Scalar representation and rounding remain part of those formulas and the numeric contract.
 
@@ -223,6 +217,8 @@ Known concrete roots on demanded WPO paths permit static specialization; runtime
 ## Parenthesized operator method names
 
 ### Eager arithmetic and fixed operators
+
+See [Operator families and fixed operations](../spec/Source.md#symbolic-tokens-and-operations).
 
 Each of `+`, `-`, `*`, `/` and `%` names its own ordinary overload family. All five use the same selection rules. The selected vocabulary determines grouping. Within the selected family, arity and operand types determine the applicable methods, including typed builtins. Apply the ordinary unique-best and ambiguity rules, callable permissions, and module rules for extension and override. Infix or prefix notation and the corresponding explicit call evaluate each written operand once in the same order. Inside an overload, `default (/)(left, right)` delegates to the preceding view of the slash family on those actuals. The existing numeric methods retain their result types and failure behavior. The reserved `//` fraction constructor has its own design. [Operator delegation](SymbolicDynamicScope.md#delegating-to-the-preceding-operator-family) · [Fraction construction](FixedWidthFractions.md#purpose-and-type-model)
 

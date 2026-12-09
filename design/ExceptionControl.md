@@ -688,6 +688,8 @@ Compile-time type, moved-name, escape and binding errors remain compile errors. 
 
 ## Unchecked bounds exceptions and optional checks
 
+See [Bounds checks and indexed destinations](../spec/libraries/Collections.md#bounds-and-indexed-destinations).
+
 H-448 selects IndexOutOfBoundsError as an unchecked exception for builtin indexed access, including admitted array indexing and executable variadic-pack indexing. A callee or caller need not declare throws or provide a catch merely to compile; a program may catch the exception, and ordinary exception propagation, defer/finally and cleanup apply when it is thrown. Empty sequences have no valid element index. Index-type admission/conversion remains a separate contract; this decision admits no fractional index or new numeric conversion.
 
 Runtime bounds checking is enabled by default, including optimized builds unless the user explicitly opts out. A failing bounds check prevents the invalid element access or view construction and raises IndexOutOfBoundsError. Reads, writes and reference-producing builtin selection use the same policy. Preserve each operation's established operand preparation, conversion and evaluation order; adding a check must not reevaluate operands or silently change unrelated effects. User-defined indexing retains its selected method's own failure contract; any builtin indexing that method performs follows this policy.
@@ -773,12 +775,7 @@ H-319 distinguishes expression grouping from scope creation. `{ ... }` groups ex
 
 For resource-management idioms, `defer` is the explicit counterpart to C++ destructor-based scope cleanup. The cleanup obligation belongs to a registered action in a CoD scope; it is not an implicitly selected method on every object's type. Acquisition can supply the action with `defer init(...)()`. This analogy does not add independent destruction lifetimes to regional objects, replace intrinsic whole-region release, or make copied handles/callables acquire independent release authority.
 
-H-356 selects two forms:
-
-| Form | Registration | Scope exit |
-| --- | --- | --- |
-| `defer f(args...);` | Evaluate the callable and prepare its arguments once using normal call evaluation/conversion order. | Invoke the saved callable with the prepared arguments. |
-| `defer { expressions... }` | Register the block without evaluating its body. | Evaluate the block. |
+H-356 selects two forms. [Deferred forms, registration time and scope exit](../spec/ResultsAndCleanup.md#deferred-registration-and-execution).
 
 H-371 prohibits variable declarations and effect installation directly in a deferred block, including through ordinary grouping and control flow. Programs needing either operation must introduce an explicit nested `{{ ... }}` scope. The deferred action itself does not acquire an implicit invocation scope. Explicit nested scopes retain their own storage, effect restoration and deferred cleanup under; they do not register into the enclosing draining scope. A return in an ordinary deferred group targets its nearest enclosing callable under H-362. A nested explicit full scope introduces a callable boundary, so its returns are local to that implicit invocation.
 
@@ -895,12 +892,7 @@ An exception escaping [module startup recovery](ModuleWorlds.md#recovering-a-mod
 
 ### Exceptions between deferred actions
 
-The forms have distinct exception coverage under H-503/H-505:
-
-| Form | Execution and coverage |
-| --- | --- |
-| `defer { body(); } catch (e:const E) { recover(e); } finally { cleanup(); }` | Run this body's own work once at its reverse-registration position, independently of errors from other actions. Its catches handle only its body's failure. Its finally runs once under ordinary try/catch/finally rules. |
-| `defer catch (e:const E) { handle(e); } finally { finish(); }` | At this registration's position, inspect incoming deferred errors oldest first and invoke a matching catch for each applicable error. Leave unmatched errors pending. Optional finally runs once after that visit, including when the queue is empty or no type matches. |
+The forms have distinct exception coverage under H-503/H-505. [Deferred handlers and their coverage](../spec/ResultsAndCleanup.md#deferred-registration-and-execution).
 
 H-541 selects a FIFO pending-deferred-exception queue. Ordinary actions and bodyless-handler entries are visited in reverse actual successful registration order. Every exception escaping deferred execution is appended at the queue's tail. After an ordinary action finishes or fails, the walk proceeds to the next list entry. A bodyless handler processes its incoming entries from oldest to newest when its list position is reached, without jumping ahead over intervening actions. One visit may execute its catch several times, with a fresh catch-variable binding for each selected error. Returning from an invocation retains this queued timing and continued handling under H-539/H-540. H-507's optional finally executes once per entry. On H-501’s global module-level list, each visit sees the owning module’s arrivals only. Its pending startup exception is eligible as specified above.
 
@@ -978,12 +970,7 @@ The exceptions field initially holds every residual owning entry in FIFO order. 
 
 **Ordinary body failure retained separately.** H-538 adds the independently readonly body_exception field to UnhandledDeferError. When an ordinary body exception is still pending after the deferred-handler pass and deferred failures also remain, the aggregate retains that body exception in body_exception and only the residual deferred failures in exceptions. In a callable, the body exception stays outside deferred-handler dispatch. In a module, the startup exception is offered to its own module’s handlers. Only an original still pending afterward can occupy the separate body field. It may be checked under its ordinary body/throws contract: H-550/H-551 constrains the residual exceptions collection, not this independently retained body field or an error's explicit cause. Retaining such diagnostic information does not make it a deferred queue member or an implicit catch target.
 
-| Pending ordinary body exception | Residual deferred failures | Completion |
-| --- | --- | --- |
-| Present | Nonempty | Propagate UnhandledDeferError with that existing body exception in readonly body_exception and the residual failures in exceptions. |
-| Absent | Nonempty | Propagate UnhandledDeferError with body_exception absent and the residual failures in exceptions. |
-| Present | Empty | Propagate the original body exception unchanged; create no aggregate. |
-| Absent | Empty | Continue the retained normal/return completion under the ordinary completion rules. |
+See [Completion after a drain](../spec/ResultsAndCleanup.md#deferred-failures-and-return-state).
 
 Retain the original exception value, identity, creation trace, existing wrapper chain and explicit causes. The new field does not unwrap or reconstruct it, make it an ordinary catch's implicit match target, or establish a new cause link between the aggregate, the body exception and deferred members. Aggregate construction does not mutate either retained failure. The association is readonly after publication; absence has a semantic meaning here without selecting a nullable-pointer/optional-value spelling, owner encoding or payload ABI.
 
@@ -1042,14 +1029,7 @@ The result is 8. The tail prepares 7, the deferred body observes it and the expl
 
 Establish a return only after its operand, conversion and required result preparation succeed. Retain the checked result mode, value or selected target, actual owner/access and necessary type evidence. A later successful return replaces that result and can replace the ordinary body exception with normal return completion; remaining cleanup still runs. This includes a return in the else branch and follows the same explicit-return rule elsewhere in cleanup. Merely inspecting or binding a result does not recover an exception.
 
-| Event | Result state and failure handling |
-| --- | --- |
-| Natural void exit of the owning invocation | Begin its cleanup in normal completion with no payload. |
-| Successful explicit return or prepared func/full-scope here value tail | Install the prepared result; replace any previous result and the callable's ordinary body exception. Preserve unrelated deferred failures. |
-| Ordinary exception escapes and cancels a return it was completing | Invalidate that return before propagation continues outside the cancelling construct. A later ordinary catch does not revive it. |
-| A local failure is recovered within finally and that finally finishes normally | Preserve the suspended surrounding completion and its return result. |
-| Failure escapes a deferred entry | Retain the established result and append the failure to the FIFO queue under H-541. |
-| Return preparation fails | Install no replacement. Its ordinary or deferred failure path then determines cancellation or queueing as above. |
+See [Return state during cleanup](../spec/ResultsAndCleanup.md#deferred-failures-and-return-state).
 
 This scoped cancellation rule is the implementation-cost choice delegated by H-547. Normal completion of a finally preserves its suspended surrounding completion; no global every-throw invalidation signal must cross nested saved completions. An escaping ordinary finally failure cancels the return that finally was completing. Required inner cleanup still precedes disposal of an abandoned owning result, which releases exactly once. Clearing refers to semantic availability as well as owned backing, not merely a diagnostic flag.
 
@@ -1103,15 +1083,7 @@ For a non-void control, return `7u64` with two deferred entries, one testing `if
 
 **Matching and binding.** Inspect the currently retained result when the condition executes. Try branches in source order; the first matching branch runs. A failed filter leaves the result and failure channels unchanged. Type matching uses the prepared result after its ordinary return conversion, without an additional numeric conversion or assertion exception. For example, a declared u64 result established by return 7u32 has type u64 for matching. Ordinary nominal membership and retained type evidence govern other matches; no target type can be invented from null. An unsupported/unproved matching operation cannot silently pretend that the pattern was false.
 
-| Form | Required match / binding |
-| --- | --- |
-| `if returning ()` | The owning invocation is completing normally at this point. Matches every result kind, including void, and binds no result. |
-| `if returning (in o)` | A borrowed ref/ptr result with existing owner o; no value binding, new owner declaration or implicit borrow of an owning result. |
-| `if returning (val rtn)` | A val result, bound as an independent value under ordinary val rules. |
-| `if returning (val rtn:T)` | The val mode and type T both match; bind rtn. |
-| `if returning (ref rtn:T in o)` | The reference mode, type/access and existing owner match; retain the selected target. |
-| `if returning (ptr rtn:T in o)` | The nullable-pointer mode, type/access and existing owner match; preserve nullability. |
-| `if returning (rtn:T)` | Use the complete result annotation T's ordinary category/mode and access rules, then bind rtn accordingly. |
+See [Return-state patterns](../spec/ResultsAndCleanup.md#inspecting-a-pending-return).
 
 **Bounded pattern grammar.** Parentheses contain either nothing, `in owner`, or one ordinary binding declarator with an explicit val/ref/ptr mode or complete type annotation. Thus `(rtn:u64)` and `(val rtn:u64)` have the same scalar value meaning; `(rtn:u64 in o)` follows the ordinary ref default. Existing const/access qualifiers keep their ordinary meaning. A mode-only binding such as `(val rtn)` infers its type from the already checked callable result contract. An omitted ref/ptr owner must likewise be statically unique under existing inference; otherwise require an explicit owner or reject. A bare `(rtn)`, initializer, default, arbitrary predicate, destructuring or ownership-consuming binder is outside this grammar and rejects. Additional conditions use an ordinary nested if. H-549 confirms that if returning only consumes the already inferred or declared result type. Pattern annotations supply no return-type-inference evidence and do not repair a circular or unresolved callable result contract.
 

@@ -2,7 +2,7 @@
 
 ## Values and member types
 
-A bits value can supply an independent value by bits transfer. A nominal type can distinguish values with the same underlying representation. A family such as `deque[T]` has concrete member types such as `deque[UInt64]`. Each object constructed with that type is an instance. For a mode-aware family the element mode also contributes to member identity. The declared parameter order and defaults determine the member reached through a type application. [Type families and member types](../design/DomainLanguageDesign.md#type-families-and-member-types) · [Numeric domains](../design/ScalarUnitsAndIndexTypes.md)
+A bits value can supply an independent value by bits transfer. A nominal type can distinguish values with the same underlying representation. A family such as `deque[T]` has concrete member types such as `deque[UInt64]`. Each object constructed with that type is an instance. For a mode-aware family the element mode also contributes to member identity. The declared parameter order and defaults determine the member reached through a type application. [Type families and member types](#type-family-specializations-and-callable-kind) · [Numeric domains](#units-and-nominal-scalar-domains)
 
 For `enum E:B`, the declared members are values of E with integer backing B. A member supplies its code in a by-value B context. Converting an integer to E requires exact membership. In an expression, resolve an ordinary lexical binding first. If there is none, a single independently established expected enum type can supply the member, including in a return or the result arm of a `case`. An ambiguous ordinary lookup is an error. The expected result type and the subject type of a case have independent roles. [Expected enum members](Source.md#expected-enum-members)
 
@@ -51,7 +51,7 @@ A `ref` must bind a target. A `ptr` can be null and retains its declared owner a
 | `ptr p:const T` / `ref p:const T` | Allowed by the underlying slot contract | Forbidden |
 | `const ptr p:const T` / `const ref p:const T` | Forbidden | Forbidden |
 
-A repeated owner variable denotes the same actual owner at that call. Two distinct owner variables may identify the same owner. Binding with `=` selects a target. Value or graph transfer with `<-` follows the transfer contract of the destination, including a selected library overload. Forwarding a loan preserves the target, access and lifetime. [Binding and target qualifiers](../design/RegionalOwnership.md#independent-binding-and-target-qualifiers) · [Transfer terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
+A repeated owner variable denotes the same actual owner at that call. Two distinct owner variables may identify the same owner. Binding with `=` selects a target. Value or graph transfer with `<-` follows the transfer contract of the destination, including a selected library overload. Forwarding a loan preserves the target, access and lifetime. [Transfer terminology](#payload-transfer-and-place-selection)
 
 ### Stored fields
 
@@ -77,9 +77,9 @@ A typed null pointer retains its owner and target qualifier for this check. An `
 
 ## Relocation and publication
 
-An ordinary stored regional edge identifies a target within the same actual owner. Backing growth preserves target identity without rewriting those edges. A later access must find the object through the owner’s current backing. A loan has only its original lifetime. A new backing address cannot extend it. For example, a retained action selecting a report still reads that same report after a desk move, even if another field has since been rebound to a different report. [Backing growth and replacement](../design/RegionalAndLexicalStorageRefactor.md#backing-growth-object-movement-and-owner-replacement)
+An ordinary stored regional edge identifies a target within the same actual owner. Backing growth preserves target identity without rewriting those edges. A later access must find the object through the owner’s current backing. A loan has only its original lifetime. A new backing address cannot extend it. For example, a retained action selecting a report still reads that same report after a desk move, even if another field has since been rebound to a different report. [Backing growth and replacement](Regions.md#graph-edges-and-backing-movement)
 
-Construction publishes the new object only after its required initialization succeeds. Apply the operation’s ordering rules to determine which operands have already been evaluated at a failure. For a collection that allocates through a placement-selected reuse manager, growth obtains and retires eligible storage through that instance, respecting outstanding loans. Publishing a new disk-backed managed region (DBMR) also requires the separate persistent publication protocol. [Construction](../design/ConstructionAndAcquisition.md) · [Reuse managers](../design/ReuseImplementationPlan.md) · [DBMR publication](../design/ConstructionAndAcquisition.md#publishing-a-newly-created-dbmr)
+Construction publishes the new object only after its required initialization succeeds. Apply the operation’s ordering rules to determine which operands have already been evaluated at a failure. For a collection that allocates through a placement-selected reuse manager, growth obtains and retires eligible storage through that instance, respecting outstanding loans. Publishing a new disk-backed memory region (DBMR) also requires the separate persistent publication protocol. [Construction](#member-type-inference-in-make-by-ctor) · [Reuse managers](BuiltinModules.md#manager-selection-and-field-policy) · [DBMR publication](Regions.md#publishing-a-private-graph)
 
 ## Region construction options
 
@@ -93,3 +93,67 @@ Intrinsic `make region` accepts the following optional labels, written `expressi
 | `publish_hint` | A path whose parent selects the publication filesystem for a private DBMR builder. The final name is chosen by `publish`. | The constructor selects private RAM backing. |
 
 Evaluate options once in written order. Unknown or repeated labels reject. An unsupported pointer width fails before later options, acquisition or root initialization. Apply the smaller of the hard maximum and the format limit to the entire logical backing. After acquisition, initialize roots in written order and publish only after required initialization and cleanup succeed.
+
+## Units and nominal scalar domains
+
+A named unit has a compile-time identity independent of a numeric representation. A unit alias preserves identity. A quantity combines a representation with its unit, and `scalar` extracts that representation. Whole-type lossless widening can preserve the unit. An independently declared strict numeric brand remains distinct even when its backing width matches another brand. A literal for a branded index requires its explicit brand. Operations on differently branded values need an applicable declared relation.
+
+| Parameter annotation | Meaning |
+| --- | --- |
+| `amount:f64(m)` | Require the `m` identity; permit lossless representation widening but no implicit unit conversion. |
+| `amount:f64(m*)` | Permit automatic conversion to `m` using the selected pure conversion functions. |
+| `amount:f64(m* <- cm <- mm)` | Permit conversion to `m`; a direct conversion wins, otherwise use the declared indirect route `mm → cm → m` when it connects the supplied unit to `m`. |
+
+An exact unit match needs no conversion. Where the parameter admits conversion, prefer a direct applicable conversion, then the declared connected itinerary, then a compile-time search for a unique path. If several routes remain, report the selected route and its alternatives. A compiler option may promote this warning to an error. Conversion and its ordinary numeric effects complete before the next argument. General compound-unit algebra and the fixed-width fraction representation have separate design work.
+
+## Payload transfer and place selection
+
+| Operation | Contract retained |
+| --- | --- |
+| Pure bits payload transfer | Require initialized valid bits and the ordinary destination/type/access rules. It copies no object identity, owner or cleanup responsibility. |
+| Reference binding | Retain a selected target/actual owner; do not duplicate the referent. |
+| Callable-view construction/capture | Preserve the complete callable environment and its borrowed dependencies. This supplies no generic aggregate-copy operation. |
+| Whole-region ownership transfer | Consume/pass release responsibility under the explicit owned contract; regional objects remain the same graph. |
+| Graph transfer | Explicit destination construction and graph mapping under the selected library contract; no implicit copy/move or automatically chosen policy. |
+
+A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A separate graph transfer constructs or maps the graph in the destination under the selected library contract for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.
+
+## Nominal declarations and construction
+
+An abstract type can inherit from several abstract parents. A concrete data type conforms through an explicit nominal declaration. Matching fields or methods alone confer no such relation. Type aliases preserve the original identity. A demanded call requires a visible compatible implementation.
+
+| Declaration role | Contract |
+| --- | --- |
+| Abstract type | Declares a nominal abstraction; its methods are separate declarations that may be distributed across modules. There is no Interface body or directly constructible layout. |
+| Product data | Declares the fields and constructor of a concrete product. Its instance can be placed in an eligible lexical or regional owner. |
+| Sum data | Declares the fixed alternatives and their positional or labeled payloads. The physical tag representation remains open. |
+| Intrinsic type | Primitive bits, region ownership and intrinsic owner-bearing outcomes retain their language-defined rules; a user data declaration cannot manufacture those privileges. |
+
+| Ordinary ADT construction | Source form | Who initializes the destination |
+| --- | --- | --- |
+| **make by ctor** | `make T(args) in r` | Call the selected constructor method with the written arguments. Empty parentheses request a zero-argument ctor. |
+| **make by init** | `make T in r { ... }` | The written initializer establishes the fields directly. For a sum, the selected alternative determines whether its payload is positional or labeled. |
+
+| Form | Completion contract |
+| --- | --- |
+| Bare `make DCtor [in o]` for a fieldless sum alternative with zero initializer overloads | Shorthand for make by init with empty braces. Complete the selected alternative. Allocation still requires its ordinary owner capability and may fail. |
+| Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Required field initialization and constructor obligations must be satisfied before readable publication. |
+| Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |
+
+A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.
+
+## Reference assignment and swap
+
+| Destination access | Source access | Builtin behavior | Result access |
+| --- | --- | --- | --- |
+| Writable | Writable | Rebind | Writable |
+| Writable | Read-only | Reject | — |
+| Read-only | Writable | Rebind with restricted access | Read-only |
+| Read-only | Read-only | Rebind | Read-only |
+
+| Operation | Builtin requirements | What is preserved |
+| --- | --- | --- |
+| `<=>` | Two rebindable ordinary pointer bindings, identical types, the same fixed owner, and access valid in both directions. | Target contents, owner/lifetime and each binding's access contract. |
+| `<->` | Two writable, definitely initialized storage locations of the same bits type; owners may differ. | Each binding's target and owner. |
+
+Evaluate both destinations of a swap once from left to right. Either swap yields void. A reference swap requires eligible caller slots. Each new binding must satisfy its own fixed owner and target-access contract. A bits swap reads and writes initialized compatible writable payloads. It preserves their reference identities.

@@ -5,6 +5,8 @@ Design revision: 33 · Recorded: 2026-12-05 · Status: selected generator/feedba
 
 ## Intervals and stepped selections
 
+See [Range and slice values](../spec/Iteration.md#range-and-slice-values).
+
 `lo .. hi` describes a half-open interval and `lo ..= hi` a closed interval. Both are `Range` values. Writing `by step` or leaving out either endpoint makes the value a `Slice`. The written form determines its type before dispatch. For example, two overloads taking `Range` and `Slice` respectively select the first for `1 ..= 5` and the second for `1 ..= 5 by 1`. A dynamic `by k` selects the same second overload for every valid value of `k`. Forwarding either value preserves its type.
 
 Evaluate the supplied start, stop and step once in written order when constructing the value. Arithmetic within each field binds first. In `lo + 1 .. hi - 1 by k * 2`, the step is `k * 2`. A plain identifier named `by` keeps its ordinary uses. An interval can describe bounds on ordered coordinates even when there is no default operation for advancing one coordinate.
@@ -114,12 +116,7 @@ ascending() (n) => {
 
 Each accumulator records visit order. With ascending, both end at 12. Replacing ascending with descending in **either** call site records 21. If both bodies send `continue false;` on the first visit, ascending records 1 and descending records 2. Each producer explicitly tests that feedback. A third generator may ignore it and keep visiting. Empty, repeated, filtered, recursive and destructive traversals keep their own behavior in either spelling.
 
-| Inside the single-brace body | Destination in both spellings |
-| --- | --- |
-| Normal tail or `continue f;` | Resumes the producer at the current handoff with F. Use bare `continue;` for void feedback. The producer chooses its next step. |
-| `break;` | Finishes the whole void traversal, runs required cleanup, and resumes the supplier just after the original call or loop. A generator has no final payload for `break value;`. |
-| `return value;` | Returns from the callable containing the supplied body, through traversal cleanup. |
-| Escaping checked failure | Reaches the supplying call or loop site. Producer catches around the handoff cannot intercept it. Producer-originated failures retain the producer’s own contract. |
+See [Completion destinations in a loop or single-brace here body](../spec/Iteration.md#completion-and-feedback).
 
 **What must match.** Both spellings bind the same ordinary arguments and defaults, use the same method-selection evidence, invoke the same selected implementation once, and check the supplied body against its established protocol. A `yields` declaration exposes the body as the implicit first here parameter in the here-call spelling. Written positional arguments still start with the first ordinary producer parameter. For a matching here-first declaration, a `for` body fills that first parameter. Its result type F is independent of the traversal’s final void result. A receiver with an unrelated non-void final result keeps its ordinary here-call contract. Switching spelling cannot resolve a genuine ambiguity or infer a missing protocol from a body.
 
@@ -310,15 +307,7 @@ The braces before `:=` are a [receiving specification](ConstructionAndAcquisitio
 
 Single-value `=` / `<-` headers consume one yielded component; they never choose the first component of a multi-field yield or consume the generator's final completion. A one-label schema also admits this single-item shorthand: select its sole component, retaining its full contract without inventing a field name. A schema with multiple labels requires an explicit receiving specification, even if a receiver type would match only one of them.
 
-| Header | Receiving operation |
-| --- | --- |
-| `for ref r = gen()` | New reference control binding; ordinary borrowed-target binding or independently admitted scalar materialization. |
-| `for r = gen()` | Rebind an existing reference slot, preserving its fixed owner and access. |
-| `for val v <- gen()` | New independent bits control binding from the yielded value or readable borrowed payload. |
-| `for v <- gen()` | Write an existing val's bits. |
-| `for r <- gen()` | Write the selected target of an existing writable reference. |
-| `for ref r <- gen()` | Reject under the existing new-ref initialization rule. |
-| `for val v = gen()` | Reject under the existing val initialization rule. |
+See [Single-component loop header forms](../spec/Iteration.md#generator-and-loop-body).
 
 The distinction between declarations and existing destinations is syntactic. Ptr/null handling, callable construction/replacement and owning operations retain their separate contracts; this table does not turn them into scalar bits transfer. A new declaration's materialization permission does not apply to rebinding an existing reference.
 
@@ -618,12 +607,7 @@ for val n <- observations() {
 }
 ```
 
-| Feedback contract | Explicit continuation | Rule |
-| --- | --- | --- |
-| void | `continue;` | Accept; no feedback payload. |
-| void | `continue expression;` | Reject regardless of the operand type. Write `expression; continue;` to evaluate then continue. |
-| Non-void F | `continue expression;` | Statically require the full F contract, including mode/access/owner/init and permitted conversions. |
-| Non-void F | `continue;` | Reject: no feedback payload was supplied. |
+See [Explicit continuation by feedback type](../spec/Iteration.md#completion-and-feedback).
 
 The syntax rule does not change normal fallthrough: a void-feedback body may finish with any independently valid expression result, which is discarded. For non-void feedback, both explicit continue operands and every normal fallthrough path must satisfy F. An explicit continue ends its path; no second tail result is required. If its operand throws or returns from the surrounding callable, no feedback was prepared and that control completion follows its own rules.
 
@@ -768,14 +752,7 @@ The original exception identity, cause chain and construction trace are preserve
 
 Nested loops repeat this boundary locally. An inner body failure bypasses its inner generator and reaches the inner for in the outer body. A try in that outer body can handle it there. If it then escapes the outer body, it bypasses the outer generator and reaches the outer for. Use actual active invocation identity, not a process-wide current generator or a code-definition identity shared by recursive calls.
 
-| Failure phase | Checked-contract/handler boundary |
-| --- | --- |
-| Selecting/evaluating the generator call and explicit caller-side inputs | Ordinary caller-side preparation; generator body handlers are not yet active. |
-| Generator operations, including yield-argument evaluation and production conversions | Generator's own checked code; a surrounding generator catch may handle it before body entry. |
-| Receiving the prepared yielded payload, body evaluation, feedback preparation, and required body-local completion | Loop-side body invocation. A failure escaping it bypasses generator catches and reaches the caller's for. Failed reception enters no body; failed body execution supplies no feedback. |
-| Generator receiving updates after successful yield feedback | Ordinary generator-side receiving operations; generator handlers may catch these distinct failures. |
-| Remaining generator operations/cleanup | Ordinary generator operations retain their own failure rules. A local return preserves an incoming body transfer; escaping cleanup failure contributes to the whole for operation under the rules below. |
-| Later execution of direct loop-body defers in an outer full scope | That lexical scope's deferred pass; the completed generator cannot catch it retroactively. |
+See [Exception ownership at a generator handoff](../spec/Iteration.md#effects-failures-and-cleanup).
 
 Successful feedback delivery follows required body-local cleanup/restoration. Val snapshots retain prepared bits; borrowed outputs retain selected targets. Failure or outer return cancels final feedback receiving writes and releases prepared outputs as required. Earlier observable effects are not rolled back. The mechanism may not re-execute the body, create an implicit cause or make an opaque unchecked wrapper satisfy a checked obligation.
 
@@ -802,15 +779,7 @@ Use ordinary try/finally or defer for resource cleanup. Generator authors need n
 
 ### Cleanup completion at the for boundary
 
-Keep the body's outgoing transfer distinct from the generator's own completion. Apply ordinary D-17 cleanup/failure rules, with these destination constraints:
-
-| Generator cleanup outcome | Effect on an already outgoing body exception or enclosing-callable return |
-| --- | --- |
-| Finishes normally, including a cleanup helper that returns normally | Preserve the body transfer. |
-| Executes generator-local `return;` | Complete the generator's own void execution, run remaining required cleanup and preserve the body transfer. Never replace the caller's result with void or consume its exception. |
-| A cleanup failure is handled internally and cleanup completes without an escaping failure | Preserve the body transfer. No caught internal failure alone changes the for's outward completion. |
-| An ordinary cleanup exception escapes the generator | The whole for fails under D-17's ordinary exception replacement/cancellation rules. This is a new escaping failure, not normal generator completion handling the original body exception. |
-| Generator-owned deferred failures remain after their pass | Apply D-17's FIFO/UnhandledDeferError boundary. Preserve an outstanding body exception in body_exception; it is not a deferred queue member. An undeliverable pending return requires ordinary cancellation and exact release. |
+Keep the body's outgoing transfer distinct from the generator's own completion. Apply ordinary D-17 cleanup/failure rules, with these destination constraints. [Cleanup on return and body failure](../spec/Iteration.md#effects-failures-and-cleanup).
 
 ```cod
 proc once() yields u64 {
@@ -857,12 +826,7 @@ A func generator can therefore serve both function and procedure callers without
 
 ### Eligibility by lexical execution site
 
-| Lexical caller | Selected generator | Supplied body's eligibility |
-| --- | --- | --- |
-| func | func | Function restrictions apply to the body. |
-| func | proc | Reject the generator invocation itself. |
-| proc | func | Procedure operations are allowed in the body; the generator stays func. |
-| proc | proc | Procedure operations are allowed in each one's own code. |
+See [Callable kinds of the generator and supplied body](../spec/Iteration.md#effects-failures-and-cleanup).
 
 A module execution site keeps its existing procedure/effect permissions. A separately defined ordinary callable always uses its own declared kind; the dynamic presence of a procedure caller grants no permission to its function helpers.
 

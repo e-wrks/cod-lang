@@ -153,6 +153,8 @@ This does not redefine the selected symbol, retag values, install an effect, con
 
 ### Source fallback, proximity and publication
 
+See [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity).
+
 The initial policy uses a conservative priority relation:
 
 - Ordinary lexical/local bindings and explicit selections take priority over fallback. Finding an unsuitable binding is still finding a binding: no deeper search is triggered by a wrong kind, missing overload or failed type check.

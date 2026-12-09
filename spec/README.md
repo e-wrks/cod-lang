@@ -2,12 +2,17 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-| Chapter | Reference |
+| Chapter | What to look up |
 | --- | --- |
-| [Reading CoD source](Source.md) | Expected enum members, delimiters, comma-separated forms, numeric inference and text literals. |
-| [Modules and program execution](Modules.md) | Dependency path forms, public selectors, entry selection, startup and shutdown order. |
-| [Values, types and owners](Storage.md) | [Type family specializations](Storage.md#type-family-specializations-and-callable-kind), [member type inference in make by ctor](Storage.md#member-type-inference-in-make-by-ctor), numeric conversions, reference qualifiers, allocation authority, relocation and region options. |
-| [Calls, effects and failures](Calls.md) | Callable storage and forwarding, procedure call forms, incoming bindings, exception construction and propagation. |
+| [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
+| [Modules and program execution](Modules.md) | Module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
+| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, transfer, allocation authority and region options. |
+| [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition and publication, stable receiver identity. |
+| [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
+| [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
+| [Ranges, slices and synchronous iteration](Iteration.md) | Range and slice construction, generator declarations, loop receivers, feedback, nonlocal exits and cleanup. |
+| [Native C calls and handles](NativeInterop.md) | Scalar result transport, owner-relative borrowed locations through callbacks, C strings, owned and borrowed native handles. |
+| [Actors, swarms and typed channels](Concurrency.md) | Launch and completion, TLS, same-swarm ownership, channel transfer and delivery observations. |
 
 ## Builtin modules and bundled libraries
 
@@ -30,4 +35,4 @@ These chapters cover the core forms and public library interfaces listed above. 
 
 The catalogs describe the public language and library contracts in this edition. A toolchain can also provide compiler and storage helpers for its own implementation.
 
-The full grammar, native interoperability, generator protocols, persistent storage formats and concurrency await dedicated specification chapters. The design discussions for those topics distinguish established decisions, proposals and open questions.
+This edition specifies individual source forms. A complete grammar, the durable type-table format, DBMR power-loss guarantees and channel backpressure remain open. Each relevant chapter identifies the boundary of its contract.

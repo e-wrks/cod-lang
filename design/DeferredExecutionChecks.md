@@ -5,20 +5,11 @@ Design revision: 4 · Recorded: 2026-11-18 · Status: confirmed bounded static-c
 
 ## Source rule and execution boundaries
 
+See [Deferred registration and execution](../spec/ResultsAndCleanup.md#deferred-registration-and-execution).
+
 A callable may register deferred work while executing its ordinary body. A defer declaration targeting the currently draining scope is a source error. Ordinary groups, conditionals and loops preserve that context. An explicit full scope starts its own registration and cleanup context, even when entered from deferred execution.
 
-The check distinguishes the source declaration’s execution context from the storage/effect permissions of an explicit scope:
-
-| Source position | Context for checking defer declarations |
-| --- | --- |
-| Module execution or an ordinary callable body | Ordinary context, until a deferred body/handler is entered. |
-| Callable expression and arguments prepared for a plain deferred call | Their actual enclosing context. Preparing a top-level deferred call is ordinary execution; preparation inside deferred work retains that enclosing deferred context. |
-| Explicit delayed block, its catches and attached finally | Deferred execution context anchored at that enclosing defer declaration. |
-| Bodyless deferred catches and optional finally | Deferred execution context, independent of whether an error eventually matches. |
-| Ordinary group, conditional or loop inside deferred execution | The same deferred execution context; no new cleanup owner. |
-| Explicit full scope inside deferred execution | A new independent registration/cleanup context; its own deferred actions cannot append to its draining sequence. Restore the outer context on exit. |
-| A separately checked named, local or anonymous callable body | A fresh ordinary callable context. Construction/capture evaluation and the declaration itself retain their enclosing checks. |
-| A typeof operand | Structural source constraints retain its enclosing callable/deferred context. Inspection performs no runtime work; H-295 supplies no exemption for otherwise invalid nested source. Separately defined callable bodies still have their independent context. |
+The check distinguishes the source declaration’s execution context from the storage/effect permissions of an explicit scope. [Deferred declaration contexts](../spec/ResultsAndCleanup.md#contexts-for-deferred-declarations).
 
 Only the final invocation of a plain deferred call is delayed. For example, `defer consume({ defer earlier(); 7u64 });` prepares the grouped argument during ordinary registration. Both declarations are ordinary registrations, subject to existing scope and lifetime rules. A failed outer preparation registers no outer action and retains already successful registrations and their ordinary cleanup obligations.
 

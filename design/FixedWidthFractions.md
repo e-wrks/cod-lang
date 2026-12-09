@@ -28,6 +28,8 @@ An illustrative quantity annotation is `Int64//Int32 (m)`: the numeric represent
 
 ## Construction, comments and output
 
+See [Reserved fraction token](../spec/Source.md#symbolic-tokens-and-operations).
+
 The planned constructor is `numerator // denominator`. It preserves the supplied integer components without reduction, subject to the selected input/result types and the nonzero-denominator requirement. Ordinary division is not silently redefined as construction. Operand promotion and constructor result inference must be specified together; this draft does not silently widen either component.
 
 Standard fraction output uses the same `numerator // denominator` form and displays the stored, potentially unreduced pair. Display is not an implicit call to `canonical`. Spacing and the inclusion of explicit component types and unit annotations in round-trip output remain open. The common separator is confirmed.

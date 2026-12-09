@@ -2,6 +2,8 @@
 
 ## Required manager shape
 
+See [Manager selection and field policy](../spec/BuiltinModules.md#manager-selection-and-field-policy).
+
 An application can use ordinary `make` throughout a region or lexical scope and reclaim its allocations together when the owner ends. It can select a reuser for a workload that benefits from recycling storage within that lifetime.
 
 The following root schema illustrates the composition requirement; it does not declare the provider method set or claim current frontend support:

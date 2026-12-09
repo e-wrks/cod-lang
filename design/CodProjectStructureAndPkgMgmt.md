@@ -19,6 +19,8 @@ Implement this default when `e-wrks/cod` first creates and resolves a project. W
 
 ## Directory layout
 
+See [Project roots and entry files](../spec/Modules.md#project-roots-and-entry-files).
+
 Put the project's own sources under the project root. Place each dependency's source tree in one immediate subdirectory of `.cod/packages/`. Stage the full set needed by the entry, including transitive dependencies, at that same level. An empty `.cod/packages/` marks a project with no staged dependencies.
 
 ```text

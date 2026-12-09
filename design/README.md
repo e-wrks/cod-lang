@@ -4,12 +4,16 @@ The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s 
 
 ## Language and modules
 
+For the binding and execution rules, see [modules, entry files and startup](../spec/Modules.md).
+
 - [Domain language design: discussion and decision tracker](DomainLanguageDesign.md)
 - [Module worlds and flat TLS bindings](ModuleWorlds.md)
 - [Namespace modules with `__modu__.cod`](NamespaceModules.md)
 - [CoD project layout and bootstrap dependency roots](CodProjectStructureAndPkgMgmt.md)
 
 ## Values, types and operations
+
+Look up [source forms and enum members](../spec/Source.md), [numeric and unit conversions](../spec/Storage.md#units-and-nominal-scalar-domains) and [the string library](../spec/libraries/String.md).
 
 - [Typed enums](TypedEnums.md)
 - [Numeric literals and module defaults](NumericLiterals.md)
@@ -22,6 +26,8 @@ The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s 
 
 ## Owners, storage and construction
 
+See [construction and owner permissions](../spec/Storage.md), [regional graphs and DBMR publication](../spec/Regions.md), [reuse managers](../spec/BuiltinModules.md#manager-selection-and-field-policy) and [native loans and handles](../spec/NativeInterop.md).
+
 - [CoD regional ownership: syntax, semantics and use](RegionalOwnership.md)
 - [CoD Regional Memory Vision and Implementation Tracker](GraphGrainedMemoryManagement.md)
 - [Regional and lexical storage: reference-model refactoring](RegionalAndLexicalStorageRefactor.md)
@@ -30,6 +36,8 @@ The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s 
 - [Native C interoperability](NativeInterop.md)
 
 ## Calls, effects and control
+
+See [callable and effect forms](../spec/Calls.md), [results and deferred cleanup](../spec/ResultsAndCleanup.md), [Actor and channel contracts](../spec/Concurrency.md) and [monad operation families](../spec/libraries/Monad.md#operation-families).
 
 - [Callable storage and direct lexical access](CallableStorageAndHereAccess.md)
 - [Function values, here callables and declared place aliases](CallableViewsAndCaptures.md)
@@ -44,6 +52,8 @@ The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s 
 - [Pure functions, knot-tying and tail calls: deferred research plan](ConstFunctionsAndTailCalls.md)
 
 ## Library and research directions
+
+The reference covers [synchronous iteration](../spec/Iteration.md), [collections](../spec/libraries/Collections.md) and [filesystem paths](../spec/libraries/Paths.md).
 
 - [Ranged for-loops and synchronous generators](RangedForAndGenerators.md)
 - [Collection interfaces and bundled collections](CollectionsAndBuiltinContainers.md)

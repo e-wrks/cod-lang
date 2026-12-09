@@ -5,6 +5,8 @@ Design revision: 14 · 2026-11-25
 
 ## A transformer takes a producer as an input
 
+See [Synchronous generator feedback and control](../spec/Iteration.md#completion-and-feedback).
+
 A producer offers zero or more candidates to a synchronous consumer. The candidates can occur in a deterministic order and can repeat. A transformer takes an upstream producer plus its ordinary configuration, and offers candidates to its own downstream consumer. Its input is the traversal itself. It can skip it, inspect a prefix or drive it to completion, subject to the upstream contract. A filter makes zero or one downstream handoffs per upstream item. A map makes one. A dependent nested traversal (flat-map) can make many.
 
 In the proposed syntax, `here src() yields u64` declares the upstream parameter and the outer `yields u64` declares the downstream handoff. Both use void feedback in this example.

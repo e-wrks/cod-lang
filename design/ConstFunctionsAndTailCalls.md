@@ -5,6 +5,8 @@ Design revision: 6 · Recorded: 2026-11-24 · Status: deferred pre-research; no 
 
 ## Priority and scope
 
+See [Current callable kinds and storage](../spec/Calls.md#callable-selection-and-storage).
+
 Recursive calls are a required part of the current callable/runtime work, for functions and procedures. Recursion does not require a tail-call guarantee, and success at finite source inlining is not a substitute for recursion support.
 
 The optional functional-programming direction combines const functions with persistent data structures. Its initial TCO exploration is confined to const functions. TCO for ordinary functions or procedures is not planned here. Complexity or cost may justify narrowing or abandoning the optional direction after human review; the recursion requirement remains.

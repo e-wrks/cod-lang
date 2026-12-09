@@ -5,6 +5,8 @@ Design revision: 18 · Recorded: 2026-12-08 · Status: scoped result-inference c
 
 ## Establishing a result contract
 
+See [Callable result selection and completion](../spec/ResultsAndCleanup.md#establishing-a-callable-result).
+
 A callable definition obtains its result contract from an explicit annotation, an independently established applicable declaration/expected callable type, or independent evidence in its body. The body form selects the expressions that contribute result evidence. All callable kinds use the same compatibility, joining and independent-evidence rules. Bodyless declarations require explicit parameter/result signatures under H-258.
 
 A separate declaration already states the result; the definition need not repeat it:

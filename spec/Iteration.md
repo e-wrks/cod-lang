@@ -1,0 +1,71 @@
+# Ranges, slices and synchronous iteration
+
+## Range and slice values
+
+`lo .. hi` has an exclusive stop and `lo ..= hi` an inclusive stop. Two supplied bounds without an explicit step construct a `RangeValue[T]`. An explicit `by step` or either omitted bound constructs a `SliceValue[L,H,S]`. `Range` and `Slice` are siblings under the open nominal `AxisSelector`. Match or dispatch on the value's actual type. A library may define other conformers.
+
+Evaluate supplied start, stop and step once in source order. Supplied bounds must have a unique compatible coordinate type, preserving any unit or strict brand. The step retains its advance type. A range exposes readonly `start`, `stop` and `stop_inclusive`. A slice preserves the supplied bounds, inclusion policy and step. Its fields are readonly. The concrete type records the canonical coordinate and advance types and the markers for omitted fields. Endpoint values and the inclusion flag do not participate in that type identity. An omitted endpoint records absence and an omitted step requests the axis default. The receiving axis resolves open bounds. A written zero step raises `InvalidSliceStepError` at construction, including for an empty or open interval and with bounds checks disabled.
+
+Integer traversal of a range advances by one. Unsigned coordinates can descend using a signed step in a slice. A bounded slice follows its step. Positive steps advance towards an upper stop, negative steps towards a lower stop. A step pointing away from the stop yields no items. Inclusive traversal ends at a representable endpoint without overflowing a final increment. A multidimensional bracket operation receives each range or slice as one selector. [Indexed storage and traversal](libraries/Collections.md#indexed-storage-and-traversal)
+
+## Generator and loop body
+
+Declare a generator with `func` or `proc`, its ordinary parameters, then `yields Y` or `yields Y -> F`. Y supplies the handoff and F the feedback to that yield. Omitted F is void. Parenthesize a callable type used as the entire Y or F. Labeled components keep their names and modes. The generator itself completes with void. The declaration introduces an implicit first synchronous here parameter named `yield`. A `for` header and a compatible trailing here body invoke the same selected traversal. Establish the protocol from the declaration and independent input evidence before checking the body. A body or feedback expression cannot resolve an overload tie.
+
+A synchronous generator invocation prepares its ordinary operands once. Each yield prepares its payload and invokes the loop body. The header receives the payload under its declared modes, access, actual owners and lifetimes. The executing loop body uses the lexical environment of its supplier. It may return feedback to the yielding invocation. The producer resumes after a successful handoff.
+
+| Header | Receiving operation |
+| --- | --- |
+| `for ref r = gen()` | New reference control binding; ordinary borrowed-target binding or independently admitted scalar materialization. |
+| `for r = gen()` | Rebind an existing reference slot, preserving its fixed owner and access. |
+| `for val v <- gen()` | New independent bits control binding from the yielded value or readable borrowed payload. |
+| `for v <- gen()` | Write an existing val's bits. |
+| `for r <- gen()` | Write the selected target of an existing writable reference. |
+| `for ref r <- gen()` | Reject under the existing new-ref initialization rule. |
+| `for val v = gen()` | Reject under the existing val initialization rule. |
+
+A labelled multi-component yield uses the receiving specification for its fields. Each iteration requires a successful handoff. Existing target selections and aliases retain the ordinary receiving and transfer rules. For loop forms admitting `else`, it runs when the body executes zero times.
+
+## Completion and feedback
+
+| Inside the single-brace body | Destination in both spellings |
+| --- | --- |
+| Normal tail or `continue f;` | Resumes the producer at the current handoff with F. Use bare `continue;` for void feedback. The producer chooses its next step. |
+| `break;` | Finishes the whole void traversal, runs required cleanup, and resumes the supplier just after the original call or loop. A generator has no final payload for `break value;`. |
+| `return value;` | Returns from the callable containing the supplied body, through traversal cleanup. |
+| Escaping checked failure | Reaches the supplying call or loop site. Producer catches around the handoff cannot intercept it. Producer-originated failures retain the producer’s own contract. |
+
+| Feedback contract | Explicit continuation | Rule |
+| --- | --- | --- |
+| void | `continue;` | Accept; no feedback payload. |
+| void | `continue expression;` | Reject regardless of the operand type. Write `expression; continue;` to evaluate then continue. |
+| Non-void F | `continue expression;` | Statically require the full F contract, including mode/access/owner/init and permitted conversions. |
+| Non-void F | `continue;` | Reject: no feedback payload was supplied. |
+
+A double-braced full scope inside the body has its own callable completion. A borrowed feedback value needs a live owner through its use. A generator can forward a handoff synchronously while the original activation and borrows remain live.
+
+## Effects, failures and cleanup
+
+| Lexical caller | Selected generator | Supplied body's eligibility |
+| --- | --- | --- |
+| func | func | Function restrictions apply to the body. |
+| func | proc | Reject the generator invocation itself. |
+| proc | func | Procedure operations are allowed in the body; the generator stays func. |
+| proc | proc | Procedure operations are allowed in each one's own code. |
+
+| Failure phase | Checked-contract/handler boundary |
+| --- | --- |
+| Selecting/evaluating the generator call and explicit caller-side inputs | Ordinary caller-side preparation; generator body handlers are not yet active. |
+| Generator operations, including yield-argument evaluation and production conversions | Generator's own checked code; a surrounding generator catch may handle it before body entry. |
+| Receiving the prepared yielded payload, body evaluation, feedback preparation, and required body-local completion | Loop-side body invocation. A failure escaping it bypasses generator catches and reaches the caller's for. Failed reception enters no body; failed body execution supplies no feedback. |
+| Generator receiving updates after successful yield feedback | Ordinary generator-side receiving operations; generator handlers may catch these distinct failures. |
+| Remaining generator operations/cleanup | Ordinary generator operations retain their own failure rules. A local return preserves an incoming body transfer; escaping cleanup failure contributes to the whole for operation under the rules below. |
+| Later execution of direct loop-body defers in an outer full scope | That lexical scope's deferred pass; the completed generator cannot catch it retroactively. |
+
+| Generator cleanup outcome | Effect on an already outgoing body exception or enclosing-callable return |
+| --- | --- |
+| Finishes normally, including a cleanup helper that returns normally | Preserve the body transfer. |
+| Executes generator-local `return;` | Complete the generator's own void execution, run remaining required cleanup and preserve the body transfer. Never replace the caller's result with void or consume its exception. |
+| A cleanup failure is handled internally and cleanup completes without an escaping failure | Preserve the body transfer. No caught internal failure alone changes the for's outward completion. |
+| An ordinary cleanup exception escapes the generator | The new escaping failure completes the whole traversal under the ordinary exception replacement and return cancellation rules. |
+| Generator-owned deferred failures remain after their pass | Apply the [deferred failure rules](ResultsAndCleanup.md#deferred-failures-and-return-state). Retain the outstanding body exception separately in `body_exception`. An undeliverable pending return requires ordinary cancellation and exact release. |

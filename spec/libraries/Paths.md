@@ -21,7 +21,7 @@
 | `FsRoot / SubPath → FullPath`, `FullPath / SubPath → FullPath`, `SubPath / SubPath → SubPath` | Join in written order without I/O. Preserve components whose meaning depends on host resolution, including the parent step in `link/../out` and the directory requirement in `file/.`. |
 | `canonicalize(full)` | Resolve an existing target. Return its canonical absolute `FullPath` in the caller’s full lexical scope. A missing or inaccessible target raises checked `IOException`. |
 
-For POSIX components, empty text, a separator and U+0000 are invalid. The invalid alternative retains the complete spelling, reason and zero-based UTF-8 byte offset of the first fault. Thus `parse_component("图/out")` reports `ContainsSeparator` at byte 3. Parsing succeeds with a value the caller can inspect. Asking `subpath` to use that value raises the checked exception. [Component parsing](../../design/CollectionsAndBuiltinContainers.md#parsing-and-using-a-path-component)
+For POSIX components, empty text, a separator and U+0000 are invalid. The invalid alternative retains the complete spelling, reason and zero-based UTF-8 byte offset of the first fault. Thus `parse_component("图/out")` reports `ContainsSeparator` at byte 3. Parsing succeeds with a value the caller can inspect. Asking `subpath` to use that value raises the checked exception. [UTF-8 byte-offset example](../../design/CollectionsAndBuiltinContainers.md#parsing-and-using-a-path-component)
 
 ## Root traversal
 

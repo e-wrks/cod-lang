@@ -11,19 +11,7 @@ These ordinary storage declarations do not replace the flat typed TLS slots. Eff
 
 ## Symbolic storage and regional provenance
 
-Dynamic symbolic variables have their own storage and rebinding contract (H-277–H-281/H-482). Binding mode is independent of whether the target type is bits:
-
-| Binding category | Storage and writes |
-| --- | --- |
-| Bits value symbol, `val symbol @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. |
-| Function-valued symbol, `func symbol @f()->T` or `symbol @f:func()->T` | `effect @f <- chosen` prepares the ordinary function value and installs that selection for the scope. `@f()` calls the selected function. |
-| Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
-| Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
-| Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
-| Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted under H-561 without installing a region symbol. |
-| Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
-| `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#owning-native-handle-effects) specifies cleanup and call-path acceptance. |
-| Symbolic procedure | A definition installs a scoped handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
+Dynamic symbolic variables have their own storage and rebinding contract (H-277–H-281/H-482). Binding mode is independent of whether the target type is bits. [Symbolic storage and permitted installations](../spec/Calls.md#symbolic-storage-categories).
 
 Symbolic binding writes require `effect`: `effect @x = rhs` performs rebinding, while `effect @x <- rhs` installs the independently prepared bits, owned resource, or callable selection according to the declared symbol kind. Bare `@x = rhs` and bare `@x <- rhs` cannot write a symbolic binding. The proposed object-content transfer form is distinguished below. Both forms have scoped validity: an effect saves the preceding binding and restores it when its scope ends. For bits, the saved state is the preceding bits value; for an object reference, it is the preceding reference and its provenance. Edits to referenced regional contents are not undone by restoration. Every effect expression has type `void` (H-288). A following explicit symbolic read obtains the current binding; an effect cannot supply a value argument or form an assignment chain.
 
@@ -86,10 +74,7 @@ The unqualified symbol accepts a **function value**. The owner-qualified symbol 
 
 `val` is an explicit prefix on a `symbol` declaration. When `T` resolves to a bits type, `symbol @x:T` abbreviates `val symbol @x:T`. Replacing the declaration in place preserves the typed symbol identity, value category and every use of its binding. A declaration supplies the identity and type. Execution of `effect @x <- rhs` supplies the value. An ordinary procedural read observes the current scoped binding. For an installed handler that reads it, `perform` replays the captured bits and `behave` observes the bits current at invocation.
 
-| Resolved type | Explicit declaration | Equivalent shorthand |
-| --- | --- | --- |
-| Builtin `u64` | `val symbol @level:u64;` | `symbol @level:u64;` |
-| `Approval`, a local name for the bits enum `Verdict` | `val symbol @verdict:Approval;` | `symbol @verdict:Approval;` |
+See [Explicit and shorthand symbol declarations](../spec/Calls.md#symbol-declarations-and-installations).
 
 For the second row, `PublishedBits.cod` declares `export enum Verdict:u8 { Pending = 0u8, Approved = 1u8 }`. The type name/identity alias `Approval` retains that enum’s defining identity and bits classification. With either declaration the following consumer prints 0, 1, then 0.
 
@@ -387,11 +372,10 @@ In the grouped form the second RHS reads through the preceding binding of `@cell
 
 H-282 proposes separating scoped binding operations from persistent object mutation; H-283 explicitly requires the two source forms to be treated as different syntax, not an optional effect modifier. This review is pending implementation and does not qualify unspecified graph-overload interfaces.
 
-| Source form | Operation and scope behavior |
+The specification lists the [scoped installation forms](../spec/Calls.md#symbol-declarations-and-installations). Two proposed rules concern transfer into a non-bits object.
+
+| Proposed source form | Effect |
 | --- | --- |
-| `effect @bits <- rhs` | Transfer bits into TLS, save the preceding payload, restore it on scope exit. |
-| `effect @resource <- rhs` | Acquire an eligible whole-region owner for this scope, preserve any hidden owner and restore lookup on exit. Releasing the new acquisition does not revive its consumed ordinary source. |
-| `effect @object = rhs` | Temporarily rebind the reference; restore the previous reference on exit. Mutations of either referent are not rolled back. |
 | `effect @object <- rhs` | Proposed compile error for a non-bits object symbol. An object-transfer overload cannot make this binding form valid. |
 | `@object <- rhs` | Proposed ordinary transfer expression: dynamically read the destination reference and invoke a matching user overload to edit that object. No scoped binding is created, and no implicit undo occurs. |
 
@@ -646,6 +630,8 @@ Reaching the effect captures the [outstanding requirements](#family-wide-effect-
 ### Lexical selection, installation and invocation
 
 `using "./base.cod" proc @score` brings the exported symbol identity and its source-preserving procedure family into a free receiving name. A prior selection of the same identity is compatible. A different identity with that spelling conflicts, even with identical signatures. A declaration that would hide the selected symbol name fails at its declaration site. A procedure family selected by `using` grants no extension permission. A bare `proc @score(x:u64) -> u64 { ... }` contributes a method and requires extension permission. Either spelling of a body-bearing installation can use the selected identity under `using`. The name-only installation `effect proc @score;` activates the selected family. [Module selectors](ModuleWorlds.md#default-and-complete-public-selections)
+
+The score example uses the [procedure call forms](../spec/Calls.md#procedure-call-forms) and [scoped installations](../spec/Calls.md#symbol-declarations-and-installations).
 
 | Expression in a procedure context | Family and dynamic bindings |
 | --- | --- |
@@ -1734,10 +1720,7 @@ The ordinary owner/access/initialization and lifetime rules therefore apply to t
 
 **Default environments.** H-454/H-455 distinguishes two parameter-default forms. Each used default runs once when omitted or explicitly requested with `-> parameter`, not once when the callable is defined. Supplying a value skips the default entirely.
 
-| Default form | Environment and scope |
-| --- | --- |
-| `{ expression }` | Use the callee's definition environment. It is not an extra full lexical scope merely because it is grouped. |
-| `{{ return expression; }}` | Immediately invoke an ordinary niladic callable in the caller context. Its explicit return supplies the default value. An ordinary free local name resolves in that caller context, with direct access to the caller’s live slots. |
+See [Argument binding, default environments and evaluation order](../spec/Calls.md#argument-binding-and-defaults).
 
 H-456 recommends that caller-context defaults depend on **symbolic variables rather than ordinary caller-local names**. This is guidance, not a prohibition of H-455's caller-local lookup. Resolve a symbolic reference's identity at the callee definition site; read that identity's current binding in the caller context. A caller's unrelated same-spelled symbol or local cannot retarget that symbolic reference. Ordinary symbol availability, owner/access/readiness and effect permissions still apply; there is no fallback to another identity or captured value.
 
@@ -2111,6 +2094,8 @@ The parser and source tools must preserve the parenthesized expression boundary 
 
 ### Symbolic operator tokens
 
+See [Symbolic tokens and operation families](../spec/Source.md#symbolic-tokens-and-operations).
+
 The selected library vocabulary (planned julia.cod repository) supplies precedence and associativity for its expression operators. Grouping precedes method selection and is stable across changes in operand types. The production compiler applies the selected rules to recorded tokens. The existing bootstrap reader covers its working vocabulary.
 
 At the start of a symbolic token, the lexer consumes the longest contiguous run of operator characters. Its spelling and source span are fixed before grammar, module lookup or type checking. The current alphabet is `!`, `$`, `%`, `&`, `*`, `+`, `-`, `.`, `/`, `:`, `<`, `=`, `>`, `|` and `·` (U+00B7 MIDDLE DOT). Whitespace (including a newline), identifiers and structural delimiters `()[]{};,` end a run. Symbol names beginning with `@`, comments beginning with `#`, quoted text and numeric literals follow their own lexical rules. In particular, `1e-3` has an exponent sign, `1.5` has a decimal point, and `1..3` has a range token between two integers. In `1..=3`, the inclusive range token is the whole `..=` run. [Bounds and contextual step](RangedForAndGenerators.md)
@@ -2347,6 +2332,8 @@ H-180 separates message transfer from constructing a region-backed effect resour
 A candidate regional message carries a user-defined root, inputs and a typed description of computation. The receiver supplies its admitted interpretation and dynamic resources. Two Actors could handle the same request type under simulation or live-service bindings. The charter's program/execution separation (§3.2) and environment-specific effects (§6.1) motivate this candidate; the wire packet/entry protocol in H-06/C-08 retains its separate scope. [Network and cluster workloads](ActorChannels.md) examine nedh and sedh without adopting their dynamic typing or source-evaluation protocol.
 
 ### Go process launch
+
+See [Go process launch and completion](../spec/Concurrency.md#launch-and-completion).
 
 `go` starts concurrent execution and the launcher can continue independently. Go's `go` statement is the inspiration for this reading. Every launch requires an actual target resource pool, including a niladic entry with no owners to hand off. An expression with no target pool cannot launch a go process. The established local execution uses one dedicated OS thread and fresh initial TLS. A thread or process reused by the swarm starts each entry with fresh initial TLS. Worker selection and recruitment protocols remain open. [Go language specification](https://go.dev/ref/spec#Go_statements)
 

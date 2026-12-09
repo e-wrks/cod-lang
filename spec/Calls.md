@@ -2,7 +2,7 @@
 
 ## Callable selection and storage
 
-Resolve a call in the selected module’s interpretation of the callable family. Check the actual operands against the applicable methods, including their types, modes, owners and access. An unresolved or ambiguous selection is an error. A symbolic operator can name an ordinary library family and follows the same selection rules. [Operator families](../design/SymbolicDynamicScope.md#operator-and-intrinsic-overloads)
+Resolve a call in the selected module’s interpretation of the callable family. Check the actual operands against the applicable methods, including their types, modes, owners and access. An unresolved or ambiguous selection is an error. A symbolic operator can name an ordinary library family and follows the same selection rules. [Operator families](Source.md#symbolic-tokens-and-operations)
 
 | Form | What the caller retains |
 | --- | --- |
@@ -13,17 +13,17 @@ Resolve a call in the selected module’s interpretation of the callable family.
 | Typed `action` field | A same-owner receiver edge with the interpretation required to call it. Reading it forms a fresh lexical view. |
 | `here` callback | Synchronous access to the specific defining activation, including the live lexical bindings its body uses. |
 
-An ordinary function-value or functor-value holder cannot be embedded in a region, even inside a generic aggregate. Binding a compatible functor into a typed action field preserves the original receiver selection when the lexical holder is later rebound or expires. For a data field declared `inner:func(A)->B in O`, check every initialization and permitted rebind against the function signature, access and actual owner O. A procedure or a general action view that only promises an action fails this check, even with empty checked and incoming sets. Through a typed action field either callable kind can be invoked in an appropriate procedural context. A `here` callback may run or be forwarded only while its defining activation and its borrowed owners are live. [Callable storage](../design/CallableStorageAndHereAccess.md#callable-value-kinds) · [Typed action fields](../design/CallableViewsAndCaptures.md#typed-action-fields) · [Direct lexical access](../design/CallableViewsAndCaptures.md#here-callables-and-direct-lexical-access)
+An ordinary function-value or functor-value holder cannot be embedded in a region, even inside a generic aggregate. Binding a compatible functor into a typed action field preserves the original receiver selection when the lexical holder is later rebound or expires. For a data field declared `inner:func(A)->B in O`, check every initialization and permitted rebind against the function signature, access and actual owner O. A procedure or a general action view that only promises an action fails this check, even with empty checked and incoming sets. Through a typed action field either callable kind can be invoked in an appropriate procedural context. A `here` callback may run or be forwarded only while its defining activation and its borrowed owners are live. [Callable storage](Storage.md#stored-fields) · [Direct lexical access](#direct-lexical-access)
 
-Writing `own func` or `own proc` on any method opts its named ownerless family into forwarding-receiver construction in the selected family view. A bare name can supply the receiver where the required call contract, actual placement and authority are established. Select the compatible method by ordinary overload rules. A renamed import preserves the selection. A lexical variable containing a runtime-selected ownerless function cannot supply this shorthand. [Named callable forwarding](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
+Writing `own func` or `own proc` on any method opts its named ownerless family into forwarding-receiver construction in the selected family view. A bare name can supply the receiver where the required call contract, actual placement and authority are established. Select the compatible method by ordinary overload rules. A renamed import preserves the selection. An independently established actual owner from a sibling operand can constrain a nested factory. Prepare each forwarding receiver at its written operand, even when a later operand establishes the static constraint. A failed reservation skips subsequent operands. A unique placement and caller-supplied allocation authority are required. A lexical variable containing a runtime-selected ownerless function cannot supply this shorthand.
 
-A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package including its declared stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](../design/AheadOfTimeExecutionPreparation.md#stable-tags-for-forwarding-receivers)
+A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package including its declared stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](Regions.md#stable-receiver-identity)
 
 ## Incoming bindings and checked departures
 
-A symbol has a canonical identity. A scoped installation supplies its active value or procedure for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](../design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
+A symbol has a canonical identity. A scoped installation supplies its active value or procedure for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](#symbol-declarations-and-installations)
 
-Checked exception ceilings and incoming symbol requirements are independent. A checked departure needs a covering handler or declaration. An unchecked `Error` can still be caught. On a departure, skip the unexecuted normal continuation and perform the applicable cleanup. An owning exception handoff retains its live region until responsibility is transferred or released. The trusted seed can translate valid inputs without performing all soundness checks. The booter and production compiler must enforce the checks for the forms they accept. [Exception obligations](../design/ExceptionControl.md#declared-handling-obligations) · [Exception owners](../design/ExceptionControl.md#exception-object-owners-and-release)
+Checked exception ceilings and incoming symbol requirements are independent. A checked departure needs a covering handler or declaration. An unchecked `Error` can still be caught. On a departure, skip the unexecuted normal continuation and perform the applicable cleanup. An owning exception handoff retains its live region until responsibility is transferred or released. The trusted seed can translate valid inputs without performing all soundness checks. The booter and production compiler must enforce the checks for the forms they accept. [Exception obligations](#exception-construction-and-propagation) · [Exception owners](ResultsAndCleanup.md#exception-ownership)
 
 ## Procedure call forms
 
@@ -53,3 +53,88 @@ A function cannot read a dynamic binding or invoke a procedure. A synchronous `h
 In `make exception T(args...) [placement]` or `make exception T [placement] { ... }`, omitting placement selects a fresh region with the image default capacity. Use `in region (bytes -> capacity)` for an explicit fresh capacity or `from cause` to construct in the cause’s owner.
 
 Construction captures a fresh trace. Direct propagation preserves it. When an explicitly supplied cause or propagated operand identifies the object matched by the nearest active lexical catch, use that catch’s incoming tip. Otherwise use the supplied object. A standard wrapper is `RethrownException` for a checked cause and `RethrownError` for an unchecked cause. Initialization failure propagates the actual failure before delivery of the intended exception. [Standard exception identities](BuiltinModules.md#standard-exceptions-and-output)
+
+Result delivery, scalar reception, deferred failures and catch ownership follow [results and scope exit](ResultsAndCleanup.md).
+
+## Direct lexical access
+
+Synchronous direct access designates the live lexical slots of the particular supplying activation. A retained ordinary function or functor obeys its own storage and capture contract. A nested callback or deferred use must prove the target owner live at each access, including after a rebind or backing move. An optional callback invocation supplies no definite initialization, and repeated invocation cannot consume the same owning binding twice.
+
+| Source form | Lexical access and control obligations |
+| --- | --- |
+| Block literal | Standalone `{{ ... }}` invokes immediately. At a here parameter, `{{ ... }}` has its own return and cleanup. A trailing `{ ... }` has supplier-directed return and exception propagation, `continue` for invocation feedback and `break` for the originating call. |
+| Here-parameter call, including a `for` body | The supplied body uses its particular defining activation. A receiver may invoke it repeatedly or forward it synchronously to a compatible here formal. The `for` header receives each handoff under its declared modes. In the equivalent single-brace here call, `continue` sends feedback, `break` ends the original call and `return` targets the lexical supplier. [Generator elaboration](Iteration.md#generator-and-loop-body) |
+| `effect @sym(...) { ... }` body | A reached installation may invoke a method that needs lexical slots only while its particular defining activation is available. Module-world family registration alone supplies no live frame. Scoped replay and restoration must prove those slots live. |
+| Module top level | Each incorporated module, including the selected `__main__`, executes its top-level code with direct access to its own initialized lexical slots. Its prefix and `postpon` fragments share that module activation. A callable declared there keeps its own access rules. [Module scope and example](Modules.md#entry-and-lifetime) |
+| Functor used as a here callable | A data receiver with a compatible `()` overload can supply a synchronous here argument. Invocation uses the receiver under its actual owner and access permissions. The bounded callable may be forwarded to another compatible here formal while the receiver remains live. The receiver itself keeps its ordinary data type and storage eligibility. |
+
+## Symbol declarations and installations
+
+A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler and an installed function.
+
+| Resolved type | Explicit declaration | Equivalent shorthand |
+| --- | --- | --- |
+| Builtin `u64` | `val symbol @level:u64;` | `symbol @level:u64;` |
+| `Approval`, a local name for the bits enum `Verdict` | `val symbol @verdict:Approval;` | `symbol @verdict:Approval;` |
+
+For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
+
+For a procedure family, a local body installs a compatible local method. `effect proc @p` installs the selected family with its required captured bindings. The pre-2.0 requirement is the union over the whole visible family after definite local supplies. A dynamically reached handler must be available and compatible at the use. For a variable, the declared mode determines whether installation saves a payload, a resource or a reference. Bare assignment cannot install a symbolic binding. The object-content transfer overload remains a design proposal.
+
+| Source form | Operation and scope behavior |
+| --- | --- |
+| `effect @bits <- rhs` | Transfer bits into TLS, save the preceding payload, restore it on scope exit. |
+| `effect @resource <- rhs` | Acquire an eligible whole-region owner for this scope, preserve any hidden owner and restore lookup on exit. Releasing the new acquisition does not revive its consumed ordinary source. |
+| `effect @object = rhs` | Temporarily rebind the reference; restore the previous reference on exit. Mutations of either referent are not rolled back. |
+
+## Member selection and receiver access
+
+Resolve the operation in the call’s selected module interpretation. The written form determines the candidate families and their priority. Within the winning family, the actual receiver and other operands determine the unique most-specific applicable method.
+
+| Written operation | What identifies the field or family |
+| --- | --- |
+| `x.id` | A stored field is selected through the receiver’s declared view. A computed accessor invokes the visible accessor for that member. Stored fields and computed accessors of the same spelling conflict when brought together. |
+| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. If OO lookup finds no applicable method, try the visible free `quote` family with the receiver as its first argument. An explicit `super.quote(args)` starts at the lexical storage parent. |
+| `x(args)` for a data receiver | The selected type carries its own `(())` family. A forwarding `here` call retains the receiver and the supplying view. |
+| `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
+| `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
+
+| Declaration head | Use | Implicit callee-local binding |
+| --- | --- | --- |
+| `func const T.@label()` | `x.label` | `const ref self:const T in O` |
+| `func T.@label()` | `x.label` | `const ref self:T in O` |
+| `func const T.inspect(n:u64)` | `x.inspect(n)` | `const ref self:const T in O` |
+| `func T.update(n:u64)` | `x.update(n)` | `const ref self:T in O` |
+| `func const T.(())(n:u64)` | `x(n)` | `const ref self:const T in O` |
+| `proc T.(())(n:u64)` | `x(n)` | `const ref self:T in O` |
+
+The short receiver head leaves the actual owner unnamed. Write `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause when the body or signature names that owner. Prepare the receiver once before the explicit arguments. A later rebind of the supplying slot preserves the selected target. The callee’s `self` slot is fixed. Its target can be writable or readonly independently. The production compiler warns by default when a named dotted call can reach a free family. An option can lower the diagnostic to information.
+
+## Symbolic storage categories
+
+| Binding category | Storage and writes |
+| --- | --- |
+| Bits value symbol, `val symbol @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. |
+| Function-valued symbol, `func symbol @f()->T` or `symbol @f:func()->T` | `effect @f <- chosen` prepares the ordinary function value and installs that selection for the scope. `@f()` calls the selected function. |
+| Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
+| Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
+| Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
+| Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
+| `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
+| Symbolic procedure | A scoped installation supplies a handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
+
+Every `effect` expression yields void. Selection or definition of a symbolic procedure supplies its identity or methods. An installation supplies its active handler. Assignment of a symbolic procedure with `effect @p = source` rejects. Scoped restoration restores the hidden binding and preserves ordinary updates made to its referents.
+
+## Argument binding and defaults
+
+A positional argument fills the next declaration slot. An in-position `value -> name` does the same. After the first out-of-order label, every remaining argument must name its parameter. Reject unknown or duplicate names and missing required slots. Explicit null fills its slot. Omission or a written `-> name` requests its declared default. An implicit empty variadic pack uses no declared default.
+
+Select using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after selecting a unique method.
+
+| Default form | Environment and scope |
+| --- | --- |
+| `{ expression }` | Use the callee's definition environment. It is not an extra full lexical scope merely because it is grouped. |
+| `{{ return expression; }}` | Immediately invoke an ordinary niladic callable in the caller context. Its explicit return supplies the default value. An ordinary free local name resolves in that caller context, with direct access to the caller’s live slots. |
+
+Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.

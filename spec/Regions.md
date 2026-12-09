@@ -1,0 +1,65 @@
+# Regional graphs and persistent images
+
+## Graph edges and backing movement
+
+A backed regional or lexical graph stores an ordinary `ref` or `ptr` field as an unsigned byte offset from the start of its own actual backing. The reserved prefix includes magic bytes. Every addressable payload, field and root starts at a positive aligned offset. A nullable link uses zero for absence. The same target has the same offset from every stored field in that backing. Stored same-owner edges can express self-links, cycles and shared targets. A target in a different owner cannot be installed in that field. An explicit graph transfer can construct an eligible target in the destination owner.
+
+Each intrinsic region fixes its 32- or 64-bit graph format at construction. A 32-bit graph spans at most 2³² total bytes. Extent and exclusive-end checks must handle an end of 2³² without wrapping. A helper traversing an interior target must support the backing's actual format. Each full lexical owner chooses the first applicable width from its own `owner here(...)` declaration, the defining module's `default (... -> ptr_bits)`, the compilation's `--ptr-bits` option, then the language default of 32. A private backing can move on growth. Resolve live selections through the owner’s current base and preserve target identity, offsets, lifetimes and access. Growth never widens graph links in place.
+
+Explicit resize is a consuming replacement operation. Check borrow and ownership obligations across its consumption boundary. A successful replacement has its own ownership obligation. The operation’s different failure points determine who still holds the input.
+
+| Boundary / outcome | Input ownership | Returned ownership |
+| --- | --- | --- |
+| Argument evaluation or conversion fails before entry | This call has not consumed an existing named input; earlier explicit argument effects remain. | None. |
+| Callee entry | Caller binding is consumed; callee receives cleanup responsibility. | None yet. |
+| Validation/allocation/processing fails after entry | Callee cleans up resources it still owns, including the input or a prepared replacement as applicable. Input ownership is not restored to the caller. | None. |
+| Normal result selected, but required cleanup fails | The selected owning result is abandoned and released exactly once. | None. |
+| Successful completion including required cleanup | Old input has been replaced/retired under resize's contract. | Caller receives exactly one owning result. |
+
+## DBMR acquisition modes
+
+An intrinsic disk-backed memory region (DBMR) publishes immutable versions. The positional path form is `make const region(path, width -> ptr_bits)`. The receiving declaration supplies the expected root schema independently of the file. Evaluate path then width once before opening. The caller must supply the correct width. A width mismatch violates the caller’s precondition and has undefined behavior. At the correct width validate format, bounds, layout, root type and required references before granting access. Validation and mapping must use the same opened file object. A failed open disposes of partial acquisition.
+
+| Operation | While the region is live | Filesystem effect |
+| --- | --- | --- |
+| Shared readonly open | Validate and map the existing image readonly. Each acquisition holds its own mapping and owner. | CoD opens and releases it without writing any file, including reader metadata. Missing, incomplete or incompatible images fail to open. |
+| Publish a RAM region | Build an ordinary owned RAM region. The consuming intrinsic is `publish(region, filename)`. | Produce the persistent image privately on the destination filesystem at publication time, then register the complete image under a fresh name. |
+| Exclusive anonymous construction | At `make region` the directory of the path fixes the actual publication filesystem. The filename is a hint. Only the builder can acquire its working image through CoD. Supplying the hint leaves the final name unreserved. | Private dirty pages may reach backing storage during the build. Only an explicit consuming `publish` trims, completes the flush and installs a public name. Dropping the builder releases the private backing. |
+
+## Publishing a private graph
+
+`publish(region, filename)` consumes the private owner at call entry after argument preparation. A failure while evaluating the name leaves the caller’s ownership intact unless an earlier operand effect already transferred it. An entered publish releases the consumed builder exactly once on success or ordinary failure. RAM publication prepares a private image on the destination filesystem. An anonymous builder must publish on the filesystem selected at construction by `publish_hint`.
+
+Check root readiness and persistent layout. Trim only the unused tail, set capacity to the retained extent, preserve required headers, alignment, offsets and internal gaps, and finish the payload checksum and required flush. The completion checksum excludes its own record and distinguishes a completed empty payload from an absent record. End writable access before exposure. Atomically install the complete image at a fresh name. With concurrent publishers at most one can succeed at that name. An existing entry stays intact.
+
+| Observation | Required result |
+| --- | --- |
+| The process dies before final-name installation, even after it flushed private pages | This attempt leaves no image at the destination. Any surviving native staging file stays outside ordinary CoD DBMR acquisition and may be reclaimed by the provider. |
+| The process dies during installation | The installation point determines whether this attempt placed a complete image at the name. Another publisher’s entry remains intact. |
+| Installation succeeded, then the process dies before returning or private staging cleanup fails | The complete published image remains openable. A retry at the occupied name preserves it. |
+| Sizing, validation, writing or the required private-file flush fails before installation | Report failure, release the consumed builder once and preserve the destination. |
+| The source is a published image and an application needs edits | Read the source readonly, construct the new version privately and publish it separately. |
+| Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
+| The machine loses power | Process-exit visibility alone does not specify directory durability. The power-loss contract remains open. |
+
+## Stable receiver identity
+
+For a persisted forwarding receiver, hash a canonical encoding of the defining package identity including its declared stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
+
+The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. A booter using direct tags must detect conflicting meanings and refuse an unknown or incompatible required selection before use. The production toolchain owns the per-image type table. Producer and reader must agree on the encoding and hash for a supported format. The full durable table format and broader schema evolution remain design work.
+
+## Root access and owner roles
+
+A structural region exposes its declared roots. A nominal region exposes no structural root fields for selection. The access to a root slot, to its selected target and to allocation in its actual owner are separate permissions.
+
+| Owner declaration | Accepted owner | What the body receives |
+| --- | --- | --- |
+| `owner O` | Region or lexical scope under the [allocation signature and call rules](Storage.md#owner-qualified-construction) | Fixed actual owner plus allocation access through make; no direct region-root view or root-policy methods are implied. |
+| `const owner O` | Region or lexical scope, including all-readonly inputs or a deliberate weaker contract | Fixed actual owner with no allocation through this path; declared writable-target access remains independent. |
+| Region-specific owner constrained by a root schema | A region whose named roots satisfy the structural field requirement | An implicit const lexical binding and a usable borrowed region reference; named policy roots supply the objects needed by authorized library methods. |
+
+| Declared root field | Selected meaning and permitted destination operation |
+| --- | --- |
+| Direct/unmodified or val bits field | An addressable bits place in r. Value reception reads independent bits; ref reception borrows that place with owner r. `r.count <- bits` writes it; `r.count = target` rejects because it has no reference slot. This does not create an owner-qualified independent val type. |
+| ref field | Its non-null selected target has owner r and admitted target access. `r.head = target` rebinds its regional slot; `r.head <- bits` writes the selected referent when that payload operation is admitted. |
+| ptr field | Its nullable target/absence retains owner r. `r.next = target_or_null` updates the slot; `<-` writes through the selected non-null target under ordinary access/readiness/null rules. Ref reception still needs valid non-null evidence. |

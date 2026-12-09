@@ -23,6 +23,8 @@ Quantity arithmetic has declared typed meaning. The compiler must not infer that
 
 ## Whole-type lossless compatibility
 
+See [The specified numeric conversions](../spec/Storage.md#numeric-conversions).
+
 An automatic numeric widening is allowed only when every value of the source representation is exactly representable in the destination representation. Identity conversion is always valid. The additional primitive destinations are:
 
 | Source | Lossless destinations |

@@ -5,6 +5,8 @@ Design and research revision: 14 · 2026-12-01
 
 ## Confirmed basis
 
+See [Launch, TLS and Actor completion](../spec/Concurrency.md#launch-and-completion).
+
 A **go process** starts an Actor's execution in a target resource pool on a dedicated OS thread.
 The target is required for both a named entry procedure with explicit arguments and a
 double-braced body with an owner list. Each launch begins with
@@ -31,13 +33,7 @@ transfer. Applications define any further ordering, acknowledgement, retry, dupl
 reliable stream their work requires. A reply travels as another application message with its own
 delivery risk.
 
-| Observation | Meaning at the confirmed boundary |
-| --- | --- |
-| A send completes without a system-fault report | The sender obtains no delivery or processing evidence and need not follow that individual transmission. |
-| A systemic communication fault is reported | The communication facility has a fault expected to compromise subsequent sending; its precise scope and evidence need a contract. |
-| A deadline expires while an application awaits a reply | The application has not observed the required reply; execution and external effects may already have happened. |
-| A worker sends a result, refusal or cancellation response | This is an application protocol message, not a chan-generated receipt. |
-| A connection closes | A transport observation. Its relation to an Actor, chan, in-flight work and system-fault reporting must be defined explicitly. |
+See [Observations available to channel users](../spec/Concurrency.md#typed-messages).
 
 ### Finishing the current Actor
 
@@ -89,11 +85,7 @@ Consider `go on(s) build_index(part, sink, id)`, using the candidate launch spel
 
 ### Process-local regions, pool-bound regions and packets
 
-| Use | Association | Rule |
-| --- | --- | --- |
-| Ordinary region for local work | Omit the swarm at construction. | A procedure in the same go process can borrow, consume or return it. Running inside a swarm gives a local region no implicit association. |
-| Ordinary region sent as a packet | Independent of swarms. | If it satisfies the chan’s message contract, the endpoint can send it within or across swarms. Reception publishes the whole validated packet. |
-| Swarm region | The actual swarm in `own region within(s) r <- ...` releases it. | An owning launch can hand the binding to a child borrowing that swarm. Every chan rejects it. |
+See [Region association and the permitted transfers](../spec/Concurrency.md#ownership-and-transfer).
 
 For example, a coordinator in one pool sends a packet of keys to a worker in another. The worker interprets those keys using its own index. The packet needs no pool identity at construction, in transit or on receipt. The coordinator keeps its swarm index region. Sending that index itself would fail even to another worker in the coordinator’s swarm. The [packet contract](DomainLanguageDesign.md#dl-04) governs the delivered representation and its compatibility. The [chan contract](#confirmed-basis) governs send feedback.
 

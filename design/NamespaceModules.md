@@ -5,6 +5,8 @@ A namespace’s `__modu__.cod` gives callers one place to select the library’s
 
 ## A single-file module
 
+See [Namespace modules and project roots](../spec/Modules.md#project-roots-and-entry-files).
+
 Suppose a pallet holds up to 48 cartons. The entire library is one file:
 
 ```cod

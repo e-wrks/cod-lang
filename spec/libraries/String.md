@@ -2,9 +2,9 @@
 
 ## Immutable text
 
-Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equality compares the complete text, including bytes after an interior zero, and preserves differences between distinct Unicode sequences. A literal borrows immutable text from the image’s static owner. A runtime borrow retains its actual backing owner. A `name:String` field is a required, non-null selection of immutable text in the containing object’s actual owner. A region-backed representation must survive relocation. [Source text](../../design/Utf8Strings.md#source-text) · [Direct String fields](../../design/Utf8Strings.md#direct-string-fields)
+Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equality compares the complete text, including bytes after an interior zero, and preserves differences between distinct Unicode sequences. A literal borrows immutable text from the image’s static owner. A runtime borrow retains its actual backing owner. A `name:String` field is a required, non-null selection of immutable text in the containing object’s actual owner. A region-backed representation must survive relocation. [Source text](../Source.md#numeric-inference-and-text-literals) · [Direct String fields](../Storage.md#stored-fields)
 
-`CString` is the NUL-free refinement. Its encoded length excludes a native terminator. A NUL-free literal may initialize a `CString` argument directly. A value declared `String` needs an explicit `:CString` assertion for that argument. Known failure rejects statically. A failed runtime check raises `TypeAssertionFailedError` before provider entry. A synchronous C adapter must supply stable bytes with an accessible trailing zero for the duration of the call. [Borrowing for C](../../design/Utf8Strings.md#borrowing-text-for-a-c-call)
+`CString` is the NUL-free refinement. Its encoded length excludes a native terminator. A NUL-free literal may initialize a `CString` argument directly. A value declared `String` needs an explicit `:CString` assertion for that argument. Known failure rejects statically. A failed runtime check raises `TypeAssertionFailedError` before provider entry. A synchronous C adapter must supply stable bytes with an accessible trailing zero for the duration of the call. [Borrowing for C](../NativeInterop.md#borrowed-locations)
 
 ## Building and rendering
 
@@ -31,7 +31,7 @@ The bundled `string` namespace defaults to `str`, `repr` and `(++)`. Its public 
 
 ## Byte-oriented ASCII names
 
-`ASCII` is a bundled enum with unsigned eight-bit codes. The default selection includes `HT`, `LF`, `CR`, `SPACE` and `HASH` alongside the type. A scanner can compare a byte with `LF` by the member’s backing code. A client can name a member outside that selection as `ESC:ASCII`. Integer-to-enum decoding requires a declared code. A UTF-8 string can contain scalars outside ASCII. [ASCII scanner](../../docs/IdiomaticCoD.md#ascii-members-in-a-byte-scanner) · [Enum decoding](../../design/TypedEnums.md#decoding-an-integer-into-an-enum)
+`ASCII` is a bundled enum with unsigned eight-bit codes. The default selection includes `HT`, `LF`, `CR`, `SPACE` and `HASH` alongside the type. A scanner can compare a byte with `LF` by the member’s backing code. A client can name a member outside that selection as `ESC:ASCII`. Integer-to-enum decoding requires a declared code. A UTF-8 string can contain scalars outside ASCII. [ASCII scanner](../../docs/IdiomaticCoD.md#ascii-members-in-a-byte-scanner) · [Enum decoding](../Source.md#typed-enum-domains)
 
 The table gives the decimal backing code of every member of `ASCII:UInt8`.
 

@@ -1,6 +1,6 @@
 # Builtin modules and intrinsic identities
 
-A program selects a host facility or intrinsic by its published identity. An import alias retains that identity. Declaring an ordinary module or method with a familiar name grants only the permissions of its own declaration. The bundled `cod/lang` namespace is reserved for declarations closely tied to a language intrinsic. The [module selection rules](Modules.md) also govern ordinary bundled source such as `string`, `monad` and `os/path`. [Intrinsic identities and bundled scope](../design/ModuleWorlds.md#scope-of-the-bundled-codlang-module)
+A program selects a host facility or intrinsic by its published identity. An import alias retains that identity. Declaring an ordinary module or method with a familiar name grants only the permissions of its own declaration. The bundled `cod/lang` namespace is reserved for declarations closely tied to a language intrinsic. The [module selection rules](Modules.md) also govern ordinary bundled source such as `string`, `monad` and `os/path`.
 
 | Public module or resource | Specified surface |
 | --- | --- |
@@ -38,7 +38,7 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `RethrownError` | Unchecked | Standard wrapper for an unchecked cause. |
 | `UnhandledDeferError` | Unchecked | An owning drain aggregates residual deferred failures. |
 
-A program that selects `@print` can invoke it with `behave @print(7u64)` in a context that supplies its binding. Selection publishes no output on its own. For formatted text, the bundled string library defines its own writer interface and `@sout` binding. [Symbol identity and dynamic values](../design/SymbolicDynamicScope.md#symbol-origins-aliases-and-dynamic-values) · [String output](libraries/String.md)
+A program that selects `@print` can invoke it with `behave @print(7u64)` in a context that supplies its binding. Selection publishes no output on its own. For formatted text, the bundled string library defines its own writer interface and `@sout` binding. [Symbol identity and dynamic values](Calls.md#symbol-declarations-and-installations) · [String output](libraries/String.md)
 
 ## Host modules
 
@@ -70,7 +70,7 @@ Each query reads the host state at the call. Earlier successful text results sta
 
 ## Intrinsic storage reuse
 
-`Reuse` and the `@reuse` policy family belong in `cod/lang`. Placement selects the manager for an instance. The type’s reuse declaration selects eligible fields, and the manager governs reuse of the offered extents. Two managers in the same owner can implement different policies. A collection must pair its storage acquisition and retirement with the selected manager. The ordinary composition operators are selected from `monad`. [Reuse field selection](../design/RegionalOwnership.md#intrinsic-field-selection-for-reuse) · [Manager responsibilities](../design/ReuseImplementationPlan.md#required-manager-shape)
+`Reuse` and the `@reuse` policy family belong in `cod/lang`. Placement selects the manager for an instance. The type’s reuse declaration selects eligible fields, and the manager governs reuse of the offered extents. Two managers in the same owner can implement different policies. A collection must pair its storage acquisition and retirement with the selected manager. The ordinary composition operators are selected from `monad`. [Reuse field selection](#manager-selection-and-field-policy)
 
 The policy procedure borrows both the manager and the item in the same O.
 
@@ -81,3 +81,11 @@ export proc @reuse
 ```
 
 A collection binds its actual manager at construction. Rebinding the root later affects new instances. Existing instances keep using their selected manager. The intrinsic `noreuse` policy obtains fresh storage and retains no offered extent. [Examples with two managers in one region](../design/ReuseImplementationPlan.md#required-manager-shape)
+
+### Manager selection and field policy
+
+A user- or library-constructed manager must be constructed for a root of its actual region or full lexical owner. Construction outside such a root has undefined behavior. Aliases to a registered instance require no second registration. The manager’s persistent metadata and the extents it manages belong to that same actual owner. Select the manager for an allocating collection at placement and retain that selection for subsequent growth and eligible retirement. Claiming replacement storage and retiring the old storage must preserve outstanding loans and publication ordering.
+
+`by noreuse` selects the intrinsic fresh-storage policy without a manager allocation or registration. It confers no allocation authority. The native `handle` owner supplies no reuse manager. The manual heap owner `crt` supplies one fixed manager `crt.reuser` for whole outstanding CRT allocations. Regional and lexical owners can contain multiple managers.
+
+The item's defining module supplies its field policy through `reuse T { ... }` or a method on the canonical `@reuse` family. For a field list, call the selected manager’s `spare` on each selected child in written order, skipping a null pointer. On normal completion offer the enclosing object once. Inline fields are part of its extent. The policy family’s declared checked ceiling is empty. Handle checked operations within the method. An unchecked failure can still occur after a child offer, so earlier effects retain their ordinary meaning. [Storage and transfer operations](Storage.md#payload-transfer-and-place-selection)

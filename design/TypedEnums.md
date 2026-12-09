@@ -5,6 +5,8 @@ Design revision: 11 · 2026-12-08
 
 ## Declaration and value identity
 
+See [Enum declarations, codes and conversions](../spec/Source.md#typed-enum-domains).
+
 ```cod
 export enum NativeError:u8 {
     Complete = 0,

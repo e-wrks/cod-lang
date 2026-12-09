@@ -11,6 +11,8 @@ A direct pointer is a traversable edge between objects in the same region. The r
 
 ## DBMR as a storage technique
 
+See [DBMR acquisition modes](../spec/Regions.md#dbmr-acquisition-modes).
+
 **Disk-backed memory region (DBMR)** names a technique for keeping structured regional data on disk in a representation that can be opened and accessed in memory. For example, relative references let the same catalog graph open at different base addresses while preserving its shared nodes and cycles. In “open a DBMR,” the noun denotes a particular region image made with that technique. Different products, providers and CoD region types can use it. CoD’s intrinsic [DBMR modes](ConstructionAndAcquisition.md#dbmr-modes) specify one use of the technique, including the guarantees for publishing an immutable image.
 
 A `region type` declaration establishes the package’s nominal interface. Its provider chooses the backing. A database provider can keep a persistent index in a DBMR. A request-local index can use ordinary RAM and release it when the owner ends. In both cases CoD code needs the exact declared type and uses its methods. Implementation-private storage supplies no CoD root selectors. Persistence, writable reopening, transaction isolation and recovery depend on the operations and guarantees the provider actually offers. [Opaque nominal region types](#opaque-nominal-region-types)
@@ -42,11 +44,7 @@ link = other;         # Explicit declared place alias of that regional slot.
 
 Receiving a reference creates an ordinary independent local binding; it does not declare a place alias of the source slot. The existing standalone `var name -> place` form supplies an explicit place alias when needed. Receiving items keep their existing `=`/`<-` operators; no additional `var ... -> ...` receiving-item form is introduced. Ordinary ADT field access remains unchanged.
 
-| Declared root field | Selected meaning and permitted destination operation |
-| --- | --- |
-| Direct/unmodified or val bits field | An addressable bits place in r. Value reception reads independent bits; ref reception borrows that place with owner r. `r.count <- bits` writes it; `r.count = target` rejects because it has no reference slot. This does not create an owner-qualified independent val type. |
-| ref field | Its non-null selected target has owner r and admitted target access. `r.head = target` rebinds its regional slot; `r.head <- bits` writes the selected referent when that payload operation is admitted. |
-| ptr field | Its nullable target/absence retains owner r. `r.next = target_or_null` updates the slot; `<-` writes through the selected non-null target under ordinary access/readiness/null rules. Ref reception still needs valid non-null evidence. |
+See [Root field and receiving operations](../spec/Regions.md#root-access-and-owner-roles).
 
 Selecting a known field place does not read its payload. Reading a ref/ptr field's selected target requires an initialized slot; reading through it independently requires readable payload and any necessary non-null proof. Binding const and target const remain independent: a fixed ref slot may still expose a writable target, while writable rebinding cannot strengthen target access. Selecting roots grants no allocation, release or ownership-transfer authority beyond the existing region contract.
 

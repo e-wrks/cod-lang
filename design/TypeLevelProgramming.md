@@ -5,6 +5,8 @@ During on-demand compilation, a type-level program can work with types already k
 
 ## Selecting ordinary statements with an option
 
+See [Compile-time selection of ordinary statements](../spec/Modules.md#compile-time-selection-of-ordinary-statements).
+
 The module graph can hold two backing slots while its vector exposes only the first visit. The method must check the public logical length before lending a slot when bounds checking is enabled. In this example `id` is a `VisitId` backed by `UInt64`. The key supplied to the backing array retains its declared index type. [Bounds failure contract](ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks)
 
 ```cod

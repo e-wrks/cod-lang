@@ -128,12 +128,7 @@ data PoolRoot  <: NodeStore { head:u32, count:u32 }
 
 The abstract NodeStore <: RegionStore edge is nominal and inherits methods. Data-to-abstract <: explicitly declares interface conformance under H-218; it is required rather than informational. Neither relationship implies shared fields or offsets. The illustrative names/headers specify no allocator behavior and are not executable fixtures. Type aliases preserve the original nominal identity, independently of whether a conformance declaration is visible in the receiving module.
 
-| Declaration role | Design boundary |
-| --- | --- |
-| Abstract type | Declares a nominal abstraction; its methods are separate declarations that may be distributed across modules. There is no Interface body or directly constructible layout. |
-| Product data | Declares the concrete fields/constructor of a region-resident user object. |
-| Sum data | Declares the fixed alternatives and payloads described under [named sum constructors](#named-sum-constructors). The physical tag representation remains open. |
-| Intrinsic type | Primitive bits, region ownership and intrinsic owner-bearing outcomes retain their language-defined rules; a user data declaration cannot manufacture those privileges. |
+See [Nominal declarations and construction](../spec/Storage.md#nominal-declarations-and-construction).
 
 Abstract-to-abstract <: stays nominal; similar method signatures do not make abstract declarations parent/child or identical. An abstract type may have multiple abstract parents. Each declared parent contributes its nominal inherited methods and applicable abstract-method obligations; ordinary visibility, declaration compatibility and unique-best method selection continue to govern their use. This is not concrete-layout inheritance or a second data representation. A concrete data identity may independently conform to several abstractions through explicit declarations.
 
@@ -204,13 +199,7 @@ func const ShippingDesk.quote(parcel:Crate) -> UInt64 { return 15:UInt64 }
 
 Hold `desk` fixed. At `desk.quote(parcel)`, a `Letter` supplied through a common abstract parcel view costs 2 and a `Crate` costs 15. The actual type of the non-receiver argument selects the overload. A **receiver override** specializes an inherited operation for a child receiver. An ordinary dotted call through a parent view can select it. Both rules describe which method runs, independently of how the compiler emits the call.
 
-| Written operation | What identifies the field or family |
-| --- | --- |
-| `x.id` | A stored field is selected through the receiver’s declared view. A computed accessor invokes the visible accessor for that member. Stored fields and computed accessors of the same spelling conflict when brought together. |
-| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. If OO lookup finds no applicable method, try the visible free `quote` family with the receiver as its first argument. An explicit `super.quote(args)` starts at the lexical storage parent. |
-| `x(args)` for a data receiver | The selected type carries its own `(())` family. A forwarding `here` call retains the receiver and the supplying view. |
-| `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](CollectionsAndBuiltinContainers.md#abstract-defaults-and-free-indexing-operators) for abstract defaults and free operators. |
-| `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
+See [Member lookup and dispatch order](../spec/Calls.md#member-selection-and-receiver-access).
 
 Two calls on the same object illustrate the distinction. Given a `Child` with its own stored `id` and `score` method, a `Parent` reference reads the parent’s `id` but can invoke the child’s `score()`. An ancestor implementation reached by `super` can itself call an ordinary member on `self`, which again uses the actual child. Both references retain the same object throughout. Selecting a more specific body preserves readonly access. [Field shadowing](#product-storage-inheritance) · [Super-calls](#super-calls-in-oo-bodies)
 
@@ -618,15 +607,7 @@ The full source form is `case subject of { (pattern) | guard -> { body }; ... }`
 **Axis-relative slice patterns.** A [mirrored slice head](RangedForAndGenerators.md#matching-a-slice-in-a-case-arm) such as `(.. by val d)` selects the matching builtin slice shape and binds a supplied field. Its parentheses delimit the pattern. The optional guard and arm use the usual branch scope and control.
 
 <a id="short-case-heads-and-arm-separators"></a>
-**Short case heads and arm separators.** The following patterns may omit the outer parentheses at the start of a direct case item. Each admits the same optional guard as its full spelling.
-
-| Short head | What it matches or receives |
-| --- | --- |
-| `null`, `true`, `false` | Absence for a nullable subject, or the corresponding Boolean value. Recognize these literals before ordinary name lookup. |
-| `0`, `1:UInt8`, `-1` | An existing fixed-width integer literal pattern. Use the subject's context or the written numeric type and the usual range and type checks. Sign adjacency follows the [numeric literal grammar](NumericLiterals.md#group-first-then-recognize-a-sign). |
-| `Vacant`, `OldRejected`, `Accepted { val n <- id }` | A visible sum constructor or a member of the subject enum, with the same identity and field reception as the full head. A constructor may ignore its fields. Enum aliases use the subject's member table. A bare name introduces no local. |
-| `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
-| `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
+**Short case heads and arm separators.** Certain direct case heads may omit their outer parentheses and still take a guard. See [Case heads and arm control](../spec/Source.md#case-heads-and-control).
 
 Recognize a complete pattern followed at case-item depth by the arm arrow or a standalone guard bar. A direct `Name -> expr` takes the established pattern interpretation even when a local has that name. A misspelled constructor or member is a pattern error. The parser recognizes a declaration such as `ref x = p` or a place alias such as `var slot -> place` in its ordinary grammar. If it occupies a direct case-item position, checking reports the misplaced declaration. The arrow in a place alias belongs to the declaration. In `ref node:Node in O | ready(node -> candidate) -> inspect(node)`, the inner arrow labels an argument and the final arrow introduces the body. Nested cases own their arms, and `||` and `|>` retain their operator meanings. Compound mirrored slice patterns such as `(.. by val step)` keep their delimiters. Matching an integer literal invokes no expression evaluation, user equality or conversion.
 
@@ -787,18 +768,11 @@ A field accessor is declared with `func T.@name()` and read as `x.name`. A membe
 
 A library can expose virtual fields such as `.size` and `.shape` on its own array types through these accessors. Each library, including the independent `julia.cod` project, chooses its names, result types and dimension conventions. The one-dimensional builtin array has the language-defined [readonly size member](CollectionsAndBuiltinContainers.md#builtin-array-size).
 
-| Declaration head | Use | Implicit callee-local binding |
-| --- | --- | --- |
-| `func const T.@label()` | `x.label` | `const ref self:const T in O` |
-| `func T.@label()` | `x.label` | `const ref self:T in O` |
-| `func const T.inspect(n:u64)` | `x.inspect(n)` | `const ref self:const T in O` |
-| `func T.update(n:u64)` | `x.update(n)` | `const ref self:T in O` |
-| `func const T.(())(n:u64)` | `x(n)` | `const ref self:const T in O` |
-| `proc T.(())(n:u64)` | `x(n)` | `const ref self:T in O` |
+See [Member heads and implicit receiver bindings](../spec/Calls.md#member-selection-and-receiver-access).
 
 The leading `const ref` fixes the callee’s reference slot at entry for the whole invocation. A rebinding such as `self = other` is a source error even when `other` has the same type and actual owner. The slot also cannot be supplied to a helper that requires a rebindable reference slot. With a writable receiver, `self.n <- step` can update a writable field on the selected object. With a readonly receiver that write is a source error. The slot qualifier follows the ordinary callee-local parameter rule and adds no overload distinction.
 
-Here O denotes the actual owner of the receiver. The table introduces no implicit source name for that owner. Prepare the receiver once, before the written arguments, under ordinary reference and completion rules. If a later argument rebinds the source slot, the call keeps the already selected target. If preparation fails, its later effects and the member body do not execute. A readonly target admits a readonly receiver. A fixed reference slot can still supply a writable target. For overloads otherwise identical, ordinary receiver-access ranking gives the writable match to a writable target. [Reference parameters](RegionalOwnership.md#owner-qualified-reference-arguments) · [Call-operator precedent](#functor-receivers-and-callback-arguments)
+Here O denotes the actual owner of the receiver. The short declaration head introduces no source name for that owner. Prepare the receiver once, before the written arguments, under ordinary reference and completion rules. If a later argument rebinds the source slot, the call keeps the already selected target. If preparation fails, its later effects and the member body do not execute. A readonly target admits a readonly receiver. A fixed reference slot can still supply a writable target. For overloads otherwise identical, ordinary receiver-access ranking gives the writable match to a writable target. [Reference parameters](RegionalOwnership.md#owner-qualified-reference-arguments) · [Call-operator precedent](#functor-receivers-and-callback-arguments)
 
 Receiver access, result access and allocation permission have separate contracts. A writable accessor returning `u64` supplies independent bits. Its receiver qualifier alone supplies no setter or destination for a write to the property. A borrowed result keeps its declared mode, target access and actual owner. `Exception.cause` already selects a nullable readonly target under the receiver’s owner. In contrast, `tip` belongs to the individual catch binding. Passing the matched object to a method supplies the ordinary receiver and its owner. Access to that catch’s incoming tip requires selecting it at the catch binding. [Call results](ScalarCallResults.md) · [Exception cause](ExceptionControl.md#returning-a-locally-caught-exception) · [Catch-binding tip](ExceptionControl.md#the-catch-bindings-readonly-tip-field)
 

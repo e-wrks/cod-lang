@@ -5,6 +5,8 @@ Design revision: 65 · Recorded: 2026-12-08 · Status: one-ADT placement, scoped
 
 ## Backed graph pointer layout
 
+See [Backed graph edges and movement](../spec/Regions.md#graph-edges-and-backing-movement).
+
 An intrinsic region allocates all its CoD payloads in backing, including the root. Its native controller may live outside that backing. This applies to private RAM regions, DBMR builders and published DBMR images. A lexical owner also places payloads in backing by default. Only a lexical owner permits register or fixed-stack placement, and only when the compiler proves the payload’s storage cannot become part of a graph. Copying a scalar value into a catalog field leaves the original temporary eligible for register placement. If a catalog field may retain the address of a record placed in the catalog owner, allocate that record in the catalog backing from the start. A record belonging to another owner cannot supply that edge. A full scope that needs no backed storage need not materialize a header. An independent scalar argument can use the ordinary value calling convention. Use register or stack placement for a simple lexical value when existing facts establish eligibility and the choice is useful. This optimization carries no dedicated analysis, benchmarking or delivery milestone.
 
 A backed graph’s ordinary `ref` and `ptr` fields store **unsigned byte offsets from the start of the actual owner’s backing**. Reserve a fixed prefix containing magic bytes. Every addressable CoD object and field, including the root, starts at a positive aligned offset. Zero encodes null in a nullable field. An object whose first field refers to itself stores its own positive offset. The same target has the same offset in every field of that backing. Every edge stays within the backing, including the selected target of a stored reuse offer and a collection’s captured manager. A stored same-backing `raw ptr T` to an exact fixed-layout target uses one offset at the owner’s `ptr_bits`. Its concrete type and the owner format determine the target extent, so there is no stored length field for that target. A shaped array needs a recoverable count. A stored erased `raw ptr void` offer preserves its independent checked byte bound across relocation. A manager retaining a residual or a larger donor retains the corresponding bounds. [Layout queries and bounded fit](RegionalOwnership.md#layout-queries-on-typed-raw-pointers) A stack target in the same lexical scope is outside the backing. Reject cross-owner graph edges in either direction.
@@ -406,15 +408,7 @@ This exact-capacity, offset-preserving shrink and equal-capacity rule is the age
 
 ### Entry, failure and returned ownership
 
-H-431 chooses D-17 E4 exactly; there is no resize-specific ownership recovery exception:
-
-| Boundary / outcome | Input ownership | Returned ownership |
-| --- | --- | --- |
-| Argument evaluation or conversion fails before entry | This call has not consumed an existing named input; earlier explicit argument effects remain. | None. |
-| Callee entry | Caller binding is consumed; callee receives cleanup responsibility. | None yet. |
-| Validation/allocation/processing fails after entry | Callee cleans up resources it still owns, including the input or a prepared replacement as applicable. Input ownership is not restored to the caller. | None. |
-| Normal result selected, but required cleanup fails | The selected owning result is abandoned and released exactly once. | None. |
-| Successful completion including required cleanup | Old input has been replaced/retired under resize's contract. | Caller receives exactly one owning result. |
+H-431 chooses D-17 E4 exactly; there is no resize-specific ownership recovery exception. [Ownership at each resize boundary](../spec/Regions.md#graph-edges-and-backing-movement).
 
 A catch does not undo the transfer or make the consumed input name usable. Choosing an owning return inside the callee does not deliver it before finally/deferred cleanup completes. If caller-side receiving work later fails, normal temporary/local result cleanup applies; that is not restoration of input ownership. A successful ordinary consuming function may deliberately return the same region, but that is an explicit owning result rather than rollback; resize supplies the stronger replacement rule.
 

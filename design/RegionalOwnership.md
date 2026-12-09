@@ -341,13 +341,7 @@ Calls may weaken non-const owner access to const, but cannot strengthen const-ow
 
 ### Region owners with root-policy access
 
-Owner qualifiers distinguish allocation permission; H-274/H-275 additionally distinguishes root-policy access:
-
-| Owner declaration | Accepted owner | What the body receives |
-| --- | --- | --- |
-| `owner O` | Region or lexical scope under the [allocation signature and call rules](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction) | Fixed actual owner plus allocation access through make; no direct region-root view or root-policy methods are implied. |
-| `const owner O` | Region or lexical scope, including all-readonly inputs or a deliberate weaker contract | Fixed actual owner with no allocation through this path; declared writable-target access remains independent. |
-| Region-specific owner constrained by a root schema | A region whose named roots satisfy the structural field requirement | An implicit const lexical binding and a usable borrowed region reference; named policy roots supply the objects needed by authorized library methods. |
+Owner qualifiers distinguish allocation permission; H-274/H-275 additionally distinguishes root-policy access. [Owner roles and root access](../spec/Regions.md#root-access-and-owner-roles).
 
 The `region r:NodeStore` binder requires an intrinsic structural region. A [nominal region](GraphGrainedMemoryManagement.md#opaque-nominal-region-types) matches its declared type exactly and provides no root evidence. The region-specific binder retains H-275's actual-owner role. Its structural requirement names roots used by the helper; an ordinary named policy object can retain an abstract nominal interface:
 
@@ -1401,10 +1395,7 @@ These are targeted language decisions, not reasons to add a second allocator, a 
 
 `a <=> b` exchanges two ordinary pointer bindings' current targets. `a <-> b` exchanges the bits stored at two writable target locations. Both evaluate operands once, left-to-right, and yield void; they cannot be chained. Operand effects occur during evaluation and are not rolled back if the second operand throws. The swap itself starts only after both operands are available and checked. For reference swap, evaluating an operand selects its binding; the current two targets are obtained after operand evaluation. For bits swap, evaluating an operand selects its storage location; both stored values are read before either is written.
 
-| Operation | Builtin requirements | What is preserved |
-| --- | --- | --- |
-| `<=>` | Two rebindable ordinary pointer bindings, identical types, the same fixed owner, and access valid in both directions. | Target contents, owner/lifetime and each binding's access contract. |
-| `<->` | Two writable, definitely initialized storage locations of the same bits type; owners may differ. | Each binding's target and owner. |
+See [Reference and bits swap operations](../spec/Storage.md#reference-assignment-and-swap).
 
 Self-swap is valid and leaves the selected binding or bits unchanged. A non-bits graph has no builtin bits-swap implementation. Numerical widening and UoM conversion cannot manufacture a destination; builtin swaps do not insert them. Future fraction swaps must retain D-16's fixed bits and exact type requirements; fractions remain unimplemented.
 
@@ -1433,12 +1424,7 @@ Parameter `const` is part of a method signature under H-302, while the underlyin
 
 For ordinary reference rebinding of compatible types within one owner:
 
-| Destination access | Source access | Builtin behavior | Result access |
-| --- | --- | --- | --- |
-| Writable | Writable | Rebind | Writable |
-| Writable | Read-only | Reject | — |
-| Read-only | Writable | Rebind with restricted access | Read-only |
-| Read-only | Read-only | Rebind | Read-only |
+See [Builtin reference assignment by target access](../spec/Storage.md#reference-assignment-and-swap).
 
 An applicable user method is selected before the builtin path. A `(writable lhs, const rhs)` method may read its source, obtain a target through another valid writable reference, and rebind the destination to that target. The qualifier pair does not cause rejection before method lookup. Its body cannot turn the readonly source itself into writable access, change the destination owner, or escape the target lifetime. A failing selected body produces a compile error; the compiler does not retry a different method or the builtin operation.
 

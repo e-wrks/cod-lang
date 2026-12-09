@@ -320,6 +320,8 @@ Verify the same actual through concrete and abstract formals, both receiver type
 
 #### Abstract defaults and free indexing operators
 
+See [Indexing selection and bounds](../spec/libraries/Collections.md#bounds-and-indexed-destinations).
+
 For each bracket operation, ordinary indexing first considers applicable fixed methods, including those using declared defaults. If that group is empty it considers variadic methods. Within each group, use the following family order:
 
 1. The actual concrete receiver’s OO family.
@@ -367,11 +369,7 @@ Acceptance compares the ordered values observed by user-defined indexed read and
 
 The indexed visit below serves ordered indexed providers. For a provider indexed by `SheetRow`, the callback receives that typed position and can pass it directly to the provider’s indexed read. The map and set use the key and value forms in the [edition table](#first-edition-scope). A fixed-size array permits visits without offering deletion. An explicitly consuming traversal can release one item per handoff under its provider's contract.
 
-| Call | Effect on membership | What the caller receives |
-| --- | --- | --- |
-| `visit(xs) (index, item) => { ... }` | Visits the current elements in collection order. Membership stays intact, including when the callback throws. | The collection’s index and its declared read access to the element. For an owning element this is a readonly target view covered for the callback invocation. |
-| `take_at(xs, i)` | Removes the selected element from a writable collection. | An independent bits result for a bits element, or the original owning holder for an independently owned resource. |
-| `drain(xs)` in a `for` header | Removes the next element at each handoff. Unvisited elements stay in the collection if execution leaves the loop early. | One result per iteration, under the same element-transfer contract as removal. |
+See [Traversal, handoff and removal contracts](../spec/libraries/Collections.md#observation-and-removal).
 
 For example, assume `samples` is a writable, resizable sequence of `UInt64` accepting the index `i`:
 

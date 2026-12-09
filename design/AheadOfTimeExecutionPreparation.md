@@ -122,6 +122,8 @@ An independently compiled older writer and newer reader, with reordered definiti
 
 #### Stable tags for forwarding receivers
 
+See [Stable receiver identity](../spec/Regions.md#stable-receiver-identity).
+
 A persisted forwarding receiver must identify the named selection it will call in a compatible reader. Derive its tag by hashing a canonical encoding of the defining package identity **including its declared stable branch**, the fully qualified defining name, and an extensible kind. For a wrapper, the kind distinguishes the generated receiver and the semantic selection it forwards, including concrete generic arguments, the call contract and any observable difference in the selected method interpretation. Apply the same encoding rule even when a family currently has only one overload. An unrelated overload, a re-export, a reordered declaration or moving the `own` marker between methods preserves the tag. The use site, actual owner instance and native entry address do not participate. [Forwarding receivers](CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
 
 The package author maintains the published structures on the stable branch. Removing the last marker withdraws the shorthand and can break existing readers of the published wrapper. Preserve support for the old contract on that line or introduce the incompatible structure on a distinct stable branch. A stable tag establishes identity. The reader still needs compatible layout and an available interpretation. Reproducing a particular revision's behavior also requires selecting that revision or an explicitly compatible implementation.

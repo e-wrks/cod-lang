@@ -17,6 +17,8 @@ Parse `((x))` with `x` bound and check tree shape and spans. Parse two malformed
 
 ## The rule interface
 
+See [Lifetime and control of synchronous callbacks](../spec/Calls.md#direct-lexical-access).
+
 Use the release source of **Megaparsec 9.8.3** as the initial behavioral reference. Its rule receives an entry state and four continuations. Each continuation has the same answer type, chosen by the invoking context. A success supplies the semantic value, successor state and hints. A failure supplies a structured parse error and successor state. Consumption is a control decision made by the rule. An explicit parser-state update can change the offset and still select empty success. [Four-way interface](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L129-L141) · [State operations](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L632-L639)
 
 | Callback | Payload | Meaning to the caller |

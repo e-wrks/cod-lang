@@ -1,6 +1,6 @@
 # Modules and program execution
 
-A package is the unit of dependency resolution. A namespace locates modules inside a package. Each module has its own declarations, interpretations of callable families and explicit exports. A name selected under an alias keeps its defining identity. An ordinary selection does not install a dynamic binding. [Module identities and publication](../design/ModuleWorlds.md#identity-records-aliases-and-publication)
+A package is the unit of dependency resolution. A namespace locates modules inside a package. Each module has its own declarations, interpretations of callable families and explicit exports. A name selected under an alias keeps its defining identity. An ordinary selection does not install a dynamic binding. [Module identities and publication](#visibility-and-family-identity)
 
 ## Selecting a module
 
@@ -13,7 +13,7 @@ A package is the unit of dependency resolution. A namespace locates modules insi
 | Catalog resource such as `std:exceptions` | The selected intrinsic identity. |
 | Leading `../` or an absolute host path | Ineligible as an implicit source-relative or host-file dependency. |
 
-Classify the written path before normalizing it. Only a leading `./` requests lookup relative to the selecting source. A miss there is an error. For logical source paths, search the resolved package set, including the project. Multiple eligible package definitions are ambiguous. A unique package definition shadows a bundled module at the same path and requires a warning identifying both. A read or checking error in the selected definition propagates. Use the toolchain’s bundled fallback only when the package module is absent. Two paths to the same resolved module establish one identity and initialize it once. [Path resolution](../design/ModuleWorlds.md#resolving-source-module-paths)
+Classify the written path before normalizing it. Only a leading `./` requests lookup relative to the selecting source. A miss there is an error. For logical source paths, search the resolved package set, including the project. Multiple eligible package definitions are ambiguous. A unique package definition shadows a bundled module at the same path and requires a warning identifying both. A read or checking error in the selected definition propagates. Use the toolchain’s bundled fallback only when the package module is absent. Two paths to the same resolved module establish one identity and initialize it once.
 
 ### Public selectors
 
@@ -30,7 +30,7 @@ A parent’s `__modu__.cod` can select private definitions through explicit rela
 
 ## Entry and lifetime
 
-The project directory and each immediate dependency directory under `.cod/packages/` are package roots in the bootstrap layout. A command selects one namespace’s `__main__.cod`. Reusable declarations belong in an ordinary module or a namespace’s `__modu__.cod`. Selecting or re-exporting an entry as a library is an error. A package can provide several commands, a library alone, or both. [Project layout](../design/CodProjectStructureAndPkgMgmt.md#directory-layout) · [Entry selection](../design/ModuleWorlds.md#packages-namespaces-and-entry-selection)
+The project directory and each immediate dependency directory under `.cod/packages/` are package roots in the bootstrap layout. A command selects one namespace’s `__main__.cod`. Reusable declarations belong in an ordinary module or a namespace’s `__modu__.cod`. Selecting or re-exporting an entry as a library is an error. A package can provide several commands, a library alone, or both. [Project layout](#project-roots-and-entry-files)
 
 The selected entry and its incorporated dependencies start in this order.
 
@@ -40,3 +40,25 @@ The selected entry and its incorporated dependencies start in this order.
 4. Execute the selected entry’s ordinary top-level body after successful initialization. A procedure named `main` runs when called.
 
 On normal shutdown, drain registered module defers in reverse registration order across modules. [Host termination operations](BuiltinModules.md#host-modules)
+
+## Project roots and entry files
+
+The project directory is the source and namespace root. Stage bootstrap dependencies, including transitives, as immediate directories under `.cod/packages/`. The directory label is outside the dependency's logical name. An empty `.cod/packages/` marks a project with no staged dependencies. Starting at the original entry file, find the nearest enclosing project with this marker. The seed’s explicit `--project DIR` selects that root, using only its own sources if it has no dependency directory. All edges in the invocation use one root set. Outside a marked project a source entry can still use relative imports and the active toolchain library.
+
+| Selected namespace file | Role |
+| --- | --- |
+| `__main__.cod` | Entry of the selected command namespace, including a project-root command. Its ordinary executable prefix runs after initialization. |
+| `__modu__.cod` | Public interface of that namespace. A command can coexist with that reusable interface. Extensionless library selection resolves this file. |
+| An explicitly named `.cod` file | Ordinary file module. A relative selection by the parent interface can reach its private definitions for deliberate publication. |
+
+## Visibility and family identity
+
+Explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind or an inapplicable method on the winning binding is an error at that use.
+
+A type carries its public named member families, call operators, constructors and applicable indexing families. A receiving view merges permitted contributions by identity. A free family is selected separately. A rename changes the spelling and preserves identity. Explicitly importing an eligible family can grant extension permission. Fallback discoverability alone grants none. An anonymous or named procedure installation affects active TLS for its scope. Publishing a family or symbol creates no dynamic installation.
+
+## Compile-time selection of ordinary statements
+
+The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)
+
+A type-level product kind can declare a field of kind `Type` and a prefix projection. A mapping supplied by a particular family retains that family’s nominal identity through aliases. A declaration contributed through a body mixin belongs to the receiving module. Open design work includes the wider quoted-equation and parameterized-module syntax.

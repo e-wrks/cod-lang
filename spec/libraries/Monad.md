@@ -19,7 +19,7 @@ The `monad` library exports the ordinary callable families below. The operands o
 
 Both Boolean operands are prepared at construction. A departure from p bypasses q. Both stages contribute to the declared invocation contract.
 
-At construction, prepare written operands once in source order. Thus `g · f` prepares g before f, although a later invocation calls f first. Respect each stage’s declared input and result mode, checked departures and incoming symbols. Preserve checked ceilings and incoming requirements independently. A quote failure bypasses booking, filing and mapping downstream of that failure. A successful report uses the bindings active at invocation. [Composition](../../design/SymbolicDynamicScope.md#function-composition) · [Typed action fields and bind](../../design/CallableViewsAndCaptures.md#typed-action-fields) · [Library operation examples](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/monad.cod)
+At construction, prepare written operands once in source order. Thus `g · f` prepares g before f, although a later invocation calls f first. Respect each stage’s declared input and result mode, checked departures and incoming symbols. Preserve checked ceilings and incoming requirements independently. A quote failure bypasses booking, filing and mapping downstream of that failure. A successful report uses the bindings active at invocation. [Composition](#function-and-procedure-layouts-of-composition) · [Typed action fields and bind](../Calls.md#callable-selection-and-storage)
 
 ## One mapped receiver family
 

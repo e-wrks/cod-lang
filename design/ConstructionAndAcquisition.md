@@ -23,13 +23,7 @@ Callable payloads retain D-18's complete intrinsic value category and scope-owne
 
 H-563 prohibits regional storage of callable-view values. H-567/H-568 separately confines whole-payload transfer to pure bits and rejects a C++ object copy/move model. These are independent checks: an ordinary reference-bearing graph may be regional and zero-cost relocatable without being transferable as a whole value; a callable view may have an intrinsic lexical construction contract without being bits. Initialization and bare reservation do not override either check.
 
-| Operation | Contract retained |
-| --- | --- |
-| Pure bits payload transfer | Require initialized valid bits and the ordinary destination/type/access rules. It copies no object identity, owner or cleanup responsibility. |
-| Reference binding | Retain a selected target/actual owner; do not duplicate the referent. |
-| Callable-view construction/capture | Use D-18's dedicated complete-environment and borrow rules. This supplies no generic aggregate-copy operation. |
-| Whole-region ownership transfer | Consume/pass release responsibility under the explicit owned contract; regional objects remain the same graph. |
-| Graph transfer | Explicit destination construction and graph mapping under the selected library contract; no implicit copy/move or automatically chosen policy. |
+See [Storage and transfer operations](../spec/Storage.md#payload-transfer-and-place-selection).
 
 A regional field, array or generic compound may not contain callable-view values. Proving a field's bytes relocatable is insufficient. The return-only structural result proposal below introduces no stored ADT field and grants no new field permission; ordinary callable-bearing ADT eligibility remains a separate unresolved extension. D-16 bits validity and existing no-owning-resource-in-user-ADT constraints continue.
 
@@ -185,14 +179,7 @@ Ordinary named ADTs retain their nominal identity, existing eligible placements 
 
 H-571 confirms one internal output model for all result forms: a **caller-provided logical result destination**, whose contents remain governed by the callable's declared result contract. It is not a requirement to allocate a memory cell for every scalar or to pass one raw output pointer in every native ABI. Register/SSA results, scalar replacement and forwarding an eligible construction destination remain possible when observable behavior is preserved.
 
-| Result category | What the logical destination receives |
-| --- | --- |
-| Independent scalar/bits result | Evaluated, converted, initialized bits. No source owner or target identity accompanies the value. |
-| Borrowed ref/ptr result | Selected target/absence, actual owner, access and necessary type/layout evidence. The reference carrier's destination does not allocate or relocate its referent. |
-| Complete callable result | A complete independent value under D-18's construction/result and borrowed-dependency rules. It is not a generic bits payload. |
-| Fresh non-bits compound, if admitted | Construction in the selected eligible destination, with field initialization and cleanup responsibilities. Returning an existing callee-local object cannot substitute implicit copying, moving or owner promotion. |
-| Owning region result | The ownership carrier and release responsibility delivered on successful completion; the regional graph is not moved into the result slot. |
-| Void completion | Completion without a payload allocation. An explicit empty return and natural void fallthrough give the same normal-completion observation in the owning defer. |
+See [Result delivery by category](../spec/ResultsAndCleanup.md#structural-results-and-receiving-lists).
 
 The callable's selected result contract determines the mode; receiver spelling cannot change a value result into a borrowed result or change overload selection to avoid an omitted field. Independent return-type inference remains D-24's contract. Caller-provided backing does not supply permission to allocate in an arbitrary owner, weaken same-owner fields, extend a capture dependency, or put a callable view in a region.
 
@@ -359,18 +346,7 @@ H-574/H-575 supplies a **receiving specification**, normalized below under H-592
 
 Every specification entry requires an explicit `=` or `<-`. A declaration keyword introduces a new variable under ordinary declaration/shadowing rules; without that keyword, the lhs must name an already declared admissible destination. A declaration does not become an update merely because an outer variable has the same name. The rhs of each item is a **source-field selector** (a structural result label or named regional root), not a caller expression. Omitting it supplies the simple lhs variable name. It does not infer an operation or a destination kind.
 
-| Receiving item | Meaning |
-| --- | --- |
-| `val count <-` | Introduce count from result field count using ordinary val initialization. |
-| `val total:u64 <- count` | Introduce typed total from differently named field count. |
-| `count <-` | Apply ordinary `<-` to existing count using field count. |
-| `total <- count` | Write existing total from field count. |
-| `ref selected = node` | Introduce selected using ordinary ref initialization from field node. |
-| `selected = node` | Apply ordinary `=` to the existing reference slot selected. |
-| `selected =` | Rebind existing selected from field selected. |
-| `selected <- count` | Write through existing selected to its scalar target using count. |
-| `func action = callback` | Initialize the lexical function holder from a compatible function-valued result field. |
-| `action <- callback` | Replace the value in an existing writable function holder under its function contract. |
+See [Structural receiving forms](../spec/ResultsAndCleanup.md#structural-results-and-receiving-lists).
 
 The bounded standalone grammar is:
 
@@ -453,15 +429,7 @@ val b:u64 <- 2u64;
 
 This spec has no guaranteed (2,2), (2,1) or other result. The compiler may snapshot borrowed payloads, reorder reads/writes or otherwise optimize under the non-overlap requirement. A warning does not select a recovery behavior. This is not an unspecified choice between two permitted outcomes and does not require a runtime check or exception. For defined inputs, ordinary effect, value, owner, initialization, failure and cleanup contracts still govern optimization.
 
-| Situation | Scope of the rule |
-| --- | --- |
-| One entry writes a target which another entry reads through a borrowed result | Undefined, including a readonly borrowed view when a different writable path performs the write. |
-| Independent val output fields swapped into existing variables | No borrowed payload reads remain; ordinary independent value semantics apply. The corresponding a/b example gives (2,1). |
-| A new val receiver reads a borrowed field while another entry overwrites that field’s target | Undefined too; declaring the receiving variable val does not retroactively make the producer return a value snapshot. |
-| Several borrowed reads share a target, with no conflicting receiving write | Allowed under ordinary access/lifetime rules. |
-| Distinct ref/ptr destination slots bind the same returned target | Ordinary runtime target sharing; binding reference identity does not itself read or write the referent payload. |
-| One ordinary transfer reads and writes its own target within a single entry | This cross-entry rule adds no prohibition; retain that operation’s established semantics. |
-| Multiple entries write overlapping destinations, including independent val outputs | Undefined under H-593; neither source order nor a bounded set of final values is promised. |
+See [Receiving destination overlap](../spec/ResultsAndCleanup.md#receiving-destinations-and-overlap).
 
 The compiler must not turn this scoped condition into a global no-target-sharing assumption. Unique owners do not imply unique targets, and differently named owner parameters need not denote distinct actual owners. Existing single-destination operations outside a receiving spec are unchanged. Owner lifetime, fixed-owner rebinding, non-nullness, access and definite-initialization requirements remain in force; this decision does not relabel unrelated invalid references as permitted source.
 
@@ -726,10 +694,7 @@ The free block must finish normally with a ready region before make produces its
 
 ## Make by ctor and make by init
 
-| Ordinary ADT construction | Source form | Who initializes the destination |
-| --- | --- | --- |
-| **make by ctor** | `make T(args) in r` | Call the selected constructor method with the written arguments. Empty parentheses request a zero-argument ctor. |
-| **make by init** | `make T in r { ... }` | The written initializer establishes the fields directly. For a sum, the selected alternative determines whether its payload is positional or labeled. |
+See [Constructor and initializer forms](../spec/Storage.md#nominal-declarations-and-construction).
 
 Here `T` names a product or a selected sum alternative. The optional placement `in r` supplies the destination owner in either form. The booter’s deque (planned `e-wrks/cod-seed`) illustrates both forms. Callers use make by ctor for the deque. Its push methods use make by init for private links. Use the two terms for the construction expression. `init a(args)` calls a ctor on an existing reserved target.
 
@@ -744,13 +709,9 @@ For example, in `make Accepted(arg()) in r`, let `arg()` allocate a second objec
 <a id="independent-owner-allocations"></a>
 **Independent owner allocations.** For every allocation-capable owner, a successful independent allocation supplies storage disjoint from every other still-live independent allocation. Its extent and alignment satisfy the requested type and shape in the actual owner’s layout. This guarantee applies both to direct reservation and to [managed acquisition](#managed-backing-construction), including requests served by different reusers in the same owner. Once an extent is available for exclusive reuse, it can serve a different type or shape whose layout fits. An inline field, slice or fitted place selects bytes of an existing allocation and can overlap another view of those bytes. [Bounded fit and reuse](RegionalOwnership.md#fitting-and-reusing-storage)
 
-H-562 fixes the distinction through the existing initializer-block syntax. In this table T names an eligible construction operand. A product name identifies its sole constructor. For a nominal sum the [D-07 sum construction rule](DomainLanguageDesign.md#sum-object-construction-and-reference-storage) requires an alternative such as Link. Its parent sum type still annotates ref/ptr bindings and fields.
+H-562 fixes the distinction through the existing initializer-block syntax. Here T names an eligible construction operand. A product name identifies its sole constructor. For a nominal sum the [D-07 sum construction rule](DomainLanguageDesign.md#sum-object-construction-and-reference-storage) requires an alternative such as Link. Its parent sum type still annotates ref/ptr bindings and fields.
 
-| Form | Completion contract |
-| --- | --- |
-| Bare `make DCtor [in o]` for a fieldless sum alternative with zero initializer overloads | Shorthand for make by init with empty braces. Complete the selected alternative. Allocation still requires its ordinary owner capability and may fail. |
-| Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Required field initialization and constructor obligations must be satisfied before readable publication. |
-| Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |
+See [Reservation and completion](../spec/Storage.md#nominal-declarations-and-construction).
 
 Test the [selected alternative and its visible initializer family](DomainLanguageDesign.md#positional-and-labeled-sum-payloads). An inapplicable overload still prevents the fieldless shorthand. A constructor on a sibling alternative has no effect on the shorthand. This distinction concerns the bare ordinary allocation form. Existing constructor-argument calls and intrinsic resource/exception construction retain their own completion contracts; absence of a trailing block does not reinterpret `make region` or an exception constructor as incomplete raw storage. Type layout and owner allocation capability must be established before reservation. Physical zero-filled bytes are not evidence of initialized fields or valid typed values.
 
@@ -828,10 +789,7 @@ Selection preserves the ordinary construction boundary. For a fixed-layout ctor,
 
 CoD exposes two distinct intrinsic owners in the process’s native address space. Native heap placement selects `crt` and obtains malloc-family storage. CoD uses `in handle` for loans of storage supplied by C under the provider’s own allocation and release protocol.
 
-| Owner | Authority available to ordinary CoD code |
-| --- | --- |
-| `in handle` | Forward an opaque C handle or access a native-backed target under its declared loan. The owner is read-only and has no `reuser` root. A writable loan can still update its already-lent target when the provider permits it. The lending resource and activation determine the lifetime. |
-| `in crt` | Select manual C runtime heap storage with `make T in crt`, including through an ordinary allocation-capable owner role bound to `crt`. This process-lifetime owner has one fixed, runtime-registered manager, `crt.reuser`. |
+See [Native owner capabilities](../spec/NativeInterop.md#manual-placement-in-the-c-heap).
 
 The checker rejects `make T in handle`, selection of `handle.reuser`, and supplying a loan under this owner to `crt.reuser.spare`. This also holds through owner-role forwarding. A C provider may allocate or dispose of its own resources under its declared native protocol. An opaque handle is passed unchanged.
 
@@ -1050,11 +1008,7 @@ The caller selects the expected `ptr_bits` **before opening** a published image.
 
 An image published through CoD’s intrinsic [DBMR facilities](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique) is immutable through CoD. Any number of processes may open it readonly. A process changing a graph works in a private region and publishes a complete new image. Exclusivity belongs to that private region and requires no claim on the destination name. These operations require no file locks, sidecar markers, holder registration or acquisition retries. The C provider implements three modes.
 
-| Operation | While the region is live | Filesystem effect |
-| --- | --- | --- |
-| Shared readonly open | Validate and map the existing image readonly. Each acquisition holds its own mapping and owner. | CoD opens and releases it without writing any file, including reader metadata. Missing, incomplete or incompatible images fail to open. |
-| Publish a RAM region | Build an ordinary owned RAM region. The consuming intrinsic is `publish(region, filename)`. | Produce the persistent image privately on the destination filesystem at publication time, then register the complete image under a fresh name. |
-| Exclusive anonymous construction | At `make region` the directory of the path fixes the actual publication filesystem. The filename is a hint. Only the builder can acquire its working image through CoD. Supplying the hint leaves the final name unreserved. | Private dirty pages may reach backing storage during the build. Only an explicit consuming `publish` trims, completes the flush and installs a public name. Dropping the builder releases the private backing. |
+See [DBMR acquisition and publication modes](../spec/Regions.md#dbmr-acquisition-modes).
 
 The construction basename is a hint within the fixed publication filesystem. It never opens, truncates, reserves or creates the hinted public entry. Two builders can supply the same hint and work independently. Readonly opening and publication use ordinary owner and access checks. `publish` takes the entire private owner at call entry, after argument evaluation and conversion. If computing the filename throws before entry, the caller retains the owner unless argument evaluation itself transferred it. Every use of an earlier borrow must be covered by a still-live owner. On success or an ordinary publication failure the caller has spent the owner. Releasing an unpublished owner merely discards the build.
 
@@ -1085,15 +1039,7 @@ For the catalog workload, keep version A open while a private builder outgrows i
 
 The final payload checksum marks completion and covers a validated extent. Exclude the checksum record from its own input. Distinguish an absent record from a valid checksum of an empty payload. For a correctly selected width, validate format, bounds, layout, root type and required references before granting graph access. The width precondition and the implementation’s published mismatch checks apply at open. Validate and map the same opened file object, including when a directory entry changes between lookup and mapping. A verified immutable image can be shared while its identity and bytes remain established. A path string alone does not establish the image’s identity.
 
-| Observation | Required result |
-| --- | --- |
-| The process dies before final-name installation, even after it flushed private pages | This attempt leaves no image at the destination. Any surviving native staging file stays outside ordinary CoD DBMR acquisition and may be reclaimed by the provider. |
-| The process dies during installation | The installation point determines whether this attempt placed a complete image at the name. Another publisher’s entry remains intact. |
-| Installation succeeded, then the process dies before returning or private staging cleanup fails | The complete published image remains openable. A retry at the occupied name preserves it. |
-| Sizing, validation, writing or the required private-file flush fails before installation | Report failure, release the consumed builder once and preserve the destination. |
-| The source is a published image and an application needs edits | Read the source readonly, construct the new version privately and publish it separately. |
-| Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
-| The machine loses power | Process-exit visibility alone does not specify directory durability. The power-loss contract remains open. |
+See [Publication outcomes at failure and installation](../spec/Regions.md#publishing-a-private-graph).
 
 ### Anonymous backing and capacity
 

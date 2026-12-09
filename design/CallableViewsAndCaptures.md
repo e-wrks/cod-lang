@@ -67,6 +67,8 @@ In the [shipment](https://github.com/e-wrks/cod-effects/blob/main/applications/m
 
 ## Copying, moving and graph transfer
 
+See [Payload transfer and place selection](../spec/Storage.md#payload-transfer-and-place-selection).
+
 H-567/H-568 fixes the source-language mental model: **CoD has no C++-style object copying/moving semantics. Only pure bits values admit whole-payload transfer; other objects do not acquire that operation because they are lexical, relocatable or initialized.** CoD does not infer copy/move constructors, source invalidation, hidden graph duplication or lifetime transfer from assignment, capture, grouping or return syntax.
 
 Keep the actual operations distinct:
@@ -181,13 +183,7 @@ Both calls update the same n. Likewise `{{ p = other; }}` rebinds the enclosing 
 
 The source inventory has five families when a `for` body and a single-brace here call are counted together. A block literal describes how the body is written. A here-parameter call describes how a receiver invokes or forwards it. A single expression can use both. Function values and owner-qualified functor values have distinct assignment rules. Supplying a here body creates a synchronous use.
 
-| Source form | Lexical access and control obligations |
-| --- | --- |
-| Block literal | Standalone `{{ ... }}` invokes immediately. At a here parameter, `{{ ... }}` has its own return and cleanup. A trailing `{ ... }` has supplier-directed return and exception propagation, `continue` for invocation feedback and `break` for the originating call. |
-| Here-parameter call, including a `for` body | The supplied body uses its particular defining activation. A receiver may invoke it repeatedly or forward it synchronously to a compatible here formal. The `for` header receives each handoff under its declared modes. In the equivalent single-brace here call, `continue` sends feedback, `break` ends the original call and `return` targets the lexical supplier. [Generator elaboration](RangedForAndGenerators.md#a-generator-declaration-introduces-a-here-parameter-named-yield) |
-| `effect @sym(...) { ... }` body | A reached installation may invoke a method that needs lexical slots only while its particular defining activation is available. Module-world family registration alone supplies no live frame. Scoped replay and restoration must prove those slots live. |
-| Module top level | Each incorporated module, including the selected `__main__`, executes its top-level code with direct access to its own initialized lexical slots. Its prefix and `postpon` fragments share that module activation. A callable declared there keeps its own access rules. [Module scope and example](ModuleWorlds.md#here-callable-module-top-levels) |
-| Functor used as a here callable | A data receiver with a compatible `()` overload can supply a synchronous here argument. Invocation uses the receiver under its actual owner and access permissions. The bounded callable may be forwarded to another compatible here formal while the receiver remains live. The receiver itself keeps its ordinary data type and storage eligibility. |
+See [Lexical access by source form](../spec/Calls.md#direct-lexical-access).
 
 In `test(limit, 12u64)`, the functor supplies the predicate and the literal supplies the scalar input. The supplied here callable cannot escape its synchronous use. Preparing a functor value in an explicitly owner-qualified holder checks the selected receiver and its lifetime at that separate binding. Storing the underlying receiver data follows its own type and owner rules. The [functor examples](DomainLanguageDesign.md#functor-receivers-and-callback-arguments) show the difference between selecting the receiver at its written argument position and reading a lexical reference inside a supplied body.
 

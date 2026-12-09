@@ -31,14 +31,9 @@ Within a value-result callable, branches returning x and x + 1 both supply value
 
 [D-10-PARENS](SymbolicDynamicScope.md#parenthesized-value-expressions-and-operator-idioms) selects explicit parenthesized scalar projection; [D-22](ConstructionAndAcquisition.md#rhs-categories-grouping-and-value-normalization) defines conditional joins and tracks remaining type-specific carriers. preserves this matrix’s access checks: a readonly returned reference cannot initialize a writable reference through `=`, and automatic fresh storage cannot make that declaration valid. [D-28](RegionalAndLexicalStorageRefactor.md) separates stored-reference representation from actual target owner and result mode. This projection changes the RHS category before reception; it does not authorize receiver-driven materialization of an unprojected readonly view or claim compiler support.
 
-In these tables V() has an independent scalar value result and B() has an explicit non-null scalar view result. Both have compatible scalar types. Each RHS is evaluated once. Copies require readable initialized source bits and obey existing numerical compatibility rules; borrows preserve exact target type, access and owner. The tables describe ordinary builtin scalar behavior, not arbitrary operator overloads or regional field construction.
+In the scalar reception examples, V() has an independent scalar value result and B() has an explicit non-null scalar view result. Both have compatible scalar types. Each RHS is evaluated once. Copies require readable initialized source bits and obey existing numerical compatibility rules; borrows preserve exact target type, access and owner. The receiving rules describe ordinary builtin scalar behavior, not arbitrary operator overloads or regional field construction.
 
-| New declaration | From V() | From B() | Status / basis |
-| --- | --- | --- | --- |
-| `val n:T <- ...` | Initialize n's independent lexical bits from the result. | Read the returned target and initialize an independent copy. | Settled: val storage and bits transfer. |
-| `val n:T = ...` | Reject; use `<-` for val initialization. | Reject; val initialization copies bits with `<-`, never aliases with `=`. | Settled: H-415. |
-| `ref r:T = ...` | Materialize the returned bits in the declaration's enclosing lexical scope; r refers to that new target. | Bind r to the returned existing target, preserving its owner/access. | Settled: fresh-initializer materialization versus existing-storage binding. |
-| `ref r:T <- ...` | Reject: a ref declaration uses `=`. | Reject: request a separate value copy, then bind a ref to its storage. | Settled: H-416. |
+See [New and existing scalar receivers](../spec/ResultsAndCleanup.md#scalar-result-reception).
 
 A ref declaration uses `=`. An independent scalar result is materialized in caller-local storage; an existing storage expression, including a val variable or a borrowed call result, supplies its existing target. To request an independent copy of a borrowed result, write `val copy:T <- B(); ref r:T = copy;`. The compiler must not turn every ref initializer into a copy. A later rebind changes r's reference slot without converting it into val storage or giving it ownership of its target.
 
@@ -56,12 +51,7 @@ If the receiving reference omits `in O`, its initializer must establish one stat
 
 Here n already denotes val storage and r already refers to a valid writable scalar target. Owner and access restrictions apply independently.
 
-| Existing-variable operation | From V() | From B() |
-| --- | --- | --- |
-| `n <- ...` | Write the returned bits into n's existing payload. | Read the returned target and copy its bits into n. |
-| `n = ...` | Reject: n has no rebindable reference slot. | Reject for the same reason; val cannot become an alias. |
-| `r <- ...` | Write the returned bits into r's current target; retain its reference binding. | Copy the returned target's bits into r's current target; retain its reference binding. |
-| `r = ...` | Reject: an independent value supplies no existing target for reference assignment. | Rebind r to the returned target only with the same fixed owner and admissible type/access. |
+See [Assignment to existing scalar receivers](../spec/ResultsAndCleanup.md#scalar-result-reception).
 
 The new-declaration materialization rule does not allocate a fresh target for every later `r = V()`. To update the existing target use `r <- V()`; to refer to a separate value, first give that value valid storage, then rebind subject to the same-owner rule. A bits transfer may cross owners because it retains no source reference. Ref assignment may not switch owners merely because both are still live.
 
