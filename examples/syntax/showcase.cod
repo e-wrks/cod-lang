@@ -330,8 +330,7 @@ if (1:SheetRow not in seen) { record_missing_sheet() }
 
 ## Design preview from the shipment workflow.
 ## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
-using "cod/lang" { (·) }
-using "./surface/monad.cod" { (>>=), (<$>) }
+using "./surface/monad.cod" { (·), (<$>), (>>=) }
 
 export own func filing_batch(id:ReportId) -> FilingBatch {
     return ((id:UInt64) / 1000:UInt64):FilingBatch
