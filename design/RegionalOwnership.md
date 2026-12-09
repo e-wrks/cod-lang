@@ -329,9 +329,21 @@ A failed selection skips later arguments and callee entry. Earlier effects stand
 
 ### Owner constness and allocation
 
-H-438 selects allocation permission through owner qualifiers. At least one writable-target parameter in O permits `where {owner O}`; if all such parameters are readonly, only `where {const owner O}` is admissible. A callable may choose const owner O even with writable parameters. The latter retains their ordinary target writes while denying construction in O. Both owner names are fixed identity bindings; this const is not a second rule for rebinding them.
+Owner qualifiers govern allocation in lexical and regional storage. A
+writable-target parameter or an independently established result returning a
+target or action receiver in O permits `where {owner O}`. The call must
+identify the actual owner and supply allocation authority for it. A callable
+may choose `const owner O` even with writable targets or a result in O.
+That role retains ordinary target access and forbids construction in O.
+Both owner names bind a fixed actual identity.
 
-Target-leading const controls this distinction, not a leading parameter-binding const. `const ref x:T in O` still has writable target access, whereas `ref x:const T in O` does not. Nullable ptr parameters carry the same owner/access relation even when null; default by-value parameter copies and independent val expressions cannot establish an external owner. A borrow of existing val storage retains that storage’s owner; val’s owner-free payload is distinct from the storage holding it. A result-only owner name cannot invent an actual owner instance.
+Target const controls access to the borrowed object. `const ref x:T in O`
+has a fixed binding and writable target access. `ref x:const T in O` has
+readonly target access. Nullable ptr parameters carry the same owner and
+access even when null. A borrow of existing val storage retains its owner.
+Default by-value copies and independent val expressions carry no external
+owner. A result in O uses the independently resolved actual owner for the
+call.
 
 Calls may weaken non-const owner access to const, but cannot strengthen const-owner access by forwarding a writable reference, creating a null, renaming a binder or materializing a callable. Distinct qualified roles retain their permissions even when they share one actual-owner runtime context. A separately available non-const owner path may allocate; const owner neither freezes all aliases nor makes the backing address stable. Non-const owner access grants allocation, not stronger access to readonly parameters or a right to release/resize the owner.
 
@@ -343,7 +355,7 @@ Owner qualifiers distinguish allocation permission; H-274/H-275 additionally dis
 
 | Owner declaration | Accepted owner | What the body receives |
 | --- | --- | --- |
-| `owner O` | Region or lexical scope, with H-438 writable-input eligibility | Fixed actual owner plus allocation access through make; no direct region-root view or root-policy methods are implied. |
+| `owner O` | Region or lexical scope under the [allocation signature and call rules](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction) | Fixed actual owner plus allocation access through make; no direct region-root view or root-policy methods are implied. |
 | `const owner O` | Region or lexical scope, including all-readonly inputs or a deliberate weaker contract | Fixed actual owner with no allocation through this path; declared writable-target access remains independent. |
 | Region-specific owner constrained by a root schema | A region whose named roots satisfy the structural field requirement | An implicit const lexical binding and a usable borrowed region reference; named policy roots supply the objects needed by authorized library methods. |
 

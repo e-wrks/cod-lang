@@ -25,6 +25,13 @@ Acceptance rejects regional storage through nested and generic carriers as well 
 
 The library checks the two action fields of `data (>>=)` against their declared views. Its ordinary call method has the checked ceiling `throwing X1 | X2` and the incoming requirement `from F1 | F2`. The two sets have distinct kinds. The union preserves checked subtype coverage and canonical symbol identity through aliases. A wider declared view keeps its promise, and the existing handler and local-supply rules apply. The factory’s own construction effects and failures occur when it prepares the composite. Invoking it later runs its methods in the caller’s current context. [Shared operator and independent authors](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#one-library-for-independently-authored-actions)
 
+The bind factory returns its new receiver `in O` with `where {owner O}`.
+Its action operands can identify O through readonly loans. The call supplies
+allocation authority for that same actual owner, and the new fields retain
+their declared access to the original receivers. This requirement belongs to
+the factory call. Later invocation follows the action's own contract.
+[Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
+
 At the shipment field initializer, `issued = pure(issued_id)` means `issued = make pureReportId (planned `e-wrks/cod-seed`) in O`. The field supplies O and construction requires allocation authority there. Select the ordinary one-argument constructor, reserve the fixed receiver, evaluate the argument once, and bind the field when the receiver is ready. A reservation failure skips argument evaluation. An escaping initializer failure leaves the enclosing construction unpublished. Calling the field later uses the receiver’s niladic call method. This library type coexists with the named pure-function declaration. The saved report ID is an independent scalar under ordinary transfer rules. [Library and field construction](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#a-quote-selects-its-continuation)
 
 #### Selecting a report by reference

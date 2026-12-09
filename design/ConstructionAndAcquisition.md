@@ -196,6 +196,12 @@ H-571 confirms one internal output model for all result forms: a **caller-provid
 
 The callable's selected result contract determines the mode; receiver spelling cannot change a value result into a borrowed result or change overload selection to avoid an omitted field. Independent return-type inference remains D-24's contract. Caller-provided backing does not supply permission to allocate in an arbitrary owner, weaken same-owner fields, extend a capture dependency, or put a callable view in a region.
 
+An owner-qualified result can require allocation access through the callable's
+declared `owner O` role. Check that access for the independently selected O at
+the call. The logical destination holds the delivered result under its
+ordinary contract. The owner requirement also applies when the caller
+discards the result. [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
+
 **Preparation is distinct from delivery.** A return first prepares a candidate result, then the invocation completes its required cleanup. A later return can replace it; an applicable escaping failure can cancel/prevent delivery. Reuse D-17/D-23's completion rules and category-specific abandoned-result cleanup. A candidate can occupy caller-owned hidden storage without becoming the caller's visible receiving binding. Direct construction into final storage is an optimization only where it preserves these observations and valid outstanding borrows.
 
 ```cod
@@ -995,7 +1001,14 @@ Construction can share an owner/access/initialization model across those domains
 
 The [integrated lexical ADT review in D-28](RegionalAndLexicalStorageRefactor.md#lexical-adts-as-part-of-the-complete-model) records H-478's selected one nominal ADT with placement-specific layout/access evidence. Same-owner fields make a bounded lexical graph model possible without first admitting cross-owner view records. Pointer fields remain non-bits even when represented by integer offsets. Required ref initialization, nullable cycles, array/inline layout and partial publication need composed proof/representation coverage; bits-only lexical support remains an implementation fallback.
 
-[Owner-qualified construction in D-28](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction) selects the common permission for caller-owned and current-scope storage. A writable-target parameter permits owner O; const owner O remains available as an explicit no-allocation contract even with writable targets. All-readonly parameters permit only const owner O. Allocation uses the actual owner's path carried through shared runtime information, without an extra builder parameter merely to request permission. A callee's own storage cannot stand in for caller-owned graph nodes.
+[Owner-qualified construction in D-28](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
+defines allocation access for caller-owned and current-scope storage. A
+signature can request `owner O` through a writable-target input or a result
+whose target or action receiver belongs to O. `const owner O` permits
+ordinary target access, including writes to writable targets, and forbids
+allocation through that role. Construction in O uses the actual owner's
+allocation path carried through the existing owner information at the call.
+Caller-owned graph nodes require placement in that actual owner.
 
 Traversal remains in selected library `(<-)` methods, using H-439/[D-28 identity contract](RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator) for owner-plus-locator identity and graph memoization support. Libraries retain sharing/cycle policy and failure expectations; ADTs need no mandatory application ID field merely to distinguish reference targets. H-437 metadata sharing preserves each H-438 qualified access path; it neither merges permissions nor supplies a default graph-copy algorithm. H-478 settles nominal identity and lexical placement; physical allocator transport and concrete layouts remain separately reviewed. H-428 effects, D-16 validity, register/stack optimization and existing capture/TLS boundaries remain unchanged.
 
@@ -1117,7 +1130,7 @@ The catalog’s placement helper can keep its empty checked-exception ceiling wh
 | Scope | Required evidence |
 | --- | --- |
 | Bits and owners | Local/regional nested products, finite sums and generic instances; copies independent across owners; aliases retain owner/access; reference/owner/callable-bearing types fail bits classification; invalid local escape and cross-owner edge reject. |
-| Owner allocation access | Mutable owner permits allocation; const owner forbids direct/indirect allocation while preserving declared target writes. Cover all-readonly, mixed, nullable and binding-const inputs; metadata sharing cannot upgrade access. |
+| Owner allocation access | Check readonly inputs with an owner-qualified result and a caller that supplies allocation access. Reject const-only access, authority for a different owner, and an allocating signature with readonly inputs and an independent scalar result. Cover mixed, nullable and binding-const inputs and preserve each role's permissions under shared metadata. |
 | Construction | Explicit owner agrees with receiver; equal root type never hides distinct owners; selected inference requires usable capability; existing borrows retain provenance; once-only ordered initialization, premature-read rejection and partial-failure cleanup. |
 | Unified initialization proposal | Compare bare places, grouped val results, readonly bits, retained mutable/non-bits views and null across declarations/fields. Check normalized conditional identity, live source reads before cleanup, grouping/dispatch effects, const-binding separation, retained readonly target identity, rejected readonly-to-writable reference binding, explicit independent bits and unchanged later assignment. |
 | Initialization effects | A later initializer failure preserves earlier valid publications and allocations in an existing live region; incomplete bindings/readable objects are not exposed. Preserve source order, exact cleanup for failed whole-region acquisition, nested effects and existing defer/completion rules. No implicit allocation or graph rollback. |
