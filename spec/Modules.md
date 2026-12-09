@@ -8,20 +8,27 @@ A Git package's identity is the pair **(Git repository URL, stable branch)**. Th
 
 A local project can select a Git worktree as the source of a dependency. A build with that selection reads the package inputs present in the worktree, including local commits and uncommitted changes. The worktree or its commits may exist only locally. Dependency resolution must honor that selection even when a different revision is published or cached. A worktree's location identifies where to read those sources for this build. The dependency retains its Git URL and stable branch for type and module identity.
 
-One entry module may incorporate packages from different stable branches of the same Git URL, including from two local worktrees. When both provide the same module path, the entry can explicitly select each package and bind their exports under distinct local names. An unqualified logical path with multiple eligible definitions remains ambiguous. Each selected module uses its own package identity, including for its nominal declarations, callable families and module initialization. Repeated selections of the same resolved module still initialize it once. The metadata format for supplying a package identity, the local worktree binding and the spelling of an explicit package selection remain open.
+### Dependency aliases for coexisting branches
+
+One entry may select modules from different stable branches of the same Git repository. A **dependency alias** is a local name for one resolved package. A migration project can make its current branch available to ordinary lookup and expose the legacy branch only through an alias such as `legacy`. Here *current* means the branch selected by the project for this build.
+
+Both `using` and `import` can select a module through a dependency alias. Resolve the alias to its package first, then resolve the module path within that package and select its published names under the ordinary rules of the written verb. If the module is absent there, report the miss at that selection. In the entry’s unqualified lookup, only dependencies exposed for ordinary lookup compete. Multiple eligible definitions of the same path remain ambiguous. Resolve imports made by the selected module in its own dependency context, so the entry’s alias cannot redirect the legacy module’s internal dependencies to the current branch.
+
+A published name may separately be renamed at the use site. Both alias operations preserve the defining package, nominal type and callable identities, including those used in persisted tags. Each branch retains its own module initialization. Repeated selections of the same resolved module initialize it once. The metadata for binding dependencies and the source spelling for selecting a module through a dependency alias remain open.
 
 ## Selecting a module
 
-| Dependency spelling | What it selects |
+| Module operand | What it selects |
 | --- | --- |
 | `./` followed by a file ending in `.cod` | That file relative to the selecting source. |
 | `./` followed by an extensionless namespace | Its `__modu__.cod` relative to the selecting source. |
 | Logical path ending in `.cod`, including a bare filename | The exact file in the package namespace, with bundled fallback on absence. |
 | Extensionless logical path | The namespace’s `__modu__.cod` under the same search order. |
+| Module path qualified by a dependency alias | The specified module within that one resolved package. |
 | Catalog resource such as `std:exceptions` | The selected intrinsic identity. |
 | Leading `../` or an absolute host path | Ineligible as an implicit source-relative or host-file dependency. |
 
-Classify the written path before normalizing it. Only a leading `./` requests lookup relative to the selecting source. A miss there is an error. For logical source paths, search the resolved package set, including the project. Multiple eligible package definitions are ambiguous. A unique package definition shadows a bundled module at the same path and requires a warning identifying both. A read or checking error in the selected definition propagates. Use the toolchain’s bundled fallback only when the package module is absent. Two paths to the same resolved module establish one identity and initialize it once.
+Classify the written path before normalizing it. Only a leading `./` requests lookup relative to the selecting source. A miss there is an error. For unqualified logical source paths, search the roots exposed for ordinary lookup in the selecting context, including the project. Multiple eligible package definitions are ambiguous. A unique package definition shadows a bundled module at the same path and requires a warning identifying both. A read or checking error in the selected definition propagates. Use the toolchain’s bundled fallback only when the package module is absent. Two paths to the same resolved module establish one identity and initialize it once.
 
 ### Public selectors
 

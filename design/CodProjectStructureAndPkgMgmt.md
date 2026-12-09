@@ -65,6 +65,15 @@ An archive clerk has a saved filing for report `171080`. Two stable branches of 
 
 The developer selects the old branch's worktree and a second worktree containing the new definition. The new branch can still be local, and its latest field change can still be uncommitted. The command must compile against that edited definition even if the remote still describes the old shape. Moving either worktree to another directory leaves its package identity intact. [Local worktree dependencies and explicit package selection](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
 
+The migration project exposes the new branch as its ordinary archive dependency and binds the old branch to the dependency alias `legacy`. Both provide `archive/schema.cod`. The entry uses both types under the following local names.
+
+| Dependency selected by the entry | Module | Export selected | Local type |
+| --- | --- | --- | --- |
+| Current archive dependency, ordinary `using` | `archive/schema.cod` | `FilingRecord` | `FilingRecord` |
+| Old archive dependency, `using` through `legacy` | `archive/schema.cod` | `FilingRecord as LegacyFilingRecord` | `LegacyFilingRecord` |
+
+The alias `legacy` answers which package supplies the module. The export rename `LegacyFilingRecord` lets its type coexist with `FilingRecord` in the entry. Either selection can use `import` when the caller needs the extension permissions of that verb. If the old schema uses `./codec.cod`, it resolves to its own sibling. Renaming the local dependency alias has no effect on saved tags. [Dependency alias rules](../spec/Modules.md#dependency-aliases-for-coexisting-branches)
+
 The clerk opens the original image with the old reader. The migration reads `report_number`, constructs an `IssuedReport` containing `171080` in the new region, binds the new record's `issued` field to it, and publishes a fresh image. Reading the new record's `issued.number` yields `171080`. The old reader can still read the original. Supplying the old record directly where the new reader expects its own `FilingRecord` fails the nominal type check. [DBMR migration contract](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
 
 ## Terminology
