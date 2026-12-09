@@ -54,7 +54,13 @@ Keep the source image readonly. Construct the destination privately under the ne
 
 For a persisted forwarding receiver, hash a canonical encoding of the defining package's Git repository URL and stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
 
-The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. A booter using direct tags must detect conflicting meanings and refuse an unknown or incompatible required selection before use. The production toolchain owns the per-image type table. Producer and reader must agree on the encoding and hash for a supported format. The full durable table format and broader schema evolution remain design work.
+The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. Producer and reader must agree on the encoding and hash for a supported format.
+
+### Same-branch direct tags in the booter
+
+For a supported DBMR, an independently built reader for the same package must resolve the saved tags across checkout moves, reordered declarations and renamed imports. The booter uses the tag directly. At the correct image width, check the layout and require a unique compatible, executable interpretation for each saved selection required by the typed open. An unknown required tag, an incompatible selection or conflicting meanings in the admitted tag vocabulary must cause rejection before the reader grants access. Writer and reader can also prepare selections unused by this image.
+
+The production `e-wrks/cod` toolchain owns the per-image type table. Its durable format and broader schema evolution remain design work. [Cross-branch migration](#migrating-a-dbmr-between-stable-branches)
 
 ## Root access and owner roles
 

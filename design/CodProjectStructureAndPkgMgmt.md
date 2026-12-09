@@ -61,8 +61,6 @@ On a host with directory symlinks, the bootstrap project can stage a developer�
 
 ## Migrating saved filing records with two local branches
 
-The broader production plan for `e-wrks/cod` is to maintain a history of package snapshots. A DBMR migration may need to load a historical snapshot together with the application's own set of private packages alongside its current dependencies. The example below follows one package across two branches. Snapshot representation and resolution policy remain open.
-
 An archive clerk has a saved filing for report `171080`. Two stable branches of the archive's Git repository each export `FilingRecord` from `archive/schema.cod`. On the old branch the record holds `report_number:UInt64`. On the new branch it holds `ref issued:IssuedReport`, whose `number` field contains that same report number. The migration command needs both definitions in one build.
 
 The developer selects the old branch's worktree and a second worktree containing the new definition. The new branch can still be local, and its latest field change can still be uncommitted. The command must compile against that edited definition even if the remote still describes the old shape. Moving either worktree to another directory leaves its package identity intact. [Local worktree dependencies and explicit package selection](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
@@ -80,7 +78,7 @@ Supplying a `LegacyFilingRecord` directly where current code expects its own `Fi
 
 ### Opening the source image and writing the destination
 
-Suppose both branches export a structural region schema named `Archive` with a required `filing` root. The entry selects the old schema through `legacy` under the local name `LegacyArchive`. It selects `Archive`, `FilingRecord` and `IssuedReport` from the current package. Once those names are bound, the conversion uses existing region operations:
+Suppose both branches export a structural region schema named `Archive` with a required `filing` root. The entry selects the old schema through `legacy` under the local name `LegacyArchive`. It selects `Archive`, `FilingRecord` and `IssuedReport` from the current package. With those names in scope, the entry can use ordinary region operations.
 
 ```cod
 own region src:const LegacyArchive <- make const region(old_file, old_width -> ptr_bits)
@@ -94,9 +92,25 @@ publish(dst, new_file)
 
 Opening the old image resolves its root, the type of `src.filing` and any required saved callables against the old package and its declared dependencies. The production type table can map an image-local type number to the stored defining identity and then to its compatible reader definition. Changing the entry’s alias from `legacy` to `prior` still opens the same bytes. Having the current branch’s same-named type in scope grants no fallback. An old filing action keeps its old selection. A migration that retains the job decides how to construct the destination action from the data it reads. Opening or inspecting the job executes no filing effect. [Acquisition and migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
 
-**Proposed compatibility path for older formats.** Some record-only images store the writer’s absolute defining-module path instead of a stable package identity. For a supported historical format, let the migration supply an explicit mapping for that open, for example from the recorded `/build/archive-v1/__main__.cod` to the corresponding module of the selected legacy package. Resolve the exact recorded origin to the historical reader definition. The path in the image serves as an identifier and is never opened as source. The historical reader can construct its expected descriptor with that recorded origin and check its fields, layout, references, target format and the original checksum. A mapping must resolve each required origin unambiguously and the resulting descriptor must validate. A path-only image cannot attest which Git revision produced it. The migration author must identify the historical schema from deployment or build records if that distinction matters. This mapping does not translate field layouts, guess the meaning of an unknown tag or grant a new method the identity of an old one. The input syntax and inventory of supported historical formats remain open.
+### Production migration acceptance
 
-**Production acceptance.** Build one entry from the two worktrees, including an unpublished edit in the destination dependency. Open the same input under two different local names for the old package. Read `171080`, publish at a fresh name, reopen under the current branch and observe `issued.number == 171080`. Verify the original bytes remain intact. Exercise a wrong branch or incompatible schema and an unknown required action selection before any filing effect. For a historical format admitted for migration, also check an exact recorded-origin mapping and a mapping to an incompatible descriptor. This work belongs to `e-wrks/cod`, including `codp` dependency selection and the production reader.
+The production package manager and reader in `e-wrks/cod` share this end-to-end case.
+
+| Development task | Observable result |
+| --- | --- |
+| Select the dependencies | One entry builds against both worktrees and sees an unpublished edit to the destination schema. Test both `using` and `import` through the legacy alias. Each selects the old module even though its path and exported type name also exist on the current branch. |
+| Open and convert the saved filing | With the correct source width, open the same bytes after changing only the local alias. Both runs read `171080`. Publish each result at a fresh name. A reader of the current schema observes `issued.number == 171080`, and the original bytes remain intact. |
+| Reject an incompatible reader | Opening the old image with the current branch’s same-named schema, an incompatible layout, or a missing required callable selection fails before graph access or any filing effect. |
+
+### Proposed mapping for path-based images
+
+Some record-only images store the writer’s absolute defining-module path. For a supported historical format, the migration could supply an explicit mapping for that open, for example from the recorded `/build/archive-v1/__main__.cod` to the corresponding module of the selected legacy package. The historical reader would compare the recorded origin as data, without opening that path as source. It would validate the resulting descriptor, fields, layout, references, target format and original checksum. Such a mapping could identify a historical module but could never reinterpret an unknown tag or convert a field layout. A path alone cannot attest which Git revision produced the image. The migration author would need deployment or build records when that distinction matters.
+
+Review this proposal when a production migration needs a particular path-based format. At that point identify the format and its mapping input, verify an exact historical match, and reject an ambiguous mapping or incompatible descriptor before granting access.
+
+## Historical package snapshots
+
+The broader migration plan for `e-wrks/cod` includes a history of package snapshots. An application may need the historical snapshot **and its own private packages** to interpret a saved DBMR alongside its current dependencies. The two-branch filing example exercises one package within that larger case. Snapshot representation and resolution policy remain open.
 
 ## Terminology
 
