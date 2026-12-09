@@ -49,6 +49,47 @@ proc const (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
 
 ## Function and procedure layouts of composition
 
-When both operands supply the required bound function contracts, the function layout of `data (·)` declares `inner:func(A)->B in O` and `outer:func(B)->C in O`, with the applicable checked ceilings. Its `func` call method may invoke both fields. The procedural layout declares typed action fields and calls them in a `proc`. Its checked ceiling is the union of both stages’ checked ceilings, and its incoming requirements are the union of their incoming symbol sets. It admits compatible bound functions alongside actions, including a function following a procedural stage. Both layouts use the same call order, `self.outer(self.inner(x))`. [Data field contract](../Calls.md#callable-selection-and-storage) · [Composition overloads](../../design/SymbolicDynamicScope.md#function-composition)
+Both `g · f` and `make (·)(g, f) in O` select a concrete member of the same library family. Compare the **presented operand contracts** in their shared actual owner. Two compatible receiver-bound functions select the `func` member. A compatible unary pair with either operand presented through an `action` contract selects the `proc` member. A bound function can supply the other stage. When both parameter lists admit two bound functions, the overload requiring two function contracts is more specific than the overload accepting two general action contracts. Even with empty checked and incoming sets, a general action operand admits a procedure. The receiving view is checked after selection. [Member type inference in make by ctor](../Storage.md#member-type-inference-in-make-by-ctor)
 
-**Open declaration question.** Both calls can have a by-value intermediate. The source spelling that identifies the two concrete members in a single family head, the factory result, the `make` expression and the call-method receiver is still open. The field types and observable call behavior above apply to each layout. [Composition decision](https://github.com/e-wrks/cod-lang/issues/17)
+The following declarations show the by-value case with empty checked and incoming sets. The narrower heads inherit the placement owner O. In the constructors, `inner` and `outer` denote initialization places in the reserved member. The two call methods have initialized receivers.
+
+```cod
+export data (·)[(func | proc) K, A, B, C, owner O] {}
+
+data (·)[func, A, B, C] {
+    inner:func(A)->B in O,
+    outer:func(B)->C in O,
+}
+data (·)[proc, A, B, C] {
+    action inner:[A -> B] in O,
+    action outer:[B -> C] in O,
+}
+
+func (·)(g:func(B)->C in O, f:func(A)->B in O)
+    -> ref (·)[func, A, B, C] in O where {A, B, C, owner O} {
+    outer = g
+    inner = f
+}
+proc (·)(action g:[B -> C] in O, action f:[A -> B] in O)
+    -> ref (·)[proc, A, B, C] in O where {A, B, C, owner O} {
+    outer = g
+    inner = f
+}
+
+func const (·)[func, A, B, C].(())(x:A) -> C {
+    return self.outer(self.inner(x))
+}
+proc const (·)[proc, A, B, C].(())(x:A) -> C {
+    return self.outer(self.inner(x))
+}
+```
+
+The ordinary infix factory accepts g first and f second. For the function overload above its result is `ref (·)[func, A, B, C] in O`, and it can construct that result with `make (·)[func, A, B, C](g, f) in O`. The procedural overload uses `proc` in the same member position in its result and its construction. Both overloads can write `make (·)(g, f) in O` once their formal operand contracts determine the member. The constructor initializes one reserved composite.
+
+| Invocation contract | Function member | Procedural member |
+| --- | --- | --- |
+| Inner and outer selections | Two same-owner fields with the declared function signatures, access and respective checked ceilings. | Two typed same-owner action fields with the respective signatures, access, checked ceilings and incoming symbol requirements. |
+| Successful call | Invoke f on the input, then pass its normal result to g. | The same order, using the bindings active at invocation. |
+| Checked and incoming requirements | The call preserves the union of the stages’ checked ceilings. | The call preserves the union of checked ceilings and, independently, the union of incoming symbol sets. |
+
+For either member, an inner departure skips the outer invocation. A backing move or expiry of the supplying lexical holder preserves the selected receivers. Construction effects follow the written operation. In `get_mapper() · get_report()`, both operand expressions complete before the ordinary factory attempts its reservation. In `make (·)(get_mapper(), get_report()) in desk`, a refused reservation skips both expressions. [Archive examples](../../design/SymbolicDynamicScope.md#function-composition)

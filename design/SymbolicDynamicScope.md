@@ -2127,6 +2127,15 @@ Two bound shelf policies can compose into a callable accepted by a function call
 
 The function layout declares `inner:func(A)->B in O` and `outer:func(B)->C in O` with their respective checked ceilings. Both are checked same-owner receiver fields. The procedural layout uses typed action fields. Either stage can receive a compatible bound function when the other stage requires the procedural layout. Thus `mapper · report` directly composes a bound archive function with the reporting procedure, and `report · book` composes two procedures. Check the presented operand contracts during factory selection. Two compatible function contracts select the function layout. An operand presented through a general action contract requires the procedural layout, even when its current receiver happens to select a function.
 
+In the archive, let `g` and `f` be bound functions for `shelf_for_batch` and `filing_batch` in `desk`. Both of these constructions select the function member:
+
+```cod
+func locate in desk = make (·)(g, f) in desk
+action lookup in desk = make (·)(g, f) in desk
+```
+
+The second binding offers an action view of the resulting receiver. In a helper receiving that same f through an `action` parameter, the operands select the procedural member. A function-only destination there fails its receiving check. Keep the expression’s reservation order observable when comparing a direct `make` with the infix factory. [Family head, field declarations and call methods](../spec/libraries/Monad.md#function-and-procedure-layouts-of-composition)
+
 The resulting receiver member type distinguishes the two call methods, so the later call is unambiguous. An action with empty checked and incoming sets still admits a procedure. Callable kind alone cannot break a tie between otherwise identical method heads. Apply ordinary overload selection, receiver access and borrowing rules at each stage. The intermediate must satisfy the outer parameter's declared type, mode, access and owner. [Operator overloads](#operator-and-intrinsic-overloads) · [Typed action fields](CallableViewsAndCaptures.md#typed-action-fields)
 
 Prepare g and then f, once each, as written. If preparing g exits abruptly, f is skipped. Construction records the selections for later invocation. The call method computes `return self.outer(self.inner(x))`. An abrupt exit from the inner call skips the outer call. The outer call's own departures propagate normally. For example, `report · book` takes a `Quote`, passes the resulting `BookingOutcome` to the reporting action, and returns its `ReportId`. Its action view requires `@print` and `@report_base` at invocation. [Booking](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/freight.cod#L15-L17) · [Reporting](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/audit.cod#L8-L10)
