@@ -133,6 +133,12 @@ delivery, tool changes and working-paper revisions. The
 Use the [CoD glossary](docs/CoDGlossary.md) in specifications, guides,
 diagnostics and discussions.
 
+- When a participant uses an imprecise term, give the established CoD term
+  in the same reply and explain the distinction using the case at hand.
+  Apply this practice to your own wording as well.
+- When the existing vocabulary cannot express a distinction the design needs,
+  raise it with the user as soon as it appears. Give a concrete example and
+  propose a glossary entry or revision for discussion before adopting the term.
 - Call `data deque[T]` a **type family**, `deque[UInt64]` a **member type**
   or **concrete member type**, and an object of that type an **instance**.
   [Type families](design/DomainLanguageDesign.md#type-families-and-member-types)
