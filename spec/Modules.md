@@ -14,7 +14,7 @@ One entry may select modules from different stable branches of the same Git repo
 
 Both `using` and `import` can select a module through a dependency alias. Resolve the alias to its package first, then resolve the module path within that package and select its published names under the ordinary rules of the written verb. If the module is absent there, report the miss at that selection. In the entry’s unqualified lookup, only dependencies exposed for ordinary lookup compete. Multiple eligible definitions of the same path remain ambiguous. Resolve imports made by the selected module in its own dependency context, so the entry’s alias cannot redirect the legacy module’s internal dependencies to the current branch.
 
-A published name may separately be renamed at the use site. Both alias operations preserve the defining package, nominal type and callable identities, including those used in persisted tags. Each branch retains its own module initialization. Repeated selections of the same resolved module initialize it once. The metadata for binding dependencies and the source spelling for selecting a module through a dependency alias remain open.
+A published name may separately be renamed at the use site. Both alias operations preserve the defining package, nominal type and callable identities, including those used in persisted tags. Each branch retains its own module initialization. Repeated selections of the same resolved module initialize it once. Production worktree bindings and dependency aliases belong to `e-wrks/cod`. The metadata and source spelling for selecting a module through a dependency alias remain open.
 
 ## Selecting a module
 

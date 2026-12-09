@@ -74,7 +74,27 @@ The migration project exposes the new branch as its ordinary archive dependency 
 
 The alias `legacy` answers which package supplies the module. The export rename `LegacyFilingRecord` lets its type coexist with `FilingRecord` in the entry. Either selection can use `import` when the caller needs the extension permissions of that verb. If the old schema uses `./codec.cod`, it resolves to its own sibling. Renaming the local dependency alias has no effect on saved tags. [Dependency alias rules](../spec/Modules.md#dependency-aliases-for-coexisting-branches)
 
-The clerk opens the original image with the old reader. The migration reads `report_number`, constructs an `IssuedReport` containing `171080` in the new region, binds the new record's `issued` field to it, and publishes a fresh image. Reading the new record's `issued.number` yields `171080`. The old reader can still read the original. Supplying the old record directly where the new reader expects its own `FilingRecord` fails the nominal type check. [DBMR migration contract](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+Supplying a `LegacyFilingRecord` directly where current code expects its own `FilingRecord` fails the nominal type check. The clerk must construct the new record from the old one. [DBMR migration contract](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+
+### Opening the source image and writing the destination
+
+Suppose both branches export a structural region schema named `Archive` with a required `filing` root. The entry selects the old schema through `legacy` under the local name `LegacyArchive`. It selects `Archive`, `FilingRecord` and `IssuedReport` from the current package. Once those names are bound, the conversion uses existing region operations:
+
+```cod
+own region src:const LegacyArchive <- make const region(old_file, old_width -> ptr_bits)
+own region dst:Archive <- make region(new_width -> ptr_bits) {
+    filing = make FilingRecord {
+        issued = make IssuedReport { number <- src.filing.report_number }
+    }
+}
+publish(dst, new_file)
+```
+
+Opening the old image resolves its root, the type of `src.filing` and any required saved callables against the old package and its declared dependencies. The production type table can map an image-local type number to the stored defining identity and then to its compatible reader definition. Changing the entry’s alias from `legacy` to `prior` still opens the same bytes. Having the current branch’s same-named type in scope grants no fallback. An old filing action keeps its old selection. A migration that retains the job decides how to construct the destination action from the data it reads. Opening or inspecting the job executes no filing effect. [Acquisition and migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+
+**Proposed compatibility path for older formats.** Some record-only images store the writer’s absolute defining-module path instead of a stable package identity. For a supported historical format, let the migration supply an explicit mapping for that open, for example from the recorded `/build/archive-v1/__main__.cod` to the corresponding module of the selected legacy package. Resolve the exact recorded origin to the historical reader definition. The path in the image serves as an identifier and is never opened as source. The historical reader can construct its expected descriptor with that recorded origin and check its fields, layout, references, target format and the original checksum. A mapping must resolve each required origin unambiguously and the resulting descriptor must validate. A path-only image cannot attest which Git revision produced it. The migration author must identify the historical schema from deployment or build records if that distinction matters. This mapping does not translate field layouts, guess the meaning of an unknown tag or grant a new method the identity of an old one. The input syntax and inventory of supported historical formats remain open.
+
+**Production acceptance.** Build one entry from the two worktrees, including an unpublished edit in the destination dependency. Open the same input under two different local names for the old package. Read `171080`, publish at a fresh name, reopen under the current branch and observe `issued.number == 171080`. Verify the original bytes remain intact. Exercise a wrong branch or incompatible schema and an unknown required action selection before any filing effect. For a historical format admitted for migration, also check an exact recorded-origin mapping and a mapping to an incompatible descriptor. This work belongs to `e-wrks/cod`, including `codp` dependency selection and the production reader.
 
 ## Terminology
 

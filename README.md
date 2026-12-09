@@ -26,6 +26,8 @@ The [language charter](design/RegionalSemanticPlatformCharter.md) sets the proje
 
 **Planned `e-wrks/cod`.** This repository will own `cod` for compile-on-demand, `cfe` for optimized builds, `codp` for package management, and `ffe` (Format For Ever) for source formatting.
 
+The production toolchain will support DBMR migrations that load two stable branches of the same Git package in one entry. `codp` will bind an unpublished worktree as a dependency and expose the old branch under a local alias. The reader will resolve saved types and callables under the selected old schema, and the command can publish the converted graph under the current schema. [Production migration example and acceptance](design/CodProjectStructureAndPkgMgmt.md#opening-the-source-image-and-writing-the-destination)
+
 The production compiler will emit source-level debug information for CoD programs, including `.cod` line mappings, lexical scopes, types and variable locations.
 Use DWARF for ELF targets and verify line breakpoints, source stepping and inspection of named variables in LLDB.
 In `here` callbacks, cover every live enclosing binding used through direct lexical access, including uses in nested or synchronously forwarded callbacks.
