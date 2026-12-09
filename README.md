@@ -73,9 +73,33 @@ For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.m
 
 **Planned `e-wrks/cod`.** This repository will own `cod` for compile-on-demand, `cfe` for optimized builds, `codp` for package management, and `ffe` (Format For Ever) for source formatting.
 
+The production compiler will emit source-level debug information for CoD programs, including `.cod` line mappings, lexical scopes, types and variable locations.
+Use DWARF for ELF targets and verify line breakpoints, source stepping and inspection of named variables in LLDB.
+In `here` callbacks, cover every live enclosing binding used through direct lexical access, including uses in nested or synchronously forwarded callbacks.
+Resolve each binding in its defining activation and locate each movable slot or referent against its own owner’s current backing.
+Exercise two live recursive activations, actual backing relocation, place aliases and reference rebinding in the debugger.
+[Direct lexical access](design/CallableViewsAndCaptures.md#here-callables-and-direct-lexical-access) · [Reference identity](design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator)
+
+**Known hardware watchpoint limitation.** LLDB watches the native address it resolves when the watchpoint is set. If the owner’s backing moves, rearm the watchpoint at the new address. [LLDB watchpoints](https://lldb.llvm.org/cpp_reference/classlldb_1_1SBValue.html)
+
 **Compiler validation workloads.** Both `e-wrks/cod-seed` and `e-wrks/cod` will organize compiler-validation source files by level in subdirectories of a top-level `workloads/` directory.
 
-**Planned `e-wrks/cod-mate`.** This repository will own the `codup` toolchain installer, the language server, and editor integrations.
+## Toolchain distribution and editor integrations
+
+**Planned `e-wrks/cod-mate`.** This repository will own the `codup` toolchain installer, the CoD language server and editor integrations. `codup` will distribute LLDB with the toolchain, including the `lldb` command-line debugger and `lldb-dap` for editor integration. [LLDB Debug Adapter Protocol](https://lldb.llvm.org/use/lldbdap.html)
+
+The repository will provide four individually installable Visual Studio Code extensions.
+
+| Extension | Responsibility |
+| --- | --- |
+| Syntax highlighting | Register `.cod` files and provide a CoD syntax grammar. |
+| Formatter | Wrap the installed `ffe` command as the editor’s CoD formatting provider. |
+| Language server client | Connect VS Code to the CoD language server over LSP. |
+| Debugger | Use the toolchain’s `lldb-dap` to launch CoD programs, set source breakpoints, step and inspect variables. |
+
+A CoD extension pack will install all four together through VS Code’s `extensionPack` manifest field. [VS Code extension packs](https://code.visualstudio.com/api/references/extension-manifest#extension-packs)
+
+## Contributing
 
 Use this repository's [issues](https://github.com/e-wrks/cod-lang/issues) to propose changes
 and record the discussion. Confirm with the human user before opening a new issue.
