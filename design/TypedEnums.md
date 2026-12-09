@@ -1,6 +1,6 @@
 # Typed enums
 
-Design revision: 10 · 2026-11-30
+Design revision: 11 · 2026-12-08
 
 
 ## Declaration and value identity
@@ -77,11 +77,46 @@ func exit_status(ne:NativeError) -> u8 {
 
 Exporting the type publishes its complete member table. `using` and `import` may select individual spellings or `{..}` for all, following the existing [type selector grammar](DomainLanguageDesign.md#publishing-and-selecting-data-constructors). A selector is checked against that type, including old spellings. It introduces the selected names for ordinary expression lookup. Selecting the type alone still supplies its full definition for typed access and coverage. Unselected members do not become ordinary module names merely through publication of the type. Re-export preserves type and member identities. Multiple paths to the same definition retain one domain. Neither imports, adapters nor parallel module worlds may add codes or further member names to that definition. Ordinary method selection has its existing permissions.
 
-In an expression `name:E`, first resolve the visible type E and use ordinary lookup for the operand. A lexically bound value takes precedence, even if asserting it as E then fails. Only when the single identifier has no ordinary binding and E identifies a concrete enum may the checker resolve it in E's member table. An ambiguous or inaccessible name stays an error. For example, with a local `Complete:u8` equal to 1, `Complete:NativeError` decodes that byte and yields `Rejected`. With no such binding, the same expression denotes member `Complete`. A bare `Complete` without an ordinary binding still fails. An expected argument or return type does not search for enum members. An integer operand uses [explicit enum decoding](#decoding-an-integer-into-an-enum).
-
-In either member-pattern spelling, `OldRejected -> expr` or `(OldRejected) -> { expr }`, the static enum type of the subject supplies the member table. The token names a constant pattern; it introduces no variable and reads no shadowing local. A misspelling rejects. In `OldRejected | retryable() -> retry()`, the member test precedes the guard. If the guard declines, scanning continues. Names inside the guard and body use ordinary expression lookup. A member has no variant payload to receive. `isa` remains a type test. [Case semantics](DomainLanguageDesign.md#case-expressions-and-branch-local-variables) govern subject evaluation, source-order effects, guards, fallthrough and result completion. The explicit wildcard `_ -> throw;` raises `UnexpectedCaseError` when reached.
+In either member-pattern spelling, `OldRejected -> expr` or `(OldRejected) -> { expr }`, the static enum type of the subject supplies the member table. The token names a constant pattern and refers to the member regardless of a shadowing local. A misspelling rejects. In `OldRejected | retryable() -> retry()`, the member test precedes the guard. If the guard declines, scanning continues. The guard and body use the expression lookup rules below with their own expected types. A member has no variant payload to receive. `isa` remains a type test. [Case semantics](DomainLanguageDesign.md#case-expressions-and-branch-local-variables) govern subject evaluation, source-order effects, guards, fallthrough and result completion. The explicit wildcard `_ -> throw;` raises `UnexpectedCaseError` when reached.
 
 Coverage counts distinct canonical members of the complete declaration, independently of the selected names. For `enum Decision:u8 { Yes, OldYes = Yes, No }`, unguarded completing arms for OldYes and No cover the entire domain. Arms for Yes and OldYes leave No uncovered. A guard that can decline or a matching arm that always falls through supplies no independent proof of completion. Repeated spellings may still have different guards or lead to later observable work. A void case may be partial. Value cases follow the existing static completion/fallback rule. A nullable subject also needs the usual null handling. Coverage must respect possible changes to a borrowed subject during matching.
+
+### Enum member expressions from an expected type
+
+Use ordinary name lookup first for a bare identifier in an expression. If the name has no ordinary binding and the expression has a single independently established concrete enum value type E, look up the spelling in E's member table. A matching spelling supplies the canonical member as an ordinary enum value, including through aliases of the enum type or of the member. An ordinary binding takes precedence and must pass the usual compatibility checks. Keep ambiguous or inaccessible ordinary lookup results as errors. If E has no such member, report the spelling and the canonical enum at the use. When diagnosing a resolved alias, show the written spelling and the fully qualified canonical name.
+
+The expected value type can come from an established callable result, a typed initialization or value store, or an independently established parameter type for an argument or default. Propagate the expected type to the expressions that supply that value, including the result arms of `if` and `case`, a case-completing `break e`, and an eligible value tail. Use the contract of the actual return destination to check `e` in `return e`. Each subject, guard and independent callable uses its own typing context. [Callable result contracts](CallableResultInference.md#establishing-a-result-contract)
+
+The booter's command-line mappings illustrate two independent enum domains in each case. The pattern uses the subject type and each result expression uses the declared result type. Only the types need to be selected.
+
+```cod
+using "./options.cod" { ArgumentKind, LimitOption, CommandLineResult }
+
+func limit_option(argument:ArgumentKind) -> LimitOption {
+    return case argument of {
+        DiagnosticsFlag -> DiagnosticLimitOption;
+        GraphCapacityFlag -> GraphCapacityOption;
+        StringCapacityFlag -> StringCapacityOption;
+        PointerWidthFlag -> PointerWidthOption;
+        _ -> NoLimitOption
+    }
+}
+
+func option_error(option:LimitOption) -> CommandLineResult {
+    return case option of {
+        DiagnosticLimitOption -> DiagnosticLimitArgument;
+        GraphCapacityOption -> GraphCapacityArgument;
+        StringCapacityOption -> StringCapacityArgument;
+        PointerWidthOption -> PointerWidthArgument;
+        NoLimitOption -> CommandUsage
+    }
+}
+
+val option:LimitOption <- GraphCapacityOption;
+val status <- option_error(GraphCapacityOption);
+```
+
+Unresolved result inference or competing enum parameter types require independent type evidence. A bare member spelling supplies no evidence for inferring its own enum, choosing an overload or selecting a generic argument. Where a single expected enum is unavailable, select the member for ordinary lookup or write `name:E` to supply the domain. Resolve E and use ordinary operand lookup first in that explicit form as well. With a local `Complete:u8` equal to 1, `Complete:NativeError` decodes the byte and yields `Rejected`. With no ordinary binding, it denotes the member `Complete`. Integer operands still require [explicit checked decoding](#decoding-an-integer-into-an-enum).
 
 ## Enum members in method heads
 
@@ -111,3 +146,4 @@ Acceptance for the seed and seed-built booter includes the following observation
 2. Demonstrate a complete case using either old or new spelling. Two spellings cannot stand in for a missing member. Exercise a guard that declines, fallthrough and the throwing fallback. Preserve the established static completion rule for value cases, including with a partial member selection.
 3. Generate the header and exercise both directions through real linked stubs. Round-trip every code 0–7. On a sparse test enum reject an interior hole as well as an out-of-domain upper byte. Reject invalid inbound arguments before the body runs and invalid provider results before delivery. Preserve protected callback completion and checked acquisition failure with the correct cleanup count. Preserve arbitrary ordinary byte feedback on interfaces still declared `u8`.
 4. Run actual CLI success, rejected source and source-open failure and verify their distinct ordinary outcomes and diagnostics. Stub-only fixtures establish the other codes without fabricating a production failure. Builds and unsupported implementation paths follow the existing bootstrap acceptance policy (planned `e-wrks/cod-seed`). The generated membership check is small. The larger implementation work is preserving nominal types through selection, stored signatures and callback feedback in both compilers, and implementing the admitted case control flow. Check a sound subset explicitly while coverage grows. A numeric switch that skips guard effects or treats fallthrough as an unconditional body jump cannot implement those arms. Full diagnostics, general reflection and a portable binary ABI are separate work.
+5. Use the expected-type rule in `limit_option` and `option_error` case results and in direct enum returns from `argument_kind`. Check an enum imported without member selection, alias spellings, an ordinary binding with the same name, competing enum parameter types, and a missing member in the expected enum. Compare typed initialization, a fixed-signature argument and explicit integer decoding.

@@ -1,6 +1,6 @@
 # Callable result-type inference
 
-Design revision: 17 · Recorded: 2026-12-01 · Status: scoped result-inference contract with unique least common results.
+Design revision: 18 · Recorded: 2026-12-08 · Status: scoped result-inference contract with unique least common results.
 
 
 ## Establishing a result contract
@@ -21,6 +21,8 @@ The declaration establishes val u64 before the recursive body is checked. This i
 All applicable declarations remain obligations. Identical result requirements are consistent; incompatible requirements reject. If applicability or the result remains unresolved, require enough explicit information to establish the contract. An annotation cannot waive an incompatible declaration. A candidate overload's guessed result expectation cannot justify selecting that same candidate; ordinary dispatch remains independent of result-type tie breaking.
 
 Context checks a definition or a callable view against an established contract. It does not retroactively change an existing callable's checked method signature for each consumer. A call's receiving val/ref variable and `=`/`<-` operation supply no result-type evidence to the callee; D-23 governs receiving storage after the call's result is established. Parameter inference, new anonymous syntax and capture permissions are separate contracts.
+
+An independently established enum value result supplies the expected type for return operands and eligible value tails, including the expressions that deliver the result of an `if` or `case`. Use [enum member lookup from an expected type](TypedEnums.md#enum-member-expressions-from-an-expected-type) after ordinary lookup. A return that needs this context depends on the established result contract. Infer an omitted result from independent evidence before using it for that lookup.
 
 ## Explicit full scopes
 
