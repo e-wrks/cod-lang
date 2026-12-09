@@ -1,0 +1,361 @@
+# CoD Syntax Showcase
+## Independent fragments for editor preview. Application helpers and owners come
+## from each fragment's surrounding module or procedure.
+## Companion guide: https://github.com/e-wrks/cod-lang/blob/main/docs/IdiomaticCoD.md
+## Update both files together when changing source forms they share.
+
+
+# 01 — Modules, Numbers, and Text
+
+using "string";
+using "./pricing.cod" { price_per_item, estimate_tax }
+
+val item_count:UInt64 <- 12
+val subtotal <- price_per_item() * item_count
+val tax <- estimate_tax(subtotal, 0.05:Float32)
+val total <- subtotal + tax
+ref builder = "Total: " ++ total
+ref summary = make String(builder) in report_owner
+
+unit Position
+val offset:Int64(Position) <- Position(5)
+
+## Exact fractions (planned syntax).
+val deposit_share:Int64//Int32 <- 1//3
+
+
+# 02 — Local Storage, Generic Arrays, and Region Ownership
+
+data Counter { total:UInt64 }
+
+ref counter = make Counter { total <- 0 }
+counter.total <-:+ 1
+
+array Samples[T][UInt64]:T
+ref samples:Samples[UInt64] in arena = make Samples[UInt64](16, 0) in arena
+samples[3] <- counter.total
+val first_sample <- samples[0]
+val sample_count <- samples.size
+
+## Readonly image data uses the static owner.
+type SheetRow =: UInt32
+default Int32, Int64
+const ref adjustments:const array[Int64, SheetRow] in static = [3, -2, 5]
+val adjustment <- adjustments[1:SheetRow]
+
+region Stock { remaining:UInt64 }
+
+func remaining_stock(region stock:const Stock) -> UInt64 {
+    stock.remaining
+}
+
+func accept_stock(own region stock:Stock) -> own region :Stock {
+    return stock
+}
+
+own region incoming:Stock <- make region Stock {
+    remaining <- 12
+}
+own region inventory:Stock <- accept_stock(incoming)
+val available <- remaining_stock(inventory)
+
+
+# 03 — Enums, Sum Types, and Default Exports
+
+export enum Priority:UInt8 { Standard, Urgent }
+
+func handling_order(priority:Priority) -> UInt8 {
+    case priority of {
+        Urgent -> 0;
+        Standard -> 1
+    }
+}
+
+export data Shipment
+  = Queued {}
+  | Dispatched { cartons:UInt64 }
+
+"""Returns the number of cartons already sent."""
+default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
+    case shipment of {
+        Dispatched { val count <- cartons } -> count;
+        Queued -> 0
+    }
+}
+
+default { Priority {..} }
+
+ref sent:Shipment = make Dispatched { cartons <- 3 }
+val carton_count <- cartons_sent(sent)
+
+## Record the lookup before matching its result.
+case lookup(tally, sheet) of {
+    _ -> { audit_lookup(sheet); fallthrough }
+    null -> { put(tally, sheet, 1:UInt64) }
+    ref count -> { count <-:+ 1 }
+}
+
+
+# 04 — Object-Oriented CoD
+
+## Storage inheritance, accessors, and member methods.
+data ShippingRate { base_fee:UInt64 }
+data ParcelRate extends ShippingRate { handling:UInt64 }
+data PickupRate extends ParcelRate { pickup_fee:UInt64 }
+
+func ShippingRate(base:UInt64) { base_fee <- base }
+
+func ParcelRate(base:UInt64, extra:UInt64) {
+    super(base)
+    handling <- extra
+}
+
+func PickupRate(base:UInt64, extra:UInt64, pickup:UInt64) {
+    super(base, extra)
+    pickup_fee <- pickup
+}
+
+func const ShippingRate.@minimum_fee() -> UInt64 { self.base_fee }
+
+func (const ShippingRate in O).base_view() -> ref const UInt64 in O where {const owner O} {
+    self.base_fee
+}
+
+func const ShippingRate.quote() -> UInt64 { self.minimum_fee }
+func const ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
+func const PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
+
+ref rate = make PickupRate(100, 12, 5)
+val fee <- rate.quote()
+
+## A configured predicate with a call operator.
+data WeightLimit { maximum:UInt64 }
+func const WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
+func fits(here allowed(weight:UInt64) -> bool, weight:UInt64) -> bool { allowed(weight) }
+
+ref limit = make WeightLimit { maximum <- 12 }
+val at_limit <- limit(12)
+val overweight <- not fits(limit, 13)
+
+## Indexed read and indexed value transfer.
+data Dense { ref values:Samples[UInt64] }
+
+func const Dense.([])(index:UInt64) -> UInt64 { self.values[index] }
+
+func Dense.([]<-)(value:UInt64, index:UInt64) -> void {
+    self.values[index] <- value
+}
+
+
+# 05 — Function Values and Inline Callbacks
+
+func add_fee(total:UInt64, fee:UInt64) -> UInt64 { total + fee }
+func quote = add_fee
+val quoted <- quote(100, 12)
+
+func first_available(here primary() -> UInt64, here backup() -> UInt64) -> UInt64 {
+    val available <- primary()
+    if (available != 0) { available } else { backup() }
+}
+
+val fee <- first_available(cached_fee, () => {{ return estimate_fee() }} -> backup)
+
+
+# 06 — Method Patterns and Scoped Symbolic Procedures
+
+func handling_fee(priority:Priority) -> UInt64 of {
+    (Urgent)   => 12;
+    (Standard) => 5
+}
+
+val symbol @rate:UInt64
+symbol @quote:proc() -> UInt64
+proc @quote() -> UInt64 { return @rate }
+
+effect @rate <- 100
+effect proc @quote;
+{{
+    effect @rate <- 120
+    val current_quote <- behave @quote()
+    val saved_quote <- perform @quote()
+}}
+
+{{
+    effect proc @quote() -> UInt64 { return 80 }
+    val promotional_quote <- behave @quote()
+}}
+
+
+# 07 — Conditions, Loops, and Selectors
+
+func may_ship(paid:bool, held:bool, override_ok:bool) -> bool {
+    paid and not held or override_ok
+}
+
+func sum_indices(first:UInt64, past:UInt64) -> UInt64 {
+    val total <- 0:UInt64
+    for (i in first .. past) {
+        total <-:+ i
+    }
+    return total
+}
+
+val sample_points:Slice <- first + 1 ..= last - 1 by stride
+val recent_values <- readings[.. last, column]
+
+func slice_step(selection:const Slice in O) -> Int64 where {const owner O} {
+    case selection of {
+        (.. by val step:Int64) -> step;
+        _                      -> 1
+    }
+}
+
+
+# 08 — Generators, Pipelines, and Cleanup
+
+func candidates() yields UInt64 -> bool {
+    if (not yield(7)) return
+    yield(9):void
+}
+
+func first_large() -> UInt64 {
+    for val n <- candidates() {
+        if (n >= 8) return n
+        continue true
+    }
+    return 0
+}
+
+proc report_invoices(here source() yields UInt64) {
+    here stages = floor |> units |> limit
+    source !> stages $> report
+}
+
+using "./buffer.cod" { write_buffer, flush_buffer, FlushException }
+
+proc update_buffer() {
+    defer catch (failure:const FlushException) {
+        report_flush_failure(failure)
+    }
+    defer { flush_buffer() }
+    write_buffer()
+}
+
+using "./orders.cod" { load_orders, OrderReadException }
+
+proc process_orders() {
+    defer finish_batch()
+    try {
+        ref orders = load_orders()
+        process(orders)
+    } catch (failure:const OrderReadException) {
+        report(failure)
+    }
+}
+
+
+# 09 — Native Handles
+
+export handle type PathOwner;
+export handle type Path in PathOwner;
+
+proc inspect_path(handle owner_path:PathOwner) {
+    handle path:Path = make handle Path() in owner_path
+    read_path(path)
+}
+
+
+# 10 — Brands, Postfix Annotations, and Storage Reuse
+
+type AstRow =: UInt64
+data SessionToken =: UInt64
+val first_row <- 0:AstRow
+
+## Widen the increment before addition, or widen a completed sum.
+func next_row_number(row:UInt8) -> UInt32 { row + 1:UInt32 }
+func widen_count(a:UInt8, b:UInt8) -> UInt32 { (a + b):UInt32 }
+
+array PageBytes[UInt64]:UInt8
+data Dictionary { version:UInt64 }
+data Page {
+    ref bytes:PageBytes,
+    ref dictionary:Dictionary,
+    checksum:UInt64,
+}
+reuse Page { bytes }
+
+## Request fresh backing for this allocation or bind that policy to a collection.
+ref fresh = make PageBytes(64, 0) in arena by noreuse
+ref picks = make WorkList() in (arena:CollectionStore { noreuse as reuser })
+
+## The caller has established that the slot contains an initialized entry.
+func ready_entry(raw ref slot:Entry in O) -> ref Entry in O where {owner O} {
+    return slot : ref Entry in O
+}
+
+
+# 11 — Collection Type Families and Method Delegation
+
+array FieldSlots[(val | ref) E][UInt64]:E
+data ReportField[(val | ref) E] {
+    size:UInt64,
+    ptr slots:FieldSlots[E],
+}
+data HistogramFields {
+    ptr counts:ReportField[UInt64],
+    ptr examples:ReportField[ref Exemplar],
+}
+
+func snapshot(reading:const T in O) -> val T where {bits T, const owner O} {
+    return reading
+}
+
+export data Points { count:UInt64 }
+export func (+)(a:Points, b:Points) -> val Points {
+    val count <- default (+)(a.count, b.count)
+    return make Points { count <- if (count > 100) { 100 } else { count } }
+}
+
+import "./tariff.cod" postage;
+
+func postage(weight:UInt64) -> UInt64 {
+    if (weight == 0) return 0
+    return default postage(weight)
+}
+
+if (1:SheetRow not in seen) { record_missing_sheet() }
+
+
+# 12 — Function Composition and Owner-Bound Actions
+
+## Design preview from the shipment workflow.
+## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
+using "cod/lang" { (·) }
+using "./surface/monad.cod" { (>>=) }
+
+func locate_report = shelf_for_batch · filing_batch
+val shelf <- locate_report(report_id)
+
+proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
+              report:const ReportRequest in O)
+    -> action[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
+    where {owner O} {
+    action book:[Quote -> BookingOutcome] from (@print) in O = limit
+    action workflow = request >>= book >>= report
+    return workflow
+}
+
+
+# 13 — Command Exit and Module Initialization
+
+using "os" exit
+
+proc usage_error() -> ⊥ {
+    report_usage()
+    exit(64)
+}
+
+symbol @port:UInt64
+postpon { effect @port <- read_port() }
+postpon catch (failure:const ConfigError) { effect @port <- 8080 }
+postpon { prepare_listener(@port) }

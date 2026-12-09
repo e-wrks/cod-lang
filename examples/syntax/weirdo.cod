@@ -1,0 +1,88 @@
+# CoD Highlighting Stress Cases
+## These fragments exercise unusual spelling or layout, not different features.
+## See showcase.cod for normally written examples.
+
+
+# 01 — Punctuation and Comments Inside Literals
+
+val greeting <- "Hello\n\u{1F680} # not a comment"
+val template <- """# This is still text.
+An unmatched } and a // stay inside the string."""
+
+## Keep adjacent tokens distinct: decimal points, ranges, and exponent signs.
+val samples <- 1.5..=2.5 by 5e-1
+val difference <- offset - -1
+val ratio:Int64 // Int32 <- (1:Int64) // (3:Int32)
+val quotient <- 6/3
+func locate_report = shelf_for_batch·filing_batch
+
+
+# 02 — Contextual Words Used as Ordinary Names
+
+func copy_value(extends:UInt64) -> UInt64 { extends }
+func step_size(by:Int64) -> Int64 { by }
+func keep_policy(reuse:bool, default:bool) -> bool { reuse or default }
+func retain_value(own:UInt64, from:UInt64) -> UInt64 { own + from }
+func ordinary_name(intrinsic:UInt64, raw:UInt64) -> UInt64 { intrinsic + raw }
+
+
+# 03 — Comments and Line Breaks Inside Declaration Heads
+
+data ParcelRate
+    ## The parent clause continues across the comment.
+    extends ShippingRate
+{
+    handling:UInt64,
+}
+
+export handle
+    ## The declaration head continues here.
+    type Path in PathOwner;
+
+reuse
+    ## Select one field of the declared type.
+    Page
+{
+    bytes
+}
+
+array VectorCells[T]
+    ## The second bracket group declares the index domain.
+    [RowIndex]:T
+
+
+# 04 — Type Arguments and Indexing Across Comments
+
+val cells_view <- source:VectorCells # The type application continues.
+    [UInt8]
+val cell <- source:VectorCells # Only the first list is part of the type.
+    [UInt8][i]
+val other_cell <- (source:VectorCells # Group the annotation before indexing.
+    [UInt8])[i]
+
+
+# 05 — Split Selector and Callback Heads
+
+val positions <- lo + 1 ..= hi - 1 # The step clause still belongs to the range.
+    by stride * 2
+
+func stride_of((.. # The comment does not end the pattern.
+    by val step:Int64)) -> Int64 { step }
+
+val result <- use_second(
+    first,
+    () # The inline callback header continues at the arrow.
+        => {{ return estimate_fee() }}
+        -> second,
+)
+
+
+# 06 — Leading Case-Arm Separators
+
+func status_priority(code:Int32) -> Int32 {
+    case code of {
+        ; 0:Int32 -> 10
+        ; -1      -> 20
+        ; _       -> code
+    }
+}

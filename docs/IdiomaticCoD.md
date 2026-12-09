@@ -8,8 +8,10 @@ easy to follow.
 This guide is for programmers learning how to make those choices in CoD. Its small shipment, stock
 and billing examples are independent unless a section explicitly reuses a definition. Statements
 shown outside a named callable run in a full lexical scope; procedural contexts and application
-dependencies are identified where needed. For a compact reference to the source forms used here, see the
-syntax showcase (planned `e-wrks/cod-seed`). Look up language terms in the [shared CoD glossary](CoDGlossary.md#general-context).
+dependencies are identified where needed. The [syntax showcase](../examples/syntax/showcase.cod)
+collects short examples of the source forms used here. When changing a source form shown in both,
+update the guide and the showcase together. Look up language terms in the
+[shared CoD glossary](CoDGlossary.md#general-context).
 
 
 ## Contents
