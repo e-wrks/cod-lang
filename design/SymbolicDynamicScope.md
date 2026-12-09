@@ -1,6 +1,6 @@
 # CoD symbols, dynamic scope and callable kinds
 
-Design revision: 319 · Recorded: 2026-12-09 · Phase: language/application co-design.
+Design revision: 320 · Recorded: 2026-12-09 · Phase: language/application co-design.
 
 
 ## Ordinary storage and checked nullable access
@@ -2125,7 +2125,7 @@ Write `n <- -1` to store negative one, `! !flag` or `not not flag` to negate twi
 
 ### Function composition
 
-The archive uses `g · f` to apply a filing policy and then a shelf policy. The `cod/lang` vocabulary supplies `(·)` as an ordinary library operator. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes.
+The archive uses `g · f` to apply a filing policy and then a shelf policy. The monad library defines and exports `(·)` alongside `(<$>)` and `(>>=)`. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes. [Bundled module scope](ModuleWorlds.md#scope-of-the-bundled-codlang-module)
 
 | Operands of `g · f` | Call operator of the resulting member |
 | --- | --- |

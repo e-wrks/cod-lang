@@ -1,6 +1,6 @@
 # Module worlds and flat TLS bindings
 
-Design revision: 120 · Recorded: 2026-12-09 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
+Design revision: 121 · Recorded: 2026-12-09 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
 
 
 ## The two sets of entities
@@ -271,6 +271,12 @@ Bootstrap package lookup uses the project root and its [hand-prepared dependency
 When the package selection shadows a bundled module at the same logical path, use the package module and **warn** at lookup. Identify the requested path, selected package module and shadowed bundled module. An explicit `./` request resolves only against the directory of the selecting source. The warning follows directly from these resolver inputs in the seed and booter. Reaching the same module under two valid spellings preserves its identity and executes its initialization once under the existing module rules. Record the resolved dependency for reuse. A change in the selected package set or a new package module shadowing a previously used builtin must invalidate a stale selection.
 
 For `using` and `import` of CoD source, an extensionless operand selects the namespace’s `__modu__.cod`. An ordinary source module requires its `.cod` suffix. A parent namespace's `__modu__.cod` can explicitly select a private name through a relative operand beginning with `./`, including from a nested namespace or one of its files. A published alias at the requested spelling takes precedence. The author controls publication and may expose the same identity under different names. Ordinary resolution, kind and verb rules apply. [Single-file module](NamespaceModules.md#a-single-file-module) · [Worked tree](NamespaceModules.md#one-freight-library-for-booking-filing-and-audit)
+
+### Scope of the bundled cod/lang module
+
+Reserve `cod/lang` definitions and re-exports for declarations closely tied to CoD language intrinsics. For example, `Reuse` and `@reuse` give the intrinsic storage-reuse operations their canonical manager type and policy family. A seed client can build `using "cod/lang" Reuse` independently of the monad library. [Intrinsic field selection for reuse](RegionalOwnership.md#intrinsic-field-selection-for-reuse)
+
+The monad library defines and exports the composition families, including `(·)`, `(<$>)` and `(>>=)`. Clients select them from that library. This applies to both overloads of `(·)`, including the one composing two receiver-bound functions. Recognizing a symbolic token or generating efficient code for a selected method gives it no intrinsic dependency. [Function composition](SymbolicDynamicScope.md#function-composition)
 
 ### Default and complete public selections
 

@@ -69,6 +69,11 @@ delivery, tool changes and working-paper revisions. The
 
 ## Language contracts and examples
 
+- For each proposed `cod/lang` definition or re-export, identify the language
+  intrinsic it serves and check why the declaration belongs there. Keep
+  ordinary composition operators such as `·`, `<$>` and `>>=` in the monad
+  library. Check the owning library in specifications, imports and handoffs.
+  [Bundled module scope](design/ModuleWorlds.md#scope-of-the-bundled-codlang-module)
 - Mark proposals and open questions explicitly. Describe compiler coverage
   separately from the language contract and link to the implementation
   evidence in its owning repository. A supported subset preserves the meaning

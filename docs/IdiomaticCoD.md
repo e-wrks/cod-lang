@@ -821,8 +821,9 @@ export own proc consult_supervisor(team:UInt64) -> bool {
 ```
 
 The desk can allocate receivers, and its `report` action takes a `BookingOutcome` and produces
-a `ReportId`. With `(·)` from `cod/lang` and `(<$>)` from the monad library, the first
-binding below gets its placement from `report`. The other bindings name the desk once.
+a `ReportId`. Select both `(·)` and `(<$>)` from the monad library. In the shipment example
+that library is `"./surface/monad.cod"`. The first binding gets its placement from `report`.
+The other bindings name the desk once.
 
 ```cod
 action shelved = (shelf_for_batch · filing_batch) <$> report
