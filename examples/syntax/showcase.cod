@@ -331,10 +331,17 @@ if (1:SheetRow not in seen) { record_missing_sheet() }
 ## Design preview from the shipment workflow.
 ## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
 using "cod/lang" { (·) }
-using "./surface/monad.cod" { (>>=) }
+using "./surface/monad.cod" { (>>=), (<$>) }
 
-func locate_report = shelf_for_batch · filing_batch
-val shelf <- locate_report(report_id)
+data BatchOfReport {}
+func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
+
+data ShelfOfBatch {}
+func const ShelfOfBatch.(())(batch:FilingBatch) -> ArchiveShelf { shelf_for_batch(batch) }
+
+func val batch:(ReportId)->FilingBatch in desk <- make BatchOfReport in desk {}
+func val shelf:(FilingBatch)->ArchiveShelf in desk <- make ShelfOfBatch in desk {}
+action shelved = (shelf · batch) <$> report
 
 proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
               report:const ReportRequest in O)

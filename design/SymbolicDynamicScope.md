@@ -1,6 +1,6 @@
 # CoD symbols, dynamic scope and callable kinds
 
-Design revision: 317 · Recorded: 2026-12-08 · Phase: language/application co-design.
+Design revision: 318 · Recorded: 2026-12-09 · Phase: language/application co-design.
 
 
 ## Ordinary storage and checked nullable access
@@ -2125,9 +2125,18 @@ Write `n <- -1` to store negative one, `! !flag` or `not not flag` to negate twi
 
 ### Function composition
 
-The `cod/lang` vocabulary supplies `(·)` for functional composition. For selected unary functions `f : A → B` and `g : B → C`, `g · f` produces a callable from A to C. Prepare the operand selections once in written order. Applying the composition calls f once with the actual argument, then calls g once with its normal result. If preparing an operand or calling f exits abruptly, the subsequent work follows ordinary abrupt-completion rules. Keep ordinary argument and result types, effects, checked departures, borrowing and access at each call. A same-width representation cannot satisfy a different branded intermediate type. Parentheses in the archive example make the composition’s extent explicit. Operator grouping belongs to the selected vocabulary (planned julia.cod repository).
+The archive uses `g · f` to apply a filing policy and then a shelf policy. The `cod/lang` vocabulary supplies `(·)` as an ordinary library operator. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes.
 
-The result’s callable type follows from the two checked selections. A static description of the selected functions and their order can drive a shared call entry. The UTF-8 spelling `·` occupies one operator position and two source bytes. Both `g·f` and `g · f` select the same operator. The archive writes `(shelf_for_batch · filing_batch)(id)` to locate an issued report. The same expression for the mapper can be bound as a function or supplied to `<$>` to compute the shelf when a new report is issued. With statically selected capture-free functions the implementation can call both directly and needs no receiver allocation. A use that retains a receiver remains subject to that receiver’s callable kind and actual-owner lifetime. The archive’s two named functions are sufficient to establish the capture-free case. [Function and functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value) · [Archive source](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod)
+| Operands of `g · f` | Call operator of the resulting member |
+| --- | --- |
+| Two receiver-bound functions, f taking A to B and g taking B to C | A `func` call method taking A to C, preserving the stages’ checked departures. Both stored selections must support the function call. The result receiver can supply a `func(A)->C in O` functor value. |
+| Two action views in O with the corresponding unary signatures | A `proc` call method taking A to C. Its checked ceiling is the union of both stages' checked ceilings. Its incoming requirement is the union of their incoming symbol sets. |
+
+The operand contracts select the factory overload. The resulting receiver member type distinguishes the two call methods, so the later call is unambiguous. An action with empty checked and incoming sets still admits a procedure. Callable kind alone cannot break a tie between otherwise identical method heads. Apply ordinary overload selection, receiver access and borrowing rules at each stage. The intermediate must satisfy the outer parameter's declared type, mode, access and owner. [Operator overloads](#operator-and-intrinsic-overloads) · [Typed action fields](CallableViewsAndCaptures.md#typed-action-fields)
+
+Prepare g and then f, once each, as written. If preparing g exits abruptly, f is skipped. Construction records the selections for later invocation. The call method computes `return self.outer(self.inner(x))`. An abrupt exit from the inner call skips the outer call. The outer call's own departures propagate normally. For example, `report · book` takes a `Quote`, passes the resulting `BookingOutcome` to the reporting action, and returns its `ReportId`. Its action view requires `@print` and `@report_base` at invocation. [Booking](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/freight.cod#L15-L17) · [Reporting](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/audit.cod#L8-L10)
+
+For a direct archive lookup, `shelf_for_batch(filing_batch(id))` calls the two ownerless functions. To retain the same policy for future reports, construct a receiver for each named function in the desk, compose the two functors, and pass the composed receiver to the monad library's `<$>`. An ownerless function value alone supplies no receiver for either factory. Formation, reservation failure and lifetime follow ordinary construction. The library defines the receiver fields and call methods for both operators. [Guide and archive example](../docs/IdiomaticCoD.md#retain-an-archive-policy-in-its-owner) · [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
 
 ### Augmented transfer
 

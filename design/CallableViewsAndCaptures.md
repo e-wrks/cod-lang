@@ -1,6 +1,6 @@
 # Function values, here callables and declared place aliases
 
-Design revision: 139 · Recorded: 2026-12-08 · Status: scoped callable contract; implementation boundaries recorded separately.
+Design revision: 140 · Recorded: 2026-12-09 · Status: scoped callable contract; implementation boundaries recorded separately.
 
 
 ## Language model: no closure abstraction
@@ -23,6 +23,8 @@ Acceptance rejects regional storage through nested and generic carriers as well 
 
 `action[-> A] throwing X from F in O` denotes a computation in the role of Haskell’s `m a`. A lexical action view borrows the selected receiver in O. A typed action field in a backed product stores a same-owner edge to that receiver and enough evidence to interpret its declared call. Initializing the field selects the original target once. Reading it creates a fresh lexical view. The receiver survives a backing move through its owner-relative edge. Each invocation uses the current bindings for F and the declared checked ceiling X. Ordinary function views, functor views and live `here` activations retain their lexical storage rules. [Shipment protocol](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#what-is-fixed-by-in-o)
 
+An already-bound functor parameter may initialize a compatible typed action field. Bind the receiver selected when the operand was prepared, with its call operator and checked access. A later reassignment or the end of the lexical holder leaves the field's edge intact. Binding a foreign-owner target is an error, even when its type and access match. For a member whose call body invokes such a field inside a `func`, the member's field contract must require a function selection on every initialization or rebind. A general action field can admit a `proc` and therefore cannot by itself justify that call. These rules also apply to user-defined receiver types. [Function and functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
+
 The library checks the two action fields of `data (>>=)` against their declared views. Its ordinary call method has the checked ceiling `throwing X1 | X2` and the incoming requirement `from F1 | F2`. The two sets have distinct kinds. The union preserves checked subtype coverage and canonical symbol identity through aliases. A wider declared view keeps its promise, and the existing handler and local-supply rules apply. The factory’s own construction effects and failures occur when it prepares the composite. Invoking it later runs its methods in the caller’s current context. [Shared operator and independent authors](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#one-library-for-independently-authored-actions)
 
 The bind factory returns its new receiver `in O` with `where {owner O}`.
@@ -33,6 +35,25 @@ the factory call. Later invocation follows the action's own contract.
 [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
 
 At the shipment field initializer, `issued = pure(issued_id)` means `issued = make pureReportId (planned `e-wrks/cod-seed`) in O`. The field supplies O and construction requires allocation authority there. Select the ordinary one-argument constructor, reserve the fixed receiver, evaluate the argument once, and bind the field when the receiver is ready. A reservation failure skips argument evaluation. An escaping initializer failure leaves the enclosing construction unpublished. Calling the field later uses the receiver’s niladic call method. This library type coexists with the named pure-function declaration. The saved report ID is an independent scalar under ordinary transfer rules. [Library and field construction](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#a-quote-selects-its-continuation)
+
+#### Mapping a report action
+
+The monad library supplies one `data (<$>)` family with typed `action source` and `action mapper` fields, an ordinary factory `proc (<$>)`, and a `proc` call method. A desk can lend any compatible receiver-bound archive function to the imported factory.
+
+```cod
+proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
+                action report:[BookingOutcome -> ReportId] from (@report_base, @print) in O)
+    -> action[BookingOutcome -> ArchiveShelf] from (@report_base, @print) in O
+    where {owner O} {
+    return mapper <$> report
+}
+```
+
+At `mapper <$> report`, prepare the mapper and the source once, in written order. Inside the library factory the new receiver binds its `source` field to the selected report receiver and its `mapper` field to the selected functor receiver. Both edges use their shared actual owner O. The factory requires allocation authority in O. A failed reservation leaves the mapped receiver unpublished and skips field initialization.
+
+For this unary source the library method computes `return self.mapper(self.source(outcome))`. For a niladic shipment it computes `return self.mapper(self.source())`. Forward the declared argument modes, pass the normal source result to the mapper with its declared access and owner, and deliver the mapper's result as declared. A mapper returning an action returns that action to the caller. Each invocation preserves the stages' checked departures and outstanding incoming requirements. A failed quote skips both subsequent filing and mapping, and a successful report reads the bindings active at invocation.
+
+Two calls through `shelve_with` can retain different archive policies for the same desk. Given report 171080, one maps it to shelf 17 and the other to shelf 99. Both selections survive reassignment and scope exit of the supplying lexical holder, and relocation of the desk backing. The authored call body applies to both. [Function composition](SymbolicDynamicScope.md#function-composition)
 
 #### Selecting a report by reference
 

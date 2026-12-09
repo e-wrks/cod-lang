@@ -14,7 +14,8 @@ val samples <- 1.5..=2.5 by 5e-1
 val difference <- offset - -1
 val ratio:Int64 // Int32 <- (1:Int64) // (3:Int32)
 val quotient <- 6/3
-func locate_report = shelf_for_batch·filing_batch
+## shelf and batch are functors bound to receivers in the same desk (showcase §12).
+func val locate_report:(ReportId)->ArchiveShelf in desk <- shelf·batch
 
 
 # 02 — Contextual Words Used as Ordinary Names

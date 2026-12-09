@@ -798,6 +798,37 @@ See [callable kinds](../design/CallableStorageAndHereAccess.md#callable-value-ki
 [function inputs](../design/CallableViewsAndCaptures.md#callable-owners-and-captures) and
 [direct lexical access](../design/CallableViewsAndCaptures.md#here-callables-and-direct-lexical-access).
 
+### Retain an archive policy in its owner
+
+For one lookup, call `shelf_for_batch(filing_batch(id))`. When a desk will file future reports,
+give each policy a receiver in that desk. A stateless receiver can delegate to the same named
+function. For example, the two archive policies below keep their branded argument and result types.
+
+```cod
+data BatchOfReport {}
+func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
+
+data ShelfOfBatch {}
+func const ShelfOfBatch.(())(batch:FilingBatch) -> ArchiveShelf { shelf_for_batch(batch) }
+```
+
+Suppose `desk` holds the report action and the caller can allocate there. Import `(·)` from
+`cod/lang` and `(<$>)` from the monad library. Bind each receiver as a functor, then map the
+composed functor over the source action:
+
+```cod
+func val batch:(ReportId)->FilingBatch in desk <- make BatchOfReport in desk {}
+func val shelf:(FilingBatch)->ArchiveShelf in desk <- make ShelfOfBatch in desk {}
+action shelved = (shelf · batch) <$> report
+```
+
+Calling `shelved(outcome)` files once. If the report number is 171080, `batch` yields 171 and
+`shelf` yields 17. The mapped action borrows the receivers for the desk’s lifetime. The local
+bindings can go out of scope before the action runs under the caller’s reporting context. For two procedural action
+views, `report · book` instead describes booking a quote and filing the resulting outcome.
+[Function composition](../design/SymbolicDynamicScope.md#function-composition) ·
+[Mapping a report action](../design/CallableViewsAndCaptures.md#mapping-a-report-action)
+
 ### Choose which dynamic context an operation should observe
 
 A procedure is appropriate when an operation depends on installed dynamic context. A direct named
