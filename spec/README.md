@@ -6,7 +6,7 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | [Reading CoD source](Source.md) | Expected enum members, delimiters, comma-separated forms, numeric inference and text literals. |
 | [Modules and program execution](Modules.md) | Dependency path forms, public selectors, entry selection, startup and shutdown order. |
-| [Values, types and owners](Storage.md) | Numeric conversions, reference qualifiers, allocation authority, relocation and region construction options. |
+| [Values, types and owners](Storage.md) | [Type family specializations](Storage.md#type-family-specializations-and-callable-kind), [member type inference in make by ctor](Storage.md#member-type-inference-in-make-by-ctor), numeric conversions, reference qualifiers, allocation authority, relocation and region options. |
 | [Calls, effects and failures](Calls.md) | Callable storage and forwarding, procedure call forms, incoming bindings, exception construction and propagation. |
 
 ## Builtin modules and bundled libraries
