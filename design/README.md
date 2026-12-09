@@ -1,0 +1,53 @@
+# CoD language design
+
+The [language charter](RegionalSemanticPlatformCharter.md) sets the project’s goals. These chapters record confirmed rules, proposals and open questions. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
+
+## Language and modules
+
+- [Domain language design: discussion and decision tracker](DomainLanguageDesign.md)
+- [Module worlds and flat TLS bindings](ModuleWorlds.md)
+- [Namespace modules with `__modu__.cod`](NamespaceModules.md)
+- [CoD project layout and bootstrap dependency roots](CodProjectStructureAndPkgMgmt.md)
+
+## Values, types and operations
+
+- [Typed enums](TypedEnums.md)
+- [Numeric literals and module defaults](NumericLiterals.md)
+- [Scalar units, strict brands and array index domains](ScalarUnitsAndIndexTypes.md)
+- [Named quantities and lossless numeric compatibility](NamedQuantitiesAndNumericCompatibility.md)
+- [Fixed-width fractions and representation-independent units](FixedWidthFractions.md)
+- [UTF-8 strings and C string arguments](Utf8Strings.md)
+- [Building and rendering UTF-8 text](StringBuilding.md)
+- [Type-level programming in CoD](TypeLevelProgramming.md)
+
+## Owners, storage and construction
+
+- [CoD regional ownership: syntax, semantics and use](RegionalOwnership.md)
+- [CoD Regional Memory Vision and Implementation Tracker](GraphGrainedMemoryManagement.md)
+- [Regional and lexical storage: reference-model refactoring](RegionalAndLexicalStorageRefactor.md)
+- [CoD construction, bits ADTs and region acquisition](ConstructionAndAcquisition.md)
+- [Reuse managers and placement](ReuseImplementationPlan.md)
+- [Native C interoperability](NativeInterop.md)
+
+## Calls, effects and control
+
+- [Callable storage and direct lexical access](CallableStorageAndHereAccess.md)
+- [Function values, here callables and declared place aliases](CallableViewsAndCaptures.md)
+- [Scalar call results and receiving storage](ScalarCallResults.md)
+- [Callable result-type inference](CallableResultInference.md)
+- [CoD symbols, dynamic scope and callable kinds](SymbolicDynamicScope.md)
+- [Global Variables Done Right: Module Worlds and TLS Bindings](GlobalVariablesDoneRight.md)
+- [CoD exception control and regional cleanup](ExceptionControl.md)
+- [Static checks for deferred execution](DeferredExecutionChecks.md)
+- [Ahead-of-time execution preparation and runtime micro-dispatch](AheadOfTimeExecutionPreparation.md)
+- [Actors and typed chan: network and cluster research](ActorChannels.md)
+- [Pure functions, knot-tying and tail calls: deferred research plan](ConstFunctionsAndTailCalls.md)
+
+## Library and research directions
+
+- [Ranged for-loops and synchronous generators](RangedForAndGenerators.md)
+- [Collection interfaces and bundled collections](CollectionsAndBuiltinContainers.md)
+- [Producers and Transformers for Nondeterministic Comprehensions](ProducersAndTransformers.md)
+- [Parser combinator lib support](ParserCombinatorLibSupport.md)
+
+For source formatting, see the [idiomatics guideline](../docs/IdiomaticsGuideline.md).

@@ -1,58 +1,11 @@
 # CoD language design
 
-Start with the [CoD language specification](spec/README.md) for the language rules, builtin modules and bundled libraries. The [language charter](design/RegionalSemanticPlatformCharter.md) sets the project’s goals, the [glossary](docs/CoDGlossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use. The design chapters below distinguish confirmed rules, proposals and open questions. A compiler can implement a subset. The [design topics](docs/DesignTopics.md) identify questions that still need a concrete use case.
+The [language charter](design/RegionalSemanticPlatformCharter.md) sets the project’s goals, the [glossary](docs/CoDGlossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
 
 ## Specification and design
 
-### Language and modules
-
-- [Domain language design: discussion and decision tracker](design/DomainLanguageDesign.md)
-- [Module worlds and flat TLS bindings](design/ModuleWorlds.md)
-- [Namespace modules with `__modu__.cod`](design/NamespaceModules.md)
-- [CoD project layout and bootstrap dependency roots](design/CodProjectStructureAndPkgMgmt.md)
-
-### Values, types and operations
-
-- [Typed enums](design/TypedEnums.md)
-- [Numeric literals and module defaults](design/NumericLiterals.md)
-- [Scalar units, strict brands and array index domains](design/ScalarUnitsAndIndexTypes.md)
-- [Named quantities and lossless numeric compatibility](design/NamedQuantitiesAndNumericCompatibility.md)
-- [Fixed-width fractions and representation-independent units](design/FixedWidthFractions.md)
-- [UTF-8 strings and C string arguments](design/Utf8Strings.md)
-- [Building and rendering UTF-8 text](design/StringBuilding.md)
-- [Type-level programming in CoD](design/TypeLevelProgramming.md)
-
-### Owners, storage and construction
-
-- [CoD regional ownership: syntax, semantics and use](design/RegionalOwnership.md)
-- [CoD Regional Memory Vision and Implementation Tracker](design/GraphGrainedMemoryManagement.md)
-- [Regional and lexical storage: reference-model refactoring](design/RegionalAndLexicalStorageRefactor.md)
-- [CoD construction, bits ADTs and region acquisition](design/ConstructionAndAcquisition.md)
-- [Reuse managers and placement](design/ReuseImplementationPlan.md)
-- [Native C interoperability](design/NativeInterop.md)
-
-### Calls, effects and control
-
-- [Callable storage and direct lexical access](design/CallableStorageAndHereAccess.md)
-- [Function values, here callables and declared place aliases](design/CallableViewsAndCaptures.md)
-- [Scalar call results and receiving storage](design/ScalarCallResults.md)
-- [Callable result-type inference](design/CallableResultInference.md)
-- [CoD symbols, dynamic scope and callable kinds](design/SymbolicDynamicScope.md)
-- [Global Variables Done Right: Module Worlds and TLS Bindings](design/GlobalVariablesDoneRight.md)
-- [CoD exception control and regional cleanup](design/ExceptionControl.md)
-- [Static checks for deferred execution](design/DeferredExecutionChecks.md)
-- [Ahead-of-time execution preparation and runtime micro-dispatch](design/AheadOfTimeExecutionPreparation.md)
-- [Actors and typed chan: network and cluster research](design/ActorChannels.md)
-- [Pure functions, knot-tying and tail calls: deferred research plan](design/ConstFunctionsAndTailCalls.md)
-
-### Library and research directions
-
-- [Ranged for-loops and synchronous generators](design/RangedForAndGenerators.md)
-- [Collection interfaces and bundled collections](design/CollectionsAndBuiltinContainers.md)
-- [Producers and Transformers for Nondeterministic Comprehensions](design/ProducersAndTransformers.md)
-- [Parser combinator lib support](design/ParserCombinatorLibSupport.md)
-
-For source formatting, see the [idiomatics guideline](docs/IdiomaticsGuideline.md).
+- [Language specification](spec/README.md) — language rules, builtin modules and bundled libraries.
+- [Language design](design/README.md) — detailed contracts, design decisions and open questions.
 
 ## Working papers
 
