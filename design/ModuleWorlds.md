@@ -1,6 +1,6 @@
 # Module worlds and flat TLS bindings
 
-Design revision: 119 · Recorded: 2026-12-04 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
+Design revision: 120 · Recorded: 2026-12-09 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
 
 
 ## The two sets of entities
@@ -393,6 +393,8 @@ using "./SourceStorage.cod" { SourceBytes, SourceLines, SourcePosition }
 ```
 
 The prefix publishes the same local identity that a separate `export name;` would publish after the declaration. This includes named `data`, `array`, `func`, `proc`, `enum` and `handle type` declarations. It applies to a foreign-marked declaration with a separately publishable identity under its existing rules, including a local `data "C"` or `proc "C"` declaration. Marking one method publishes its complete locally resolved callable family. Likewise a public type carries its existing constructors, methods or member table according to that type's contract. A private definition sharing only a foreign object's spelling cannot publish that foreign object by accident. Use the [publication-only re-export](#publication-only-re-export) when the public identity comes from upstream.
+
+On a named ownerless callable, `export own func` or `export own proc` both publishes the family and marks it as eligible for forwarding receivers. An `own` marker on a different method in that same family has the same effect on eligibility. Publication preserves the selected family interpretation and its eligibility through a renamed re-export. [Forwarding receivers](CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
 
 The prefix applies to a declaration that has a single publishable name, including a named overload family. For `export symbol @s :own handle S;`, the published name is the symbol identity `@s`. Another module can name its identity with `symbol from "m" @s` before any resource is installed. Anonymous forms, expressions, initializer blocks and individual fields have no such publication. Split a declaration of multiple independent identities when their visibility differs, or select them using standalone exports. Prefixing a declaration adds no initialization, repeats no method body and confers no additional extension grant. Existing `export name;`, `export from` and `export import` retain their uses and privacy checks.
 

@@ -1,6 +1,6 @@
 # CoD symbols, dynamic scope and callable kinds
 
-Design revision: 318 · Recorded: 2026-12-09 · Phase: language/application co-design.
+Design revision: 319 · Recorded: 2026-12-09 · Phase: language/application co-design.
 
 
 ## Ordinary storage and checked nullable access
@@ -2050,7 +2050,7 @@ Acceptance covers each spelling in a binding and as an operand, ordinary shadowi
 
 ### Contextual ownership qualifier
 
-`own` qualifies an ownership form only where the grammar accepts it. A declaration can say `own region` or `own handle`. A consuming region parameter or an owning region result uses `own region`. A go process entry procedure can declare both `own region` and `own handle` parameters, and a native handle constructor uses `make own handle`. The same spelling applies to the existing explicit `own exception` form. Bare `exception` already carries ownership. Ordinary region construction uses `make region`.
+`own` is contextual. Before a resource kind it qualifies an ownership form. A declaration can say `own region` or `own handle`. A consuming region parameter or an owning region result uses `own region`. A go process entry procedure can declare both `own region` and `own handle` parameters, and a native handle constructor uses `make own handle`. The same spelling applies to the existing explicit `own exception` form. Bare `exception` already carries ownership. Ordinary region construction uses `make region`.
 
 ```cod
 proc deliver(own region owned:Packet) -> own region :Packet {
@@ -2060,7 +2060,7 @@ proc deliver(own region owned:Packet) -> own region :Packet {
 func own(owned:u64) -> u64 { owned }
 ```
 
-In `deliver`, `own` introduces a qualifier and `owned` names the parameter. In the second declaration, both words undergo ordinary name lookup. A parser recognizes the qualifier from its grammatical position and the following resource keyword. Names such as `own(...)`, `owned(...)`, `record.own`, or `own` before a colon retain their usual interpretation. There is no compatibility qualifier spelled `owned`. The `owner O` binder continues to identify the actual owner. All transfer, borrowing, access and cleanup checks follow the corresponding resource contract.
+In `deliver`, `own` introduces a qualifier and `owned` names the parameter. In the second declaration, both words undergo ordinary name lookup. A parser recognizes the qualifier from its grammatical position. On a named ownerless method declaration, `own func` or `own proc` opts its callable family into forwarding receivers. `export own func` and `export own proc` also publish the family. [Named callable wrappers](CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables) Names such as `own(...)`, `owned(...)`, `record.own`, or `own` before a colon retain their usual interpretation. There is no compatibility qualifier spelled `owned`. The `owner O` binder continues to identify the actual owner. All transfer, borrowing, access and cleanup checks follow the corresponding resource contract.
 
 ### Ordinary names for traversal and storage
 
@@ -2136,7 +2136,7 @@ The operand contracts select the factory overload. The resulting receiver member
 
 Prepare g and then f, once each, as written. If preparing g exits abruptly, f is skipped. Construction records the selections for later invocation. The call method computes `return self.outer(self.inner(x))`. An abrupt exit from the inner call skips the outer call. The outer call's own departures propagate normally. For example, `report · book` takes a `Quote`, passes the resulting `BookingOutcome` to the reporting action, and returns its `ReportId`. Its action view requires `@print` and `@report_base` at invocation. [Booking](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/freight.cod#L15-L17) · [Reporting](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/surface/audit.cod#L8-L10)
 
-For a direct archive lookup, `shelf_for_batch(filing_batch(id))` calls the two ownerless functions. To retain the same policy for future reports, construct a receiver for each named function in the desk, compose the two functors, and pass the composed receiver to the monad library's `<$>`. An ownerless function value alone supplies no receiver for either factory. Formation, reservation failure and lifetime follow ordinary construction. The library defines the receiver fields and call methods for both operators. [Guide and archive example](../docs/IdiomaticCoD.md#retain-an-archive-policy-in-its-owner) · [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
+For a direct archive lookup, `shelf_for_batch(filing_batch(id))` calls the two ownerless functions. To retain the same policy for future reports, `(shelf_for_batch · filing_batch) <$> report` constructs forwarding receivers in the report's owner when each named function's family has an `own` method. The library factories consume the resulting receiver selections. An unmarked function can be wrapped with an explicitly authored data receiver. Formation, reservation failure and lifetime follow ordinary construction. The library defines the receiver fields and call methods for both operators. [Guide and archive example](../docs/IdiomaticCoD.md#retain-an-archive-policy-in-its-owner) · [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
 
 ### Augmented transfer
 

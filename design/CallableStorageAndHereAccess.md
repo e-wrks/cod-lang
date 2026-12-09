@@ -1,6 +1,6 @@
 # Callable storage and direct lexical access
 
-Design revision: 20 · 2026-11-28 · Confirmed source contract
+Design revision: 21 · 2026-12-09 · Confirmed source contract
 
 
 ## Callable value kinds
@@ -16,9 +16,35 @@ The final `in O` here qualifies the callable value as a whole. An owner on an ex
 
 Type-check the kind at initialization, assignment, symbol installation, argument passing and result delivery. Assigning a function value to a functor-value destination or a functor value to a function-value destination is a type error, even with identical parameter and result types and a provably live owner. A functor-value destination also checks the actual owner, receiver access and lifetime. Rebinding the source receiver slot leaves the selected receiver unchanged. [Symbol installation and reception](SymbolicDynamicScope.md#installing-a-functor-value)
 
+### Forwarding receivers for named callables
+
+A report action can pass its `ReportId` to an archive policy and keep the selected policy in the report's owner. The policy author opts a named ownerless callable family into this construction by writing `own` before `func` or `proc` on any one of its methods.
+
+```cod
+export own func shelf_for(batch:FilingBatch) -> ArchiveShelf {
+    return shelf_for_batch(batch)
+}
+
+func shelf_for(id:ReportId) -> ArchiveShelf {
+    return shelf_for_report(id)
+}
+
+action shelved = shelf_for <$> report
+```
+
+Here `report` produces a `ReportId`. The second method supplies the call, and the first method's marker makes the family eligible. Check the complete selected family under ordinary overload rules. The marker has no ranking weight. A function call contract requires every selection it admits to be a function. An action may call a procedure even when its checked and incoming sets are empty. The marker on a method supplies eligibility in either case. Moving or repeating the marker among methods of the same family preserves eligibility. Eligibility follows the marked method in the selected family view. A rename or transparent re-export preserves that view. Marking a method in an extension enables the extended family in that interpretation and leaves the upstream declaration under its own author's control. [Publication of a callable family](ModuleWorlds.md#public-definitions-and-grouped-selections) · [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
+
+**Where a bare name constructs a receiver.** Apply the shorthand to a name denoting the eligible declaration when an argument, field initializer, binding or return requires a receiver and the call contract and actual owner are uniquely established. Use ordinary bindings directly when they already satisfy the requested contract. An ownerless function-valued destination still receives an ordinary function value. A lexical variable holding a runtime-selected ownerless function supplies no named declaration for this shorthand. A direct invocation such as `shelf_for(id)` requires no wrapper.
+
+A short local declaration can supply the placement once. `func locate in desk = shelf_for_batch · filing_batch` binds the resulting functor. `action check in desk = consult_supervisor` constructs a forwarding receiver for the marked procedure and binds an action view. The selection supplies the inferred signature, including its checked ceiling and incoming symbols. An explicit signature can disambiguate a selection. Diagnose a missing opt-in at the name requiring a wrapper. Diagnose an ambiguous call, an undetermined owner, or missing allocation authority at the use. A programmer can still construct an explicitly authored receiver for an unmarked callable.
+
+**Construction and invocation.** The compiler supplies one ordinary forwarding data type per distinct resolved selection and concrete callable contract. Each wrapping occurrence constructs a fresh receiver in its required lexical or regional owner under the ordinary `make` rules. The marker on a declaration supplies no allocation authority. A function receiver forwards through its `func` call method. A procedural action receiver forwards through its `proc` call method with the bindings active at invocation. Preserve ordinary argument and result modes, owner relations, access, checked departures and incoming requirements. The receiver carries no lexical holder, live activation or saved handler. Reject wrapping if a required defining activation could expire before the call. A fresh synchronous `here` argument supplied when invoking the wrapper follows the ordinary forwarding rules. [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
+
+In `(shelf_for_batch · filing_batch) <$> report`, both named functions must be eligible. The statically established owner of `report` constrains the inner expression. Prepare the shelf wrapper, the batch wrapper and the composed receiver in order, then evaluate the report operand and construct the mapped receiver. A failed reservation skips the later work. No call to a wrapped operation occurs while forming the expression. Both operators retain their ordinary library factories and call bodies. [Function composition](SymbolicDynamicScope.md#function-composition) · [Mapping a report action](CallableViewsAndCaptures.md#mapping-a-report-action) · [Persistent wrapper identity](AheadOfTimeExecutionPreparation.md#stable-tags-for-forwarding-receivers)
+
 ### Here use and procedure calls
 
-Use [function value and functor value](#function-value-and-functor-value) for the two kinds written with `func`. Ordinary function values can be stored, passed or returned under their callable contract. A functor value also carries its receiver’s owner and access requirements. A `here` value may be invoked in its active scope or forwarded to another compatible `here` parameter in a synchronous call. It cannot escape. `proc` declares a procedure or a symbolic handler signature. Even a named proc with an empty body cannot initialize a callable-value holder.
+Use [function value and functor value](#function-value-and-functor-value) for the two kinds written with `func`. Ordinary function values can be stored, passed or returned under their callable contract. A functor value also carries its receiver’s owner and access requirements. A `here` value may be invoked in its active scope or forwarded to another compatible `here` parameter in a synchronous call. It cannot escape. `proc` declares a procedure or a symbolic handler signature. A named procedure cannot supply a first-class procedure value. An eligible name can construct a forwarding receiver for an action.
 
 ```cod
 func plus_one(n:u64) -> u64 { return n + 1u64; }

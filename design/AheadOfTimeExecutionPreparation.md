@@ -1,6 +1,6 @@
 # Ahead-of-time execution preparation and runtime micro-dispatch
 
-Design revision: 42 · Recorded: 2026-12-02 America/Los_Angeles · Status: AOT execution-preparation behavior and native-coverage contract; bounded experimental evidence; permanent mechanisms retain their separate review scopes.
+Design revision: 43 · Recorded: 2026-12-09 America/Los_Angeles · Status: AOT execution-preparation behavior and native-coverage contract; bounded experimental evidence; permanent mechanisms retain their separate review scopes.
 
 The ordinary `cod` driver uses the fast path to compile and run a program. The seed uses that path to build and keep `cod-booter`. The production `cfe` (Compile for Ever) command can spend more compile time improving the machine code and saves the executable for later use. Compiler modes and release milestones (planned `e-wrks/cod-seed`)
 
@@ -119,6 +119,14 @@ A discriminator inside a region is persistent payload. A compatible newer progra
 The prototype uses explicit definition-owned 64-bit IDs, independent of hashes, enumeration order or inventory size. A small catalog stored once in its fixture root binds each relevant ID to a qualified semantic key and the supported size/alignment. The reader validates those bindings before payload access. Conflicting meanings reject; there is no silent global uniqueness assumption, central registry service or remapping pass. The catalog is ordinary fixture data using the existing DBMR API, not a production header/loader change or another tag on every value.
 
 An independently compiled older writer and newer reader, with reordered definitions and an unrelated concrete type added, interpret the same saved bytes with identical results. A reader that swaps Example/Other ID meanings rejects before accessing their payloads. File bytes remain unchanged. This establishes stable discrimination for the documented root layouts; it does not prove arbitrary schema evolution, global identifier allocation or full file validity. Stable identity never authorizes an incompatible layout.
+
+#### Stable tags for forwarding receivers
+
+A persisted forwarding receiver must identify the named selection it will call in a compatible reader. Derive its tag by hashing a canonical encoding of the defining package identity **including its declared stable branch**, the fully qualified defining name, and an extensible kind. For a wrapper, the kind distinguishes the generated receiver and the semantic selection it forwards, including concrete generic arguments, the call contract and any observable difference in the selected method interpretation. Apply the same encoding rule even when a family currently has only one overload. An unrelated overload, a re-export, a reordered declaration or moving the `own` marker between methods preserves the tag. The use site, actual owner instance and native entry address do not participate. [Forwarding receivers](CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
+
+The package author maintains the published structures on the stable branch. Removing the last marker withdraws the shorthand and can break existing readers of the published wrapper. Preserve support for the old contract on that line or introduce the incompatible structure on a distinct stable branch. A stable tag establishes identity. The reader still needs compatible layout and an available interpretation. Reproducing a particular revision's behavior also requires selecting that revision or an explicitly compatible implementation.
+
+The booter uses the stable tag directly for the schema and selections it supports. It must detect conflicting meanings in its admitted vocabulary and refuse a required unknown or incompatible selection before using it. A supported DBMR must reopen under an independently compiled reader with reordered declarations and the same compatible definitions. The full per-image type table belongs to the production `e-wrks/cod` toolchain. The tag hash algorithm, width and encoding version require a consistent producer/reader choice for any supported format. [Image-local table and independent-reader case](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/protocol.md#image-local-type-references-across-two-cfe-executables)
 
 ## DBMR root-type compatibility planning
 
