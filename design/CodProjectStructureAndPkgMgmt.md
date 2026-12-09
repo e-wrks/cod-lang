@@ -61,6 +61,8 @@ On a host with directory symlinks, the bootstrap project can stage a developerâ€
 
 ## Migrating saved filing records with two local branches
 
+The broader production plan for `e-wrks/cod` is to maintain a history of package snapshots. A DBMR migration may need to load a historical snapshot together with the application's own set of private packages alongside its current dependencies. The example below follows one package across two branches. Snapshot representation and resolution policy remain open.
+
 An archive clerk has a saved filing for report `171080`. Two stable branches of the archive's Git repository each export `FilingRecord` from `archive/schema.cod`. On the old branch the record holds `report_number:UInt64`. On the new branch it holds `ref issued:IssuedReport`, whose `number` field contains that same report number. The migration command needs both definitions in one build.
 
 The developer selects the old branch's worktree and a second worktree containing the new definition. The new branch can still be local, and its latest field change can still be uncommitted. The command must compile against that edited definition even if the remote still describes the old shape. Moving either worktree to another directory leaves its package identity intact. [Local worktree dependencies and explicit package selection](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
