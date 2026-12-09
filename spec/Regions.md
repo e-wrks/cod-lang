@@ -42,11 +42,25 @@ Check root readiness and persistent layout. Trim only the unused tail, set capac
 | Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
 | The machine loses power | Process-exit visibility alone does not specify directory durability. The power-loss contract remains open. |
 
+## Migrating a DBMR between stable branches
+
+A single local migration entry can select the old and new branches of the same Git package. A package-defined nominal type in a persistent schema keeps its defining package identity at every occurrence, including nested fields and concrete type arguments. A stored callable selection likewise retains the defining identities needed to interpret it. A compatible reader built from another checkout of the same package can reopen the image. Distinct branches can publish types and callable families with identical names while retaining distinct identities. [Selecting both branches with a dependency alias](Modules.md#dependency-aliases-for-coexisting-branches)
+
+The production toolchain resolves the source DBMR in the context of the expected old schema. An entry can bind the old branch’s exported `Archive` as `LegacyArchive` and use it in `own region src:const LegacyArchive <- make const region(old_file, old_width -> ptr_bits)`. This establishes the expected schema before reading the file. For a format carrying stable identities, resolve each required stored type and callable selection against its defining package, module and interpretation in the reader. This includes referenced definitions from other packages. The entry’s dependency alias and its local name `LegacyArchive` never enter that comparison. An incompatible layout or an unresolved identity required for the typed open fails before graph access. A stored callable must resolve to a unique compatible selection before it can be used.
+
+Keep the source image readonly. Construct the destination privately under the new schema, explicitly mapping the values, graph edges and saved callable selections that the migration retains. A tag identifying an old selection cannot authorize calling a same-named new method. Publish the completed image at a fresh name. A reader selecting the new schema can reopen it. Ordinary layout, reference and callable compatibility checks apply to each image. The two-branch migration entry and its namespace resolution are production `e-wrks/cod` work. The booter’s direct stable-tag scope is specified below.
+
 ## Stable receiver identity
 
-For a persisted forwarding receiver, hash a canonical encoding of the defining package identity including its declared stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
+For a persisted forwarding receiver, hash a canonical encoding of the defining package's Git repository URL and stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
 
-The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. A booter using direct tags must detect conflicting meanings and refuse an unknown or incompatible required selection before use. The production toolchain owns the per-image type table. Producer and reader must agree on the encoding and hash for a supported format. The full durable table format and broader schema evolution remain design work.
+The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. Producer and reader must agree on the encoding and hash for a supported format.
+
+### Same-branch direct tags in the booter
+
+For a supported DBMR, an independently built reader for the same package must resolve the saved tags across checkout moves, reordered declarations and renamed imports. The booter uses the tag directly. At the correct image width, check the layout and require a unique compatible, executable interpretation for each saved selection required by the typed open. An unknown required tag, an incompatible selection or conflicting meanings in the admitted tag vocabulary must cause rejection before the reader grants access. Writer and reader can also prepare selections unused by this image.
+
+The production `e-wrks/cod` toolchain owns the per-image type table. Its durable format and broader schema evolution remain design work. [Cross-branch migration](#migrating-a-dbmr-between-stable-branches)
 
 ## Root access and owner roles
 

@@ -15,7 +15,11 @@
 
 ### Modules and identity
 
-**Package, namespace, module, command entry.** A package is a dependency and versioning unit. A namespace groups modules and nested namespaces. In the default production layout the project directory is the source root. Selecting a command namespace, such as `dispatch`, selects its `__main__.cod` and its dependencies. Other commands in the package can share ordinary modules. Each entry is an execution root and cannot itself be imported. [Project layout](../design/CodProjectStructureAndPkgMgmt.md#default-production-project-layout) · [Entry selection](../design/ModuleWorlds.md#packages-namespaces-and-entry-selection)
+**Package, namespace, module, command entry.** A package is a dependency and versioning unit. A Git package is identified by its Git repository URL and stable branch. A local worktree can supply the sources for that package to a build. [Package identity and worktrees](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
+
+A namespace groups modules and nested namespaces. In the default production layout the project directory is the source root. Selecting a command namespace, such as `dispatch`, selects its `__main__.cod` and its dependencies. Other commands in the package can share ordinary modules. Each entry is an execution root and cannot itself be imported. [Project layout](../design/CodProjectStructureAndPkgMgmt.md#default-production-project-layout) · [Entry selection](../design/ModuleWorlds.md#packages-namespaces-and-entry-selection)
+
+**Dependency alias.** A local name for a resolved package, for example `legacy` for the old stable branch in a migration project. It selects the package in which to look up a module. An export rename such as `FilingRecord as LegacyFilingRecord` names a declaration from the selected module in the caller’s scope. [Dependency alias rules](../spec/Modules.md#dependency-aliases-for-coexisting-branches)
 
 **Module world, TLS world.** Each module has its own semantic environment, its *module world*, with the symbol identities, types, callable contracts and methods it defines or integrates. The *TLS world* is the flat set of typed symbolic bindings in the current thread’s thread-local storage (TLS). A symbol can hold independent bits or a permitted reference to storage under its actual owner. Two modules can agree on an effect symbol’s identity and invoke whichever binding is active for it. [The two worlds](../design/ModuleWorlds.md#the-two-sets-of-entities)
 

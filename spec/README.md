@@ -5,9 +5,9 @@ Use the specification to look up a source form, public name, signature, result o
 | Chapter | What to look up |
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
-| [Modules and program execution](Modules.md) | Module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
+| [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, transfer, allocation authority and region options. |
-| [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition and publication, stable receiver identity. |
+| [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
 | [Ranges, slices and synchronous iteration](Iteration.md) | Range and slice construction, generator declarations, loop receivers, feedback, nonlocal exits and cleanup. |
