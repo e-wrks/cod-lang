@@ -2412,7 +2412,7 @@ Effect handlers supply the environment-specific interpretation of operations suc
 
 A library can provide one traversal and let each caller use either `for val n <- ascending() { ... }` or `ascending() (n) => { ... };`. Both select the same generator, enter the caller’s live lexical scope in the same order and deliver the same feedback. In the declaration, `yields` introduces a first here parameter named `yield`; `yield(item)` calls it. A written first here parameter such as `step` carries the same protocol. There is one method for the two call spellings. Changing the selected generator can change the visit order or membership effects under either spelling. [Ascending and descending in both call forms](RangedForAndGenerators.md#generalized-for-loops)
 
-For the proposed collection interface, `visit(xs) (index, item) => { ... };` exposes a readonly item for each visit. In a void visit, `continue;` finishes the current observation and `break;` ends the whole visit. The collection stays intact in both cases. A library function with a non-void result can also let the caller supply that result with `break value;`. [Collection examples](CollectionsAndBuiltinContainers.md#observation-and-owner-scope)
+For the proposed container interface, `visit(xs) (index, item) => { ... };` exposes a readonly item for each visit. In a void visit, `continue;` finishes the current observation and `break;` ends the whole visit. The collection stays intact in both cases. A library function with a non-void result can also let the caller supply that result with `break value;`. [Collection examples](CollectionsAndBuiltinContainers.md#observation-and-owner-scope)
 
 ### Callable containers and enumerative nondeterminism
 
@@ -2454,7 +2454,7 @@ return;
 
 The recorded routes are `(10, 20)`, `(10, 30)` and `(20, 30)`, in that order. Each outer candidate starts a fresh inner traversal. An empty inner traversal contributes zero routes. In a search procedure, `return true;` at the first accepted route exits both loops through their required cleanup. A bare `break;` at the same site ends only the current inner traversal. Completed writes and calls such as `record_route` keep their effects when search continues. A search that needs to undo a speculative update must arrange that explicitly.
 
-The example yields independent scalar values. For a borrowed yield, each component has one statically established owner throughout the traversal. A collection of independently owned objects can expose an ordinary visitor with an owner bound separately for each callback invocation, as in the proposed collection interface. [Fixed yield owners](RangedForAndGenerators.md#one-fixed-owner-per-borrowed-yield-component) · [Per-member visitation](CollectionsAndBuiltinContainers.md#observation-and-owner-scope)
+The example yields independent scalar values. For a borrowed yield, each component has one statically established owner throughout the traversal. A collection of independently owned objects can expose an ordinary visitor with an owner bound separately for each callback invocation, as in the proposed container interface. [Fixed yield owners](RangedForAndGenerators.md#one-fixed-owner-per-borrowed-yield-component) · [Per-member visitation](CollectionsAndBuiltinContainers.md#observation-and-owner-scope)
 
 #### Comparison with Haskell lists
 

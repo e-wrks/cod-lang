@@ -17,7 +17,7 @@
 集合层面需要区分观察、取走成员与消费遍历。消费遍历每成功交接一次才移除一个成员；提前退出时，未交接的成员按原顺序留在集合中。循环头持有的旧对象在下次交接覆盖赋值时释放，循环整体退出时释放仍持有的最后一个对象。
 
 `UnhandledDeferError.exceptions` 这一具体实例已经有独立成员所有权、
-只读枚举及单成员转移契约。该实例的确认不自动批准完整的通用集合接口。
+只读枚举及单成员转移契约。该实例的确认不自动批准完整的通用容器接口。
 
 ### 留待具体业务用例
 
@@ -184,7 +184,7 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 **已确认的分工。** 规划中的 `e-wrks/cod` 负责设计和开发类 Megaparsec 的 CoD 解析库，在生产编译器的 lexer 和 parser 中使用，并参照 Edh 组织产生式。booter 继续用递归下降处理 bootstrap 子集和固定优先级。生产实现完成后，另行决定是否将其中一部分回移到 booter。项目用户的决定 · 编译器分工 · [Edh 解析器](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs)
 
-**生产规划。** booter 编译 CoD 文法构建程序和使用捆绑库 `pcl.cod` 的 `e-wrks/cod` 前端。构建程序发布独立的 DBMR 文件 `cod.grammar`，安装后的前端只读打开它，交给解析 HLVM 执行。已有 reader 可执行之后用受支持操作构成的新文法，在开始解析前诊断不兼容的操作和类型连接。每次解析分别提供输入、检查点、四条同步续延及可写的 AST owner。其它库使用者仍可在一个 lexical scope 中组合规则并消费结果。编译器分工 (planned `e-wrks/cod-seed`) · [安装版用例](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
+**生产规划。** booter 编译 CoD 文法构建程序和通过顶层命名空间 `pcl` 使用捆绑解析组合子库（pcl.cod）的 `e-wrks/cod` 前端。构建程序发布独立的 DBMR 文件 `cod.grammar`，安装后的前端只读打开它，交给解析 HLVM 执行。已有 reader 可执行之后用受支持操作构成的新文法，在开始解析前诊断不兼容的操作和类型连接。每次解析分别提供输入、检查点、四条同步续延及可写的 AST owner。其它库使用者仍可在一个 lexical scope 中组合规则并消费结果。编译器分工 (planned `e-wrks/cod-seed`) · [安装版用例](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
 
 [Parser combinator lib support 预研 WIP](../design/ParserCombinatorLibSupport.md) 保留了一组独立生命周期用例：复用同一文法，释放第一棵 AST 后仍能使用第二棵。首选研究接口用四个同步 `here` 回调区分消费与否、成功与失败，以 Megaparsec 9.8.3 对照分支路由、状态恢复、诊断和整文件恢复。区域 action 字段保存同一 owner 中的接收者；异构子规则还需要验证每条连接的结果类型和本次调用的输出 owner。
 

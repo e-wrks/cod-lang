@@ -56,7 +56,7 @@ See [callable and effect forms](../spec/Calls.md), [results and deferred cleanup
 The reference covers [synchronous iteration](../spec/Iteration.md), [collections](../spec/libraries/Collections.md) and [filesystem paths](../spec/libraries/Paths.md).
 
 - [Ranged for-loops and synchronous generators](RangedForAndGenerators.md)
-- [Collection interfaces and bundled collections](CollectionsAndBuiltinContainers.md)
+- [Container interfaces and collection implementations](CollectionsAndBuiltinContainers.md)
 - [Producers and Transformers for Nondeterministic Comprehensions](ProducersAndTransformers.md)
 - [Parser combinator lib support](ParserCombinatorLibSupport.md)
 
