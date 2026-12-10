@@ -1,27 +1,49 @@
 # Container interfaces and collections
 
-The collection interfaces specify their operations independently of a provider’s backing. Select a provider by its ordering, access and removal guarantees. [Packing slip, stock tally and checklist examples](../../design/CollectionsAndBuiltinContainers.md#first-edition-scope)
+A **container interface** specifies the operations and guarantees a caller can rely on. A **collection implementation** supplies concrete behavior and storage, as `dict` does for `map`. **Collections** is the collective term for such implementations. Clients select bundled collection implementations from the `containers` namespace. [Packing slip, stock tally and checklist examples](../../design/CollectionsAndBuiltinContainers.md#first-edition-scope)
 
-## Interfaces and providers
+## Public modules
 
-| Interface or provider | Operations and results |
+| Module | Public surface |
+| --- | --- |
+| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set` and `series` and publishes the applicable free operation families `lookup`, `contains`, `put`, `add`, `remove`, `len` and `visit`. A client can use the vocabulary alone. |
+| `containers/deque` | `deque` and its operations on both ends. |
+| `containers/vector` | `vector` and its growth and indexed operations. |
+| `containers/dict` | `dict` and its insertion-ordered map operations. |
+| `containers/hash_set` | `hash_set` and its insertion-ordered set operations. |
+| `containers/tree_map` | `tree_map` and its key-ordered map operations. |
+| `containers/tree_set` | `tree_set` and its key-ordered set operations. |
+| `containers/maybe` | The tagged optional `Maybe` and its alternatives `Just` and `Nothing`. |
+| `containers` | A common entry re-exports the shared vocabulary and the six collection implementations with their operations, preserving the defining identities. |
+
+Each bundled collection implementation has its own defining module. A work queue can select `using "containers/deque" { deque, push_back, pop_back }`. A program extending the shared lookup family can write `import "containers/interfaces" lookup`. Selecting a child requires only its own dependencies. A re-export retains the family identity, and the selected interpretation determines the available methods. [Module selection and extension](../Modules.md#visibility-and-family-identity)
+
+A vector client can select `vector` from `containers/vector` with any permitted reuse manager. The intrinsic manager type `Reuse` and policy family `@reuse` are defined in `cod/lang`. The location of a concrete manager’s bookkeeping is an implementation choice. [Manager selection and field policy](../BuiltinModules.md#manager-selection-and-field-policy)
+
+Re-exporting an existing declaration under another path preserves its defining identity. Moving the declaration itself to a different module changes that identity. A previously published DBMR referring to the old definition remains subject to the ordinary identity and schema compatibility checks. [Package and module identity](../Modules.md#git-package-identity-and-local-worktree-dependencies) · [Persistent type and callable identities](../Regions.md#same-branch-direct-tags-in-the-booter)
+
+<a id="interfaces-and-providers"></a>
+
+## Container interfaces and collection implementations
+
+| Container interface or collection implementation | Operations and results |
 | --- | --- |
 | `map[K,V]` | `lookup(m,k)` yields a nullable loan of the stored V in the map owner. A readonly map yields readonly access. `put` inserts or updates and returns void. `remove` returns whether an entry was removed. `visit` lends a const key and a value with the access allowed by the receiver. |
 | `dict[K,V]` | A map that visits in insertion order. Updating an equal key retains its original stored key and position. Deleting and reinserting appends a new entry. |
-| `sorted_map[K,V]`, `tree_map[K,V]` | The interface requires key-ordered traversal. The bundled tree provider implements it. Key ordering and map equality must agree on which keys are distinct. |
-| `set[K]`, `hash_set[K]` | The interface requires each distinct key to be visited once. `add` and `remove` return true on a membership change. The bundled hash provider retains first insertion order. |
+| `sorted_map[K,V]`, `tree_map[K,V]` | The interface requires key-ordered traversal. The bundled `tree_map` implements it. Key ordering and map equality must agree on which keys are distinct. |
+| `set[K]`, `hash_set[K]` | The interface requires each distinct key to be visited once. `add` and `remove` return true on a membership change. The bundled `hash_set` retains first insertion order. |
 | `sorted_set[K]`, `tree_set[K]` | The interface requires key-ordered traversal. Equal keys appear once in that traversal. |
-| `series` | A readable numeric provider exposes its logical length and one independent value at each ordinal from zero up to that length. A strided or computed provider can satisfy this interface. |
+| `series` | A readable numeric series exposes its logical length and one independent value at each ordinal from zero up to that length. A strided view or computed series can satisfy this interface. |
 | `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. A later push cannot recycle a slot already handed out this way. |
 | `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. |
 
 `key in collection` and `key not in collection` evaluate the key first and the collection second, then invoke the selected `contains(collection, key)`. Membership in a map tests for the presence of the slot. A stored zero or null still counts as present. The public `hash` of a key yields `UInt64`. Hash collisions require an equality check.
 
-`len` gives an independent `UInt64` count. A map lookup borrows the input key under its own owner. Inserting a new key must prepare a suitable key in the map owner before publishing the entry. Allocation failure preserves the previous members and their order. Allocating providers use the reuse manager selected for the instance. Growth must preserve existing valid target loans under the provider’s contract. [Key ownership](#keys-and-provider-order) · [Collection storage](../BuiltinModules.md#manager-selection-and-field-policy)
+`len` gives an independent `UInt64` count. A map lookup borrows the input key under its own owner. Inserting a new key must prepare a suitable key in the map owner before publishing the entry. Allocation failure preserves the previous members and their order. Allocating collections use the reuse manager selected for the instance. Growth must preserve existing valid target loans under the collection’s contract. [Key ownership](#keys-and-traversal-order) · [Collection storage](../BuiltinModules.md#manager-selection-and-field-policy)
 
 ## Collection operations
 
-| Call or selection | Applicable provider and result |
+| Call or selection | Applicable collection and result |
 | --- | --- |
 | `len(xs)`, `a.size` | Independent `UInt64` logical count, or runtime length of a fixed array. The count is independent of the index or key type. |
 | `contains(xs, k)`, `k in xs`, `k not in xs` | Map or set membership. The infix forms prepare k before xs. |
@@ -34,7 +56,7 @@ The collection interfaces specify their operations independently of a provider�
 | `push_front(q, x)`, `push_back(q, x)` | Prepare the item in the deque owner before linking. Failure preserves both endpoints. |
 | `pop_front(q)`, `pop_back(q)` | Mutable deque. Return null on empty or a loan of the detached slot. |
 | `append(v, x)` | Growable vector. Prepare any replacement storage and publish only on success. |
-| `take_at(xs, i)`, `drain(xs)` | On providers admitting removal, commit one removal per successful handoff. An early exit leaves the suffix. |
+| `take_at(xs, i)`, `drain(xs)` | On collections admitting removal, commit one removal per successful handoff. An early exit leaves the suffix. |
 | `Maybe`, `Just`, `Nothing` | Tagged optional payload. A present nullable item and absence are distinguishable. |
 
 ## Indexed storage and traversal
@@ -49,7 +71,7 @@ The intrinsic `array[E,I]` is one-dimensional. The default axis is `UInt32`. A n
 
 An indexed read supplies the declared value or borrow. Indexed value transfer writes into the selected destination. Indexed reference binding selects a target for an eligible ref or ptr slot. Under default bounds checking an invalid index raises `IndexOutOfBoundsError`. The builtin indexed transfer checks its destination before evaluating the right-hand side. [Bounds failures](#bounds-and-indexed-destinations)
 
-`visit` observes elements in provider order and leaves membership intact on a callback departure. `fold(xs, seed)` returns the seed on an empty input. Where a provider supports removal, `take_at` removes one member and `drain` commits one removal per handoff. An early exit leaves the unvisited suffix. The dedicated exception batch transfers the selected exception’s owner on removal. A nullable pointer can represent a slot loan. Use the bundled tagged `Maybe` when absence must be distinguishable from a present nullable payload. [Observation and removal](#observation-and-removal)
+`visit` observes elements in the collection’s specified order and leaves membership intact on a callback departure. `fold(xs, seed)` returns the seed on an empty input. Where a collection supports removal, `take_at` removes one member and `drain` commits one removal per handoff. An early exit leaves the unvisited suffix. The dedicated exception batch transfers the selected exception’s owner on removal. A nullable pointer can represent a slot loan. Use the bundled tagged `Maybe` when absence must be distinguishable from a present nullable payload. [Observation and removal](#observation-and-removal)
 
 ## Bounds and indexed destinations
 
@@ -67,6 +89,8 @@ An ordinary bracket call checks the fixed-arity group (including applicable para
 
 An exception batch owns each retained exception. Non-consuming visitation lends the selected item for the callback. An owning handoff consumes exactly one selected member and transfers its release obligation. Compare the [completion after a drain](../ResultsAndCleanup.md#deferred-failures-and-return-state).
 
-## Keys and provider order
+<a id="keys-and-provider-order"></a>
 
-A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare and hash consistently while stored. Equal keys denote one entry. Check equality even when hashes match. The insertion-ordered providers retain the first position and stored key on update. Removing and reinserting puts a new member at the end. The sorted providers visit key order and require ordering equivalence to agree with membership. A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating provider pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)
+## Keys and traversal order
+
+A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare and hash consistently while stored. Equal keys denote one entry. Check equality even when hashes match. The insertion-ordered collections retain the first position and stored key on update. Removing and reinserting puts a new member at the end. The sorted collections visit key order and require ordering equivalence to agree with membership. A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating collection pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)

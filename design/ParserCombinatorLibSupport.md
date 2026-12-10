@@ -1,13 +1,13 @@
 # Parser combinator lib support
 
-Research WIP · revision 11 · 2026-12-09
+Research WIP · revision 12 · 2026-12-10
 
 Can a reusable grammar be ordinary CoD data, while an effectful call on each rule delivers one of Megaparsec's four outcomes to its caller? The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
 
 ## Packaged production parser
 
-The booter compiles the CoD grammar builder and the production frontend with bundled `pcl.cod`. The builder publishes `cod.grammar`, the typed grammar program, as an external DBMR. The installed `e-wrks/cod` frontend opens that image read-only and runs its entry on the parsing HLVM supplied by `pcl.cod`. The booter’s existing parser can read both bootstrap inputs. Other clients can use the same library to compose their own rules in a lexical scope. Compiler delivery (planned `e-wrks/cod-seed`)
+The booter compiles the CoD grammar builder and the production frontend with the bundled parser-combinator library, **pcl.cod**. Clients select its public entry as `pcl`. Put the shared rule and combinator code in modules under `pcl/`; the example grammar can supply its own expression and AST types. The builder publishes `cod.grammar`, the typed grammar program, as an external DBMR. The installed `e-wrks/cod` frontend opens that image read-only and runs its entry on the parsing HLVM supplied by the parser-combinator library. The booter’s existing parser can read both bootstrap inputs. Other clients can use the same library to compose their own rules in a lexical scope. [Namespace and client selection](../spec/Modules.md#parser-combinator-library-namespace)
 
 The grammar stores reusable rules and typed child connections. Each parse supplies the input, a writable output owner, checkpoint and recovery state, dynamic bindings and four live continuations. The library implements sequence, ordered choice and checkpoint behavior once for all grammar authors. An empty failure allows the right alternative to start from the saved state. A consumed failure commits the choice. An empty success selects its branch. Consumption on a successful left sequence affects how the next rule’s outcome is reported. [Rule interface](#the-rule-interface) · [Combinator behavior](#how-the-combinators-route-control)
 

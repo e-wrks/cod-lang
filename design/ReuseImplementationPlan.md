@@ -26,6 +26,14 @@ The acceptance workload uses a fixed-slot strategy through `nodes` and two indep
 
 The type's `reuse` declaration continues to select fields. The selected manager receives the completed offers and decides storage bookkeeping and allocation. Multiple policy roots do not create multiple field-selection policies or a runtime-installed global manager.
 
+## Size-class free lists for the bootstrap collections
+
+The planned `SizeClassReuse` manager keeps a free list for each occupied class in its actual owner. A class records the byte length of a whole free extent and its guaranteed starting alignment. Returning an eligible extent adds it to the corresponding list. An extent supplied explicitly by the caller takes the same path as a detached deque link or a retired vector backing. Each manager instance has its own lists.
+
+For a fixed-size claim, use the requested type’s layout in the actual owner. For an array, use the complete layout for the requested count, including the header, padding and stride. Select a nonempty list of the same byte length with sufficient alignment. Prefer the requested alignment, then try a more strongly aligned extent. Check the typed fit and withdraw one extent on a hit. Other free extents stay available. A miss uses the ordinary fresh reservation from that owner and propagates its failure. The initial policy uses whole extents. [Layout queries](RegionalOwnership.md#layout-queries-on-typed-raw-pointers) · [Managed acquisition](ConstructionAndAcquisition.md#managed-backing-construction)
+
+For the deque, pop two byte items and keep both returned item loans. Push two new bytes and observe reuse of both distinct detached links, once each, while the original loans still read their original values. With only those two links available, a third link request reaches the fresh path. The link is eligible for a shallow offer. Its bookkeeping must allow pop to complete without fresh allocation. For vectors, return the old backing only after publishing its replacement. The class heads and links remain usable across owner backing movement. Applications can select other implementations of `Reuse`.
+
 ### Tuning a concrete manager
 
 Keep each storage decision and its settings together in the concrete manager. An application selects the implementation and supplies any supported settings when it constructs that instance. For example, a variable-size manager could let an application choose the smallest useful remainder to keep after a split. The manager enforces the space and alignment its bookkeeping needs for every setting. A second instance in the same region can keep its default. Both use the same vector growth code and the same type-defined field policy.

@@ -66,6 +66,10 @@ The project directory is the source and namespace root. Stage bootstrap dependen
 | `__modu__.cod` | Public interface of that namespace. A command can coexist with that reusable interface. Extensionless library selection resolves this file. |
 | An explicitly named `.cod` file | Ordinary file module. A relative selection by the parent interface can reach its private definitions for deliberate publication. |
 
+### Parser-combinator library namespace
+
+The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
+
 ## Visibility and family identity
 
 Explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind or an inapplicable method on the winning binding is an error at that use.
