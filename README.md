@@ -24,7 +24,7 @@ The [language charter](design/RegionalSemanticPlatformCharter.md) sets the proje
 
 **Planned `e-wrks/cod-seed`.** The `seed/` directory will contain the C++ translator for trusted CoD. It builds the CoD-written bootstrap stage in `booter/`, which checks its own source and produces the next booter. Milestone GitHub Releases will identify delivered bootstrap versions.
 
-**Planned `e-wrks/cod`.** This repository will own `cod` for compile-on-demand, `cfe` for optimized builds, `codp` for package management, and `ffe` (Format For Ever) for source formatting.
+**Planned `e-wrks/cod`.** This repository will own `cod` for compile-on-demand, `cfe` for optimized builds, `codp` for package management, and `ffe` (Format For Ever) for source formatting. Its distribution will include an operator vocabulary module with precedence levels at multiples of 100, leaving room for community operators between those levels. [Infix vocabulary and bootstrap scope](spec/Source.md#user-defined-infix-fixity)
 
 A production DBMR migration may need a historical package snapshot and the application’s private packages. In the two-branch filing example, `codp` selects both worktrees, the reader opens the saved graph under the old schema, and the command publishes a converted graph under the current schema. [Production migration acceptance](design/CodProjectStructureAndPkgMgmt.md#production-migration-acceptance) · [Historical package snapshots](design/CodProjectStructureAndPkgMgmt.md#historical-package-snapshots)
 

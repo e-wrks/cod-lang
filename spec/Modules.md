@@ -43,6 +43,12 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and publish chosen names. An exported alias preserves the defining identity. `default { ... }` selects published spellings, including re-exports. `default export` adds the published entry to that set. A mark on a method selects the published family. Repeated marks on the same entry are idempotent.
 
+### Selecting user-defined infix operators
+
+To use another module’s user-defined operator in infix notation, the consumer must write a `using` or `import` whose expanded selection includes that operator. A named selection, a published default or an all-public selection can supply it. For example, if `digits` publishes `(<+>)` in `default { (<+>) }`, then `using "digits"` brings `<+>` into infix scope. Selecting only a type leaves `<+>` unavailable in infix notation. Report the unavailable operator at its complete token span.
+
+Independent operator declarations in different modules have distinct identities. Either selection verb can rename an operator. A selected symbolic alias carries the family’s declared fixity, including through a re-export. Reject an explicit selection that would bind two distinct operator identities to one local spelling, even if the spelling is unused, the fixities agree or the method signatures are disjoint. Identify both origins. Selecting the operators under distinct local spellings admits both. The ordinary rule for repeated paths to the same identity with an equivalent interpretation applies. [Visibility and family identity](#visibility-and-family-identity) · [Infix grouping](Source.md#user-defined-infix-fixity)
+
 ## Entry and lifetime
 
 The project directory and each immediate dependency directory under `.cod/packages/` are package roots in the bootstrap layout. A command selects one namespace’s `__main__.cod`. Reusable declarations belong in an ordinary module or a namespace’s `__modu__.cod`. Selecting or re-exporting an entry as a library is an error. A package can provide several commands, a library alone, or both. [Project layout](#project-roots-and-entry-files)
