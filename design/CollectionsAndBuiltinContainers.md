@@ -15,6 +15,18 @@ The `UInt32` default applies to the public axis of `array[E]` and `vector[E]`. T
 
 The growable vector remains the planned bundled provider for append, logical length and indexed access under its existing element-mode and instance-bound reuser contract. Growth prepares replacement backing and publishes it on success. The catalog and plotting interfaces leave the backing strategy to their provider. [Vector workload and publication](ReuseImplementationPlan.md)
 
+Consider the packing station that pops order A and still reads it after queuing B. The deque can reuse A’s detached link for B because A’s item slot remains in the deque owner. An inline item in the recycled link would let the push overwrite the caller’s A. Preparing the slot and link before attaching either keeps a failed push from changing the queue. [Deque and vector storage contracts](../spec/libraries/Collections.md#detached-deque-items-and-vector-slot-loans)
+
+The compiler’s visit vector has a different caller. Suppose visit `id` holds the byte 19 and the vector is full. The caller wants that original byte for a comparison after appending another visit and updating the first one.
+
+```cod
+val saved:UInt8 <- visits[id]
+append(visits, 0:UInt8)
+visits[id] <- 31:UInt8
+```
+
+The copy still reads 19 and a fresh indexed read gives 31. The append can replace the entire cell array. Retaining a loan into the old array would give the caller no valid way to read the new slot. A vector of references can likewise replace its array of reference slots while the independently live targets stay where their references lead. [Visit-vector workload at extraction](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/workloads/level-2/vector-index-storage.cod#L10-L31)
+
 Separate list, queue and stack representations would duplicate operations already served here. The editor needs an occurrence's position in a pinned revision. A stable handle across unrelated edits or constant-time splicing would need another consumer. Call-scoped variadic packs support their declared item modes and ordered forwarding, with their existing call lifetime. They acquire no independent storage or structural mutation API. Matrix shapes, slicing rules and origins belong to the defining library. The dedicated exception batch retains its owning handoff. This edition introduces no general collection of independently owned elements. The telemetry example motivates a codec-specific experiment, with no additional bundled type.
 
 ### Storage for allocating collections

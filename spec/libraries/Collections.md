@@ -12,8 +12,8 @@ The collection interfaces specify their operations independently of a provider�
 | `set[K]`, `hash_set[K]` | The interface requires each distinct key to be visited once. `add` and `remove` return true on a membership change. The bundled hash provider retains first insertion order. |
 | `sorted_set[K]`, `tree_set[K]` | The interface requires key-ordered traversal. Equal keys appear once in that traversal. |
 | `series` | A readable numeric provider exposes its logical length and one independent value at each ordinal from zero up to that length. A strided or computed provider can satisfy this interface. |
-| `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. A later push cannot recycle a slot already handed out this way. |
-| `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. |
+| `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. The link and item slot are independently reusable. A later push preserves the returned slot. |
+| `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. The vector retains its slots. A loan into the old element storage expires when replacement storage is published. |
 
 `key in collection` and `key not in collection` evaluate the key first and the collection second, then invoke the selected `contains(collection, key)`. Membership in a map tests for the presence of the slot. A stored zero or null still counts as present. The public `hash` of a key yields `UInt64`. Hash collisions require an equality check.
 
@@ -36,6 +36,14 @@ The collection interfaces specify their operations independently of a provider�
 | `append(v, x)` | Growable vector. Prepare any replacement storage and publish only on success. |
 | `take_at(xs, i)`, `drain(xs)` | On providers admitting removal, commit one removal per successful handoff. An early exit leaves the suffix. |
 | `Maybe`, `Just`, `Nothing` | Tagged optional payload. A present nullable item and absence are distinguishable. |
+
+## Detached deque items and vector slot loans
+
+A deque push prepares an item slot in the deque’s actual owner, separately from its structural link, before publishing the new end. On a nonempty pop the deque saves the item reference and unlinks the node. Only the structural link is eligible for a shallow offer to the deque’s selected reuse manager. The returned slot survives reuse of that link, including a later push at either end. Pop requires structural write access and can complete without fresh allocation. The caller can leave the item in its owner or offer it for reuse once permitted uses have finished. [Reuse obligations](../BuiltinModules.md#manager-selection-and-field-policy)
+
+The vector controls the lifetime and reuse of its element storage. Indexed access and visitation grant access to an element under its declared mode. The right to detach or spare the vector slot stays with the vector. A loan into an inline cell is valid while that storage remains current and the cell still denotes the selected element. A write to that same live cell is observable through the loan. Publishing replacement storage or removing or repurposing that cell ends the loan. If growth fails before publication, the existing cells remain current. Relocating the enclosing owner’s backing preserves a live loan through its owner-relative reference. [Regional backing movement](../Regions.md#graph-edges-and-backing-movement)
+
+A caller needing the value observed at a particular time copies it into its own destination while the loan is valid and before any operation that could invalidate the loan or change the value. For a bits element, `val saved:UInt8 <- visits[id]` makes such a copy. A reference obtained by following a `ref` or non-null `ptr` element borrows the selected target under its own lifetime and access rules. A target that stays live independently of the vector’s reference slot remains accessible through that target loan after the slot is replaced. An independent copy of a referenced object or graph requires the applicable explicit copy operation. [Payload transfer and reference binding](../Storage.md#payload-transfer-and-place-selection)
 
 ## Indexed storage and traversal
 
