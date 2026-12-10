@@ -64,6 +64,22 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
 | `·`, `<$>`, `>>=` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
 
+### User-defined infix fixity
+
+An operator family’s *fixity* consists of its precedence and associativity. CoD accepts only **absolute numeric precedence**. The defining vocabulary declares the rank and left, right or nonassociative behavior. A higher number binds more tightly. Participating package authors follow the scheme published by their agreed vocabulary module. They coordinate revisions to the scheme and update the vocabulary and affected packages together.
+
+Group each written expression using the fixities visible in its module before selecting methods by operand type. Renaming, re-exporting or adding an overload preserves the family’s fixity. Importing a helper can adapt its callable interpretation while preserving the grouping of its source body. [Selecting user-defined infix operators](Modules.md#selecting-user-defined-infix-operators)
+
+For an unparenthesized chain `a op1 b op2 c`, higher precedence groups first. At equal precedence, the following cases apply to repeated and distinct operator spellings alike.
+
+| Associativity of `op1` and `op2` | Grouping |
+| --- | --- |
+| Both left-associative | Group `a op1 b` first. |
+| Both right-associative | Group `b op2 c` first. |
+| Opposite directions, or either operator is nonassociative | Reject the ambiguous chain and require explicit parentheses. |
+
+Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics. The production compiler owns custom operator declarations. Declaration spelling and the numeric representation of ranks remain open. [Worked examples](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+
 ## Typed enum domains
 
 Declare at least one value with a fixed-width integral backing. A canonical member can give a representable integer literal, including a negative code for a suitable backing type. An omitted first code is zero. Each subsequent omitted code is the previous canonical code plus one, checked for overflow and uniqueness. Explicit gaps and out-of-order explicit codes are permitted. An alias names an earlier member of the same enum. It consumes no code and contributes no distinct case. Reject duplicate spellings, independently declared duplicate codes, and forward, foreign or cyclic aliases.
