@@ -54,13 +54,13 @@ Two local definitions of the same signature are an error. A `using` selection or
 
 Future diagnostics issue a **warning** when a cross-module imported method override contains no bound delegation to its predecessor. The author can opt in to **info** severity for this diagnostic. Full replacement is legal. A delegation in one branch suffices, including when a particular invocation takes another branch. This diagnostic applies only to an imported same-signature override. Adding an overload or specializing a child receiver carries no obligation to delegate.
 
-Export means **make an identity importable under a public alias** (H-247). For a symbol-identified callable it publishes the entire method set available in that module (H-374); no per-method private subset is hidden inside the published family. The complete family can have zero methods, including when a procedure symbol has only its declared procedure type. View compatibility constrains usable calls, not publication privacy. Public aliases are a separate mapping from local lookup names. An ordinary `export name;` publishes the identity selected by that local name. `export from "source.cod" name [as public_name];` instead publishes the explicitly selected upstream object without creating an own local alias or extension target; a private local namesake remains private. `export import` publishes the identities selected by the import, including admitted associated callables. A competing local name does not retarget that publication. Two public aliases may expose the same identity; a single public alias cannot denote two conflicting identities. Selection-as followed by export can publish that local alias; export from also permits an independently chosen public alias.
+Export means **make an identity importable under a public alias** (H-247). For a symbol-identified callable it publishes the entire method set available in that module (H-374); no per-method private subset is hidden inside the published family. The complete family can have zero methods, including when a procedure symbol has only its declared procedure type. View compatibility constrains usable calls, not publication privacy. Public aliases are a separate mapping from local lookup names. An ordinary `export name;` publishes the identity selected by that local name. `export from "source.cod" name [as public_name];` instead publishes the explicitly selected upstream object without creating an own local alias or extension target; a private local namesake remains private. `export import` publishes the identities selected by the import, including public member families carried by a selected type. A competing local name does not retarget that publication. Two public aliases may expose the same identity; a single public alias cannot denote two conflicting identities. Selection-as followed by export can publish that local alias; export from also permits an independently chosen public alias.
 
 The compiler represents this distinction directly:
 
 | Information | Authoritative record and access |
 | --- | --- |
-| Callable information | Receiver-owned identity records contain methods and origins. Explicit aliases and resolved source-fallback lookups identify those records; fallback registration need not copy every source name. A virtual union refers to its member identities in the receiver. |
+| Callable information | Receiver-owned identity records contain methods and origins. Explicit callable aliases and named dotted calls resolve to those records. A virtual union refers to its member identities in the receiver. |
 | Type information | Definitions have compiler identities; local type names resolve to identity-bearing types. Selected conformance belongs to the receiving world. |
 | Symbols | Local aliases resolve to symbol IDs; declared types belong to those IDs. Pending source selectors are scanning state, not runtime bindings. |
 | Globals | Values are indexed by declaration identity; local aliases point to them. |
@@ -70,28 +70,21 @@ Source selection receives a read-only source module. It reads the source's publi
 
 These operations give implementation helpers their purpose: declare an identity, select source information, merge a local record, bind an alias, combine a local union, or publish an identity. H-246/H-249 requires deriving such operations from the architectural contract and removing obsolete bookkeeping, rather than preserving helpers merely because earlier code used them. This is an engineering rule within confirmed semantics; it does not settle unrelated dispatch, ownership or syntax choices.
 
-## Type selection and shadowable associated methods
+## Type selection and free callable names
 
-Using/import of a type makes its public source-visible behavior available without selecting every operation separately. H-484 supplies the lookup model: register the selected source module as a fallback below the receiving module's own namespace, retaining its publication information and its own source-fallback relationships. If ordinary lexical/local lookup finds no binding, lookup may consult that source view. Symbol from establishes the same fallback for its source. This is a compile-time relationship between lookup environments, not a module-valued expression, runtime dictionary or global method registration.
+Selecting `Node` carries its public OO behavior. Suppose the model also publishes a free `score(Node)` and the client has only selected `Node`. A caller writing `n.score()` gives lookup a receiver. If no member or applicable client free family supplies the operation, the call can reach the public `score` in the module that defines `Node`. A bare `score(n)` requires the caller to select that free family or declare its own. [Named dotted calls](../spec/Calls.md#named-dotted-calls)
 
-Fallback resolves each visited module's own binding before following that module's fallback relationships. Downstream lookup first consults that module's explicit public alias at the spelling; without one, an unexported own binding is a shadowing barrier, not an absent name. Public aliases include explicit re-exports. It can therefore find public names unrelated to the initially selected type; it is not a recursive traversal of that type's fields or method signatures. A resolved callable name denotes its published callable identity and available family, rather than a permanently type-filtered name binding. H-225's signature association identifies related callables where required, including H-233's associated publication; it does not limit which public source names fallback can find. Receiver-local information still merges by identity under H-234/H-248. Do not expose private names or search arbitrary loaded modules.
-
-A direct local definition at the same spelling shadows the implicitly brought name after either using or import of a type. It creates/selects the local definition's own identity according to ordinary declaration rules; it neither collides merely with that implicit name nor automatically extends its family. Name lookup selects the binding before argument dispatch. The hidden family is not a fallback when the local binding lacks a matching overload. Explicit callable aliases also take priority; independent explicitly declared names retain their ordinary collision rules.
+A client that wants the free name can select it alongside the type. A public family can have several overloads, including ones whose signatures never mention `Node`. Selecting the family makes those overloads available under the selected spelling.
 
 ```cod
-# model.cod exports Node and score; score(Node in O) returns 1.
-import "./model.cod" Node;              # score is available implicitly.
-func score(x:Node in O) -> u64 where {owner O} {
-    return 7u64;                     # Local family shadows implicit score.
-}
-proc use(x:Node in O) -> u64 where {owner O} {
-    return score(x);                  # 7; same rule after using Node.
+using "./model.cod" { Node, score as rank }
+
+func client(n:const Node in O) -> UInt64 where {const owner O} {
+    return rank(n)
 }
 ```
 
-A dotted named call can reach this namespace after the receiver and its declared abstractions have supplied no applicable member. The call’s selected interpretation then resolves the free name once. For instance, a local `quote` that shadows an associated callable is the free family considered for `x.quote()`. A rename preserves the chosen callable’s identity. [Named member fallback and its diagnostic](DomainLanguageDesign.md#when-a-dotted-call-uses-a-free-callable)
-
-To extend a free source family, use its explicit import binding under the intended local alias. To extend a named OO member family carried by an imported type view, identify that exact member family on the nominal receiver. Importing a type still grants its existing type-level permissions; this name rule does not remove permitted explicit conformance declarations. Explicit callable import, using's preserved implementation context, import's receiving interpretation, mixin body redefinition and explicit same-alias unions remain separate operations. Local shadowing alone is not explicit overload-conflict arbitration inside a composed family.
+If the client extends the free family, it must `import` that family. A named OO extension identifies the exact member family on its imported nominal receiver. A body that uses a private helper retains the interpretation in which that helper was bound. [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity)
 
 ### Merging type-owned method families
 
@@ -134,16 +127,16 @@ func at_limit(t:const Threshold in O) -> bool where {const owner O} {
 
 The inner `t()` reads the minimum through the method from limits. The outer call uses the predicate from checks and returns true. If limits also independently defines the same `(Threshold, u64)` method as checks, app rejects the two definitions when it combines the views. If limits instead re-exports the checks definition, both paths lead to a single method. Within a valid combined family, ordinary method dispatch selects the unique best applicable overload for each call.
 
-For `using "./model.cod" Receipt {Accepted};`, the constructor list explicitly selects the Accepted dctor with all its initializer overloads. Selecting Receipt itself carries the whole visible call-operator family. The [`with methods` clause](#explicit-associated-callables-with-with-methods) governs separately named associated callables such as `score`.
+For `using "./model.cod" Receipt {Accepted}`, the constructor list explicitly selects the Accepted dctor with its initializer overloads. Selecting Receipt itself carries the whole visible call-operator family. A separately named free callable such as `score` has its own selection.
 
 ### Types carried by symbol selection
 
-Selecting a symbol with `symbol from` retains its declared type information and registers its source for fallback under the same publication and shadowing rules. The explicitly selected symbol retains its declared nominal type identity, regardless of local aliases or later shadows. Public type/method names found through that source remain implicit; directly selecting a type remains an explicit selection.
+A `symbol from` selection retains the symbol’s declared nominal type, even across a local type-name shadow. Its public OO methods are available on a receiver of that type. The symbol’s source view can supply type names under the ordinary visibility rules.
 
 ```cod
 # vocabulary.cod exports ticket, its declared type Ticket and Ticket's id method.
 symbol from "./vocabulary.cod" @ticket;
-# Ticket and id are implicitly available; no TLS value was installed.
+# Ticket is available as a type. Its public id member is usable on a Ticket receiver.
 data Ticket { code:u64 };
 # This local Ticket shadows the implicit type name.
 # The declared type of @ticket is still vocabulary.cod's original type identity.
@@ -155,44 +148,21 @@ This does not redefine the selected symbol, retag values, install an effect, con
 
 See [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity).
 
-The initial policy uses a conservative priority relation:
+For non-callable names such as types, ordinary lexical bindings and explicit selections take priority. In the selected source view, a public alias at the spelling wins, including an explicit re-export. A private binding at that spelling blocks a deeper path. A direct source is nearer than a source reached through its fallback. Equal-priority or unordered candidates require explicit selection, unless the paths resolve to one identity with an equivalent interpretation. Lookup grants no extension authority.
 
-- Ordinary lexical/local bindings and explicit selections take priority over fallback. Finding an unsuitable binding is still finding a binding: no deeper search is triggered by a wrong kind, missing overload or failed type check.
-- Source views registered by peer explicit selections have equal priority. In a simple chain, each additional fallback edge is farther from the receiving selection; count lookup relationships, not the original definition's provenance or type/field depth. Distinct candidates at that level are ambiguous when the name is demanded; source order, module spelling and argument types do not break the tie. A local or explicit binding can shadow an unused fallback conflict.
-- Prefer a candidate when its proximity to the explicit selection is clearly established. If paths cannot be ordered without inventing a semantic-distance rule, reject the demanded lookup and request explicit using/import. No arbitrary shortest-path, field-depth or inheritance-distance metric is selected. More precise proven proximity may be supported later.
-- Repeated paths can collapse only when they select equivalent identities and interpretations. Shared origin alone does not erase a distinction between source-preserving using and receiver-adapted import. If those contexts compete without an established priority, require explicit selection.
-
-Lookup edges retain their selection context and publication/shadowing evidence. Using preserves source interpretation; import retains its established receiving interpretation; symbol from preserves the selected identity/source context. Discoverability does not grant extension permission for every name in the source: explicitly importing the callable, by name or through with methods, selects the family to extend. A local shadow does not substitute itself into a source helper merely by spelling.
-
-A source's own fallback relationships can be followed recursively when it has no own binding for the demanded spelling. Only a public terminal binding may be used downstream. H-487 makes an intermediate unexported binding a barrier when no public alias at that spelling is provided. H-488 permits an explicit re-export to supply that public alias with a different upstream identity, leaving the local binding private; this is an explicit publication decision, not a skipped private shadow. Following a dependency path does not put that dependency's aliases into the intermediate module's explicit export map. Thus implicit lookup can reach core's public helper through facade, while `using "./facade.cod" helper` still requires facade to explicitly export helper. Source worlds remain read-only.
-
-Ordinary export publishes its resolved identity; export import retains its existing explicit selected/associated publication contract rather than becoming a wildcard export of every reachable namespace. A cached implicit resolution or receiver identity record is not an own declaration/alias and cannot create a new private shadowing barrier.
-
-```cod
-# vocabulary.cod exports packet, Packet, Detail and detail_code.
-symbol from "./vocabulary.cod" @packet;
-# Packet, Detail and detail_code can be found in the source's public view,
-# without traversing Packet's fields. No TLS value is installed.
-
-# a.cod and b.cod each export their selected type and a distinct render.
-using "./a.cod" Node;
-using "./b.cod" Packet;
-# A demanded render(...) is ambiguous: these source views are peers.
-using "./a.cod" render as render;
-# render now resolves explicitly; dispatch then uses that selected family.
-```
+For example, `symbol from "./vocabulary.cod" @packet` preserves the symbol’s declared `Packet` identity. A type annotation can find a published `Detail` through the symbol’s source. Calling a free `detail_code(packet)` requires a local binding or a selection of `detail_code`. If both a model and an unrelated vocabulary publish `render`, selecting one type from each gives neither free family a bare name. For `node.render()`, only the defining module of the receiver supplies the final lookup tier.
 
 ### Identity, visibility and acceptance
 
-Repeated selection paths preserve identities and do not duplicate implementations. Different implicit families sharing a spelling do not become one family merely by name. Export publishes selected identities according to the existing explicit-publication rules, not whichever later spelling happens to hide them. No module-qualified access syntax or automatic re-export is added.
+Repeated selection paths preserve identities and do not duplicate implementations. Different free families sharing a spelling do not become one family merely by name. Export publishes selected identities according to the existing explicit-publication rules, not whichever later spelling happens to hide them. No module-qualified access syntax or automatic re-export is added.
 
-Source-preserved helper bodies and already selected callable values retain their established definitions/contexts and captures. H-253 still rejects distinct equally applicable definitions admitted to an import-adapted helper; lookup shadowing cannot silently arbitrate that conflict. A new local family shadowing an implicit name has its own identity; spelling alone cannot make it replace a helper's source dependency. Existing explicit family adaptation remains valid. Connecting an imported family through an explicit callable import permits its ordinary extension rules; competing applicable implementations still obey H-253. Selection and declaration registration are compile-time operations; this rule does not hoist runtime initialization or define a live name-replacement event.
+Source-preserved helper bodies and already selected callable values retain their established definitions/contexts and captures. H-253 still rejects distinct equally applicable definitions admitted to an import-adapted helper; lookup shadowing cannot silently arbitrate that conflict. A new local family has its own identity. Sharing a spelling cannot make it replace a helper’s source dependency. Existing explicit family adaptation remains valid. Connecting an imported family through an explicit callable import permits its ordinary extension rules; competing applicable implementations still obey H-253. Selection and declaration registration are compile-time operations; this rule does not hoist runtime initialization or define a live name-replacement event.
 
-Acceptance must cover using/import type selection, result-only/inherited associations, public-source filtering, unrelated public-name fallback, local shadowing after both reuse forms, no typed fallback to a hidden family, explicit callable extension, repeated-path identity, demanded peer-source/context ambiguity, multilevel public-name lookup, private shadow barriers, explicit publication, symbol-carried type/method names and unchanged symbol type identity after local type shadowing. Preserve source-world independence, selected view/capture semantics, runtime initialization and fraction/UoM compatibility. These are design acceptance obligations, not a claim that current source composition supports the complete surface.
+The call-form examples in the [specification](../spec/Calls.md#named-dotted-calls) distinguish an absent, inapplicable or applicable local free family. Check public and private helpers, renamed type and callable selections, explicit type and free-family re-exports, symbol-carried type identity, and independence of other module worlds.
 
 ### Follow-up decisions for type-carried names
 
-Identity merging and helper interpretation remain independent of namespace traversal. Resolving a public callable through fallback accesses its published family in the selected context; additional selections of the same receiver identity merge information for all its aliases. A local shadow creates/selects its own identity. Explicitly importing the source callable provides an extension target, subject to H-232 adaptation and H-253 conflicts.
+Identity merging and helper interpretation remain independent of name lookup. Distinct aliases can select the same family. A local declaration establishes its own family unless the author explicitly imports the family for extension.
 
 ```cod
 # base.cod exports Scorable, Node, score and twice.
@@ -212,11 +182,11 @@ func score(x:Node in O) -> u64 where {owner O} { return 7u64; }
 
 In a separate receiver, explicitly importing base's score under the local declaration alias makes score(Node)=7 an extension of that imported family. It is more specific than score(Scorable)=1, so the established import-adapted twice uses it and returns 14. Equal-specificity conflicts still reject. These are consequences of existing identity/context contracts, not new source implementation evidence.
 
-Source fallback avoids a recursive dependent-type-name closure algorithm. More elaborate proximity proofs, source-graph representation/caching and complete source implementation remain engineering work. They may not resolve an unclear ordering arbitrarily or weaken publication, interpretation, initialization or ownership checks. Existing signature-association information remains relevant to its separately specified uses, including associated publication.
+A source view can retain the public names needed to interpret types without traversing their fields. A dotted free call uses only the receiver’s defining module at its final tier.
 
 ### Multilevel fallback and private shadow barriers
 
-H-486 requests multilevel source fallback; H-487/H-488 establishes its public/private boundary. Inside a module, ordinary local lookup retains its own binding. For a downstream implicit lookup at each visited module:
+H-486 requests multilevel source fallback; H-487/H-488 establishes its public/private boundary. Inside a module, ordinary local lookup retains its own binding. For a non-callable name eligible for downstream source fallback, apply these steps at each visited module.
 
 1. If the module explicitly publishes the requested alias, use that public identity and context, even if its private local binding at the same spelling is different.
 2. Otherwise, an own binding is private and blocks deeper fallback. Diagnose the module/declaration and require an explicit same-named public choice there: publish the local object, or explicitly re-export an upstream object while retaining the local private binding.
@@ -226,25 +196,21 @@ The check uses published identity directly, without resolving the module's priva
 
 ```cod
 # core.cod
-func answer() -> u64 { return 1u64; }
-export answer;
-# Core is also exported.
+export data Core { value:UInt64 }
+export data Detail { value:UInt64 }
 
 # facade.cod
-using "./core.cod" Core;
-func answer() -> u64 { return 2u64; }  # Private; shadows core's answer.
-# Facade is exported, but answer is not.
+using "./core.cod" Core
+data Detail { marker:UInt64 }  # Private
+export data Facade { value:UInt64 }
 
 # app.cod
-using "./facade.cod" Facade;
-val n:u64 <- answer();
-# Error: facade's private answer blocks implicit lookup.
-# facade may add export answer; to publish its local answer (result 2),
-# or export from "./core.cod" answer; to publish core's answer (result 1).
-# Without an explicit public choice, this call must fail.
+using "./facade.cod" Facade
+# A type annotation naming Detail meets the façade’s private binding.
+# The façade can publish its own Detail or explicitly re-export core’s Detail.
 ```
 
-If facade has no own answer binding, app can find core's public answer and the result is 1. If facade explicitly selects `using "./core.cod" answer;` without exporting it, that private alias is also an own binding and blocks downstream implicit lookup unless an explicit public alias resolves the name, even though it identifies the same underlying definition. The rule concerns the selected name's publication, not merely the original object's export status. A local declaration of another kind also blocks the name; wrong kind or an inapplicable overload cannot restart fallback. Explicit names in app retain their higher priority and can choose a public resource directly.
+If the façade has no own binding for `Detail`, a downstream type annotation can resolve core’s public type through fallback. A private alias in the façade blocks the same path until the façade publishes that spelling. A public re-export selects the published identity even when a private local name denotes another type. A downstream bare call to a free family always needs a local binding or an explicit selection.
 
 The following consequences preserve deterministic lookup without a richer arbitration mechanism:
 
@@ -307,7 +273,7 @@ export proc @flush
 default { var @sout, proc @flush }
 ```
 
-For each of `using`, `import` and `mixin`, writing only `"./hooks.cod"` has exactly the meaning of writing `"./hooks.cod" { var @sout, proc @flush }` after that verb. Substitution is a source-level equivalence. The compiler can retain checked selectors with their published spellings, kinds, origins and order. Apply ordinary privacy, renaming, destination, access, extension and body-availability rules at the receiving directive. If the explicitly written list would fail for one item, the omitted form fails there too. Items are never silently dropped to make a verb applicable. This also governs generated entries from the complete public table where module `{..}` is admitted. The public table excludes private entries and implicit fallback names. Type-associated methods and nested type-member selectors retain their existing rules.
+For each of `using`, `import` and `mixin`, writing only `"./hooks.cod"` has exactly the meaning of writing `"./hooks.cod" { var @sout, proc @flush }` after that verb. Substitution is a source-level equivalence. The compiler can retain checked selectors with their published spellings, kinds, origins and order. Apply ordinary privacy, renaming, destination, access, extension and body-availability rules at the receiving directive. If the explicitly written list would fail for one item, the omitted form fails there too. Items are never silently dropped to make a verb applicable. This also governs generated entries from the complete public table where module `{..}` is admitted. The public table excludes private entries and implicit fallback names. Type-owned methods and nested type-member selectors retain their existing rules.
 
 Use `var @name` for a symbolic variable resource and `proc @name` for a symbolic procedure resource in export, using, import and mixin selectors. The prefix states what is requested of the source. Match it to the published declaration and reject a missing or wrong kind. `var` in a selector declares no local place or writable access. It preserves the published storage and access contract, including a reference symbol’s owner role. `proc` selects the procedure family under the receiving verb. For both `using proc` and `import proc`, a free receiving name introduces the published symbol identity. An existing selection of that identity is compatible. Reject a conflicting identity even when the procedure signatures agree. Apply these checks at the local spelling selected by `as`, where present. `using` preserves the selected source interpretation. `import` brings the family into the receiving interpretation with its ordinary extension permission. `mixin` keeps its destination and body requirements. It does not extract a first-class procedure or perform a call. Bare `@name` remains the operand of the separate identity operation `symbol from "./hooks.cod" @name`. That operation can establish the typed identity before an `effect` installs anything. For a published variable, `using var` also selects that typed identity. For a published procedure, the `using proc` selector itself suffices.
 
@@ -403,7 +369,7 @@ using "./SourceStorage.cod" { SourceBytes, SourcePosition as Position }
 using "./CompilerStatus.cod" { CompilerStatus { Rejected, OpenFailed } }
 ```
 
-The outer braces group public selections. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. Existing per-item `as`, `with methods` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
+The outer braces group public selections. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. A per-item `as` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
 
 The outer `}` completes an explicit module selection group. At end of file or before the next module item, the trailing semicolon is optional for `using`, `import`, `mixin` and grouped `export import`. The rule applies to every admitted item kind and to a module-level `{..}` wherever that verb admits it. For example, both directives here are complete:
 
@@ -435,41 +401,9 @@ export from "./core.cod" answer as original_answer;
 
 Export from selects the source's explicitly published object and preserves its identity and selected interpretation. It adds a public alias, not an own local alias, extension target, method definition, callable capture or TLS installation. The source remains a normal construction dependency; source fallback can retain that upstream relationship without promoting the selected public alias into a local declaration. Existing once-only initialization rules apply. Local lookup still follows local bindings before fallback; it does not consult the publication map as a replacement for those bindings.
 
-The forms express different operations: export name publishes an existing local resolution; export from publishes an explicit source object; export import performs its established receiving-context import and publication. Export from does not silently perform import adaptation. A pure re-export is not a new callable definition. Public aliases of distinct objects cannot collide merely because one was declared later; repeated identical identity/context publication is harmless. Private upstream names cannot be selected. Publishing a type does not itself publish every name in its source namespace; associated publication through export import remains its separately specified contract.
+The forms express different operations: export name publishes an existing local resolution; export from publishes an explicit source object; export import performs its established receiving-context import and publication. Export from does not silently perform import adaptation. A pure re-export is not a new callable definition. Public aliases of distinct objects cannot collide merely because one was declared later; repeated identical identity/context publication is harmless. Private upstream names cannot be selected. A type re-export carries its member families. A free callable needs its own public selection.
 
 Acceptance distinguishes local answer=2 from downstream answer=1, verifies both public aliases and unchanged private status, rejects conflicting public identities/private source access, and preserves source interpretation and initialization across multiple re-export levels. This surface is planned source behavior; current compiler support is not claimed.
-
-### Explicit associated callables with with methods
-
-H-489/H-490 makes with methods an optional suffix on using/import/symbol-from selections of a type or a symbol with an associated value type:
-
-```cod
-using "./model.cod" Node with methods;
-import "./model.cod" Node with methods;
-symbol from "./vocabulary.cod" @node with methods;
-```
-
-These are separate selection examples. The clause explicitly brings in every associated **callable**, including its complete public method family. Signature association under H-225 identifies related callables; it never creates a callable containing only the matching methods. H-490 makes the selection unit general: using/import selects callables, not individual methods, whether the callable is named directly or selected through this clause. There is no source signature-selector or alias-specific method subset.
-
-Resolve association within the admitted source view, respecting public identities, shadows, fallback priority and context. Do not scan callable bodies, recursively import every type in newly selected signatures, bypass a private barrier or filter overload candidates to disguise an ambiguous name. Repeated family identities deduplicate information. Public aliases for the associated callables retain their source spellings; renaming the initially selected type/symbol renames only that selection, not all its method names. Ordinary explicit aliases can be written separately when a bulk selection would conflict. No exclusion-list syntax is selected.
-
-```cod
-# model.cod exports Node and score, with both definitions:
-func score(x:Node in O) -> u64 where {owner O} { return 1u64; }
-func score(x:u64) -> u64 { return 2u64; }
-
-# consumer.cod
-using "./model.cod" Node with methods;
-val n:u64 <- score(7u64);  # 2: the whole score callable was selected.
-```
-
-The explicit binding has the same lookup/permission status as selecting that callable by name. Using keeps its source context and grants no extension permission. Import supplies its established receiving context and extension permission; a local declaration through that explicitly selected alias participates in that family instead of creating H-483's independent implicit-name shadow. Symbol from retains identity/source-preserving behavior and supplies no callable extension grant. Initializing/capturing a symbolic value remains a separate operation.
-
-Explicit names obey existing collision and intentional composition rules. The clause does not silently union unrelated same-spelled families or make an explicit conflict harmless because a name is unused. Without the clause, local definitions can shadow implicit associated names. With it, the same spelling is explicitly selected, so ordinary explicit-selection/declaration rules apply. Repeated equivalent selections remain valid; declarations through multiple aliases still follow H-252's diagnostic. If a bulk selection conflicts, omit the clause and select the desired callables/aliases individually.
-
-A mention resolved through one of these explicit bindings no longer qualifies for H-485's implicit-use information; other names reached through fallback still do. With methods does not automatically re-export its local bindings: private explicit aliases can form H-487 barriers downstream. An explicit export decision remains necessary, subject to export import's existing selected-associated-publication contract. It does not grant unrelated type conformance, UoM conversion registration, intrinsic dispatch permission or new fraction semantics.
-
-Acceptance covers complete-family selection, result-only/inherited associations, using/import/symbol-from modes, explicit priority, extension versus independent shadow, identical-path deduplication, private barriers, export separation, collisions and diagnostic provenance. Full source grammar/lowering and general graph/proof coverage remain implementation work; no executable support is claimed.
 
 ### Deferred information diagnostics for implicit lookup
 
@@ -477,13 +411,13 @@ H-485 reserves a later compiler/tooling capability: emit an **information-level 
 
 The diagnostic should identify the use site, resolved public name, actual defining module and selection path sufficiently to explain the dependency. Under H-488, a transparent re-export chain should recommend explicit selection from the actual defining module, using an available public alias and preserving any local renaming, rather than merely recommending the nearest forwarding module. Recommend an explicit selection preserving the resolved identity and using/import interpretation, with an alias when needed. Do not blindly replace a source-preserving selection with import or imply that the suggestion changes the symbol's declared type or installs TLS. An imported/adapted callable identity is distinct from an older source body; "actual defining module" must identify the selected semantic object, not discard its interpretation by jumping to that body's ancestor. An unsafe or unproved textual replacement must not be offered as an automatic fix.
 
-For the example above, a use of detail_code can report: `information: detail_code resolved implicitly through vocabulary.cod; consider selecting it explicitly with using.` A use already covered by an equivalent explicit selection no longer depends on that fallback. Ambiguous lookup remains a rejection, rather than a successful implicit resolution accompanied only by information. Informational output does not change name priority, overload selection or program validity. Diagnostic category spelling, controls, repeated-use grouping and automatic fixes are deferred; no warning/error escalation policy is selected.
+For the example above, a use of the type Detail can report: `information: Detail resolved implicitly through vocabulary.cod; consider selecting it explicitly with using.` A use already covered by an equivalent explicit selection no longer depends on that fallback. Ambiguous lookup remains a rejection, rather than a successful implicit resolution accompanied only by information. Informational output does not change name priority, overload selection or program validity. Diagnostic category spelling, controls, repeated-use grouping and automatic fixes are deferred; no warning/error escalation policy is selected.
 
 Future acceptance covers the actual mention location, correct source/identity/context provenance, a meaning-preserving explicit-selection suggestion, no implicit-use report after equivalent explicit selection, and unchanged ambiguity/privacy rules. Shared or specialized checking must not manufacture a new source mention for every generated instance. D-16 fraction and UoM identity/dispatch/storage rules are unaffected.
 
 ### Type-carried disjoint constraints and endpoint ancestry
 
-[D-10](SymbolicDynamicScope.md#disjoint-declarations-and-exempt-inheritance-paths) owns H-527–H-535's n-ary constraint, warning, authority and independent-parent rejection rules. H-534 defines exemptions as already established ancestry among the listed endpoints, represented by the ordinary retained type graph. Export of any participating type publishes the complete record and its semantic ancestry information; using/import carries them automatically. This is type evidence, distinct from source-name introduction, with methods, or extension permission. Preserve it through aliases/re-export and applicable ancestor relations of selected subtypes. Referenced identities/relationship facts required to check a public record are public; unrelated private fields/bodies and private-name lookup retain their own contracts.
+[D-10](SymbolicDynamicScope.md#disjoint-declarations-and-exempt-inheritance-paths) owns H-527–H-535's n-ary constraint, warning, authority and independent-parent rejection rules. H-534 defines exemptions as already established ancestry among the listed endpoints, represented by the ordinary retained type graph. Export of any participating type publishes the complete record and its semantic ancestry information; using/import carries them automatically. The record supplies type evidence. Separate rules govern name lookup and extension permission. Preserve it through aliases/re-export and applicable ancestor relations of selected subtypes. Referenced identities/relationship facts required to check a public record are public; unrelated private fields/bodies and private-name lookup retain their own contracts.
 
 Retain each selected source world's established relation meaning while preparing the receiver. Combining constraints cannot newly grandfather a relation that an originating contract forbids. H-534 requires no copied path catalogue or historical whole-graph snapshot for each declaration. H-532 authoring authority is checked for new records; automatic consumption and unchanged re-export require no new grant. Validate the relevant relations/records before the fused world freezes. This metadata is not runtime initialization performed by postpon blocks.
 

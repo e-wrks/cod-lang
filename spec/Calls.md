@@ -94,7 +94,7 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | Written operation | What identifies the field or family |
 | --- | --- |
 | `x.id` | A stored field is selected through the receiver’s declared view. A computed accessor invokes the visible accessor for that member. Stored fields and computed accessors of the same spelling conflict when brought together. |
-| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. If OO lookup finds no applicable method, try the visible free `quote` family with the receiver as its first argument. An explicit `super.quote(args)` starts at the lexical storage parent. |
+| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. Then apply the [named dotted call](#named-dotted-calls) rules for free families. An explicit `super.quote(args)` starts at the lexical storage parent. |
 | `x(args)` for a data receiver | The selected type carries its own `(())` family. A forwarding `here` call retains the receiver and the supplying view. |
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
@@ -109,6 +109,26 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `proc T.(())(n:u64)` | `x(n)` | `const ref self:T in O` |
 
 The short receiver head leaves the actual owner unnamed. Write `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause when the body or signature names that owner. Prepare the receiver once before the explicit arguments. A later rebind of the supplying slot preserves the selected target. The callee’s `self` slot is fixed. Its target can be writable or readonly independently. The production compiler warns by default when a named dotted call can reach a free family. An option can lower the diagnostic to information.
+
+### Named dotted calls
+
+Resolve `n.score(args)` in the selected module interpretation. Evaluate the receiver once. Use the following order.
+
+1. Try the named OO member families visible on the receiver and applicable abstract defaults in the member priority order above.
+2. If no OO method applies, try the free family at the written spelling in the caller’s local declarations or explicit selections. Pass the prepared receiver as the first actual, followed by the written arguments.
+3. If that family is absent or has no applicable overload for those arguments, try the public free family at that spelling in the nominal receiver type’s defining module, under the receiver’s selected interpretation. A public alias there can select a re-export. A private helper cannot supply this tier. Re-exporting or renaming the receiver type preserves its defining module. Other modules that happen to export the type, define an argument type or appear in the dependency graph do not supply candidates.
+
+The first tier with applicable methods must yield a unique winner. An ambiguity, conflicting interpretation or failed check on a selected method (including access, ownership or effects) is a diagnostic. Only absence or lack of an applicable overload proceeds to the next tier. Discovering a family through the receiver creates neither a local alias nor extension permission. For `score(n, args)`, resolve the bare callee in the caller’s scope. If its family has no applicable overload, diagnose that call. [Module visibility](Modules.md#visibility-and-family-identity)
+
+Suppose the model publishes `Node` and a free `score(Node)`, and `Node` has no applicable OO member named `score`.
+
+| Client selection | `n.score()` | `score(n)` |
+| --- | --- | --- |
+| Only `Node` | Calls the model’s public family. | Unknown callee. |
+| Also an unrelated `score(Int64)` | Calls the model’s public family. | No applicable overload in the selected family. |
+| Also a client-selected family with an applicable `score(Node)` | Calls the client-selected family. | Calls the client-selected family. |
+
+If a selected receiver view supplies an applicable OO member, it wins the dotted call in each row. An explicitly selected alias such as `rank` is usable as `rank(n)` or `n.rank()` under its own spelling.
 
 ## Symbolic storage categories
 

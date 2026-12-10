@@ -563,7 +563,7 @@ only when the direct parent actually supplies an applicable niladic constructor.
 
 ### Choose the ancestor implementation deliberately
 
-Choose the call form that expresses the dependency. `as_shipping.quote()` asks the actual receiver for its member. A free call `quote(as_shipping)` looks up the callable name in the current scope. When the dotted form reaches that free callable, the production compiler warns by default. Write the free call explicitly if that dependency is intended, or lower the finding to info at compile time. For an indexed collection, a library can supply a default through a declared abstraction and a caller can select an adapter by choosing its module view. [Which family does each operation use?](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
+Choose the call form that expresses the dependency. `as_shipping.quote()` asks the actual receiver for its member. A free call `quote(as_shipping)` looks up the callable name in the current scope. When the dotted form reaches that free callable, the production compiler warns by default. Select the free family and call it by name if that dependency is intended, or lower the finding to info at compile time. For an indexed collection, a library can supply a default through a declared abstraction and a caller can select an adapter by choosing its module view. [Which family does each operation use?](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
 
 ```cod
 func const ShippingRate.quote() -> UInt64 { self.base_fee }
@@ -1397,12 +1397,12 @@ every same-named local function into an extension of an associated source family
 the callable you intend to extend. A local shadow and an extension carry different identities and
 can lead to different dispatch.
 
-For `cartons_sent(shipment)`, look up the callable name. The optional `with methods` clause can
-bring associated public callable names into scope explicitly. For `matrix[row, col]`, selecting
-the matrix type already carries its published indexed read family. An adapter can extend that family
-by importing the receiver type. To extend the free indexing operator, import that callable.
-These grants let a consumer choose the adapter’s view while another consumer keeps the original.
-[Associated callables](../design/ModuleWorlds.md#explicit-associated-callables-with-with-methods)
+For `cartons_sent(shipment)`, select the published free family or use a local binding. For
+`shipment.cartons_sent()`, the receiver can supply a member. After member lookup, an applicable
+locally declared or explicitly selected free family takes priority over a public helper in the
+shipment type’s defining module. For `matrix[row, col]`, selecting the matrix type carries its
+published indexed read family. Import the receiver to extend that member or import the free
+indexing family to extend the free operator. [Named dotted calls](../spec/Calls.md#named-dotted-calls) ·
 [Receiver-owned operations](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
 
 ### Choose the public interface for the workflow

@@ -36,7 +36,7 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | --- | --- |
 | Omitted | The publisher’s default entries. A module without defaults requires an explicit selection. |
 | Module `{..}` | Every explicitly published entry, including named re-exports. |
-| Named selection or group | The specified public entries under their selected spellings and ordinary associated-name rules. |
+| Named selection or group | The specified public entries under their selected spellings, including the public members carried by a selected type. |
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
@@ -78,9 +78,13 @@ The bundled parser-combinator library is known as *pcl.cod*. Its public CoD name
 
 ## Visibility and family identity
 
-Explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind or an inapplicable method on the winning binding is an error at that use.
+A type carries its public named OO member families, call operators, constructors and applicable indexing families. Views of the same type merge permitted contributions by identity. Selecting a symbol retains its declared type and that type’s public member behavior.
 
-A type carries its public named member families, call operators, constructors and applicable indexing families. A receiving view merges permitted contributions by identity. A free family is selected separately. A rename changes the spelling and preserves identity. Explicitly importing an eligible family can grant extension permission. Fallback discoverability alone grants none. An anonymous or named procedure installation affects active TLS for its scope. Publishing a family or symbol creates no dynamic installation.
+A free callable has its own name binding. For a bare call or a reference to the family by name, use a local binding or a written `using` or `import` whose expanded selection includes the family at that spelling. Named selections, groups, publisher defaults and module `{..}` all qualify. Selecting a type or symbol alone introduces no bare free callable names, even for a factory returning the type. A rename selects the whole family at the local spelling. Only an eligible `import` of the family grants permission to extend it. A [named dotted call](Calls.md#named-dotted-calls) can discover a public free family through its receiver.
+
+`export import` publishes the selected entries under their public aliases. Re-exporting a type publishes its type-owned behavior. A façade offering a free family by name must explicitly publish that family, and can include it in its defaults. Private helpers remain available to the bodies defined in their own module.
+
+For names admitted to ordinary source fallback, explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind on the winning binding is an error. An anonymous or named procedure installation affects active TLS for its scope. Publishing a family or symbol creates no dynamic installation.
 
 ## Compile-time selection of ordinary statements
 
