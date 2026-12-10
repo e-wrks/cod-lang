@@ -1,6 +1,6 @@
 # Module worlds and flat TLS bindings
 
-Design revision: 121 · Recorded: 2026-12-09 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
+Design revision: 122 · Recorded: 2026-12-10 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
 
 
 ## The two sets of entities
@@ -317,7 +317,7 @@ A complete definition with an attached `export` already states the kind. For exa
 
 A newline between a module path and an explicit selection is ordinary whitespace. Recognize a path-only directive at an unambiguous grammar boundary, with an explicit semicolon available for disambiguation. Preserve multiline named selectors and an ordinary identifier named `default` wherever the contextual declaration does not apply.
 
-After the [booter cutover](NamespaceModules.md), compile a booter text consumer using `"string"` with a relocated toolchain. Check the corresponding ASCII scanner and booter-local deque paths. Each migrated library drops its old file path. Exercise the default `str`, `repr` and `(++)` families, a public entry outside the default set, and independent access to a public symbol identity before installation. Check a namespaced same-package module, explicit sibling, package shadow and warning, ambiguous package claim, broken selected package module and absent fallback. Verify both compilers agree across working directories and reuse cached dependencies correctly after adding a shadowing module or changing a default. Migrate actual booter sibling imports and the repository-relative string-library imports alongside the resolver. Preserve intentional named selection, receiver-world extensions and re-exports in the formatter.
+After the [booter cutover](NamespaceModules.md), compile a booter text consumer using `"string"` with a relocated toolchain. Check the ASCII scanner and the declaration-demand caller selecting its deque from [the public collection module](../spec/libraries/Collections.md#public-modules). Each migrated library drops its old file path. Exercise the default `str`, `repr` and `(++)` families, a public entry outside the default set, and independent access to a public symbol identity before installation. Check a namespaced same-package module, explicit sibling, package shadow and warning, ambiguous package claim, broken selected package module and absent fallback. Verify both compilers agree across working directories and reuse cached dependencies correctly after adding a shadowing module or changing a default. Migrate actual booter sibling imports and the repository-relative string-library imports alongside the resolver. Preserve intentional named selection, receiver-world extensions and re-exports in the formatter.
 
 ### Selecting a symbolic procedure family
 

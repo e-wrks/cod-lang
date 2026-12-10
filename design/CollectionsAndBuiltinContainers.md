@@ -2,7 +2,7 @@
 
 <a id="collections-and-builtin-containers"></a>
 
-Design revision 66 · 2026-12-08 · Source design draft
+Design revision 67 · 2026-12-10 · Source design draft
 
 
 ## First edition scope
@@ -29,13 +29,13 @@ For the catalog tally and checklist, `dict` and `hash_set` acquire both entries 
 
 ## Collection vocabulary
 
-A **bundled collection** is an ordinary CoD library implementation distributed with CoD. A **collection interface** publishes a set of bodyless method declarations for the operations its callers can rely on. Each declaration specifies its inputs, result, owner and access obligations, and maximum callable kind. A bundled module, another library or an application can provide an implementation. For example, a linked deque can implement push and pop entirely in CoD using ordinary links, owner-scoped allocation and references. Its name and operations need no deque-specific compiler or runtime intrinsic. The booter already contains a linked deque written in CoD. Deque source (planned `e-wrks/cod-seed`)
+A **bundled collection** is an ordinary CoD library implementation distributed with CoD. A **collection interface** publishes a set of bodyless method declarations for the operations its callers can rely on. Each declaration specifies its inputs, result, owner and access obligations, and maximum callable kind. A bundled module, another library or an application can provide an implementation. The booter’s declaration-demand traversal pushes pending definitions onto a deque and pops them as it works. Its public import is `using "collections" { deque, push_back, pop_back }`. The linked implementation can use ordinary CoD links and owner-scoped allocation. [Compiler caller at extraction](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/semantics/DeclarationDemand.cod#L295-L317)
 
 Use **builtin** for forms whose semantics CoD defines directly, such as the one-dimensional named array. A bundled collection may use that array or a general language facility such as `raw` storage. Bundling describes how the module is distributed. It implies neither pre-import into a module nor a particular implementation of the underlying storage. [Language-defined forms](#language-defined-forms-used-by-collections)
 
 ### Public names
 
-Choose the vocabulary a caller recognizes at the point of use. The bundled growable sequence is `vector` and the double-ended queue is `deque`. Membership consumers select `set` or `sorted_set`. Their respective bundled providers are `hash_set` and `tree_set`. The keyed interfaces are `map` and `sorted_map`. The bundled providers are the insertion-ordered `dict` and the key-sorted `tree_map`. The plotting interface is `series`. A caller can select the CoD `vector` and a Julia-facing `Vector` in the same module. The bundled Reuse prototype (planned `e-wrks/cod-seed`) exports `vector`. The tagged optional follows its familiar constructor vocabulary, `Maybe`, `Just` and `Nothing`. Select the native array as `CArray`, the Julia array as `Array`, and use the intrinsic `array` for a CoD array. FIFO and LIFO callers use the two ends of `deque`. Matrix and tensor vocabulary belongs to the providing library. Array vocabulary (planned julia.cod repository) · [Collection inventory](#first-edition-scope)
+Choose the vocabulary a caller recognizes at the point of use. The bundled growable sequence is `vector` and the double-ended queue is `deque`. Membership consumers select `set` or `sorted_set`. Their respective bundled providers are `hash_set` and `tree_set`. The keyed interfaces are `map` and `sorted_map`. The bundled providers are the insertion-ordered `dict` and the key-sorted `tree_map`. The plotting interface is `series`. A caller can select the CoD `vector` and a Julia-facing `Vector` in the same module. Clients select `vector` from `collections` whatever manager they choose at placement. The tagged optional follows its familiar constructor vocabulary, `Maybe`, `Just` and `Nothing`. Select the native array as `CArray`, the Julia array as `Array`, and use the intrinsic `array` for a CoD array. FIFO and LIFO callers use the two ends of `deque`. Matrix and tensor vocabulary belongs to the providing library. Array vocabulary (planned julia.cod repository) · [Collection inventory](#first-edition-scope)
 
 ### Filesystem paths
 
@@ -113,6 +113,21 @@ Preparing a new dictionary entry completes the key transfer, value initializatio
 ### Maps and dictionaries
 
 `map[K,V]` is a nominal abstract type family. The bundled data type family `dict[K,V]` explicitly conforms to it. A stock reservation can take any provider satisfying `M <: map[K,V]` and ask for a quantity by key. It uses the ordinary `lookup`, `put`, `remove`, `len` and `visit` operations under the actual owner and access permissions. A miss yields null. A hit borrows the stored value under the provider’s owner, and iteration lends a const key for each entry. The abstract contract leaves the traversal order to the provider. [Explicit nominal conformance](DomainLanguageDesign.md#type-families-and-member-types)
+
+The stock reader selects only the vocabulary it uses. The code that builds the tally also needs a concrete provider. These selections can appear in different modules.
+
+```cod
+# Stock reader
+using "collections/interfaces" map
+import "collections/interfaces" lookup
+```
+
+```cod
+# Tally builder
+using "collections" { dict, put }
+```
+
+In an interpretation that includes the dictionary’s `lookup` method, the reader finds the stored count of two for F. An independent inventory provider can import the same family for extension and supply its own method in the interpretation used for that report. [Public module contracts](../spec/libraries/Collections.md#public-modules)
 
 The interface publishes the free `lookup` family with a bodyless `proc` declaration covering the map and key inputs. The bundled dictionary supplies a `func` method. An inventory provider may supply a `proc` method that records the read through `@audit`. In the catalog tally, both must return the stored count for F and null for a missing sheet, preserving the value-slot loan and receiver access. A procedure receiving either map can call the shared declaration. A function can use it when all possible selected targets at its call are functions.
 

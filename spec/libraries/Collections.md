@@ -2,6 +2,19 @@
 
 The collection interfaces specify their operations independently of a provider’s backing. Select a provider by its ordering, access and removal guarantees. [Packing slip, stock tally and checklist examples](../../design/CollectionsAndBuiltinContainers.md#first-edition-scope)
 
+## Public modules
+
+| Selection | Public surface |
+| --- | --- |
+| `collections/interfaces` | The vocabulary module defines the nominal abstract types `map`, `sorted_map`, `set`, `sorted_set` and `series`. It publishes their shared free operation families `lookup`, `contains`, `put`, `add`, `remove`, `len` and `visit` with the contracts applicable to each interface. A client or independent provider can select this module without loading a bundled collection implementation. |
+| `collections` | The bundled provider entry publishes `deque`, `vector`, `dict`, `hash_set`, `tree_map` and `tree_set`, their specified operations, and the vocabulary’s public names. For example, select `{ deque, push_back, pop_back }` here for a work queue, or `{ map, dict, lookup }` for a dictionary and its map interface. |
+
+A provider declares conformance to the vocabulary’s type. To add a method to a shared free family, it explicitly imports that family for extension. For example, a provider can select `map` and import `lookup` from `collections/interfaces`. A reader can select `map` through either public path. Both paths denote the same type, and a re-export of `lookup` retains its family identity. The selected interpretation determines the available implementations. Indexed operations on a receiver follow the [ordinary indexing rules](#bounds-and-indexed-destinations). [Module selection and extension](../Modules.md#visibility-and-family-identity)
+
+An allocating provider selects its storage manager at placement. A client selects `vector` through `collections` regardless of that choice. The intrinsic manager type `Reuse` and policy family `@reuse` are defined in `cod/lang`. The layout and location of a concrete manager’s backing records are implementation choices. [Manager selection and field policy](../BuiltinModules.md#manager-selection-and-field-policy)
+
+Re-exporting an existing declaration under another path preserves its defining identity. Moving the declaration itself to a different module changes that identity. An old import spelling can therefore remain usable in source while a previously published DBMR still names the old definition. Opening such an image requires the ordinary identity and schema compatibility checks. [Package and module identity](../Modules.md#git-package-identity-and-local-worktree-dependencies) · [Persistent type and callable identities](../Regions.md#same-branch-direct-tags-in-the-booter)
+
 ## Interfaces and providers
 
 | Interface or provider | Operations and results |
