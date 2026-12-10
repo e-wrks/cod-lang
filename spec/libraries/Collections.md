@@ -12,8 +12,8 @@ The collection interfaces specify their operations independently of a providerâ€
 | `set[K]`, `hash_set[K]` | The interface requires each distinct key to be visited once. `add` and `remove` return true on a membership change. The bundled hash provider retains first insertion order. |
 | `sorted_set[K]`, `tree_set[K]` | The interface requires key-ordered traversal. Equal keys appear once in that traversal. |
 | `series` | A readable numeric provider exposes its logical length and one independent value at each ordinal from zero up to that length. A strided or computed provider can satisfy this interface. |
-| `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. The link and item slot are independently reusable. A later push preserves the returned slot. |
-| `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. The vector retains its slots. A loan into the old element storage expires when replacement storage is published. |
+| `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. A later push cannot recycle a slot already handed out this way. |
+| `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. |
 
 `key in collection` and `key not in collection` evaluate the key first and the collection second, then invoke the selected `contains(collection, key)`. Membership in a map tests for the presence of the slot. A stored zero or null still counts as present. The public `hash` of a key yields `UInt64`. Hash collisions require an equality check.
 
