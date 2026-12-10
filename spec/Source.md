@@ -68,6 +68,8 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 
 An operator family’s *fixity* consists of its precedence and associativity. CoD accepts only **absolute numeric precedence**. The defining vocabulary declares the rank and left, right or nonassociative behavior. A higher number binds more tightly. Participating package authors follow the scheme published by their agreed vocabulary module. They coordinate revisions to the scheme and update the vocabulary and affected packages together.
 
+The production compiler distribution (`e-wrks/cod`) includes its own operator vocabulary module. It assigns multiples of 100 to its precedence levels, leaving intermediate ranks available to community vocabularies. For example, between production levels 100 and 200 a community operator can use 150. Operators at the same level follow the ordinary associativity rules. [Module selection](Modules.md#selecting-user-defined-infix-operators)
+
 Group each written expression using the fixities visible in its module before selecting methods by operand type. Renaming, re-exporting or adding an overload preserves the family’s fixity. Importing a helper can adapt its callable interpretation while preserving the grouping of its source body. [Selecting user-defined infix operators](Modules.md#selecting-user-defined-infix-operators)
 
 For an unparenthesized chain `a op1 b op2 c`, higher precedence groups first. At equal precedence, the following cases apply to repeated and distinct operator spellings alike.
@@ -78,7 +80,7 @@ For an unparenthesized chain `a op1 b op2 c`, higher precedence groups first. At
 | Both right-associative | Group `b op2 c` first. |
 | Opposite directions, or either operator is nonassociative | Reject the ambiguous chain and require explicit parentheses. |
 
-Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics. The production compiler owns custom operator declarations. Declaration spelling and the numeric representation of ranks remain open. [Worked examples](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics. The production compiler interprets custom infix declarations. The booter silently skips each such declaration and continues at the next module item. Its own source parser keeps its existing operator vocabulary and grouping. An infix use outside that vocabulary is diagnosed at the use, with the full operator token span. Declaration spelling and the numeric representation of ranks remain open. [Worked examples](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
 
 ## Typed enum domains
 
