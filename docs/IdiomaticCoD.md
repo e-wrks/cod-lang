@@ -1611,7 +1611,7 @@ installation and invocation as separate decisions.
 
 ## Give domain values a display vocabulary
 
-Select the text namespace’s defaults to collect or join text:
+After the [booter cutover](../design/NamespaceModules.md), select the text namespace’s defaults to collect or join text:
 
 ```cod
 using "string"
@@ -1630,7 +1630,7 @@ export data Price {
 }
 
 export import "string" { str, repr, emitStr, emitRepr, (++) }
-using "string" emit
+import "string" emit
 
 proc emitStr(price:const Price in P) -> void where {const owner P} {
     emitStr(price.cents)
@@ -1646,12 +1646,13 @@ proc emitRepr(price:const Price in P) -> void where {const owner P} {
 
 The imported families are adapted in this module's interpretation. Publishing the adapted
 collectors with their hooks ensures that a consumer selects the interpretation containing these
-methods. The adapter only calls `emit`, so it selects that helper with `using`.
+methods. This is a concrete reason to use `import` when extending a library family; merely selecting
+the original source-preserving collector does not move its internal lookup into this adapter.
 
 Inside a procedure with this module's vocabulary selected:
 
 ```cod
-ref price = make Price { cents <- 4200 }
+ref price = make Price { cents <- 4200:UInt64 }
 ref label = str(price)
 ref detail = repr(price)
 ```
