@@ -6,7 +6,9 @@ Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equalit
 
 `CString` is the NUL-free refinement. Its encoded length excludes a native terminator. A NUL-free literal may initialize a `CString` argument directly. A value declared `String` needs an explicit `:CString` assertion for that argument. Known failure rejects statically. A failed runtime check raises `TypeAssertionFailedError` before provider entry. A synchronous C adapter must supply stable bytes with an accessible trailing zero for the duration of the call. [Borrowing for C](../NativeInterop.md#borrowed-locations)
 
-A text receiver supplies `.iter()` over Unicode scalars in source order. For `"a界"` the traversal yields two runes at UTF-8 offsets 0 and 1 and finishes at byte 4. A byte-oriented consumer uses the encoded size (`utf8_size` at the bootstrap storage boundary). A rune count counts successful scalar handoffs. Widening a `CString` preserves the source owner and excludes the native terminator from both counts. [Independent cursors](Collections.md#traversal-capabilities)
+The bundled `string` module publishes the canonical builtin type with `export String;`. A client can select its public member view with `using "string" String` and call `text.iter()`. The intrinsic type name remains available for annotations and literals in every module. The ordinary module selection rules govern visibility of library members. An explicit selection or a re-export carries the same type identity. A generic consumer uses the public members on the selected argument type view. [Module visibility](../Modules.md#visibility-and-family-identity)
+
+The iterator yields Unicode scalars in source order. For `"a界"` the traversal yields two runes at UTF-8 offsets 0 and 1 and finishes at byte 4. A byte-oriented consumer uses the encoded size (`utf8_size` at the bootstrap storage boundary). A rune count counts successful scalar handoffs. Widening a `CString` preserves the source owner and excludes the native terminator from both counts. [Independent cursors](Collections.md#traversal-capabilities)
 
 ## Building and rendering
 
