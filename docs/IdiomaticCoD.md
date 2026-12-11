@@ -1334,7 +1334,7 @@ func const AllowedIter[O].current() -> Rune where {const owner O} {
     return self.items[self.index]
 }
 func AllowedIter[O].advance() -> void where {const owner O} {
-    self.index <- self.index + 1:UInt64
+    self.index <-:+ 1
 }
 ```
 

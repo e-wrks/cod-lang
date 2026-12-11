@@ -36,7 +36,7 @@ A string cursor needs two things with different lifetimes. Its fixed binding sel
 
 ```cod
 proc advance_offset(view it:RuneIter[O], width:UInt64) -> void where {const owner O} {
-    it.utf8_offset <- it.utf8_offset + width
+    it.utf8_offset <-:+ width
 }
 ```
 
