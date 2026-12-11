@@ -7,19 +7,73 @@ The `monad` library exports the ordinary callable families below. The operands o
 | Operation | Behavior when the result is called |
 | --- | --- |
 | `g · f` | Call `f(x)`, then pass its normal result to `g`. Two compatible receiver-bound functions produce a member with a `func` call method. The action overload produces a member with a `proc` call method. Both inputs are unary. When one requires the procedural layout, the other may supply a compatible bound function. |
-| `mapper <$> source` | Invoke the zero-argument source, then pass its normal result to the bound mapping function. A source requiring an argument is inapplicable. If the mapper returns an action, deliver that action as the result. |
+| `target $ x`, `target \ x` | Forward the actual saved at construction followed by the remaining arguments. [Argument binding](#binding-one-argument) |
+| `mapper <$> source`, `source <&> mapper` | Invoke the zero-argument source, then pass its normal result to the bound mapping function. A source requiring an argument is inapplicable. If the mapper returns an action, deliver that action as the result. |
 | `p >>= k` | Invoke the first action, then pass its normal result to the selected second action. A value intermediate supplies its bits. A borrowed intermediate retains the selected target, access and owner. |
 | `pure` | `pure[val A]` saves independent bits. `pure[ref A]` retains the target and returns a borrow with its permitted access on each invocation. |
 | `join` | Invoke the selecting action, then invoke the selected same-owner action. A departure from the selecting action skips the second invocation. |
 
 | Boolean action | Behavior when invoked with no arguments |
 | --- | --- |
-| `p <&> q` | Call p. On false return false, otherwise invoke q and return its result. |
+| `both(p, q)` | Call p. On false return false, otherwise invoke q and return its result. |
 | `p <\|> q` | Call p. On true return true, otherwise invoke q and return its result. |
 
 Both Boolean operands are prepared at construction. A departure from p bypasses q. Both stages contribute to the declared invocation contract.
 
 At construction, prepare written operands once in source order. Thus `g · f` prepares g before f, although a later invocation calls f first. Respect each stage’s declared input and result mode, checked departures and incoming symbols. Preserve checked ceilings and incoming requirements independently. A quote failure bypasses booking, filing and mapping downstream of that failure. A successful report uses the bindings active at invocation. [Composition](#function-and-procedure-layouts-of-composition) · [Typed action fields and bind](../Calls.md#callable-selection-and-storage)
+
+## Binding one argument
+
+The two ordinary `monad` families `($)` and `(\)` have distinct defining identities and [fixities](../Source.md#standard-operator-vocabulary). Given an initialized `action[I, R... -> A] throwing X from F in O`, either factory takes an actual for I and returns a receiver in the same O presenting `action[R... -> A] throwing X from F in O`. The remaining inputs can have different types, modes and owners. With an empty tail the result is a ready action. Supplying an already niladic target is an arity error. Ordinary invocation with all remaining arguments calls the original target once and preserves its result mode, nominal type, owner, access, checked departures and incoming symbols.
+
+Prepare the target expression and then the argument expression once. A departure skips subsequent work. The factory reserves its receiver with actual allocation authority in O and publishes it only after its fields are initialized. Effects in a written operand call such as `report $ read_outcome()` occur during preparation. Binding alone invokes neither operand. The returned action reports the target’s checked departures X and uses the incoming bindings F active on each call. An earlier successful operand effect survives a refused reservation. In `f · g $ read_x()`, failure while preparing the composite skips `read_x()`.
+
+| Leading formal | What the receiver retains for each invocation |
+| --- | --- |
+| Bits by value | The bits prepared at binding. A later change to the supplying variable leaves these bits intact. |
+| `ref` or `ptr` | The selected target or permitted null under the declared access. The stored edge must satisfy the actual owner, lifetime and ordinary field rules. A target mutation is visible through the loan. |
+| Typed action | A same-owner typed action field holding the selected receiver and call interpretation. The original target decides whether to invoke this argument. |
+| Other modes | Require a legal field representation and a legal repeatable handoff under the declared formal contract. Reject a foreign-owner edge, escaping lexical holder or a capture that would consume the same owner twice. |
+
+A move of O preserves the captured edges. No graph copy, implicit call or promotion of a lexical view supplies a missing field representation. If an actual must *produce* I later, use unary composition, ready-action mapping or sequencing. For example, `f $ g $ x` groups as `f $ (g $ x)`. With unary g the outer f receives an action. A formal expecting its scalar result rejects that argument. Report the expected formal and the received action signature. Write `f $ g(x)` for a result computed during construction or `(f · g) $ x` to defer both unary stages. A formal expecting the action can accept it and elect to skip it.
+
+### An ordinary residual receiver
+
+The by-value head and result below use the proposed [formal parameter pack](../Calls.md#formal-parameter-packs) syntax. Both factories select the same ordinary member type. Its `rest` parameters belong to the later invocation.
+
+```cod
+data BoundValue[I, formals R, A, X, F, owner O] {
+    action target:[I, R... -> A] throwing X from F in O,
+    saved:I,
+}
+
+export proc ($)(action target:[I, R... -> A] throwing X from F in O, x:I)
+    -> action[R... -> A] throwing X from F in O where {I, formals R, A, X, F, owner O} {
+    return make BoundValue[I, R, A, X, F] in O {
+        target = target
+        saved <- x
+    }
+}
+
+export proc (\)(action target:[I, R... -> A] throwing X from F in O, x:I)
+    -> action[R... -> A] throwing X from F in O where {I, formals R, A, X, F, owner O} {
+    return ($)(target, x)
+}
+
+proc const BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
+    return self.target(self.saved, rest...)
+}
+```
+
+For a selected target with inputs `UInt64, BookingOutcome, ref const AuditNote in desk`, binding order 17 leaves the two distinct formals `BookingOutcome, ref const AuditNote in desk`. Calling the residual with `outcome, note` forwards `17, outcome, note` once in those positions. A note under a different actual owner rejects. Binding an `action[-> ReportId] in desk` as the *first* formal instead needs a member with a typed action field for that formal and a field binding with `=`. Passing a ready report to a `ReportId` formal rejects even when its invocation has no effects.
+
+For example, suppose `ignore` accepts a ready reporting action and returns zero without calling it. Both `ignore $ file` and `ignore \ file` retain the selected action. Invoking either residual returns zero with no filing or print. Conversely, with a unary g, `f · g \ x` rejects: grouping produces `f · (g \ x)` and its inner action is already niladic. For a binary g the same grouping leaves a unary inner action and accepts a compatible f.
+
+## Migration from v0.3.0
+
+In v0.3.0 `item <&> (customer <|> supervisor)` tests the item before checking approval. Write `both(item, customer <|> supervisor)` and select `both` from `monad`. Both operands are prepared when building the rule. A false item skips approval at invocation. The new `source <&> mapper` passes every normal result, including false, to a unary receiver-bound function. It prepares source before mapper and can construct the same mapped receiver as `mapper <$> source`. A checked departure from source skips mapper. `job <&> filing_batch <&> shelf_for_batch` therefore maps report 171080 to batch 171 and shelf 17. The Boolean disjunction keeps its short circuit.
+
+Update explicit references to the old conjunction receiver type as well as operator calls. The Boolean receiver has a new nominal identity. A schema referring to the old receiver requires an explicit migration if such an image exists. Reinterpreting an old selection as the flipped mapping operation would change its behavior. [Released Boolean contracts](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Monad.md#operation-families)
 
 ## One mapped receiver family
 
@@ -38,6 +92,12 @@ export proc (<$>)(mapper:func(A)->B throwing X2 in O,
         source = source
         mapper = mapper
     }
+}
+
+export proc (<&>)(action source:[-> A] throwing X1 from F in O,
+                  mapper:func(A)->B throwing X2 in O)
+    -> ref (<$>)[A, B, X1, X2, F] in O where {A, B, X1, X2, F, owner O} {
+    return (<$>)(mapper, source)
 }
 
 proc const (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {

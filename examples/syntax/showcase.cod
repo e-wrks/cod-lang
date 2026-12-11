@@ -330,7 +330,7 @@ if (1:SheetRow not in seen) { record_missing_sheet() }
 
 ## Design preview from the shipment workflow.
 ## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
-using "./surface/monad.cod" { (·), (<$>), (>>=) }
+using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
 
 export own func filing_batch(id:ReportId) -> FilingBatch {
     return ((id:UInt64) / 1000:UInt64):FilingBatch
@@ -349,6 +349,13 @@ func locate in desk = shelf_for_batch · filing_batch
 action shelve_report = locate · report
 action shelve_shipment = locate <$> shipment(request, limit, report)
 action check in desk = consult_supervisor
+
+## Effects Composition in docs/IdiomaticCoD.md. The desk holds record, order and outcome.
+## Binding the last input prepares a ready action. file() files when invoked.
+action for_order:[BookingOutcome -> ReportId] from (@report_base, @print) in desk = record $ order
+action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outcome
+action batch = filing_batch · record \ order $ outcome
+action shelve = file <&> filing_batch <&> shelf_for_batch
 
 ## Explicit alternative for a version of filing_batch without the marker.
 data BatchOfReport {}

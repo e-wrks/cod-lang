@@ -50,7 +50,7 @@ An ordinary double-quoted String literal accepts UTF-8 characters and the escape
 
 ## Symbolic tokens and operations
 
-A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is rejected. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
+A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is rejected. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
 | --- | --- |
@@ -62,13 +62,15 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `in`, `not in` | Prepare the key before the collection. Apply the selected membership contract. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |
 | `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
-| `·`, `<$>`, `>>=` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
+| `·`, `$`, `\`, `<$>`, `<&>`, `>>=`, `<\|>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
+
+Outside literals, `x\y` reads as identifier x, the one-character operator `\`, and identifier y. In `x\+y` the middle token is the single spelling `\+`. Diagnose that complete span when unavailable. The exact tokens `$>`, `<$` and `<$>` keep their separate meanings. Inside a string, `"a\\b"` contains one literal backslash and `"\n"` contains LF. The ordinary operator scanner starts again after the closing quote. A `#` comment consumes the rest of its line. In type-level expressions the existing right-associative `$` applies the type-level function. It selects no value-level family. [Type-level selection](Modules.md#compile-time-selection-of-ordinary-statements)
 
 ### User-defined infix fixity
 
 An operator family’s *fixity* consists of its precedence and associativity. CoD accepts only **absolute numeric precedence**. The defining vocabulary declares the rank and left, right or nonassociative behavior. A higher number binds more tightly. Participating package authors follow the scheme published by their agreed vocabulary module. They coordinate revisions to the scheme and update the vocabulary and affected packages together.
 
-The production compiler distribution (`e-wrks/cod`) includes its own operator vocabulary module. It assigns multiples of 100 to its precedence levels, leaving intermediate ranks available to community vocabularies. For example, between production levels 100 and 200 a community operator can use 150. Operators at the same level follow the ordinary associativity rules. [Module selection](Modules.md#selecting-user-defined-infix-operators)
+The production compiler distribution (`e-wrks/cod`) includes the [standard operator vocabulary](#standard-operator-vocabulary). It assigns multiples of 100 to its precedence levels, leaving intermediate ranks available to community vocabularies. For example, between production levels 100 and 200 a community operator can use 150. Operators at the same level follow the ordinary associativity rules. [Module selection](Modules.md#selecting-user-defined-infix-operators)
 
 Group each written expression using the fixities visible in its module before selecting methods by operand type. Renaming, re-exporting or adding an overload preserves the family’s fixity. Importing a helper can adapt its callable interpretation while preserving the grouping of its source body. [Selecting user-defined infix operators](Modules.md#selecting-user-defined-infix-operators)
 
@@ -80,7 +82,48 @@ For an unparenthesized chain `a op1 b op2 c`, higher precedence groups first. At
 | Both right-associative | Group `b op2 c` first. |
 | Opposite directions, or either operator is nonassociative | Reject the ambiguous chain and require explicit parentheses. |
 
-Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics. The production compiler interprets custom infix declarations. The booter silently skips each such declaration and continues at the next module item. Its own source parser keeps its existing operator vocabulary and grouping. An infix use outside that vocabulary is diagnosed at the use, with the full operator token span. Declaration spelling and the numeric representation of ranks remain open. [Worked examples](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics.
+
+An effective declaration has the module-level form `infix left rank (op)`, `infix right rank (op)` or `infix nonassoc rank (op)`. Write the rank as a nonnegative decimal integer literal. Compare the numeric values exactly. The declaration associates one fixity with the family defined in that module, including when its methods appear later. Its export follows ordinary module selection. A second fixity for the same family, a fixity declaration for an imported family, or a declaration with no corresponding local family is an error. A caller’s selection or rename supplies the defining fixity. The declared spelling must be one complete symbolic token available as an infix family. Fixed delimiters, exact reserved spellings and grammatical markers cannot be redeclared as community infix operators.
+
+The following declarations belong to `monad`.
+
+```cod
+infix left 1700 (\)
+infix right 900 (·)
+infix right 800 ($)
+infix left 700 (<$>)
+infix left 600 (<|>)
+infix left 500 (<&>)
+infix left 500 (>>=)
+```
+
+### Standard operator vocabulary
+
+`cod/operators` declares and defines builtin operators, the families with an intrinsic implementation. A library can supply an ordinary method for such a family, as `os/path` does for `/`. A bundled family whose own implementation is ordinary CoD declares its effective fixity in its defining library. In `cod/operators` its slot is a documentation comment, for example `# 800 right ($) — monad`. Comments create no name, fixity, import or re-export. Fixed grammar forms appear in the table so an author can read a mixed expression. Their listing creates no overload point. [Builtin identities](BuiltinModules.md) · [Module selection](Modules.md#selecting-user-defined-infix-operators)
+
+| Rank | Standard forms | Grouping |
+| ---: | --- | --- |
+| 100 | `=`, `<-`, `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%`, `<=>`, `<->` | Assignment and transfer group right. Swaps cannot chain. |
+| 200 | `!>`, `<!`, `$>`, `<$` | One source and one consumer can attach to the same middle. [Pipeline endpoints](../design/ProducersAndTransformers.md#processor-composition-and-source-attachment) |
+| 300 | `\|>`, `<\|` | Forward groups left and reverse groups right. Parenthesize mixed directions. |
+| 500 | `>>=`, `<&>` | Left. `p >>= k <&> f` maps the result of the bind. |
+| 600 | `<\|>` | Left. Deferred Boolean disjunction. |
+| 700 | `<$>` | Left. Mapper first. |
+| 800 | `$` | Right. Bind the next formal to a value. |
+| 900 | `·` | Right. Compose unary stages. |
+| 1000, 1100 | `\|\|`, `or` (1000), `&&`, `and` (1100) | Left within each level. Fixed short circuit. |
+| 1200, 1300 | `==`, `!=`, `is`, `is not`, `in`, `not in`, `isa` (1200), `<`, `<=`, `>`, `>=` (1300) | Compare left within each level, subject to the operand grammar of the operation, including the type operand for `isa`. A chain supplies no implicit pairwise tests. |
+| 1400 | `..`, `..=`, contextual `by` | A single range or slice with its optional step. |
+| 1500, 1600 | `+`, `-`, `++` (1500), `*`, `/`, `%` (1600) | Left within each level. `string` owns concatenation. |
+| 1700 | `\` | Left. Tightest standard infix. A community family may declare a higher rank. |
+| 1800, 1900 | Prefix `+`, `-`, `!`, `not` (1800), postfix call, index, field selection and `:T` (1900) | Prefix nests inward. Postfix attaches to its operand, as in `f \ rows[i]`. |
+
+Owner projection and an argument’s `value -> label` use their respective grammatical contexts. A callback header ends in `=>`. Bracket reads, transfers and bindings select `([])`, `([]<-)` and `([]=)` through the [bracket rules](libraries/Collections.md#bounds-and-indexed-destinations). The table introduces no power operator and keeps exact `//` reserved.
+
+**Compiler scope.** Production interprets the effective declarations in the selected module world. A client selecting only `cod/operators` cannot use a `monad` infix through that selection. A client also selecting `using "monad" { ($) }` obtains loose binding. The booter uses a fixed *standard subset*. For each family in that subset, check the canonical identity, rank and associativity against the effective declaration in its owning module. For example, if the subset includes `monad`’s `($)`, an owning declaration of `infix left 800 ($)` fails there. Diagnose a missing declaration in the defining module. The seed must read the bundled source reached during bootstrap. These are delivery requirements for the new declarations.
+
+The booter silently skips a custom fixity declaration and continues to the following module item. An unrelated family with a familiar spelling cannot acquire a standard interpretation. An unsupported infix use is diagnosed at its complete token, even when its declaration was skipped. [Independent vocabulary example](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
 
 ## Typed enum domains
 
