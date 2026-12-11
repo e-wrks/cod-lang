@@ -373,6 +373,33 @@ proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
 
 # 13 — Command Exit and Module Initialization
 
+## The active game's exit delivers a score. The enclosing application exit skips score publication.
+## See "Let a nested input handler finish the right loop" in docs/IdiomaticCoD.md.
+type GameResult =: UInt64
+enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
+
+symbol @quitApp:here () -> ⊥
+symbol @endGame:here (GameResult) -> ⊥
+
+proc handleInput(event:GameEvent) -> void {
+    case event of {
+        Won -> { behave @endGame(42:GameResult) };
+        WindowClosed -> { behave @quitApp() };
+        OtherInput -> {}
+    }
+}
+
+proc runGame(game:UInt64) -> GameResult {
+    effect @endGame = (score) => { return score }
+    for val event <- gameEvents(game) { handleInput(event) }
+    return 0:GameResult
+}
+
+proc runApp() -> void {
+    effect @quitApp = () => { return }
+    for val game <- requestedGames() { showScore(runGame(game)) }
+}
+
 using "os" exit
 
 proc usage_error() -> ⊥ {

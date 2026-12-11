@@ -23,7 +23,7 @@ update the guide and the showcase together. Look up language terms in the
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
 - [Effects Composition](#effects-composition)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop)
-- [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries)
+- [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries), including [exits from nested event loops](#let-a-nested-input-handler-finish-the-right-loop)
 - [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols)
 - [Make module boundaries express intent](#make-module-boundaries-express-intent), including [single-file and multi-file namespaces](#choose-the-public-interface-for-the-workflow)
 - [Give domain values a display vocabulary](#give-domain-values-a-display-vocabulary)
@@ -1150,6 +1150,55 @@ the addition. Changing that literal to `() => {{ return waived_total }}` would c
 To name a slot, write the label after the entire literal, as in `() => { return waived_total } -> waiver`.
 The selected slot also supplies a double-brace callback’s checked-failure contract.
 [Inline here arguments](../design/SymbolicDynamicScope.md#inline-here-arguments)
+
+### Let a nested input handler finish the right loop
+
+A game window has two ways to leave a turn. Winning delivers a score to the application, which
+updates its scoreboard. Closing the window exits the application even when a game is active.
+Give each operation its own symbol, and install it in the procedure that should return.
+
+Here `requestedGames()` yields game IDs. For each game, `gameEvents(game)` yields input events
+on the same synchronous call chain. If the event stream ends naturally, the game scores zero.
+
+```cod
+type GameResult =: UInt64
+enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
+
+symbol @quitApp:here () -> ⊥
+symbol @endGame:here (GameResult) -> ⊥
+
+proc handleInput(event:GameEvent) -> void {
+    case event of {
+        Won -> { behave @endGame(42:GameResult) };
+        WindowClosed -> { behave @quitApp() };
+        OtherInput -> {}
+    }
+}
+
+proc runGame(game:UInt64) -> GameResult {
+    effect @endGame = (score) => { return score }
+    for val event <- gameEvents(game) { handleInput(event) }
+    return 0:GameResult
+}
+
+proc runApp() -> void {
+    effect @quitApp = () => { return }
+    for val game <- requestedGames() { showScore(runGame(game)) }
+}
+```
+
+Follow the call to `showScore`. On `Won`, the installed body returns 42 from this invocation of
+`runGame`. Game cleanup runs, then `showScore` receives 42 and the application can start another
+game. On `WindowClosed`, the selected body returns from `runApp`. Both scopes unwind. The pending
+`showScore` call never starts. A nested game installs its own `@endGame`. Returning to the outer
+game restores the outer game's destination.
+
+Use `⊥` when code after the request must be unreachable in the requesting helper. A logging-only
+body that falls through fails that contract. For an event received on a worker, queue the event
+data and let the owning loop dispatch it. In a native event pump, return the event to CoD before
+dispatch if the native callback boundary cannot carry the required unwind.
+[Bottom-returning here symbols](../spec/Calls.md#bottom-returning-here-symbols) ·
+[Cleanup on an outward exit](../spec/Iteration.md#effects-failures-and-cleanup)
 
 ### Give temporary work an actual scope
 
