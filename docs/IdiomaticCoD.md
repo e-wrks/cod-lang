@@ -24,7 +24,7 @@ update the guide and the showcase together. Look up language terms in the
 - [Effects Composition](#effects-composition)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop)
 - [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries)
-- [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols)
+- [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols), including [the iterator protocol](#use-the-iterator-protocol-to-compare-two-inputs)
 - [Make module boundaries express intent](#make-module-boundaries-express-intent), including [single-file and multi-file namespaces](#choose-the-public-interface-for-the-workflow)
 - [Give domain values a display vocabulary](#give-domain-values-a-display-vocabulary)
 - [Use canonical source form](#use-canonical-source-form)
@@ -1305,6 +1305,55 @@ and [declared obligations](../design/ExceptionControl.md#declared-handling-oblig
 The reporting helper must not retain a borrow after the catch releases its holder.
 
 ## Traverse and compose through declared protocols
+
+### Use the iterator protocol to compare two inputs
+
+The booter accepts `--ptr-bits` as an exact option and `--ptr-bits=` as the prefix of an option with an attached value. An argument `--ptr` matches neither spelling. When comparing two sequences with a shortest-input traversal, equal pairs alone cannot tell you which input ended first. The option matcher also needs a length check. [Booter flag matcher](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74)
+
+In the proposed iterator protocol, a collection supplies an ordinary `.__iter__()` method. A string iterator can hold its fixed text selection and mutable byte offset in a lexical record. Independently authored collections can keep a different cursor type. The following method belongs to a collection of allowed runes backed by an indexed array. It starts a fresh cursor over that particular collection.
+
+```cod
+array AllowedRunes[UInt64]:Rune
+view AllowedIter[owner O] {
+    const ref items:const AllowedRunes in O,
+    val index:UInt64,
+}
+
+func (const AllowedRunes in O).__iter__() -> AllowedIter[O] where {const owner O} {
+    return { self -> items, 0:UInt64 -> index }
+}
+```
+
+Here are the three operations `zip` needs from this iterator, with illustrative method names. Test for a current item before reading it. Advance only after the loop body continues.
+
+```cod
+func const AllowedIter[O].has_current() -> bool where {const owner O} {
+    return self.index < self.items.size
+}
+func const AllowedIter[O].current() -> Rune where {const owner O} {
+    return self.items[self.index]
+}
+func AllowedIter[O].advance() -> void where {const owner O} {
+    self.index <- self.index + 1:UInt64
+}
+```
+
+The string cursor advances by the decoded scalar's byte width. A single generic `zip` can drive `zip(text, prefix)` and `zip(text, allowed)`. It obtains each iterator once and yields only while both have a current item. For a pair of valid UTF-8 texts, this gives the following prefix operation.
+
+```cod
+func starts_with(text:const String in T, prefix:const String in S) -> bool
+    where {const owner T, const owner S} {
+    if (utf8_size(text) < utf8_size(prefix)) return false
+    for { val actual <- left, val expected <- right } := zip(text, prefix) {
+        if (actual != expected) return false
+    }
+    return true
+}
+```
+
+A mismatch exits before another advance. The two cursors may borrow different owners, and advancing a cursor costs no allocation in either text owner. For an exact flag match use text equality, which includes the complete length. [Cursor selection and lifetime](../spec/Storage.md#lexical-records) · [Returning from a loop body](../spec/Iteration.md#completion-and-feedback)
+
+The limit parser has a different job. Its digits must be ASCII `0` through `9`; a scalar like `"２":Rune` is outside that range. A suffix is valid only as the final character and only for the selected option. For example, `2K` gives 2048 for graph capacity and 2000 for string capacity. Check the option's ceiling before accumulating each digit and before multiplying by the suffix scale. Iteration supplies the characters in order. Those option rules determine which numbers the caller accepts. [Booter limit parser](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L111-L151)
 
 ### Drive traversal through its declared feedback
 

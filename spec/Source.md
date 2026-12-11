@@ -28,6 +28,7 @@ These lists require commas between entries and allow one trailing comma in a non
 | List | Example |
 | --- | --- |
 | Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
+| Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
 | Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
 | Intrinsic structural region roots | `region State { count:UInt64, ptr next:Node }` |
 | Enum members | `enum Mode:UInt8 { Read = 1, Write = 2, }` |
@@ -47,6 +48,8 @@ In a labeled receiving item the omitted source label selects its same-named fiel
 Group operators before recognizing a numeral’s sign. A prefix minus adjacent to the first digit of its complete numeral operand is part of the literal. Spaced `- 1` and `-(1)` invoke negation, while `x-1` is infix subtraction. Preserve the sign of floating `-0.0`. A postfix annotation types its immediate operand. An explicitly typed numeral is read directly in its requested representation. Converting an already typed value checks the conversion when evaluated.
 
 An ordinary double-quoted String literal accepts UTF-8 characters and the escapes `\"`, `\\`, `\n`, `\r`, `\t`, `\0`, `\u{HEX}`. A Unicode scalar escape must denote a scalar at or below U+10FFFF outside the surrogate range. Unknown escapes, malformed UTF-8 and unescaped newlines reject. Three double quotes delimit a multiline runtime String. The first unescaped triple closes it. The same escapes apply. Spaces, tabs and physical LF or CRLF inside the delimiters are content. Source locations retain the original byte offsets. A leading documentation position and a module path have their own grammar.
+
+A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
 
 ## Symbolic tokens and operations
 

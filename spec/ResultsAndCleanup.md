@@ -87,6 +87,7 @@ Establish the result contract independently of its receiving list. Each normal c
 | Independent scalar/bits result | Evaluated, converted, initialized bits. No source owner or target identity accompanies the value. |
 | Borrowed ref/ptr result | Selected target/absence, actual owner, access and necessary type/layout evidence. The reference carrier's destination does not allocate or relocate its referent. |
 | Complete callable result | A complete independent value under the callable construction, delivery and borrowed-dependency rules. It is not a generic bits payload. |
+| Nominal lexical record | Fresh lexical component slots prepared under the declared view result. Each bits component receives its value and each borrowed component its target selection or absence. |
 | Fresh non-bits compound, if admitted | Construction in the selected eligible destination, with field initialization and cleanup responsibilities. Returning an existing callee-local object cannot substitute implicit copying, moving or owner promotion. |
 | Owning region result | The ownership carrier and release responsibility delivered on successful completion; the regional graph is not moved into the result slot. |
 | Void completion | Completion without a payload allocation. An explicit empty return and natural void fallthrough give the same normal-completion observation in the owning defer. |
@@ -103,6 +104,22 @@ Establish the result contract independently of its receiving list. Each normal c
 | `selected <- count` | Write through existing selected to its scalar target using count. |
 | `func action = callback` | Initialize the lexical function holder from a compatible function-valued result field. |
 | `action <- callback` | Replace the value in an existing writable function holder under its function contract. |
+
+## Lexical record results
+
+With an independently declared view result, `return { expression -> label, ... }` initializes its named components. Supply each declared label exactly once. Reject missing, duplicate and unknown labels. Prepare expressions once in written order. A bits component saves its initialized value and a reference component saves its selected target, actual owner, presence and access. Apply the same cleanup and publication ordering as for labelled result delivery. An earlier component's selection survives a later rebind or backing move. A failed operand skips later operands. A cancelled return publishes no partial record.
+
+A wrapper may forward a fresh compatible result with `return producer()`. All retained targets must survive delivery, the wrapper's cleanup and their subsequent uses. Returning an iterator that borrows the caller's string is admissible. Returning one that borrows text in a region released by the callee, or a target whose lexical storage ends with the callee, rejects. Caller-supplied result slots cannot extend either lifetime.
+
+To obtain an independent cursor from an existing one, the author can supply an ordinary method such as `fork`.
+
+```cod
+func const RuneIter[O].fork() -> RuneIter[O] where {const owner O} {
+    return { self.source -> source, self.utf8_offset -> utf8_offset }
+}
+```
+
+After `view other := it.fork()`, both records read the originally selected text. Advancing either updates only its own offset. A bare `return it` or `view other := it` cannot silently fork the named record. No component can acquire stronger access during delivery. [Lexical record declaration and reception](Storage.md#lexical-records)
 
 ## Receiving destinations and overlap
 
