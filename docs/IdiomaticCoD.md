@@ -1308,7 +1308,7 @@ The reporting helper must not retain a borrow after the catch releases its holde
 
 ### Use the iterator protocol to compare two inputs
 
-The booter accepts `--ptr-bits` as an exact option and `--ptr-bits=` as the prefix of an option with an attached value. An argument `--ptr` matches neither spelling. When comparing two sequences with a shortest-input traversal, equal pairs alone cannot tell you which input ended first. The option matcher also needs a length check. [Booter flag matcher](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74)
+The booter accepts `--ptr-bits 32` as two arguments. It recognizes the prefix `--ptr-bits=` in `--ptr-bits=32` so it can reject that form and tell the caller to pass the width separately. A shorter spelling such as `--ru` remains a source operand. A shortest-input traversal would match every character of `--ru` against the start of `--run`, so the matcher must also check the length. [Flag classification](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74) · [Attached-value diagnostic](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L273-L278)
 
 In the proposed iterator protocol, a collection supplies an ordinary `.__iter__()` method. A string iterator can hold its fixed text selection and mutable byte offset in a lexical record. Independently authored collections can keep a different cursor type. The following method belongs to a collection of allowed runes backed by an indexed array. It starts a fresh cursor over that particular collection.
 
