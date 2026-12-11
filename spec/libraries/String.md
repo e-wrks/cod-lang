@@ -42,7 +42,16 @@ The bodyless `proc` declarations set the callable-kind ceiling. Streaming a repr
 
 A collector evaluates its argument once, creates a private lexical builder and installs it as `@sout` around the call to `x.emitStr()` or `x.emitRepr()`. Use the receiver’s selected public type view for conformance and member selection. Discharge this installation inside the collector. Restore the prior binding (including absence) on every exit. Only successful rendering and final text construction deliver a String. For example, a renderer calling `repr(child)` receives text privately; calling `child.emitRepr()` contributes to the current stream. A failed nested call restores the enclosing destination. Direct streaming can leave an accepted prefix on writer failure. The collector publishes no partial result.
 
-The standard library supplies both conformances and concrete members directly on the canonical builtin `UInt64` and `String` types. Selecting the collector suffices to use these standard implementations. Decimal rendering uses ASCII digits independently of locale. Both `repr(7:UInt64)` and `str(7:UInt64)` deliver the one-character text `7`. String display writes every original byte, including an interior zero. Diagnostic rendering surrounds the contents with double quotes. Escape double quote, backslash, LF, CR, tab and U+0000 as `\"`, `\\`, `\n`, `\r`, `\t` and `\0`. Use `\u{HEX}` with minimal uppercase digits for other C0 and U+007F–U+009F controls. Preserve other scalars. For a String containing a quote and a newline, the six output bytes of `repr` are `22 5C 22 5C 6E 22` in hex. A `CString` can use the String implementations through ordinary widening.
+The standard library supplies the following nominal conformances and their concrete members on the canonical builtin types.
+
+| Builtin type | Conformance used by `str` | Conformance used by `repr` |
+| --- | --- | --- |
+| `UInt64` | `UInt64 <: DisplayRenderable` | `UInt64 <: DiagnosticRenderable` |
+| `String` | `String <: DisplayRenderable` | `String <: DiagnosticRenderable` |
+
+Selecting the collector suffices. For example, `using "string" repr` makes `repr(7:UInt64)` an ordinary constrained call. The relation `UInt64 <: DiagnosticRenderable` satisfies its constraint and the concrete `UInt64.emitRepr` member writes the decimal digits to the collector’s builder.
+
+Decimal rendering uses ASCII digits independently of locale. Both `repr(7:UInt64)` and `str(7:UInt64)` deliver the one-character text `7`. String display writes every original byte, including an interior zero. Diagnostic rendering surrounds the contents with double quotes. Escape double quote, backslash, LF, CR, tab and U+0000 as `\"`, `\\`, `\n`, `\r`, `\t` and `\0`. Use `\u{HEX}` with minimal uppercase digits for other C0 and U+007F–U+009F controls. Preserve other scalars. For a String containing a quote and a newline, the six output bytes of `repr` are `22 5C 22 5C 6E 22` in hex. A `CString` can use the String implementations through ordinary widening.
 
 ### Publishing and migrating a renderer
 
