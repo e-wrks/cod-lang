@@ -78,7 +78,7 @@ The project directory is the source and namespace root. Stage bootstrap dependen
 
 ### Parser-combinator library namespace
 
-The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
+The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. See the [parser API and child-module migration](libraries/Parser.md). [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
 
 ## Visibility and family identity
 

@@ -89,9 +89,9 @@ ref sent:Shipment = make Dispatched { cartons <- 3 }
 val carton_count <- cartons_sent(sent)
 
 ## Record the lookup before matching its result.
-case lookup(tally, sheet) of {
+case tally.lookup(sheet) of {
     _ -> { audit_lookup(sheet); fallthrough }
-    null -> { put(tally, sheet, 1:UInt64) }
+    null -> { tally.put(sheet, 1) }
     ref count -> { count <-:+ 1 }
 }
 

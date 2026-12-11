@@ -59,7 +59,7 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
-| `in`, `not in` | Prepare the key before the collection. Apply the selected membership contract. |
+| `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |
 | `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
 | `·`, `$`, `\`, `<$>`, `<&>`, `>>=`, `<\|>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |

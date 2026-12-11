@@ -1053,6 +1053,20 @@ presence fact before a later selection. A null check never repairs an expired ow
 See [reference argument selection](../design/RegionalOwnership.md#owner-qualified-reference-arguments)
 and [separate storage obligations](../design/RegionalOwnership.md#separate-initialization-absence-and-access).
 
+### Ask the receiver for its operation
+
+Select `dict` from `containers/dict` when building a tally, or `map` from `containers/interfaces` when consuming one. The tally carries its public members. Prepare the lookup once and retain the returned slot for the increment.
+
+```cod
+case tally.lookup(sheet) of {
+    _ -> { audit_lookup(sheet); fallthrough }
+    null -> { tally.put(sheet, 1) }
+    ref count -> { count <-:+ 1 }
+}
+```
+
+For a packing slip with sheets A, F, B, F, the finished tally has `tally.len() == 3` and F has count 2. A function can query the concrete in-memory dictionary. A report that can also receive a transaction-backed map needs a procedure and its required bindings. A traversal that combines two sources chooses the free algorithm `zip(left, right)`. Each source supplies its own `.iter()`. [Collection operations and dispatch](../spec/libraries/Collections.md#collection-operations)
+
 ### Decide what to retain from a lookup or pop
 
 A map and a deque store their items by value. A map lookup and a deque pop each return a nullable

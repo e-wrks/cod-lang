@@ -6,6 +6,8 @@ Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equalit
 
 `CString` is the NUL-free refinement. Its encoded length excludes a native terminator. A NUL-free literal may initialize a `CString` argument directly. A value declared `String` needs an explicit `:CString` assertion for that argument. Known failure rejects statically. A failed runtime check raises `TypeAssertionFailedError` before provider entry. A synchronous C adapter must supply stable bytes with an accessible trailing zero for the duration of the call. [Borrowing for C](../NativeInterop.md#borrowed-locations)
 
+A text receiver supplies `.iter()` over Unicode scalars in source order. For `"a界"` the traversal yields two runes at UTF-8 offsets 0 and 1 and finishes at byte 4. A byte-oriented consumer uses the encoded size (`utf8_size` at the bootstrap storage boundary). A rune count counts successful scalar handoffs. Widening a `CString` preserves the source owner and excludes the native terminator from both counts. [Independent cursors](Collections.md#traversal-capabilities)
+
 ## Building and rendering
 
 The bundled `string` namespace defaults to `str`, `repr` and `(++)`. Its public interface is listed below.
@@ -17,13 +19,15 @@ The bundled `string` namespace defaults to `str`, `repr` and `(++)`. Its public 
 | `Utf8WriteError` | Unchecked library error with a `code:UInt64` payload for terminal output failure. Bytes already written can remain visible. |
 | `var @sout` | Borrowed current writer in its actual owner. A nested installation restores its predecessor on normal or exceptional exit. |
 | `(++)` | Four function overloads accept each ordered pair of `String` and `StringBuilder`. The general procedural overload renders each other operand using `emitStr`. |
-| `append(target, piece)` | Append text or builder contents to the target. Self-append adds its entry contents once. |
-| `writeUtf8(out, piece)` | Writer extension point selected by ordinary dispatch on the explicit destination and piece. |
-| `emit(piece)` | Write text or builder bytes via `writeUtf8(@sout, piece)`. Requires a live installation. |
+| `target.append(piece)` | Append text or builder contents to the target. Self-append adds its entry contents once. |
+| `out.writeUtf8(piece)` | Public member of the explicit writer, selected under ordinary receiver and piece dispatch. |
+| `emit(piece)` | Write text or builder bytes via `(@sout).writeUtf8(piece)`. Requires a live installation. |
 | `emitStr(x)` | Write the display form to the current writer. A String contributes its complete bytes. |
 | `emitRepr(x)` | Write the diagnostic form to the current writer. A String is quoted and control characters are escaped. |
 | `str(x)` | Collect `emitStr(x)` into immutable text in the caller’s full lexical scope. |
 | `repr(x)` | Collect `emitRepr(x)` under the same ownership and restoration rules. |
+
+Selecting `StringBuilder` or `Utf8StreamOut` carries its public members. Move the old free `append` and `writeUtf8` calls and definitions to those receivers, including custom writer implementations. Keep the ordinary free formatting hooks: another module can extend them for a type it does not own. For example, `os/path/diagnostics` uses `export import "string" emitRepr` to contribute a formatter for `InvalidPathComponentException` and selects the string formatter as `emit_spelling` to quote the original input. Selecting that child’s interpretation admits the exception formatter. Its re-export introduces no second family and its local alias introduces no new method. `str`, `repr` and `(++)` remain the default selection. [Writer and rendering examples](../../design/StringBuilding.md)
 
 `left ++ right` associates left and prepares each operand once in written order under the caller’s existing effects. The general method then renders each contribution in the same order into a private builder. A throwing operand prevents rendering for that call. A throwing renderer skips subsequent contributions and restores the prior output binding. A completed builder retains the bytes observed even after mutation or expiry of an input.
 

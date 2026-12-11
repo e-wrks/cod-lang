@@ -394,9 +394,8 @@ Once a type application determines its member, that member supplies the availabl
 A shared method can state that it accepts any admitted member of a family. In a method’s input pattern, a bare method parameter `E` occupying an element-mode position in `F[E]` binds the actual member’s **mode and underlying type**. Its domain comes from that position of the defining family in the selected revision. The `where` clause introduces the name once.
 
 ```cod
-func len(field:const ReportField[E] in O) -> UInt64
-    where {E, const owner O} {
-    return field.size
+func const ReportField[E].len() -> UInt64 where {E} {
+    return self.size
 }
 ```
 
