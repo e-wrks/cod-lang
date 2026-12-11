@@ -42,13 +42,13 @@ A move of O preserves the captured edges. No graph copy, implicit call or promot
 The by-value head and result below use the proposed [formal parameter pack](../Calls.md#formal-parameter-packs) syntax. Both factories select the same ordinary member type. Its `rest` parameters belong to the later invocation.
 
 ```cod
-data BoundValue[I, formals R, A, X, F, owner O] {
+data BoundValue[I, R..., A, X, F, owner O] {
     action target:[I, R... -> A] throwing X from F in O,
     saved:I,
 }
 
 export proc ($)(action target:[I, R... -> A] throwing X from F in O, x:I)
-    -> action[R... -> A] throwing X from F in O where {I, formals R, A, X, F, owner O} {
+    -> action[R... -> A] throwing X from F in O where {I, R..., A, X, F, owner O} {
     return make BoundValue[I, R, A, X, F] in O {
         target = target
         saved <- x
@@ -56,7 +56,7 @@ export proc ($)(action target:[I, R... -> A] throwing X from F in O, x:I)
 }
 
 export proc (\)(action target:[I, R... -> A] throwing X from F in O, x:I)
-    -> action[R... -> A] throwing X from F in O where {I, formals R, A, X, F, owner O} {
+    -> action[R... -> A] throwing X from F in O where {I, R..., A, X, F, owner O} {
     return ($)(target, x)
 }
 
