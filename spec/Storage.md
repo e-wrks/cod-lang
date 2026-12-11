@@ -73,7 +73,7 @@ view RuneIter[owner O] {
     val utf8_offset:UInt64,
 }
 
-func (const String in O).__iter__() -> RuneIter[O] where {const owner O} {
+func (const String in O).iter() -> RuneIter[O] where {const owner O} {
     return { self -> source, 0:UInt64 -> utf8_offset }
 }
 ```

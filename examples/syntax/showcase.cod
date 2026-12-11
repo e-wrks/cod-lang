@@ -27,11 +27,11 @@ view AllowedIter[owner O] {
     val index:UInt64,
 }
 
-func (const AllowedRunes in O).__iter__() -> AllowedIter[O] where {const owner O} {
+func (const AllowedRunes in O).iter() -> AllowedIter[O] where {const owner O} {
     return { self -> items, 0 -> index }
 }
 
-view allowed_cursor := allowed.__iter__()
+view allowed_cursor := allowed.iter()
 
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3
