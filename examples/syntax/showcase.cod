@@ -169,7 +169,7 @@ func handling_fee(priority:Priority) -> UInt64 of {
 }
 
 val symbol @rate:UInt64
-symbol @quote:proc() -> UInt64
+proc symbol @quote() -> UInt64
 proc @quote() -> UInt64 { return @rate }
 
 effect @rate <- 100
