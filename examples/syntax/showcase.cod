@@ -28,7 +28,7 @@ view AllowedIter[owner O] {
 }
 
 func (const AllowedRunes in O).__iter__() -> AllowedIter[O] where {const owner O} {
-    return { self -> items, 0:UInt64 -> index }
+    return { self -> items, 0 -> index }
 }
 
 view allowed_cursor := allowed.__iter__()
@@ -79,7 +79,7 @@ export enum Priority:UInt8 { Standard, Urgent }
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
-        Urgent -> 0;
+        Urgent -> 0
         Standard -> 1
     }
 }
@@ -88,10 +88,10 @@ export data Shipment
   = Queued {}
   | Dispatched { cartons:UInt64 }
 
-"""Returns the number of cartons already sent."""
+"""Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
 default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
     case shipment of {
-        Dispatched { val count <- cartons } -> count;
+        Dispatched { val cartons <- } -> cartons
         Queued -> 0
     }
 }

@@ -40,10 +40,10 @@ export data Shipment
   = Queued {}
   | Dispatched { cartons:UInt64 }
 
-"""Returns the dispatched carton count for Shipment (planned `e-wrks/cod-seed`)."""
+"""Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
 export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
     case shipment of {
-        Dispatched { val count <- cartons } -> count;
+        Dispatched { val cartons <- } -> cartons
         Queued -> 0
     }
 }
@@ -54,15 +54,15 @@ func sample_count() -> UInt64 {
 }
 ```
 
-The result of `sample_count()` is `3:UInt64`. This is **make by init**. The braces establish the payload directly, which is allowed because `Dispatched` has no ctor overload. With no contextual owner, this `make`
-uses the current full lexical scope. The query borrows that live target with readonly access and
+`sample_count()` returns 3. This is **make by init**. Because `Dispatched` has no ctor overload,
+the braces establish the payload directly. With no contextual owner, this `make` uses the
+current full lexical scope. The query borrows that live target with readonly access and
 returns independent bits. The object can therefore finish its lifetime when `sample_count` exits
 without invalidating the returned count.
 
-In the case, the constructor test precedes field reception. Only a `Dispatched` target supplies
-`cartons`; `count` is local to that arm. The `Queued` arm needs only a tag test, so its short form
-has no field receiver. Both alternatives complete with `UInt64`, and the parameter requires a present
-target. These arms cover the whole subject domain without a catch-all.
+In the case, only a `Dispatched` target supplies `cartons`. The receiver `val cartons <-` reads
+that field into an arm-local value of the same name. The `Queued` arm needs only a tag test.
+Both alternatives complete with `UInt64`, and the parameter requires a present target. These arms cover the whole subject domain without a catch-all.
 
 Use this form when the payload belongs to the state. Separate flags and a universally present count
 would instead require callers to maintain their relationship. If every alternative has the same
@@ -104,15 +104,15 @@ export enum Priority:UInt8 {
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
-        Standard -> 1;
+        Standard -> 1
         Urgent -> 0
     }
 }
 ```
 
-`handling_order(Urgent:Priority)` returns `0:UInt8`, assuming no lexical binding shadows the expression
-name `Urgent`. The case heads resolve members through the subject's enum, so a same-spelled lexical
-variable does not change their patterns.
+In `handling_order(Urgent)`, the parameter supplies the enum type if no lexical name binds
+`Urgent`. The call returns 0. The case heads resolve members through the subject’s enum, even if
+a lexical variable has the same spelling.
 
 A `Priority` value can supply its code to a `UInt8` result or parameter. `handling_order` gives
 `Urgent` the first handling position independently of its declared code. Use a sum when a
@@ -180,9 +180,8 @@ export enum ASCII:UInt8 {
 default { ASCII { HT, LF, CR, SPACE, HASH } }
 ```
 
-The booter's trivia scanner (planned `e-wrks/cod-seed`) reads raw bytes.
-After the [library cutover](../design/NamespaceModules.md), `using "ASCII"` selects the type and the five named defaults. Where
-the scanner already has `byte:UInt8` and the current `comment:bool`, its update reads:
+`using "ASCII"` selects the type and its five default members. A scanner reading `byte:UInt8`
+can update its `comment:bool` directly:
 
 ```cod
 comment <- byte != LF && (comment || byte == HASH)
@@ -212,16 +211,16 @@ Choose between those intentions before choosing a declaration.
 The following statements run in one full lexical scope. Both counts belong to that scope.
 
 ```cod
-val available <- 10:UInt64
-val reserved <- 3:UInt64
+val available:UInt64 <- 10
+val reserved:UInt64 <- 3
 val before <- available
 ref current = available
 
-current <- 8:UInt64
+current <- 8
 ref retained = current
 ref var selected -> current
 selected = reserved
-selected <- 4:UInt64
+selected <- 4
 ```
 
 `before` remains 10. `available` is 8 and `reserved` is 4. `retained` still selects `available`;
@@ -252,9 +251,9 @@ It needs neither authority to allocate in the stock's owner nor access to dynami
 
 ```cod
 func take_one(stock:UInt64 in O) -> bool where {const owner O} {
-    if (stock == 0:UInt64) return false
-    stock <-:- 1:UInt64
-    return true
+    if (stock == 0) return false
+    stock <-:- 1
+    true
 }
 ```
 
@@ -294,14 +293,14 @@ that stays attached to one stock count while still updating that count. An obser
 switch between counts while retaining readonly access.
 
 ```cod
-val shelf <- 8:UInt64
-val reserve <- 3:UInt64
+val shelf:UInt64 <- 8
+val reserve:UInt64 <- 3
 const ref fixed = shelf
 ref observed:const UInt64 = shelf
 
-fixed <- 7:UInt64
+fixed <- 7
 observed = reserve
-reserve <- 4:UInt64
+reserve <- 4
 ```
 
 `fixed` still selects `shelf`, whose value is now 7. `observed` selects `reserve` and reads 4.
@@ -309,7 +308,7 @@ Declaration-leading `const` prevents rebinding `fixed`; it permits the shown tar
 Type-leading `const` prevents writes through `observed`; it permits the shown rebind. Combining both
 qualifiers fixes the binding and restricts its target access.
 
-`fixed = reserve` is rejected because the binding is fixed. `observed <- 5:UInt64` is rejected because
+`fixed = reserve` is rejected because the binding is fixed. `observed <- 5` is rejected because
 that view is readonly. The legitimate write through `reserve` shows why readonly access is not a
 promise that the underlying value never changes. Readonly access also propagates through reference
 fields and derived views; another spelling cannot recover write permission from that path.
@@ -356,10 +355,10 @@ func count_view(count:const UInt64 in O) -> ref const UInt64 in O
 These two operations select the same input target, but make different promises. In one scope:
 
 ```cod
-val count <- 3:UInt64
+val count:UInt64 <- 3
 val saved <- read_count(count)
 ref live = count_view(count)
-count <- 9:UInt64
+count <- 9
 ```
 
 `saved` remains 3; reading `live` observes 9. The readonly view limits writes through that view.
@@ -396,7 +395,7 @@ array BinLedger[T][UInt64]:T
 
 ref stock = make BinLedger[UInt32](3, 0) in r
 ref bin = stock[1]
-val before <- stock[1]
+val before <- bin
 stock[1] <- 9
 ```
 
@@ -449,7 +448,7 @@ func accept_stock(own region stock:Stock) -> own region :Stock {
 }
 
 own region incoming:Stock <- make region Stock {
-    remaining <- 12:UInt64
+    remaining <- 12
 }
 val before <- stock_count(incoming)
 own region inventory:Stock <- accept_stock(incoming)
@@ -571,7 +570,7 @@ func const ShippingRate.quote() -> UInt64 { self.base_fee }
 func const ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
 func const PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
 
-ref pickup = make PickupRate(10:UInt64, 3:UInt64, 1:UInt64)
+ref pickup = make PickupRate(10, 3, 1)
 ref as_shipping:ShippingRate = pickup
 val price <- as_shipping.quote()
 ```
@@ -604,10 +603,10 @@ flat charge of 10. Express the two rules and their intersection in one `func` de
 ```cod
 func surcharge(rate:const ShippingRate in S, priority:Priority) -> UInt64
     where {const owner S} of {
-    (parcel:const ParcelRate in S, Urgent) => parcel.handling + 10:UInt64;
+    (parcel:const ParcelRate in S, Urgent) => parcel.handling + 10;
     (parcel:const ParcelRate in S, _) => parcel.handling;
-    (_, Urgent) => 10:UInt64;
-    (_, _) => 0:UInt64
+    (_, Urgent) => 10;
+    (_, _) => 0
 }
 ```
 
@@ -638,11 +637,11 @@ func CarrierLabel(label_code:UInt64, carrier_code:UInt64) {
     super(label_code)
 }
 
-ref label = make CarrierLabel(7:UInt64, 9:UInt64)
+ref label = make CarrierLabel(7, 9)
 ref original:Label = label
 val carrier <- label.code
 val printed <- original.code
-original.code <- 11:UInt64
+original.code <- 11
 ```
 
 `carrier` is 9 and `printed` is 7. After the write, `original.code` is 11 and `label.code`
@@ -676,13 +675,16 @@ func StockCard.reserve(units:UInt64) -> bool {
 }
 
 func (const StockCard in O).held_units() -> ref const UInt64 in O where {const owner O} {
-    return self.reserved
+    self.reserved
 }
 
-ref card = make StockCard { on_hand <- 9:UInt64; reserved <- 2:UInt64 }
+ref card = make StockCard {
+    on_hand <- 9
+    reserved <- 2
+}
 val before <- card.available
 ref held:const UInt64 = card.held_units()
-val booked <- card.reserve(3:UInt64)
+val booked <- card.reserve(3)
 val after <- card.available
 ```
 
@@ -709,12 +711,12 @@ data WeightLimit { maximum:UInt64 }
 func const WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
 func fits(here allowed(n:UInt64) -> bool, weight:UInt64) -> bool { allowed(weight) }
 
-ref limit = make WeightLimit { maximum <- 12:UInt64 }
-val at_limit <- limit(12:UInt64)
-val overweight <- fits(limit, 13:UInt64)
+ref limit = make WeightLimit { maximum <- 12 }
+val fits_at_limit <- limit(12)
+val fits_over_limit <- fits(limit, 13)
 ```
 
-`at_limit` is true and `overweight` is false. `make` constructs the instance. Both later calls
+`fits_at_limit` is true and `fits_over_limit` is false. `make` constructs the instance. Both later calls
 use its initialized receiver. Write the short head when the interface only needs the receiver’s
 access. To expose a borrow from the same object, name its owner in the head and in the result:
 
@@ -754,7 +756,7 @@ func add_fee(total:UInt64, fee:UInt64) -> UInt64 {
 }
 
 func quote = add_fee
-val quoted <- quote(100:UInt64, 2:UInt64)
+val quoted <- quote(100, 2)
 ```
 
 `quoted` is 102. A storable function has no enclosing runtime capture. Referring to a factory's local
@@ -765,24 +767,22 @@ Use `here` for work that runs while its supplier's activation and referenced own
 operate on the supplier's actual slots:
 
 ```cod
-func twice(here action() -> void) -> void {
-    action()
-    action()
+func twice(here visit() -> void) -> void {
+    visit()
+    visit()
 }
 
 func count_quotes() -> UInt64 {
-    val count <- 0:UInt64
-    twice() {{
-        count <-:+ 1:UInt64
-        return
-    }}
-    return count
+    val count:UInt64 <- 0
+    twice() { count <-:+ 1 }
+    count
 }
 ```
 
-`count_quotes()` returns 2. Each invocation updates the same `count`; it does not update a saved
-copy. A receiver may forward the work synchronously to another compatible `here` parameter. It
-cannot store or return that supplied work for execution after the supplier ends.
+`count_quotes()` returns 2. Each invocation updates the caller’s `count`. The single-brace body
+completes normally and its void callback contract discards the transfer result. A receiver may
+forward that work synchronously to another compatible `here` parameter. Its lifetime ends
+with the supplying activation.
 
 A function's own statements cannot call named or symbolic procedures. Use a procedure when the
 operation itself needs that authority.
@@ -810,16 +810,16 @@ same rule and reads the duty and print bindings when the action runs.
 
 ```cod
 export own func filing_batch(id:ReportId) -> FilingBatch {
-    return ((id:UInt64) / 1000:UInt64):FilingBatch
+    ((id:UInt64) / 1000):FilingBatch
 }
 
 export own func shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
-    return ((batch:UInt64) / 10:UInt64):ArchiveShelf
+    ((batch:UInt64) / 10):ArchiveShelf
 }
 
 export own proc consult_supervisor(team:UInt64) -> bool {
-    behave @print(50:UInt64 + team)
-    return @on_duty != 0:UInt64
+    behave @print(50 + team)
+    return @on_duty != 0
 }
 ```
 
@@ -869,16 +869,16 @@ This module-scope example distinguishes those values from a live lexical fee:
 symbol @rate:UInt64
 symbol @quote:proc() -> UInt64
 
-val fee <- 1:UInt64
-effect @rate <- 10:UInt64
+val fee:UInt64 <- 1
+effect @rate <- 10
 effect @quote() -> UInt64 { return @rate + fee }
 
-fee <- 2:UInt64
-effect @rate <- 20:UInt64
+fee <- 2
+effect @rate <- 20
 val saved <- perform @quote()
 val current <- behave @quote()
 val scoped <- {{
-    effect @rate <- 30:UInt64
+    effect @rate <- 30
     behave @quote()
 }}
 val restored <- @rate
@@ -983,7 +983,7 @@ action shipment = request >>= book >>= report
 action shelve = shipment <&> filing_batch <&> shelf_for_batch
 ```
 
-`shelve()` requests a quote, books at that quote, files the outcome and maps the returned report number to a batch and shelf. Report 171080 gives batch 171 and shelf 17. If the quote fails, the same failure reaches the caller and the remaining stages are skipped. `mapper <$> shipment` gives the mapper-first spelling for one result map. If a stage returns another action, that selection is its result. Use `join(request >>= filing_policy)` when the job should also run the filing selected by the policy. [Shipment and filing policy](https://github.com/e-wrks/cod-effects/blob/4b97c693e695fe0bf6a1ed6f1ea4bdf30758423b/applications/monad/shipping.cod#L11-L44) · [Mapping, sequencing and join](../spec/libraries/Monad.md#operation-families)
+`shelve()` requests a quote, books at that quote, files the outcome and maps the returned report number to a batch and shelf. Report 171080 gives batch 171 and shelf 17. If the quote fails, the same failure reaches the caller and the remaining stages are skipped. `mapper <$> shipment` gives the mapper-first spelling for one result map. If a stage returns another action, that selection is its result. Use `join(request >>= filing_policy)` when the job should also run the filing selected by the policy. [Shipment and filing policy](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L10-L42) · [Mapping the ready shipment](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L99-L103) · [Mapping, sequencing and join](../spec/libraries/Monad.md#operation-families)
 
 ### Read tight and loose argument binding
 
@@ -1046,16 +1046,19 @@ and [separate storage obligations](../design/RegionalOwnership.md#separate-initi
 
 ### Decide what to retain from a lookup or pop
 
-A map and a deque store their items by value. A map lookup and a deque pop each return a nullable
-pointer to item storage. Test the result once to distinguish a miss or an empty queue from a present
-item whose value happens to be zero. What the caller can observe afterwards depends on the operation.
+A stock lookup borrows a value still in the map. A deque pop lends an item slot that has just
+left the deque. Both operations return a nullable pointer. Test it once to distinguish a miss
+or an empty queue from a present item whose value is zero. What the caller can observe afterwards depends on the operation.
 
 | Operation | What a successful caller can retain |
 | --- | --- |
 | Look up the stock for a bin | The pointer borrows the live map value. If a writer changes that slot from 7 to 13, the earlier pointer observes 13. Transfer the observed count into a `val` before the update to retain 7. |
-| Pop an item from a deque | The pointer borrows the detached slot. After popping 7, pushing and popping 13 leaves the first slot at 7. For a record with a reference field, mutations to the referenced object remain observable. |
+| Pop an item from a deque | The pointer borrows the detached slot. The deque can reuse its internal link on the next push. The caller can still read 7 from the first slot after pushing and popping 13. For a record with a reference field, mutations to the referenced object remain observable. |
 
-Both borrows depend on the slot’s actual owner. Choose an independent value when a stock report
+A vector lends its inline cells. To retain a count across growth, write `val saved <- counts[i]`
+while the cell is live. If growth replaces the storage, read `counts[i]` again to select the new cell. [Deque and vector slot lifetimes](../spec/libraries/Collections.md#detached-deque-items-and-vector-slot-loans)
+
+Each borrow depends on the slot’s actual owner. Choose an independent value when a stock report
 must survive that owner. For a value containing references, decide which referenced data the report
 also needs to own.
 
@@ -1085,12 +1088,12 @@ result and from feedback requested by a receiving operation.
 
 ```cod
 func plus_one(here body() -> UInt64) -> UInt64 {
-    body() + 1:UInt64
+    body() + 1
 }
 
 proc demo() -> UInt64 {
-    val n <- plus_one() { continue 7:UInt64 }
-    return n + 100:UInt64
+    val n <- plus_one() { continue 7 }
+    return n + 100
 }
 ```
 
@@ -1098,21 +1101,21 @@ With this receiver and supplier, the following alternative bodies have different
 
 | Supplied body | Destination | Result of `demo()` |
 | --- | --- | --- |
-| `{ 7:UInt64 }` or `{ continue 7:UInt64 }` | One invocation of `body`; both additions run. | 108 |
-| `{{ return 7:UInt64 }}` | The body's own invocation; both additions run. | 108 |
-| `{ break 7:UInt64 }` | The original `plus_one` call; only the supplier's addition runs. | 107 |
-| `{ return 7:UInt64 }` | The supplying `demo` invocation; neither addition runs. | 7 |
+| `{ 7 }` or `{ continue 7 }` | One invocation of `body`; both additions run. | 108 |
+| `{{ return 7 }}` | The body's own invocation; both additions run. | 108 |
+| `{ break 7 }` | The original `plus_one` call; only the supplier's addition runs. | 107 |
+| `{ return 7 }` | The supplying `demo` invocation; neither addition runs. | 7 |
 
 Use `continue` to supply feedback, `break` to finish the receiving call, and `return` to leave the
 supplier. A forwarding helper preserves these destinations. The value of a `continue` must satisfy
 the body signature; a `break` value must satisfy the original call's result contract. They need not
 have the same type. A generator's final result is void, so its traversal accepts bare `break`.
 
-For example, with a writable credit cell installed and an application operation `appended` for the
-samples sink, both procedures infer void:
+For example, suppose `@account` lends an account with a writable `credit:UInt64` field, and
+`appended` builds the next value for the samples sink. Both procedures infer void:
 
 ```cod
-proc charge() { @credit_cell <- @credit_cell - 2:UInt64 }
+proc charge() { @account.credit <-:- 2 }
 proc samples(n:UInt64) { @samples_sink <- appended(@samples_sink, n) }
 ```
 
@@ -1134,8 +1137,8 @@ An ordinary shipment adds a surcharge to its base fee. A waiver supplies the ent
 
 ```cod
 func select_fee(here normal() -> UInt64, here waiver() -> UInt64, waived:bool) -> UInt64 {
-    if (waived) return waiver();
-    return normal()
+    if (waived) return waiver()
+    normal()
 }
 
 proc shipment_fee(waived:bool, base:UInt64, surcharge:UInt64, waived_total:UInt64) -> UInt64 {
@@ -1164,7 +1167,7 @@ contract determines how it uses the feedback.
 ```cod
 for val item <- source() {
     continue {{
-        val doubled <- item * 2:UInt64
+        val doubled <- item * 2
         return doubled
     }}
 }
@@ -1192,10 +1195,10 @@ bits argument and completes normally.
 
 ```cod
 proc record_timing() -> void {
-    val n <- 1:UInt64
+    val n:UInt64 <- 1
     defer record(n)
     defer { record(n) }
-    n <- 2:UInt64
+    n <- 2
 }
 ```
 
@@ -1320,21 +1323,24 @@ view AllowedIter[owner O] {
 }
 
 func (const AllowedRunes in O).__iter__() -> AllowedIter[O] where {const owner O} {
-    return { self -> items, 0:UInt64 -> index }
+    return { self -> items, 0 -> index }
 }
 ```
 
-Here are the three operations `zip` needs from this iterator, with illustrative method names. Test for a current item before reading it. Advance only after the loop body continues.
+These three methods illustrate the operations `zip` needs. Test for a current item before
+reading it. Advance only after the loop body continues. The empty return in `advance`
+completes the function with void after the field update.
 
 ```cod
 func const AllowedIter[O].has_current() -> bool where {const owner O} {
-    return self.index < self.items.size
+    self.index < self.items.size
 }
 func const AllowedIter[O].current() -> Rune where {const owner O} {
-    return self.items[self.index]
+    self.items[self.index]
 }
 func AllowedIter[O].advance() -> void where {const owner O} {
     self.index <-:+ 1
+    return
 }
 ```
 
@@ -1347,7 +1353,7 @@ func starts_with(text:const String in T, prefix:const String in S) -> bool
     for { val actual <- left, val expected <- right } := zip(text, prefix) {
         if (actual != expected) return false
     }
-    return true
+    true
 }
 ```
 
@@ -1365,8 +1371,8 @@ normally.
 ```cod
 proc candidates() yields UInt64 -> bool {
     try {
-        if (not yield(7:UInt64)) { return }
-        yield(9:UInt64) : void
+        if (not yield(7)) { return }
+        yield(9):void
     } finally {
         finish_attempt()
     }
@@ -1374,10 +1380,10 @@ proc candidates() yields UInt64 -> bool {
 
 proc first_large() -> UInt64 {
     for val n <- candidates() {
-        if (n >= 8:UInt64) return n
+        if (n >= 8) return n
         continue true
     }
-    return 0:UInt64
+    return 0
 }
 ```
 
@@ -1425,22 +1431,20 @@ attachment overload and a procedure `report(UInt64)` that completes normally. Th
 
 ```cod
 proc report_invoices(here src() yields UInt64) -> void {
-    ref floor = make InvoiceFloor(12500:UInt32, 2000:UInt16)
-    ref units = make WholeUnits(2:UInt8)
-    ref limit = make FirstN(2:UInt64)
+    ref floor = make InvoiceFloor(12500, 2000)
+    ref units = make WholeUnits(2)
+    ref limit = make FirstN(2)
 
     here stages = floor |> units |> limit
     here selected = src !> stages
-    here reporting = stages $> report
-
     selected $> report
 }
 ```
 
-The three bindings demonstrate the bounded partial shapes: `stages` has both ends open,
-`selected` needs a consumer, and `reporting` needs a source. Binding prepares operands without
-starting traversal. `src !> reporting` is an alternative to the final invocation, not an additional
-required pass.
+`stages` has both ends open. Binding `src !> stages` prepares a traversal that still needs a
+consumer. The final `selected $> report` runs it once. If several sources share the same
+reporter, bind the other end with `here reporting = stages $> report` and run each source
+with `src !> reporting`.
 
 For an input offering 8000, 12050, 14099 and 16000 cents, the invocation reports 120 and 140. The
 floor is 10000 cents, conversion divides by 100, and the limit stops upstream before it offers the
@@ -1505,7 +1509,7 @@ A small namespace can put its entire implementation and public interface in one 
 ```cod
 # cartons/__modu__.cod
 default export func fits_pallet(cartons:UInt64) -> bool {
-    return cartons <= 48:UInt64
+    cartons <= 48
 }
 ```
 
@@ -1583,7 +1587,7 @@ selects its own entry and dependencies.
 ### Select a symbol's identity before using its current binding
 
 A module can share a symbolic variable's identity without reading an installed value. These two
-alternative declarations select the same published output identity after the [text-library cutover](../design/NamespaceModules.md):
+alternative declarations select the same published output identity:
 
 ```cod
 using "string" { var @sout }
@@ -1607,7 +1611,7 @@ installation and invocation as separate decisions.
 
 ## Give domain values a display vocabulary
 
-After the [booter cutover](../design/NamespaceModules.md), select the text namespace’s defaults to collect or join text:
+Select the text namespace’s defaults to collect or join text:
 
 ```cod
 using "string"
@@ -1626,7 +1630,7 @@ export data Price {
 }
 
 export import "string" { str, repr, emitStr, emitRepr, (++) }
-import "string" emit
+using "string" emit
 
 proc emitStr(price:const Price in P) -> void where {const owner P} {
     emitStr(price.cents)
@@ -1642,13 +1646,12 @@ proc emitRepr(price:const Price in P) -> void where {const owner P} {
 
 The imported families are adapted in this module's interpretation. Publishing the adapted
 collectors with their hooks ensures that a consumer selects the interpretation containing these
-methods. This is a concrete reason to use `import` when extending a library family; merely selecting
-the original source-preserving collector does not move its internal lookup into this adapter.
+methods. The adapter only calls `emit`, so it selects that helper with `using`.
 
 Inside a procedure with this module's vocabulary selected:
 
 ```cod
-ref price = make Price { cents <- 4200:UInt64 }
+ref price = make Price { cents <- 4200 }
 ref label = str(price)
 ref detail = repr(price)
 ```
@@ -1672,7 +1675,7 @@ a procedure selecting `(++)` and the Price vocabulary from this adapter, with th
 construction selected and a live allocation-capable owner D:
 
 ```cod
-ref price = make Price { cents <- 4200:UInt64 }
+ref price = make Price { cents <- 4200 }
 ref builder = "Total: " ++ price
 ref retained = make String(builder) in D
 ```
@@ -1710,8 +1713,9 @@ and cleanup. Keep an early return and a single-brace callback’s outward return
 full-scope here, check what becomes the tail before removing a return.
 [Formatter examples](IdiomaticsGuideline.md#canonical-code-style)
 
-Put spaces around an augmented transfer token, as in `stock <-:- 1:UInt64`. The four characters
-together specify a read, arithmetic operation and transfer back to the selected place.
+Use augmented transfer when updating a place from its own value. It selects the destination
+once. For an addressable array element, `counts[next_bin()] <-:+ 1` calls `next_bin()` once.
+Put spaces around the whole token, as in `stock <-:- 1`.
 Separate consecutive operators you intend to apply individually. Write `n <- -1` for a negative
 assignment, `ready && !closed` for a negated condition, or `not not flag` for double negation.
 [Symbolic operator tokens](../design/SymbolicDynamicScope.md#symbolic-operator-tokens) · [Augmented transfer](../design/SymbolicDynamicScope.md#augmented-transfer)
@@ -1749,15 +1753,14 @@ func adjusted_fee(extra:UInt64) -> UInt64 of {
 }
 ```
 
-`adjusted_fee(0:UInt64)` returns 10 and `adjusted_fee(2:UInt64)` returns 12. The first arm can also be
+`adjusted_fee(0)` returns 10 and `adjusted_fee(2)` returns 12. The first arm can also be
 written `(0:UInt64) => read_fee();`. In the second, the inner `}` ends the callback and the outer `}`
 ends the method. Keep both levels when wrapping lines. The same boundary applies in a grouped
 `effect` installation. [Method arm boundaries](../design/SymbolicDynamicScope.md#method-arm-boundaries)
 
 The shipment example's triple-quoted doclet sits directly before the exported function. It documents
-that definition and contributes no runtime text value or effect. Its `Shipment (planned `e-wrks/cod-seed`)` link
-resolves in the documented declaration's context. A renamed import does not retarget it to an
-unrelated type in the consumer.
+that definition. Its `[Shipment](Shipment)` link resolves in the documented declaration’s
+context and retains that target through a renamed import.
 
 Put the operation's intent and useful preconditions in its doclet. Use ordinary `#` comments to
 explain a local choice where the code needs it. Keep doclets in leading documentation position:
@@ -1771,7 +1774,9 @@ a return remains a text result.
 ### Write numeric literals in context
 
 Write `func marker() -> UInt8 { 255 }` and `grid[7]` when the result or selected index formal
-supplies a builtin numeric type. For a manifest indexed by `ManifestRow`, write `grid[7:ManifestRow]`.
+supplies a builtin numeric type. If a local counter needs a particular width, declare it once
+with `val count:UInt64 <- 0`. Later updates can use `count <-:+ 1`. For a manifest indexed
+by `ManifestRow`, write `grid[7:ManifestRow]`.
 If otherwise equally applicable methods accept `UInt8` and `UInt64`, `send(7)` is ambiguous because 7 fits both. Write `send(7:UInt64)` to select that overload.
 A module can set `default UInt32` for standalone literals such as `val count <- 7`. A default
 applies only after dispatch and other inference, so it cannot settle an ambiguous call.
