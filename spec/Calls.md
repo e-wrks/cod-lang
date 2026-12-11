@@ -105,7 +105,7 @@ A procedure can install a synchronous exit for use by its callees. The symbol's 
 
 | Source form | Contract |
 | --- | --- |
-| `symbol @s:here (T1, T2) -> ⊥` | Declare one ordered callback signature with bottom result. The list may be empty. Ordinary formal types, modes, access and owner relationships apply. Select the symbol identity across modules in the ordinary way. |
+| `here symbol @s(x:T) -> ⊥` or `symbol @s:here (x:T) -> ⊥` | Declare the same synchronous callback contract at a definition site. Either spelling admits an empty parameter list. Preserve the written labels, order, types, modes, access and owner relationships. The type-oriented form also admits the positional signature `symbol @s:here (T1, T2) -> ⊥`. An attached `export` publishes the identity for selection with `symbol from`. |
 | `effect @s = (x, y) => { … }` | Check the inline literal against the declared formals. On reaching the installation, make the body available until scope exit. Installation yields void. The body runs only on invocation. |
 | `behave @s(a, b)` | In a procedural context, invoke the effective installation once with the ordinary argument preparation and current dynamic bindings. An argument departure skips the body. Every reachable use requires an active installation, including through a helper. The call has no normal successor. |
 

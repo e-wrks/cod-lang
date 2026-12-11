@@ -378,8 +378,8 @@ proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
 type GameResult =: UInt64
 enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
 
-symbol @quitApp:here () -> ⊥
-symbol @endGame:here (GameResult) -> ⊥
+here symbol @quitApp() -> ⊥
+here symbol @endGame(score:GameResult) -> ⊥
 
 proc handleInput(event:GameEvent) -> void {
     case event of {

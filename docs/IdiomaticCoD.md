@@ -1164,8 +1164,8 @@ on the same synchronous call chain. If the event stream ends naturally, the game
 type GameResult =: UInt64
 enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
 
-symbol @quitApp:here () -> ⊥
-symbol @endGame:here (GameResult) -> ⊥
+here symbol @quitApp() -> ⊥
+here symbol @endGame(score:GameResult) -> ⊥
 
 proc handleInput(event:GameEvent) -> void {
     case event of {
