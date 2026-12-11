@@ -9,7 +9,7 @@ Phase: coordinated language/SNN design, implementation planning and validation.
 
 ## Declaration annotations
 
-Type annotations use one colon: `val count:i64`, `ref node:Node in O`, `symbol @limit:u64`, `region arena:Root` and `where {region r:NodeStore}`. Callable result annotations use an arrow, such as `function size(node:Node in O) -> const u64 where {owner O}`. Double-colon syntax rejects with a migration diagnostic. `<:` remains the separate subtype token; module paths are quoted; UoM and planned fraction syntax retain their existing roles. H-318 covers this source grammar and migration, with no numeric or representation change.
+Type annotations use one colon: `val count:i64`, `ref node:Node in O`, `symbol @limit:u64`, `region arena:Root` and `where {region r:NodeStore}`. Callable result annotations use an arrow, such as `function size(node:Node in O) -> const u64 where {owner O}`. A double colon used for a type annotation receives the migration diagnostic. The exact `::` token introduces a [type-qualified method](../spec/Calls.md#type-qualified-methods) when the qualifier and member occur in that grammar. `<:` remains the separate subtype token; module paths are quoted; UoM and planned fraction syntax retain their existing roles. H-318 covers this source grammar and migration, with no numeric or representation change.
 
 ## Module-world architecture
 
@@ -257,6 +257,23 @@ When a child declares a stored field whose spelling already denotes an inherited
 
 The user may explicitly select **info** to retain the finding as an informational message, or **error** to make the compilation fail. At warning or info severity the otherwise valid example compiles and its two fields keep their independent values. All three settings apply only to legal stored-field shadowing. A duplicate field within one product or a collision with a named method or computed accessor still fails its own required check. Configuration spelling is left to the production compiler. Diagnostics by compiler stage (planned `e-wrks/cod-seed`)
 
+#### Cooperative type-qualified tariffs
+
+A checkout can display the minimum shipping charge before it has a parcel. Suppose handling adds 30 cents and the peak tariff doubles the charge below it. Both policies are useful on their own. A holiday tariff must tell the customer whether the handling fee is doubled. Its declaration publishes that business choice.
+
+The [tariff declarations and their callers](../docs/IdiomaticCoD.md#publish-a-minimum-charge-before-an-order-exists) appear together in the programming guide.
+
+| Call | Implementations entered | Cents |
+| --- | --- | ---: |
+| `BaseRate::minimum()` | BaseRate | 100 |
+| `Handling::minimum()` | Handling, BaseRate | 130 |
+| `HolidayParcel::minimum()` | Handling, Peak, BaseRate | 230 |
+| `PeakWithHandling::minimum()` | Peak, Handling, BaseRate | 260 |
+
+Returning from the innermost call gives `100 * 2 + 30` for HolidayParcel and `(100 + 30) * 2` for PeakWithHandling. The same Handling body can therefore call Peak or BaseRate. It can explicitly call `BaseRate::minimum()` if it always wants the unadjusted charge. Nothing automatically invokes the remaining methods after a body returns.
+
+A caller with T constrained by BaseRate can ask for `T::minimum()` with no parcel operand. A policy that only declares the signature still needs a body on the actual selected path. An instance charge depending on the parcel’s weight continues to use its receiver, for example `parcel.quote()`. The two interfaces can coexist. [Type-qualified method rules](../spec/Calls.md#type-qualified-methods) · [C3 linearization](https://docs.python.org/3/howto/mro.html)
+
 #### Super-calls in OO bodies
 
 `super.method(args)` starts receiver lookup at the direct storage parent of the type **declaring the body**. `super(Ancestor).method(args)` starts it at the named strict storage ancestor. If that ancestor inherits the method, its inherited implementation is eligible. Resolve the name and other arguments in the ordinary selected method world. A descendant overload cannot re-enter the candidate set for this receiver. The selected body receives the original `self`. Its own ordinary calls on `self` dispatch on the actual concrete type again.
@@ -281,7 +298,7 @@ func const Sub.score() -> u64 { return default score() }
 
 On a `Sub` with `code` 10 and `detail` 3, this returns 13 through the upstream `Sub.score()`. Replacing the body with `return super.score()` returns 10 through `Base.score()` on that same object. The former selects the preceding module view of the family. The latter starts at the storage parent of the type declaring the body. [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
 
-A super-call requires the implicit receiver of an OO member method, field accessor or functor call-operator body. An ordinary helper taking the same reference cannot perform that call. Neither an unrelated type nor a `<:` conformance supplies the required storage ancestry. The named form rejects the declaring type itself, a sibling or a descendant. There is no first-class `super` reference to store or pass. Check receiver access and ownership, other arguments in written order, checked failures, and normal cleanup just as for the selected ordinary signature. A readonly `self` cannot invoke a writable-only ancestor method. The restriction on receiver selection ends with the call.
+A dotted super-call requires the implicit receiver of an OO member method, field accessor or functor call-operator body. An ordinary helper taking the same reference cannot perform that call. Neither an unrelated type nor a `<:` conformance supplies the required storage ancestry. The named form rejects the declaring type itself, a sibling or a descendant. There is no first-class `super` reference to store or pass. Check receiver access and ownership, other arguments in written order, checked failures, and normal cleanup just as for the selected ordinary signature. A readonly `self` cannot invoke a writable-only ancestor method. The restriction on receiver selection ends with the call.
 
 <a id="nominal-type-families-and-member-types"></a>
 <a id="generic-adts-and-member-types"></a>

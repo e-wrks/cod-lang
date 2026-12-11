@@ -160,6 +160,29 @@ Suppose the model publishes `Node` and a free `score(Node)`, and `Node` has no a
 
 If a selected receiver view supplies an applicable OO member, it wins the dotted call in each row. An explicitly selected alias such as `rank` is usable as `rank(n)` or `n.rank()` under its own spelling.
 
+### Type-qualified methods
+
+Write `func T::m(args) -> R` or `proc T::m(args) -> R` to declare a named method on a nominal type. The qualifier is a type, including an applied member type. A method with a body provides an implementation. A bodyless declaration on an abstract type requires a compatible implementation on demand. An abstract type may also publish a concrete body directly. A type-qualified method has only its written parameters. It has no implicit `self`, receiver access qualifier or receiver owner.
+
+| Call form | Selection |
+| --- | --- |
+| `T::m(args)` | Start at the selected type T in the call’s module interpretation. A type parameter can supply T when its declared constraints admit the operation. Resolve it with the actual bound type and selected interpretation. Demanding a bodyless member on an abstract type alone fails if lookup supplies no implementation. |
+| `super::m(args)` in a type-qualified method | Continue in the current call’s type linearization immediately after the type supplying the executing body. Preserve the original starting type and selected interpretation. |
+| `super(A)::m(args)` | Require A to be a strict ancestor of the type declaring the enclosing body. Start a fresh qualified lookup at A, as in `A::m(args)`. This explicitly chooses that ancestor’s chain. |
+| `super::m(args)` in an instance member or constructor of a product | Start a qualified call at the lexical direct storage parent. The call can run before parent initialization if its written operands are ready. Only a successful constructor `super(args)` establishes parent readiness. |
+
+For the named ancestor form in an instance member or constructor, A must be a strict storage ancestor. A free helper has no lexical type for either super form. A type-qualified body has no instance for `super.m(args)`. An instance-qualified dotted call and a bare free call each keep their own candidate families. Each `::` call requires a type member and never looks for a free fallback.
+
+Resolve the member family in the selected type view. Among its applicable visible signatures select by the ordinary rules on the **explicit arguments**, including ordinary specificity and ambiguity. Apply the type order below to implementations of the **selected signature**. A later parent’s narrower argument overload can win. C3 cannot decide between incomparable argument signatures, merge independently defined families by spelling, or repair a failed access, callable-kind, owner or effects check. Check the selected body against the demanded contract. For a super call the candidates start at the specified point. A missing required body or successor is a located error on demand. The ordinary family-wide effect checks, written operand order, failure and cleanup rules apply. Qualifying a call by T supplies no allocation authority. An inherited factory delivers its declared result type.
+
+#### C3 for type-qualified calls
+
+The defining type head publishes its ordered direct parents for type-qualified lookup. For example, `type HolidayParcel <: Handling, Peak;` places Handling before Peak. Both names denote abstract parents. For a concrete product the storage parent, if present, comes first, followed by the abstract conformances written in its defining head in source order. A sum can supply the ordered conformances of its defining head. The order belongs to the canonical type declaration and is retained through aliases and re-exports. Instance method dispatch still uses ordinary receiver and argument specificity. [Nominal declarations](Storage.md#nominal-declarations-and-construction)
+
+For a type T with ordered parents P1 through Pn, its linearization begins with T. Merge the linearizations of P1 through Pn together with the direct parent list. At each step choose the first nonempty list head that occurs in no other list’s tail. Append it once and remove it from every list where it is the head. With no parents the linearization consists of T alone. Diagnose a cycle, a duplicate direct parent identity, or a nonempty merge with no eligible head at the composition that introduces it. For example, parents that independently require X before Y and Y before X cannot be combined in one ordered head.
+
+An authorized additional conformance supplies its visible operations through the selected type view. It does not insert another parent into an existing ordered head. For the selected signature, prefer an implementation declared on the concrete type or its storage chain. Resolve its defining head’s ordered abstract parents by C3. Compare a default from that order with defaults from independently added conformances by nominal specificity, coalescing repeated paths only for the same implementation and equivalent interpretation. If unrelated sources still offer competing implementations of the selected signature, diagnose the demand. An author can instead publish an ordered composition in the defining head or give the type an explicit implementation. When lookup selects an independent conformance’s inherited default, its own ordered chain supplies cooperative successors. Module traversal and import order supply no precedence. An imported override of the same member signature uses the ordinary preceding-family interpretation for `default m(args)`. This delegation keeps the original type and position for any subsequent cooperative super call. [Module selection](Modules.md#visibility-and-family-identity) · [Worked tariff](../design/DomainLanguageDesign.md#cooperative-type-qualified-tariffs)
+
 ## Symbolic storage categories
 
 | Binding category | Storage and writes |
