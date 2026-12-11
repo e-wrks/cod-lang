@@ -49,6 +49,8 @@ To use another module’s user-defined operator in infix notation, the consumer 
 
 Independent operator declarations in different modules have distinct identities. Either selection verb can rename an operator. A selected symbolic alias carries the family’s declared fixity, including through a re-export. Reject an explicit selection that would bind two distinct operator identities to one local spelling, even if the spelling is unused, the fixities agree or the method signatures are disjoint. Identify both origins. Selecting the operators under distinct local spellings admits both. The ordinary rule for repeated paths to the same identity with an equivalent interpretation applies. [Visibility and family identity](#visibility-and-family-identity) · [Infix grouping](Source.md#user-defined-infix-fixity)
 
+Selecting `cod/operators` makes only its selected builtin definitions available. Its documentation comments reserve no names in the consumer. Select `($)`, `(\)` or a mapping family from `monad` or an explicit re-export. Each carries its defining fixity. [Standard vocabulary](Source.md#standard-operator-vocabulary)
+
 ## Entry and lifetime
 
 The project directory and each immediate dependency directory under `.cod/packages/` are package roots in the bootstrap layout. A command selects one namespace’s `__main__.cod`. Reusable declarations belong in an ordinary module or a namespace’s `__modu__.cod`. Selecting or re-exporting an entry as a library is an error. A package can provide several commands, a library alone, or both. [Project layout](#project-roots-and-entry-files)

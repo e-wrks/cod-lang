@@ -21,6 +21,7 @@ update the guide and the showcase together. Look up language terms in the
   - [Regional counter fields](#share-a-regional-counter-or-take-a-snapshot), [arrays and axes](#choose-an-array-by-its-index-domain), [reuse](#decide-when-a-spare-slot-can-change-occupants), [swarm handoffs and packets](#hand-work-to-a-child-or-send-a-packet)
 - [Choose a storage parent and a receiver interface](#choose-a-storage-parent-and-a-receiver-interface)
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
+- [Effects Composition](#effects-composition)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop)
 - [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries)
 - [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols)
@@ -824,7 +825,7 @@ export own proc consult_supervisor(team:UInt64) -> bool {
 
 The desk can allocate receivers. Its `report` stage takes a `BookingOutcome` and files a
 `ReportId`. Its shipment workflow runs without arguments. Select `(·)` and `(<$>)` from
-the monad library, here `"./surface/monad.cod"`. Bind the archive policy once in the desk
+the bundled `"monad"` module. Bind the archive policy once in the desk
 and use the operator that matches the source.
 
 ```cod
@@ -850,6 +851,7 @@ func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
 
 Use `make BatchOfReport in desk {}` where an explicit receiver is needed. The shorthand for a
 marked declaration has the same observable construction and allocation-failure behavior.
+[Effects Composition](#effects-composition) ·
 [Named callable wrappers](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables) ·
 [Function composition](../design/SymbolicDynamicScope.md#function-composition) ·
 [Mapping a report action](../design/CallableViewsAndCaptures.md#mapping-a-report-action)
@@ -960,6 +962,48 @@ Here the batch requests the installed policy with `behave @credit(priority)`. Th
 supplies the enum domain and the wildcard covers every remaining member. Installing this group
 changes one dynamic binding. Publishing a reusable extension uses the module's procedure family.
 [Grouped handler installation](../design/SymbolicDynamicScope.md#installing-a-local-family-with-several-methods)
+
+## Effects Composition
+
+A shipping desk can know the order before it knows the booking outcome. When the outcome arrives, the desk can prepare a filing job. Printing and choosing the report number belong to the later call that files it. Select the operators from `monad`. In this example `record` is an action bound in `desk` with two inputs, `UInt64` and `BookingOutcome`. The desk has authority to allocate the new receivers.
+
+```cod
+using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
+
+action for_order:[BookingOutcome -> ReportId] from (@report_base, @print) in desk = record $ order
+action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outcome
+```
+
+Read the type after each binding. `for_order` still needs a booking outcome. `file` needs zero arguments and still has work to do. Both actions can be built before `@report_base` and `@print` are installed. Later, `file()` uses the bindings active at that invocation. For order 17, outcome 1080 and report base zero, it prints `33` and returns report 171080. Calling `file()` again files again. The desk must remain live while the job is used. [Booking operation](https://github.com/e-wrks/cod-effects/blob/4b97c693e695fe0bf6a1ed6f1ea4bdf30758423b/applications/monad/audit.cod#L7-L10)
+
+A bits argument saves the value it has at binding. A reference argument retains its selected target and declared access. Binding either evaluates the written operand expression. `report $ read_outcome()` calls `read_outcome()` now and saves the outcome for `report`. If the outcome must be computed later, compose the ready quote request with the unary `book` and `report` actions. `book` takes a `Quote` and returns a `BookingOutcome`. `report` files that outcome and returns a `ReportId`.
+
+```cod
+action shipment = request >>= book >>= report
+action shelve = shipment <&> filing_batch <&> shelf_for_batch
+```
+
+`shelve()` requests a quote, books at that quote, files the outcome and maps the returned report number to a batch and shelf. Report 171080 gives batch 171 and shelf 17. If the quote fails, the same failure reaches the caller and the remaining stages are skipped. `mapper <$> shipment` gives the mapper-first spelling for one result map. If a stage returns another action, that selection is its result. Use `join(request >>= filing_policy)` when the job should also run the filing selected by the policy. [Shipment and filing policy](https://github.com/e-wrks/cod-effects/blob/4b97c693e695fe0bf6a1ed6f1ea4bdf30758423b/applications/monad/shipping.cod#L11-L44) · [Mapping, sequencing and join](../spec/libraries/Monad.md#operation-families)
+
+### Read tight and loose argument binding
+
+`\` and `$` each bind the next formal to the supplied value. Tight, left-associative `\` lets you supply successive arguments. `record \ order \ outcome` prepares the same filing job as `(record $ order) $ outcome`. Use `$` when the callable on its left is an entire composition.
+
+| Expression | Grouping | What the caller still supplies |
+| --- | --- | --- |
+| `shelf_for_batch · filing_batch $ id` | `(shelf_for_batch · filing_batch) $ id` | A final `()` computes the shelf for the known report ID. |
+| `filing_batch · record \ order` | `filing_batch · (record \ order)` | A booking outcome. Calling this stage with it files the report and computes its batch. |
+| `filing_batch · record \ order $ outcome` | `(filing_batch · (record \ order)) $ outcome` | A final `()` files and returns the batch. |
+
+These fragments assume the named receivers are bound in the desk or their `own` forwarding placement there is established. The same precedence explains `f \ x + y` and `f $ x + y`. The first binds `x` before `+`, while the second binds the sum. Constructing the receivers requires storage and can fail. The receivers’ declared incoming effects are needed when they run. [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Standard precedence](../spec/Source.md#standard-operator-vocabulary) [Archive receiver example](#retain-an-archive-policy-in-its-owner)
+
+### Read it with Haskell experience
+
+Haskell calls `f x y` **function application by juxtaposition**. CoD’s `f \ x \ y` borrows its left grouping. Haskell’s `f . g $ x` is a useful way to read CoD’s `f · g $ x`. In CoD that expression prepares a ready action whose `()` runs `f(g(x))`. CoD’s `$` also binds more tightly than mapping, so `mapper <$> report $ outcome` maps the ready job `report $ outcome`. [Haskell application syntax](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html) · [Haskell fixities](https://www.haskell.org/onlinereport/haskell2010/haskellch9.html)
+
+The distinction shows up in `f $ g $ x`. Both languages group it as `f $ (g $ x)`. In CoD, if `g` is unary, the argument supplied to `f` is the ready action `g $ x`. That is useful when `f` schedules or stores work. If `f` needs the ordinary result of `g`, write `f · g $ x`. Similarly, `<$>` and `<&>` spell the two directions of `fmap` for ready actions. The familiar operator shapes tell you how to read the expression. The CoD action signature tells you which arguments are still needed and which invocation requires the effects. [Haskell mapping operators](https://github.com/ghc/ghc/blob/ghc-9.8.2-release/libraries/base/Data/Functor.hs#L94-L119)
+
+When updating a v0.3.0 Boolean workflow, select `both` and `(<|>)` from `monad` and write `both(item, customer <|> supervisor)`. A false item skips the approval check. A false *result being mapped* still reaches the mapper. [Migration from v0.3.0](../spec/libraries/Monad.md#migration-from-v030)
 
 ## Treat absence as part of the interface
 

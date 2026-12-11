@@ -121,10 +121,10 @@
 两个操作符即使数值优先级和结合性都相同，也不能显式引入到同一个本地拼写。只引入一个类型也不会顺带启用它所在模块的中缀语法。
 [模块选择规格](../spec/Modules.md#selecting-user-defined-infix-operators)
 
-正式编译器 `e-wrks/cod` 随工具链分发自己的操作符词汇表模块，各优先级取 100 的整数倍。举例来说，如果加法是 100、乘法是 200，社区模块 `digits` 就可以把 `<+>` 定为 150。单独的使用模块引入它们后，`1 + 2 <+> 3 * 4` 应分组为 `1 + (2 <+> (3 * 4))`，结果为 33。这些数值用于说明优先级间距，具体操作符的档位由正式词汇表给出。
+正式编译器 `e-wrks/cod` 随工具链分发自己的操作符词汇表模块，各优先级取 100 的整数倍。举例来说，加法是 1500、乘法是 1600，社区模块 `digits` 就可以用 `infix left 1550 (<+>)` 声明位于两者之间的档位。单独的使用模块引入它们后，`1 + 2 <+> 3 * 4` 应分组为 `1 + (2 <+> (3 * 4))`，结果为 33。[标准档位与定义模块](../spec/Source.md#standard-operator-vocabulary)
 
 booter 读到自定义中缀声明时静默跳过，继续处理下一条模块内容。可用一份含声明和普通算术表达式的源码检查引导路径。再加入 booter 不支持的 `<+>` 用法时，诊断应落在使用处的完整符号上。`pcl.cod` 的运行时内存文法仍可装入自定义词汇表，独立检验上述分组。
-新操作符的声明写法、可声明的拼写范围和优先级数值的表示留待首个生产词汇表确定。Edh 的声明表和表达式产生式可用于对照声明如何决定后续分组。
+[中缀声明](../spec/Source.md#user-defined-infix-fixity)给出声明写法和数字优先级规则。Edh 的声明表和表达式产生式可用于对照声明如何决定后续分组。
 [Edh 声明处理](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs#L1046-L1138)
 [Edh 中缀分组](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs#L2216-L2276)
 [Haskell 2010 §4.4.2](https://www.haskell.org/onlinereport/haskell2010/haskellch4.html) · [CoD 的模块解释](../design/ModuleWorlds.md)
