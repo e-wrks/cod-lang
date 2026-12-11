@@ -73,12 +73,11 @@ Each query reads the host state at the call. Earlier successful text results sta
 
 `Reuse` and the `@reuse` policy family belong in `cod/lang`. Placement selects the manager for an instance. The type’s reuse declaration selects eligible fields, and the manager governs reuse of the offered extents. Two managers in the same owner can implement different policies. A collection must pair its storage acquisition and retirement with the selected manager. The ordinary composition operators are selected from `monad`. [Reuse field selection](#manager-selection-and-field-policy)
 
-The policy procedure borrows both the manager and the item in the same O.
+The policy procedure borrows both the manager and the item in the same O. The vocabulary publishes the empty family so the item’s defining module can import it and contribute a policy. [Symbol declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
 ```cod
 export type Reuse
-symbol @reuse : proc(pool:Reuse in O, item:T in O) -> void where {T, owner O}
-export proc @reuse
+export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where {T, owner O}
 ```
 
 A collection binds its actual manager at construction. Rebinding the root later affects new instances. Existing instances keep using their selected manager. The intrinsic `noreuse` policy obtains fresh storage and retains no offered extent. [Examples with two managers in one region](../design/ReuseImplementationPlan.md#required-manager-shape)

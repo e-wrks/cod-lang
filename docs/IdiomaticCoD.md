@@ -867,7 +867,7 @@ This module-scope example distinguishes those values from a live lexical fee:
 
 ```cod
 symbol @rate:UInt64
-symbol @quote:proc() -> UInt64
+proc symbol @quote() -> UInt64
 
 val fee <- 1:UInt64
 effect @rate <- 10:UInt64
@@ -913,6 +913,15 @@ its binding. An independent extension in a different module view adds no require
 [Family-wide effects](../design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
 
 ### Keep symbolic procedure families at integration boundaries
+
+A billing vocabulary can publish its policy with `export proc symbol @quote() -> UInt64`.
+A vocabulary organized as a list of typed contracts can write `export symbol @quote:proc() -> UInt64`.
+Either publishes a family to which a tariff module can contribute methods.
+
+For a rate supplied as data, use `val symbol @rate:UInt64` to save its value at installation.
+Use `ref symbol @rate:UInt64 in O where {owner O}` when billing should observe later edits
+to the selected cell. A nullable `ptr symbol` suits a spending cap: an absent cap permits
+spending, while a cap of zero permits none. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
 Prefer an ordinary named function or procedure when the program wants one implementation. A caller
 that should obey the active policy can select the vocabulary identity with `symbol from` and call

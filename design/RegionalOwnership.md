@@ -792,8 +792,7 @@ The public declarations in `"cod/lang"` give the policy both borrowed arguments 
 
 ```cod
 export type Reuse
-symbol @reuse : proc(pool:Reuse in O, item:T in O) -> void where {T, owner O}
-export proc @reuse
+export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where {T, owner O}
 ```
 
 The manager and item must belong to the same actual owner. The item’s defining module specializes `T` on its nominal type. The header omits `throws`, giving it the empty [checked-exception ceiling](ExceptionControl.md#checked-exception-ceiling-of-a-method-family). A policy may call a helper that declares a checked failure if it handles that failure within the method. An overload declaring `throws` or letting a checked exception escape rejects. An unchecked failure such as `OutOfMemoryError` can escape after a child offer.

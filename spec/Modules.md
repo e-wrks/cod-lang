@@ -41,6 +41,8 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
+Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
+
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and publish chosen names. An exported alias preserves the defining identity. `default { ... }` selects published spellings, including re-exports. `default export` adds the published entry to that set. A mark on a method selects the published family. Repeated marks on the same entry are idempotent.
 
 ### Selecting user-defined infix operators

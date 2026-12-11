@@ -82,10 +82,30 @@ Synchronous direct access designates the live lexical slots of the particular su
 
 A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler and an installed function.
 
-| Resolved type | Explicit declaration | Equivalent shorthand |
-| --- | --- | --- |
-| Builtin `u64` | `val symbol @level:u64;` | `symbol @level:u64;` |
-| `Approval`, a local name for the bits enum `Verdict` | `val symbol @verdict:Approval;` | `symbol @verdict:Approval;` |
+### Declaring a symbol by kind or by type
+
+A module's symbol declaration gives the name its identity and contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
+
+| Declaration | What it establishes |
+| --- | --- |
+| `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
+| `ref symbol @cell:UInt64 in O where {owner O}` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr symbol @limit:const UInt64 in O where {owner O}` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
+| `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
+| `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
+| `region symbol @arena:State` | A scoped whole-region resource. |
+| `symbol @session:own handle Session` | A scoped owning native handle with its disposal obligation. |
+
+For a procedure, both heads carry the same formal labels, types, modes, result, generic and owner constraints, checked exception ceiling and incoming effect requirements. Either head is a declaration without a body. A subsequent `proc @quote(...) { ... }` contributes a method under ordinary family rules. A lexically selected family and a dynamically installed handler have distinct call forms. [Procedure call forms](#procedure-call-forms)
+
+On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
+
+The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where {region r:Root}` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
+
+Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
+
+### Installing a declared symbol
 
 For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
 
@@ -152,7 +172,7 @@ If a selected receiver view supplies an applicable OO member, it wins the dotted
 | Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
-| Symbolic procedure | A scoped installation supplies a handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
+| Symbolic procedure declared with either [procedure symbol head](#declaring-a-symbol-by-kind-or-by-type) | A scoped installation supplies a handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
 
 Every `effect` expression yields void. Selection or definition of a symbolic procedure supplies its identity or methods. An installation supplies its active handler. Assignment of a symbolic procedure with `effect @p = source` rejects. Scoped restoration restores the hidden binding and preserves ordinary updates made to its referents.
 

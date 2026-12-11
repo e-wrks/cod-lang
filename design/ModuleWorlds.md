@@ -291,17 +291,16 @@ A vocabulary can publish a procedure symbol before any module implements it:
 
 ```cod
 # vocabulary.cod
-symbol @p : proc() -> i64;
-export proc @p;
+export proc symbol @p() -> Int64
 ```
 
 ```cod
 # provider.cod
-import "./vocabulary.cod" proc @p;
-proc @p() -> i64 { return 7 }
+import "./vocabulary.cod" proc @p
+proc @p() -> Int64 { return 7 }
 ```
 
-The symbol declaration creates the empty family. Export publishes it under the symbol’s identity. In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
+The declaration creates the empty family and publishes it under the symbol’s identity. An author listing typed contracts can write `export symbol @p:proc() -> Int64` for the same interface. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
 
 These excerpts belong to three separate modules. The tariff package publishes its methods under
 the billing vocabulary's `@quote` identity.
