@@ -10,24 +10,45 @@ A text receiver supplies `.iter()` over Unicode scalars in source order. For `"a
 
 ## Building and rendering
 
-The bundled `string` namespace defaults to `str`, `repr` and `(++)`. Its public interface is listed below.
+The bundled `string` namespace defaults to the free collectors `str` and `repr` and the concatenation family `(++)`. It publishes three independent nominal abstract types. The two renderers borrow their input readonly. The writer receives a writable destination and a synchronous readonly loan of the piece in its own actual owner.
+
+```cod
+export type DisplayRenderable;
+export proc const DisplayRenderable.emitStr() -> void;
+
+export type DiagnosticRenderable;
+export proc const DiagnosticRenderable.emitRepr() -> void;
+
+export type Utf8StreamOut;
+export proc (Utf8StreamOut in D).writeUtf8(piece:const String in S) -> void
+    where {owner D, const owner S};
+export proc (Utf8StreamOut in D).writeUtf8(piece:const StringBuilder in S) -> void
+    where {owner D, const owner S};
+```
+
+The bodyless `proc` declarations set the callable-kind ceiling. Streaming a representation through the current `@sout` needs procedural permission and a live writable writer binding. A writer that uses only its explicit operands can supply a compatible function. Ordinary owner, access, checked-failure and incoming-symbol rules apply to each demanded method. A type may implement either rendering capability, both, or just the writer capability. A same-spelled member permits a direct call under ordinary lookup. Passing the value to a collector also requires visible nominal conformance to that collector’s abstraction. [Named library capabilities](../Storage.md#named-library-capabilities)
 
 | Public entry | Contract |
 | --- | --- |
-| `StringBuilder` | Mutable text workspace and a `Utf8StreamOut`. A builder result belongs to the full lexical scope of the operator use. |
-| `Utf8StreamOut` | Output protocol. The installer supplies a concrete writer and retains responsibility for flush and close. |
-| `Utf8WriteError` | Unchecked library error with a `code:UInt64` payload for terminal output failure. Bytes already written can remain visible. |
-| `var @sout` | Borrowed current writer in its actual owner. A nested installation restores its predecessor on normal or exceptional exit. |
-| `(++)` | Four function overloads accept each ordered pair of `String` and `StringBuilder`. The general procedural overload renders each other operand using `emitStr`. |
+| `StringBuilder` | Mutable text workspace conforming to `Utf8StreamOut`. A builder returned by concatenation belongs to the full lexical scope of the operator use. |
+| `Utf8WriteError` | Unchecked library error with a `code:UInt64` payload for terminal output failure. An accepted prefix remains visible. |
+| `var @sout` | Borrowed current writer in its actual owner. Its installer retains responsibility for flush and close. |
+| `(++)` | Four function overloads accept each ordered pair of `String` and `StringBuilder`. The general procedure requires `DisplayRenderable` for each other operand. |
 | `target.append(piece)` | Append text or builder contents to the target. Self-append adds its entry contents once. |
-| `out.writeUtf8(piece)` | Public member of the explicit writer, selected under ordinary receiver and piece dispatch. |
-| `emit(piece)` | Write text or builder bytes via `(@sout).writeUtf8(piece)`. Requires a live installation. |
-| `emitStr(x)` | Write the display form to the current writer. A String contributes its complete bytes. |
-| `emitRepr(x)` | Write the diagnostic form to the current writer. A String is quoted and control characters are escaped. |
-| `str(x)` | Collect `emitStr(x)` into immutable text in the caller’s full lexical scope. |
-| `repr(x)` | Collect `emitRepr(x)` under the same ownership and restoration rules. |
+| `out.writeUtf8(piece)` | Write the complete piece to the explicit destination. On successful return the writer has consumed the bytes or buffered them with a sufficient lifetime. |
+| `emit(piece)` | Free procedure for writing a String or builder through `(@sout).writeUtf8(piece)`. |
+| `x.emitStr()`, `x.emitRepr()` | Write the receiver’s display or diagnostic form to the current writer and complete with void. |
+| `str(x)`, `repr(x)` | Free procedures requiring `DisplayRenderable` and `DiagnosticRenderable`, respectively. Deliver immutable text in the caller’s full lexical scope. |
 
-Selecting `StringBuilder` or `Utf8StreamOut` carries its public members. Move the old free `append` and `writeUtf8` calls and definitions to those receivers, including custom writer implementations. Keep the ordinary free formatting hooks: another module can extend them for a type it does not own. For example, `os/path/diagnostics` uses `export import "string" emitRepr` to contribute a formatter for `InvalidPathComponentException` and selects the string formatter as `emit_spelling` to quote the original input. Selecting that child’s interpretation admits the exception formatter. Its re-export introduces no second family and its local alias introduces no new method. `str`, `repr` and `(++)` remain the default selection. [Writer and rendering examples](../../design/StringBuilding.md)
+A collector evaluates its argument once, creates a private lexical builder and installs it as `@sout` around the call to `x.emitStr()` or `x.emitRepr()`. Use the receiver’s selected public type view for conformance and member selection. Discharge this installation inside the collector. Restore the prior binding (including absence) on every exit. Only successful rendering and final text construction deliver a String. For example, a renderer calling `repr(child)` receives text privately; calling `child.emitRepr()` contributes to the current stream. A failed nested call restores the enclosing destination. Direct streaming can leave an accepted prefix on writer failure. The collector publishes no partial result.
+
+The standard library supplies both conformances and concrete members directly on the canonical builtin `UInt64` and `String` types. Selecting the collector suffices to use these standard implementations. Decimal rendering uses ASCII digits independently of locale. Both `repr(7:UInt64)` and `str(7:UInt64)` deliver the one-character text `7`. String display writes every original byte, including an interior zero. Diagnostic rendering surrounds the contents with double quotes. Escape double quote, backslash, LF, CR, tab and U+0000 as `\"`, `\\`, `\n`, `\r`, `\t` and `\0`. Use `\u{HEX}` with minimal uppercase digits for other C0 and U+007F–U+009F controls. Preserve other scalars. For a String containing a quote and a newline, the six output bytes of `repr` are `22 5C 22 5C 6E 22` in hex. A `CString` can use the String implementations through ordinary widening.
+
+### Publishing and migrating a renderer
+
+Select a type with its public conformance and members. For example, `using "os/path" InvalidPathComponentException` and `using "string" repr` suffice for `repr(error)`. Making the standard renderer available performs no write and requires no formatter-specific selection or warning. A diagnostic-only type suffices for `repr`. Demanding `str` for it fails without a display conformance and implementation. Conversely, suppose `Note` has its own public `.emitRepr()` and no declared rendering conformance. Under a live writer, `note.emitRepr()` may succeed. The standard `repr(note)` must reject at the nominal constraint.
+
+Migrate the [v0.3.0 free rendering families](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/String.md#building-and-rendering) by declaring the appropriate conformances, moving bodies to the concrete receiver and publishing its type view. Move explicit builder and writer operations to their receivers as well. An adapter needs extension authority on a foreign type. A re-export of the resulting view can give consumers the standard implementation through the type’s public façade. Competing incompatible contributions to the same member in one world diagnose the ordinary conflict. A redacted report and a developer diagnostic in the same caller can use separately named formatting operations or distinct application types. Import aliases of one type do not choose between conflicting methods. [Module-world publication](../Modules.md#visibility-and-family-identity) · [Path exception example](Paths.md#standard-path-diagnostic)
 
 `left ++ right` associates left and prepares each operand once in written order under the caller’s existing effects. The general method then renders each contribution in the same order into a private builder. A throwing operand prevents rendering for that call. A throwing renderer skips subsequent contributions and restores the prior output binding. A completed builder retains the bytes observed even after mutation or expiry of an input.
 

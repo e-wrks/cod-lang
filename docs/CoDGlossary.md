@@ -31,6 +31,8 @@ A namespace groups modules and nested namespaces. In the default production layo
 
 **Abstract type, concrete data type.** An abstract type names a nominal interface to which concrete types can conform. A concrete product or sum declared with `data` specifies a representation. For example, `Reuse` names the shared interface and a library’s storage manager supplies a concrete representation. [Abstract types and data declarations](../design/DomainLanguageDesign.md#abstract-types-and-data-declarations)
 
+**Nominal conformance.** A visible declared relation lets a type satisfy an abstract type constraint. An adapter with extension authority can publish that relation and the implementing members on the same concrete type identity. For example, a path exception can implement `DiagnosticRenderable` and supply `.emitRepr()`. A method with that spelling alone suffices only for the applicable direct call. [Named library capabilities](../spec/Storage.md#named-library-capabilities)
+
 **Algebraic data type (ADT), product, sum, alternative.** A product has fields that coexist in each instance. A sum holds one of its declared alternatives at a time, along with that alternative’s payload. Here `Shipment` is the sum type. The data constructor names `Queued` and `Dispatched` select alternatives in `make` and identify them in a pattern. `Queued` is fieldless and `Dispatched` carries a carton count. [Named sums](../design/DomainLanguageDesign.md#named-sum-constructors)
 
 ```cod

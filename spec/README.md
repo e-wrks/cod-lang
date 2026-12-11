@@ -22,7 +22,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) |
 | `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
-| `string` | [Text types](libraries/String.md#immutable-text) and [builder, rendering and UTF-8 writer interfaces](libraries/String.md#building-and-rendering) |
+| `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules) |

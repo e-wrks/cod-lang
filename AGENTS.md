@@ -73,6 +73,12 @@ delivery, tool changes and working-paper revisions. The
 
 ## Language contracts and examples
 
+- For a standard library capability implemented by independent types, specify
+  its nominal abstract type and required named OO members. Check a real
+  consumer through the published type view, including a builtin receiver when
+  applicable. A concrete-only member can stand on its own. Keep the protocol
+  with the library that consumes it.
+  [Named library capabilities](spec/Storage.md#named-library-capabilities)
 - For each proposed `cod/lang` definition or re-export, identify the language
   intrinsic it serves and check why the declaration belongs there. Keep
   ordinary composition operators such as `·`, `<$>` and `>>=` in the monad

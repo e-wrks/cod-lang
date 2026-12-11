@@ -147,6 +147,24 @@ func Dense.([]<-)(value:UInt64, index:UInt64) -> void {
 }
 
 
+## The public Price view carries both rendering capabilities.
+using "string" { DisplayRenderable, DiagnosticRenderable, emit }
+
+export data Price <: DisplayRenderable { cents:UInt64 }
+data Price <: DiagnosticRenderable;
+
+export proc const Price.emitStr() -> void {
+    self.cents.emitStr()
+    emit(" cents")
+}
+
+export proc const Price.emitRepr() -> void {
+    emit("Price(cents=")
+    self.cents.emitStr()
+    emit(")")
+}
+
+
 # 05 — Function Values and Inline Callbacks
 
 func add_fee(total:UInt64, fee:UInt64) -> UInt64 { total + fee }
