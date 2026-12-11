@@ -585,7 +585,7 @@ method family. In `PickupRate.quote`, `super(ShippingRate).quote()` starts looku
 
 A super-call selects the implementation for **that call**. The selected body receives the
 original `self`. A subsequent ordinary call on `self` again dispatches on the actual type.
-Write a super-call inside a member method, computed accessor or call-operator body that has
+Write a dotted super-call inside a member method, computed accessor or call-operator body that has
 an implicit receiver. A helper taking a parent reference can make an ordinary call.
 An assertion such as `(pickup:ShippingRate).quote()` also makes an ordinary call and gives 11.
 The named ancestor must be a strict storage ancestor and its method must accept the receiver's
@@ -594,6 +594,35 @@ or writable array covariance.
 
 [Super-calls in OO bodies](../design/DomainLanguageDesign.md#super-calls-in-oo-bodies)
 [Concrete dispatch](../design/DomainLanguageDesign.md#concrete-data-dispatch-through-abstract-parameters)
+
+### Publish a minimum charge before an order exists
+
+The customer wants to see a minimum charge before entering a parcel weight. Put that operation on the tariff type. Handling adds 30 cents and the peak tariff doubles its underlying charge. Use an ordered parent list when the published price depends on whether the handling fee is doubled.
+
+```cod
+type BaseRate;
+func BaseRate::minimum() -> UInt64 { return 100:UInt64 }
+
+type Handling <: BaseRate;
+func Handling::minimum() -> UInt64 { return super::minimum() + 30 }
+
+type Peak <: BaseRate;
+func Peak::minimum() -> UInt64 { return super::minimum() * 2 }
+
+type HolidayParcel <: Handling, Peak;
+type PeakWithHandling <: Peak, Handling;
+
+val base_minimum <- BaseRate::minimum()
+val handling_minimum <- Handling::minimum()
+val holiday_minimum <- HolidayParcel::minimum()
+val peak_with_handling <- PeakWithHandling::minimum()
+```
+
+The base minimum is 100 cents. Handling alone gives 130. For a holiday parcel, `Handling` delegates to `Peak`, which doubles the base. Handling adds 30 on return, giving **230**. For the other tariff, `Peak` doubles the charge after handling, giving **260**. Each chain reaches the 100-cent base once.
+
+Write `super::minimum()` when the next policy in the selected tariff should contribute. Write `BaseRate::minimum()` when the business rule explicitly calls for the unadjusted base. A generic checkout with T constrained by BaseRate can ask for `T::minimum()` before it has an order. If the price depends on a particular parcel’s weight, ask that parcel for its quote with `parcel.quote()`.
+
+[Type-qualified methods](../spec/Calls.md#type-qualified-methods) · [C3 lookup](../spec/Calls.md#c3-for-type-qualified-calls) · [Syntax showcase](../examples/syntax/showcase.cod)
 
 ### Put type and value specializations in one method group
 

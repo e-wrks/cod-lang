@@ -109,6 +109,8 @@ For example, binding a reference to a graph root selects the existing root. A li
 
 ### Binding, dispatch and call entry
 
+**Type-qualified method.** A named `func` or `proc` selected through a type, as in `HolidayParcel::minimum()`. It takes the written arguments and has no instance receiver. A concrete body on an abstract type can be called or inherited. Cooperative `super::` continues in the C3 order of the qualified call. [Type-qualified methods](../spec/Calls.md#type-qualified-methods)
+
 **Receiver-based OO dispatch and multiple dispatch.** The receiver and operation help select the eligible member families. Within a family, the actual types of `self` and the other arguments can decide which method runs. For example, a single shipping desk can quote a different price for a letter and a crate. A free call starts with lexical lookup. [Operation-specific lookup](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
 
 **Override.** A *receiver override* specializes an inherited method on a child receiver. An *imported method override* supplies an implementation of an existing signature in an explicitly extended family’s receiving module. An *operator override* is the operator case. In a named OO method, `default name(args)` uses the preceding family view with the current `self`. `super.name(args)` starts at the lexical storage parent. [Override rules](../design/ModuleWorlds.md#imported-method-overrides)

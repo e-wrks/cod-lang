@@ -120,7 +120,7 @@ A declared place alias denotes an existing slot, with its access and lifetime. T
 
 ## Nominal declarations and construction
 
-An abstract type can inherit from several abstract parents. A concrete data type conforms through an explicit nominal declaration. Matching fields or methods alone confer no such relation. Type aliases preserve the original identity. A demanded call requires a visible compatible implementation.
+An abstract type can inherit from several abstract parents. A concrete data type conforms through an explicit nominal declaration. Matching fields or methods alone confer no such relation. Type aliases preserve the original identity. A demanded call requires a visible compatible implementation. In a defining head such as `type C <: A, B;` or `data D <: A, B { ... }`, the comma-separated parents publish the author’s precedence for [type-qualified methods](Calls.md#c3-for-type-qualified-calls). A product with both kinds of parent writes `data D extends P <: A, B { ... }`. Only P contributes embedded storage. Separate conformance declarations supply no relative order between independent contributions.
 
 | Declaration role | Contract |
 | --- | --- |

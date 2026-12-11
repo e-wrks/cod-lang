@@ -50,7 +50,7 @@ An ordinary double-quoted String literal accepts UTF-8 characters and the escape
 
 ## Symbolic tokens and operations
 
-A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is rejected. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
+A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. Reject it as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
 | --- | --- |
