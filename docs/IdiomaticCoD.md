@@ -1005,6 +1005,22 @@ The distinction shows up in `f $ g $ x`. Both languages group it as `f $ (g $ x)
 
 When updating a v0.3.0 Boolean workflow, select `both` and `(<|>)` from `monad` and write `both(item, customer <|> supervisor)`. A false item skips the approval check. A false *result being mapped* still reaches the mapper. [Migration from v0.3.0](../spec/libraries/Monad.md#migration-from-v030)
 
+### Supply the current parse to a reusable grammar rule
+
+A transfer manifest accepts both inline frames and references to earlier frames. The grammar keeps the inline payload limit in `inline` and the reference syntax in `alias`, both in owner `G`. Each call to `choose_frame` receives the source bytes and line index in `S`, the session and diagnostic in `P`, and the two result destinations in `N`. Its synchronous `here` arguments can use all of them directly.
+
+```cod
+ordered_choice(
+    () => {{ parse_inline_frame(inline, source, lines, run, issue, frame):void }},
+    () => {{ parse_frame_reference(alias, source, run, issue, reference) }},
+    run, issue
+)
+```
+
+For `frame dispatch = notice`, the inline branch looks for `[`, rewinds, and reports an empty failure. `ordered_choice` then tries the reference branch at the start of the declaration. Once the inline branch accepts `[`, a malformed payload reports its own error. The same grammar can serve another source with a fresh session and a different output owner. [Manifest caller](https://github.com/e-wrks/cod-seed/blob/e3b437dd31ccb048583ffd81f06d387aba63b0aa/workloads/level-3/transfer-manifest/Manifest.cod#L10-L19) · [Direct lexical access](../spec/Calls.md#direct-lexical-access)
+
+Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
+
 ## Treat absence as part of the interface
 
 When a missing stock entry means the item is unavailable, return that ordinary business outcome.
