@@ -20,18 +20,18 @@ ref summary = make String(builder) in report_owner
 unit Position
 val offset:Int64(Position) <- Position(5)
 
-## Iterator protocol example from Idiomatic CoD. Each cursor has its own index.
-array AllowedRunes[UInt64]:Rune
-view AllowedIter[owner O] {
-    const ref items:const AllowedRunes in O,
-    val index:UInt64,
+## Iterator protocol example from Idiomatic CoD.
+view RuneIter[owner O] {
+    const ref source:const String in O,
+    val utf8_offset:UInt64,
 }
 
-func (const AllowedRunes in O).iter() -> AllowedIter[O] where {const owner O} {
-    return { self -> items, 0 -> index }
+func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+    return { self -> source, 0 -> utf8_offset }
 }
 
-view allowed_cursor := allowed.iter()
+view actual := argument.iter()
+view expected := Rune["--run"].iter()
 
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3

@@ -1313,53 +1313,25 @@ The reporting helper must not retain a borrow after the catch releases its holde
 
 The booter accepts `--ptr-bits 32` as two arguments. It recognizes the prefix `--ptr-bits=` in `--ptr-bits=32` so it can reject that form and tell the caller to pass the width separately. A shorter spelling such as `--ru` remains a source operand. A shortest-input traversal would match every character of `--ru` against the start of `--run`, so the matcher must also check the length. [Flag classification](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74) · [Attached-value diagnostic](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L273-L278)
 
-In the proposed iterator protocol, a collection supplies an ordinary `.iter()` method. A string iterator can hold its fixed text selection and mutable byte offset in a lexical record. Independently authored collections can keep a different cursor type. The following method belongs to a collection of allowed runes backed by an indexed array. It starts a fresh cursor over that particular collection.
+A text cursor keeps the selected source in a fixed readonly binding and the current byte offset in its own lexical slot. The source remains in its actual owner. Each call to `.iter()` starts a fresh cursor, even on the same text.
 
 ```cod
-array AllowedRunes[UInt64]:Rune
-view AllowedIter[owner O] {
-    const ref items:const AllowedRunes in O,
-    val index:UInt64,
+view RuneIter[owner O] {
+    const ref source:const String in O,
+    val utf8_offset:UInt64,
 }
 
-func (const AllowedRunes in O).iter() -> AllowedIter[O] where {const owner O} {
-    return { self -> items, 0 -> index }
+func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+    return { self -> source, 0 -> utf8_offset }
 }
+
+view actual := argument.iter()
+view expected := Rune["--run"].iter()
 ```
 
-These three methods illustrate the operations `zip` needs. Test for a current item before
-reading it. Advance only after the loop body continues. The empty return in `advance`
-completes the function with void after the field update.
+The builtin Rune array supplies its own iterator. Its position counts elements, while the text cursor advances by each scalar’s UTF-8 width. One generic `zip(argument, Rune["--run"])` can drive both. Its `first` and `second` components are Runes. A mismatch can return from the classifier before either cursor advances. On normal completion, a prefix matcher checks that it saw the entire expected array. Exact matching can use `cross_cmp(argument, Rune["--run"]) == EQ` with the text comparison selected. [Cursor selection and lifetime](../spec/Storage.md#lexical-records) · [Returning from a loop body](../spec/Iteration.md#completion-and-feedback) · [Rune arrays, comparison and zipped traversal](https://github.com/e-wrks/cod-lang/pull/46)
 
-```cod
-func const AllowedIter[O].has_current() -> bool where {const owner O} {
-    self.index < self.items.size
-}
-func const AllowedIter[O].current() -> Rune where {const owner O} {
-    self.items[self.index]
-}
-func AllowedIter[O].advance() -> void where {const owner O} {
-    self.index <-:+ 1
-    return
-}
-```
-
-The string cursor advances by the decoded scalar's byte width. A single generic `zip` can drive `zip(text, prefix)` and `zip(text, allowed)`. It obtains each iterator once and yields only while both have a current item. For a pair of valid UTF-8 texts, this gives the following prefix operation.
-
-```cod
-func starts_with(text:const String in T, prefix:const String in S) -> bool
-    where {const owner T, const owner S} {
-    if (utf8_size(text) < utf8_size(prefix)) return false
-    for { val actual <- left, val expected <- right } := zip(text, prefix) {
-        if (actual != expected) return false
-    }
-    true
-}
-```
-
-A mismatch exits before another advance. The two cursors may borrow different owners, and advancing a cursor costs no allocation in either text owner. For an exact flag match use text equality, which includes the complete length. [Cursor selection and lifetime](../spec/Storage.md#lexical-records) · [Returning from a loop body](../spec/Iteration.md#completion-and-feedback)
-
-The limit parser has a different job. Its digits must be ASCII `0` through `9`; a scalar like `"２":Rune` is outside that range. A suffix is valid only as the final character and only for the selected option. For example, `2K` gives 2048 for graph capacity and 2000 for string capacity. Check the option's ceiling before accumulating each digit and before multiplying by the suffix scale. Iteration supplies the characters in order. Those option rules determine which numbers the caller accepts. [Booter limit parser](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L111-L151)
+The limit parser has a different job. Its digits must be ASCII `0` through `9`; a scalar like `"２":Rune` is outside that range. A suffix is valid only as the final character and only for the selected option. For example, `2K` gives 2048 for graph capacity and 2000 for string capacity. Check the option's ceiling before accumulating each digit and before multiplying by the suffix scale. Iteration supplies the characters in order. Those option rules determine which numbers the caller accepts. [Booter limit parser](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L183)
 
 ### Drive traversal through its declared feedback
 
