@@ -802,6 +802,8 @@ knowhow CrossComparable[A,B] {
 
 The **implementation block** plays the role of the *instance declaration*. Here is the selectable text adapter in `text_order.cod`. It imports the contract, uses the standard scalar order for Runes and publishes its interpretation. Both cursors start at their own input. The first differing Rune decides the order. If all common pairs compare equal, the first cursor to reach its end identifies the shorter input.
 
+Declare `order` alongside the cursors. Its initial `EQ` covers two empty inputs. Each comparison updates that slot. On a mismatch, `return order` leaves `cross_cmp` before either cursor advances. A return inside `{{ ... }}` would finish only that inner call. [Loop body scope](../spec/Iteration.md#loop-body-scope)
+
 ```cod
 import "ordering" CrossComparable
 using "ordering" { Ordering {..}, cmp }
@@ -813,15 +815,15 @@ knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
         where {const owner S, const owner T} {
         view left := text.iter()
         view right := runes.iter()
+        val order <- EQ
         while (left.has_current()) {
-            if (!right.has_current()) return GT
-            val order <- cmp(left.current(), right.current())
-            if (order != EQ) return order
-            left.advance()
-            right.advance()
+            if (!right.has_current()) { return GT }
+            order <- cmp(left.current(), right.current())
+            if (order != EQ) { return order }
+            left.advance(); right.advance()
         }
-        if (right.has_current()) return LT
-        return EQ
+        if (right.has_current()) { return LT }
+        return order
     }
 }
 
