@@ -84,10 +84,30 @@ Synchronous direct access designates the live lexical slots of the particular su
 
 A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler, an installed function and an installed here body.
 
-| Resolved type | Explicit declaration | Equivalent shorthand |
-| --- | --- | --- |
-| Builtin `u64` | `val symbol @level:u64;` | `symbol @level:u64;` |
-| `Approval`, a local name for the bits enum `Verdict` | `val symbol @verdict:Approval;` | `symbol @verdict:Approval;` |
+### Declaring a symbol by kind or by type
+
+A module's symbol declaration gives the name its identity and contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
+
+| Declaration | What it establishes |
+| --- | --- |
+| `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
+| `ref symbol @cell:UInt64 in O where {owner O}` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr symbol @limit:const UInt64 in O where {owner O}` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
+| `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
+| `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
+| `region symbol @arena:State` | A scoped whole-region resource. |
+| `symbol @session:own handle Session` | A scoped owning native handle with its disposal obligation. |
+
+For a procedure, both heads carry the same formal labels, types, modes, result, generic and owner constraints, checked exception ceiling and incoming effect requirements. Either head is a declaration without a body. A subsequent `proc @quote(...) { ... }` contributes a method under ordinary family rules. A lexically selected family and a dynamically installed handler have distinct call forms. [Procedure call forms](#procedure-call-forms)
+
+On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
+
+The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where {region r:Root}` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
+
+Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
+
+### Installing a declared symbol
 
 For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
 
@@ -160,6 +180,29 @@ Suppose the model publishes `Node` and a free `score(Node)`, and `Node` has no a
 
 If a selected receiver view supplies an applicable OO member, it wins the dotted call in each row. An explicitly selected alias such as `rank` is usable as `rank(n)` or `n.rank()` under its own spelling.
 
+### Type-qualified methods
+
+Write `func T::m(args) -> R` or `proc T::m(args) -> R` to declare a named method on a nominal type. The qualifier is a type, including an applied member type. A method with a body provides an implementation. A bodyless declaration on an abstract type requires a compatible implementation on demand. An abstract type may also publish a concrete body directly. A type-qualified method has only its written parameters. It has no implicit `self`, receiver access qualifier or receiver owner.
+
+| Call form | Selection |
+| --- | --- |
+| `T::m(args)` | Start at the selected type T in the call’s module interpretation. A type parameter can supply T when its declared constraints admit the operation. Resolve it with the actual bound type and selected interpretation. Demanding a bodyless member on an abstract type alone fails if lookup supplies no implementation. |
+| `super::m(args)` in a type-qualified method | Continue in the current call’s type linearization immediately after the type supplying the executing body. Preserve the original starting type and selected interpretation. |
+| `super(A)::m(args)` | Require A to be a strict ancestor of the type declaring the enclosing body. Start a fresh qualified lookup at A, as in `A::m(args)`. This explicitly chooses that ancestor’s chain. |
+| `super::m(args)` in an instance member or constructor of a product | Start a qualified call at the lexical direct storage parent. The call can run before parent initialization if its written operands are ready. Only a successful constructor `super(args)` establishes parent readiness. |
+
+For the named ancestor form in an instance member or constructor, A must be a strict storage ancestor. A free helper has no lexical type for either super form. A type-qualified body has no instance for `super.m(args)`. An instance-qualified dotted call and a bare free call each keep their own candidate families. Each `::` call requires a type member and never looks for a free fallback.
+
+Resolve the member family in the selected type view. Among its applicable visible signatures select by the ordinary rules on the **explicit arguments**, including ordinary specificity and ambiguity. Apply the type order below to implementations of the **selected signature**. A later parent’s narrower argument overload can win. C3 cannot decide between incomparable argument signatures, merge independently defined families by spelling, or repair a failed access, callable-kind, owner or effects check. Check the selected body against the demanded contract. For a super call the candidates start at the specified point. A missing required body or successor is a located error on demand. The ordinary family-wide effect checks, written operand order, failure and cleanup rules apply. Qualifying a call by T supplies no allocation authority. An inherited factory delivers its declared result type.
+
+#### C3 for type-qualified calls
+
+The defining type head publishes its ordered direct parents for type-qualified lookup. For example, `type HolidayParcel <: Handling, Peak;` places Handling before Peak. Both names denote abstract parents. For a concrete product the storage parent, if present, comes first, followed by the abstract conformances written in its defining head in source order. A sum can supply the ordered conformances of its defining head. The order belongs to the canonical type declaration and is retained through aliases and re-exports. Instance method dispatch still uses ordinary receiver and argument specificity. [Nominal declarations](Storage.md#nominal-declarations-and-construction)
+
+For a type T with ordered parents P1 through Pn, its linearization begins with T. Merge the linearizations of P1 through Pn together with the direct parent list. At each step choose the first nonempty list head that occurs in no other list’s tail. Append it once and remove it from every list where it is the head. With no parents the linearization consists of T alone. Diagnose a cycle, a duplicate direct parent identity, or a nonempty merge with no eligible head at the composition that introduces it. For example, parents that independently require X before Y and Y before X cannot be combined in one ordered head.
+
+An authorized additional conformance supplies its visible operations through the selected type view. It does not insert another parent into an existing ordered head. For the selected signature, prefer an implementation declared on the concrete type or its storage chain. Resolve its defining head’s ordered abstract parents by C3. Compare a default from that order with defaults from independently added conformances by nominal specificity, coalescing repeated paths only for the same implementation and equivalent interpretation. If unrelated sources still offer competing implementations of the selected signature, diagnose the demand. An author can instead publish an ordered composition in the defining head or give the type an explicit implementation. When lookup selects an independent conformance’s inherited default, its own ordered chain supplies cooperative successors. Module traversal and import order supply no precedence. An imported override of the same member signature uses the ordinary preceding-family interpretation for `default m(args)`. This delegation keeps the original type and position for any subsequent cooperative super call. [Module selection](Modules.md#visibility-and-family-identity) · [Worked tariff](../design/DomainLanguageDesign.md#cooperative-type-qualified-tariffs)
+
 ## Symbolic storage categories
 
 | Binding category | Storage and writes |
@@ -189,3 +232,13 @@ Select using the declared signatures, supplied operands, constraints and default
 | `{{ return expression; }}` | Immediately invoke an ordinary niladic callable in the caller context. Its explicit return supplies the default value. An ordinary free local name resolves in that caller context, with direct access to the caller’s live slots. |
 
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
+
+## Knowhow constraints and free operations
+
+A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a `where` clause. It supplies no value type, storage, allocation authority or implicit receiver.
+
+An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `where` for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may author a relationship for two external types. Neither operand needs a new nominal parent.
+
+At a constrained call, substitute the actual types and resolve the implementation in the selected module interpretation. Check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
+
+The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering contracts](libraries/Ordering.md).

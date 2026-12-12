@@ -41,6 +41,8 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
+Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
+
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and publish chosen names. An exported alias preserves the defining identity. `default { ... }` selects published spellings, including re-exports. `default export` adds the published entry to that set. A mark on a method selects the published family. Repeated marks on the same entry are idempotent.
 
 ### Selecting user-defined infix operators
@@ -76,11 +78,13 @@ The project directory is the source and namespace root. Stage bootstrap dependen
 
 ### Parser-combinator library namespace
 
-The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
+The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. See the [parser API and child-module migration](libraries/Parser.md). [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
 
 ## Visibility and family identity
 
 A type carries its public named OO member families, call operators, constructors and applicable indexing families. Views of the same type merge permitted contributions by identity. Selecting a symbol retains its declared type and that type’s public member behavior.
+
+A public type view may carry its standard conformance and associated member implementation, including through an explicit re-export from an adapter. The author of a foreign-type extension imports the type with the necessary permission; a consumer can select the published view with `using`. Ordinary selection of that view admits its members and declared relations without activating them. Equivalent contributions merge by identity. Conflicting methods for the same signature in selected views use the ordinary conflict diagnostic even if the type has two local aliases. An unrelated unselected adapter contributes nothing to the world. [Public path exception renderer](libraries/Paths.md#standard-path-diagnostic)
 
 A free callable has its own name binding. For a bare call or a reference to the family by name, use a local binding or a written `using` or `import` whose expanded selection includes the family at that spelling. Named selections, groups, publisher defaults and module `{..}` all qualify. Selecting a type or symbol alone introduces no bare free callable names, even for a factory returning the type. A rename selects the whole family at the local spelling. Only an eligible `import` of the family grants permission to extend it. A [named dotted call](Calls.md#named-dotted-calls) can discover a public free family through its receiver.
 
@@ -88,8 +92,16 @@ A free callable has its own name binding. For a bare call or a reference to the 
 
 For names admitted to ordinary source fallback, explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind on the winning binding is an error. An anonymous or named procedure installation affects active TLS for its scope. Publishing a family or symbol creates no dynamic installation.
 
+Selecting or re-exporting a type also carries its public [type-qualified methods](Calls.md#type-qualified-methods) and the defining head’s parent order. A type rename changes the qualifier spelling. An authorized import may contribute or override a member in the selected interpretation. A bare name still needs its own binding.
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)
 
 A type-level product kind can declare a field of kind `Type` and a prefix projection. A mapping supplied by a particular family retains that family’s nominal identity through aliases. A declaration contributed through a body mixin belongs to the receiving module. Open design work includes the wider quoted-equation and parameterized-module syntax.
+
+## Selecting knowhow implementations
+
+Publish a knowhow head and its ordinary free operation names explicitly, including through a default group. Selecting the head makes its constraint available. Select a free family by name for a bare call. An `import` of a head authorizes fulfilling its listed operations inside an explicit implementation block. Each fulfilled family is bound in the implementing module and can be exported under its ordinary name. A module can publish its enriched interpretation with `export CrossComparable` and `export cross_cmp`. A client selects that view to obtain its implementation; a dependency's private import never contributes to an unrelated client.
+
+A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated free family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.

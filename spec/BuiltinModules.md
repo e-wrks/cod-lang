@@ -11,6 +11,22 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `cod/operators` | Builtin operator definitions and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
 | `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse). |
 
+## Choosing standard receiver members
+
+A standard interface for independently authored implementations declares a [nominal abstract type with required public named OO members](Storage.md#named-library-capabilities). A concrete type may also have its own public members. An algorithm combining independently supplied operations or a service obtained from the current host or dynamic bindings has its own selection. Third-party libraries choose their own public APIs and supply the named members of any standard interface they implement. Ordinary callable-kind, owner, access, effect and module-world rules apply throughout. [Collection members and migration](libraries/Collections.md#migrating-free-calls-and-extensions) · [Named dotted calls](Calls.md#named-dotted-calls)
+
+| Surface | Selection and contract |
+| --- | --- |
+| Collections, indexing, ranges and slices | Named container operations follow their receiver. Brackets select the indexing families with the declared axis. Range and slice syntax and their readonly fields retain their own contracts. Tagged optionals keep their constructors. [Collection operations](libraries/Collections.md#collection-operations) · [Ranges](Iteration.md#range-and-slice-values) |
+| Text and ASCII | A builder appends and an explicit writer writes. Values implement display and diagnostic rendering independently. The active writer is scoped. Collectors and concatenation have their own selections. ASCII codes are enum members. [String interface](libraries/String.md#building-and-rendering) |
+| Paths and host queries | A full path supplies its canonicalization member. Path conversions and joins belong to the path module. The launch values and queries below obtain host state. `os.pwd()` qualifies a module entry. Its dot supplies no object receiver. [Path operations](libraries/Paths.md#operations) |
+| Parser and monad | Session, diagnostic, bundle and table members follow their types. Parser combinators and action-composition factories have independent selections. A constructed action has a receiver-bound call method. [Parser API](libraries/Parser.md) · [Monad](libraries/Monad.md#operation-families) |
+| Storage management | A manager implements its own claim and spare behavior. Explicit owner-level occupancy and capacity queries measure backing bytes. The item’s policy extends the canonical `proc @reuse` from `cod/lang`. `by`, `reuse`, construction, region acquisition and DBMR publication retain their authority, failure and lifetime rules. [Storage reuse](#intrinsic-storage-reuse) · [DBMR publication](Regions.md#publishing-a-private-graph) |
+| Exceptions, output and operators | `std:exceptions` publishes type identities, and `std:io` publishes the dynamically installed `@print`. Catch, throw and cleanup retain their control rules. The exception batch’s observation and removal operations are receiver members. Infix and indexed forms retain their defining families and evaluation order. [Exception batch](libraries/Collections.md#observation-and-removal) · [Defining operators](Source.md#standard-operator-vocabulary) |
+| Native and concurrent operations | C-linked entries, native handle acquisition and release, and manual placement retain the boundary and owning operations declared for them. Actor completion is a runtime service. A launch selects an actual swarm and a channel handoff transfers a qualified message. The unsettled endpoint and launch spellings stay open. [Handles](NativeInterop.md#native-handles) · [Actors and channels](Concurrency.md) |
+
+The bootstrap catalog also exposes linkage for UTF-8 storage and representation, compiler workspace limits and OS lookup failures. Keep those identities at the implementation boundary. For example, a library may use `std:text-storage.utf8_size` to measure encoded bytes while its public iterator yields runes. Visibility to another bundled source file alone confers no standard collection or text member. [Bootstrap catalog](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/shared/lang_intrinsic_catalog.h)
+
 ## Standard exceptions and output
 
 `Exception` is the general root. `Error <: Exception` is the unchecked root. A catch for `Exception` can handle both. An alias preserves classification. The name suffix is a convention for canonical builtins. The declared type determines handling obligations.
@@ -73,12 +89,11 @@ Each query reads the host state at the call. Earlier successful text results sta
 
 `Reuse` and the `@reuse` policy family belong in `cod/lang`. Placement selects the manager for an instance. The type’s reuse declaration selects eligible fields, and the manager governs reuse of the offered extents. Two managers in the same owner can implement different policies. A collection must pair its storage acquisition and retirement with the selected manager. The ordinary composition operators are selected from `monad`. [Reuse field selection](#manager-selection-and-field-policy)
 
-The policy procedure borrows both the manager and the item in the same O.
+The policy procedure borrows both the manager and the item in the same O. The vocabulary publishes the empty family so the item’s defining module can import it and contribute a policy. [Symbol declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
 ```cod
 export type Reuse
-symbol @reuse : proc(pool:Reuse in O, item:T in O) -> void where {T, owner O}
-export proc @reuse
+export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where {T, owner O}
 ```
 
 A collection binds its actual manager at construction. Rebinding the root later affects new instances. Existing instances keep using their selected manager. The intrinsic `noreuse` policy obtains fresh storage and retains no offered extent. [Examples with two managers in one region](../design/ReuseImplementationPlan.md#required-manager-shape)

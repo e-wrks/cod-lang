@@ -21,7 +21,7 @@ The compiler’s visit vector has a different caller. Suppose visit `id` holds t
 
 ```cod
 val saved:UInt8 <- visits[id]
-append(visits, 0:UInt8)
+visits.append(0:UInt8)
 visits[id] <- 31:UInt8
 ```
 
@@ -41,7 +41,7 @@ For the catalog tally and checklist, `dict` and `hash_set` acquire both entries 
 
 ## Collection vocabulary
 
-A **bundled collection implementation** ships with CoD as ordinary library code. A **container interface** publishes a set of bodyless method declarations for the operations its callers can rely on. Each declaration specifies its inputs, result, owner and access obligations, and maximum callable kind. A bundled module, another library or an application can provide an implementation. The booter’s declaration-demand traversal pushes pending definitions onto a deque and pops them as it works. Its public import is `using "containers/deque" { deque, push_back, pop_back }`. The linked implementation can use ordinary CoD links and owner-scoped allocation. [Compiler caller at extraction](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/semantics/DeclarationDemand.cod#L295-L317)
+A **bundled collection implementation** ships with CoD as ordinary library code. A **container interface** publishes a set of bodyless method declarations for the operations its callers can rely on. Each declaration specifies its inputs, result, owner and access obligations, and maximum callable kind. A bundled module, another library or an application can provide an implementation. The booter’s declaration-demand traversal pushes pending definitions onto a deque and pops them as it works. Its public import is `using "containers/deque" deque`. The linked implementation can use ordinary CoD links and owner-scoped allocation. [Compiler caller at extraction](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/semantics/DeclarationDemand.cod#L295-L317)
 
 Use **builtin** for forms whose semantics CoD defines directly, such as the one-dimensional named array. A bundled collection may use that array or a general language facility such as `raw` storage. Bundling describes how the module is distributed. It implies neither pre-import into a module nor a particular implementation of the underlying storage. [Language-defined forms](#language-defined-forms-used-by-collections)
 
@@ -57,7 +57,7 @@ A `SubPath` is a sequence of relative components. A `FullPath` has a root and a 
 
 The ordinary `/` overload concatenates relative components in written order. A root or full path followed by a subpath gives a full path. Two subpaths compose to a subpath. Join is I/O-free. Keep `link/../out` intact so a symlink named `link` can select a different parent during resolution. Preserve a final directory requirement such as `file/.`; resolving it can fail if `file` is a regular file. The current directory in a `CurrentDir` step is the directory reached so far in this path. A bounded view can borrow spelling from its live inputs, or a caller can render a chain once into scratch. A retained path needs backing that covers its lifetime. CoD text and the native pathname boundary follow the [UTF-8 and interior-NUL rules](Utf8Strings.md#operating-system-paths). [Slash family](ScalarUnitsAndIndexTypes.md#eager-arithmetic-and-fixed-operators)
 
-The free procedure `canonicalize(full)` resolves an existing target and returns its canonical absolute spelling as an immutable `FullPath` in the caller’s full lexical scope. Missing targets, denied lookup and other OS resolution failures raise checked `IOException`. Allocation follows the ordinary storage failure rules. Joining a path to pass to a publisher needs no successful lookup of the future destination. [Host path queries](ModuleWorlds.md#host-environment-and-paths)
+The procedure member `full.canonicalize()` resolves an existing target and returns its canonical absolute spelling as an immutable `FullPath` in the caller’s full lexical scope. Missing targets, denied lookup and other OS resolution failures raise checked `IOException`. Allocation follows the ordinary storage failure rules. Joining a path to pass to a publisher needs no successful lookup of the future destination. [Host path queries](ModuleWorlds.md#host-environment-and-paths)
 
 **Parent at a selected root.** The path module supplies the bits value symbol `@fs_root_parent` of enum type `RootParentMode`. The library supplies `FollowHost` as its ordinary default binding before a query needs it. A caller can install a scoped override with, for example, `effect @fs_root_parent <- StayAtRoot`. `canonicalize` reads the active mode for this invocation. The pure join needs no binding. [Scoped value symbols](SymbolicDynamicScope.md#declaring-a-bits-value-symbol)
 
@@ -110,14 +110,14 @@ An editor traverses edition E42 in catalog revision 17, builds revision 18 separ
 Here `slip` supplies occurrences, `seen` and `tally` are writable under their respective owners. `lookup` selects the value slot once. The existing-value branch publishes a new count without changing key order.
 
 ```cod
-visit(slip) (position, sheet) => {
-    add(seen, sheet):void
-    case lookup(tally, sheet) of {
-        null -> { put(tally, sheet, 1:UInt64) }
-        ref count -> { (count <- count + 1):void }
+slip.visit() (position, sheet) => {
+    seen.add(sheet):void
+    case tally.lookup(sheet) of {
+        null -> { tally.put(sheet, 1) }
+        ref count -> { count <-:+ 1 }
     }
 }
-visit(tally) (sheet, count) => { write_quantity(sheet, count) }
+tally.visit() (sheet, count) => { write_quantity(sheet, count) }
 ```
 
 Preparing a new dictionary entry completes the key transfer, value initialization and any growth needed before publishing membership or an order position. Failure leaves earlier entries, their order and successful caller effects intact. Updating an existing entry keeps its selected value slot. Removing an absent key returns false. Removing a present key ends membership. Existing loans keep their ordinary owner, type and access rules. A client needing the count it saw before an update copies it. The same prepare-before-publication rule applies to set insertion.
@@ -131,25 +131,26 @@ The stock reader selects only the vocabulary it uses. The code that builds the t
 ```cod
 # Stock reader
 using "containers/interfaces" map
-import "containers/interfaces" lookup
 ```
 
 ```cod
 # Tally builder
-using "containers/dict" { dict, put }
+using "containers/dict" dict
 ```
 
-In an interpretation that includes the dictionary’s `lookup` method, the reader finds the stored count of two for F. An independent inventory map implementation can import the same family for extension and supply its own method in the interpretation used for that report. [Public module contracts](../spec/libraries/Collections.md#public-modules)
+In an interpretation that includes the dictionary’s `lookup` method, the reader finds the stored count of two for F. An independent inventory map declares conformance and defines the public lookup member on its own receiver. An external adapter needs an eligible import of the receiver type it extends. [Public module contracts](../spec/libraries/Collections.md#public-modules)
 
-The interface publishes the free `lookup` family with a bodyless `proc` declaration covering the map and key inputs. The bundled dictionary supplies a `func` method. An inventory map may supply a `proc` method that records the read through `@audit`. In the catalog tally, both must return the stored count for F and null for a missing sheet, preserving the value-slot loan and receiver access. A procedure receiving either map can call the shared declaration. A function can use it when all possible selected targets at its call are functions.
+The map interface declares a bodyless `proc` member for lookup. Its receiver supplies the map and its argument supplies the key. The bundled dictionary supplies a `func` method. An inventory map may supply a `proc` method that records the read through `@audit`. In the catalog tally, both must return the stored count for F and null for a missing sheet, preserving the value-slot loan and receiver access. A procedure receiving either map can call the shared declaration. A function can use it when all possible selected targets at its call are functions.
 
 A report using the mixed family carries `@audit` even when its argument is a known dictionary. A command that installs `@audit` before calling the report satisfies that requirement. Calling the same report before that installation fails the entry check unless an earlier binding already covers the call. With supply established, the dictionary lookup reads the count without recording an event. The inventory method records one event. A client of the bundled-only view can read the dictionary without that binding. [Call-path binding checks](SymbolicDynamicScope.md#call-path-binding-checks)
 
 The packing report builds its first-seen tally in a `dict`. A stock reservation taking a `map` view of that dictionary can borrow a quantity by key. Passing the dictionary through the abstract view preserves its actual iteration order.
 
+Length distinguishes callable kind from the abstraction’s ceiling. After inserting A, F, B and updating F, a function taking the concrete dictionary can read `stock.len()` and obtain 3. An inventory map counting the rows visible to the active transaction can implement the same declared member as a procedure. A report procedure reads that transaction’s count. A function that could reach this implementation rejects at the call. To check the dispatch, explicitly select a community free `len` that returns a distinguishable value: `stock.len()` must still reach the member, while `len(stock)` reaches the selected free family. Without that selection the bare call has no binding. Run the lookup, put and length cases also through a separately selected independent map implementation. [Bodyless member declaration and migration](../spec/libraries/Collections.md#container-interfaces-and-collection-implementations)
+
 ### Collection membership
 
-The catalog can ask `sheet in seen` through a readonly `set[K]` and `sheet not in tally` through a readonly `map[K,V]`. Both use the collection’s Boolean `contains(collection, key)` operation. Set membership uses the set’s member equality. Map membership asks whether lookup would find a value slot for that key. A recorded quantity of zero and a present slot holding null both count as hits. A missing key is a miss. A collection can answer from its index without loading the value. [Lookup results](CollectionsAndBuiltinContainers.md)
+The catalog can ask `sheet in seen` through a readonly `set[K]` and `sheet not in tally` through a readonly `map[K,V]`. Both use the collection’s Boolean `collection.contains(key)` operation. Set membership uses the set’s member equality. Map membership asks whether lookup would find a value slot for that key. A recorded quantity of zero and a present slot holding null both count as hits. A missing key is a miss. A collection can answer from its index without loading the value. [Lookup results](CollectionsAndBuiltinContainers.md)
 
 For either spelling, evaluate the key, then the collection, and pass those prepared operands to the selected membership method. A failing key skips collection evaluation. A failing collection skips the membership call. The negative spelling complements the one successful Boolean result. In the catalog, removing F changes both membership answers on the next query, regardless of the collection’s traversal order. [Expression grammar and evaluation](SymbolicDynamicScope.md#collection-membership-operators)
 
@@ -220,7 +221,7 @@ A key type’s public `hash` overload returns `UInt64` on every target. A hash-b
 
 ## Interned map keys and iteration
 
-The bundled `dict[K,V]` interns each distinct key in its own storage. The key type supplies equality across actual owners and an owner-independent `UInt64` hash. Equal keys must have equal hashes. An optional ordering operation on `K` is independent of lookup and iteration.
+The bundled `dict[K,V]` interns each distinct key in its own storage. The key type supplies equality across actual owners and an owner-independent `.hash()` returning `UInt64`. Equal keys must have equal hashes. An optional ordering operation on `K` is independent of lookup and iteration.
 
 A successful first insertion stores the supplied key payload and appends an entry. Pure bits keys use ordinary bits transfer. For a key containing references, the applicable graph transfer constructs the stored key and its required data under the dictionary’s owner. Lookup and update can probe with a temporary key from another owner. Once insertion succeeds, ending the input loan or changing the caller’s original data leaves the stored key intact. A failed key transfer publishes no new entry or iteration position. [Bits and graph transfer](CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
 
@@ -230,7 +231,7 @@ For the packing slip, let sheet keys compare by spelling. Both occurrences of `"
 
 For a key that compares ASCII case-insensitively, insert the literals `"Ada" → 1` and `"Bob" → 2`. Read a key with spelling ADA from a temporary request, use it to update the tally to 3, then release the request. Iteration yields `"Ada" → 3`, `"Bob" → 2`. Delete with the literal `"ada"` and reinsert `"ADA" → 4`. Iteration now yields `"Bob" → 2`, `"ADA" → 4`. A writable iterator can update the 4 and exposes the stored key as const.
 
-If the tally and checklist are keyed by the numeric brand `SheetRow`, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `lookup(tally, 7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+If the tally and checklist are keyed by the numeric brand `SheetRow`, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
 
 <a id="builtin-containers-and-related-forms"></a>
 
@@ -244,12 +245,12 @@ CoD’s only builtin array is one-dimensional. A named regional array declares o
 ```cod
 array Samples[UInt64]:UInt32
 
-export func len(xs:const Samples in O) -> UInt64 where {const owner O} {
-    return xs.size
+export func const Samples.len() -> UInt64 {
+    return self.size
 }
 ```
 
-A telemetry batch may have sixteen sample slots and three occupied readings. In that state `batch.samples.size` is 16 and a visible `len(batch)` method can return 3. An empty array’s size is zero. Algorithms using `len(xs)` follow ordinary method lookup. Library-defined arrays can use [computed field accessors](DomainLanguageDesign.md#receivers-in-field-accessors-and-member-methods) for dimensions.
+A telemetry batch may have sixteen sample slots and three occupied readings. In that state `batch.samples.size` is 16 and a visible `batch.len()` method can return 3. An empty array’s size is zero. Algorithms using `xs.len()` follow ordinary method lookup. Library-defined arrays can use [computed field accessors](DomainLanguageDesign.md#receivers-in-field-accessors-and-member-methods) for dimensions.
 
 | Form | Element and owner model | Design and source status |
 | --- | --- | --- |
@@ -262,6 +263,8 @@ The [first edition](#first-edition-scope) assigns these operations to bundled an
 ### Static array literals
 
 The intrinsic type `array[E, I]` names a one-dimensional array with element type `E` and index domain `I`. Writing `array[E]` supplies `UInt32` for `I`. Equal canonical arguments identify the same intrinsic member across modules. Independently declared named arrays retain their nominal identities and declared axes. With a zero-based `UInt32` axis there are at most 2³² elements, subject also to the backing's byte limit. The independent `.size` is a `UInt64` even for an empty literal. The index type imposes no graph-pointer width.
+
+For a command-line spelling, `Rune["--run"]` has five scalar elements. A prefix matcher can count the matching pairs from `zip(argument, spelling)` and compare the count with `spelling.size`. A shorter argument never completes the expected prefix. [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [Zipped traversal](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 A manifest can keep signed adjustments under its own row domain:
 
@@ -401,8 +404,8 @@ See [Traversal, handoff and removal contracts](../spec/libraries/Collections.md#
 For example, assume `samples` is a writable, resizable sequence of `UInt64` accepting the index `i`:
 
 ```cod
-val sample:UInt64 <- take_at(samples, i);
-for val remaining <- drain(samples) {
+val sample:UInt64 <- samples.take_at(i);
+for val remaining <- samples.drain() {
     record_sample(remaining);
 }
 ```
@@ -414,7 +417,7 @@ A visit passes the callback as the first parameter under the ordinary trailing-c
 `visit` and its observer normally finish void. Assume `is_noise`, `report` and `requires_attention` accept a readonly member. The caller can express filtering and short-circuiting without adding a stop flag to the collection API:
 
 ```cod
-visit(batch.exceptions) (index, member) => {
+batch.exceptions.visit() (index, member) => {
     if (is_noise(member)) { continue; } else {};
     report(index, member);
     if (requires_attention(member)) { break; } else {};
@@ -428,8 +431,8 @@ For independent member regions A and B, the same observer can borrow A on its fi
 For a generator-compatible visiting overload on a regional array, suppose each handoff supplies the labels `index` and `item`, with a readonly UInt64 item in the array’s owner. Both call sites select these labels explicitly. Swapping their order in the declared schema leaves each receiving operation unchanged. The second spelling uses the same spec in its parenthesized header. [Shared receiving header](RangedForAndGenerators.md#one-receiving-header-for-both-call-forms)
 
 ```cod
-for { val index <-, ref item:const UInt64 = } := visit(xs) { report(index, item); }
-visit(xs) ({ val index <-, ref item:const UInt64 = }) => { report(index, item); };
+for { val index <-, ref item:const UInt64 = } := xs.visit() { report(index, item); }
+xs.visit() ({ val index <-, ref item:const UInt64 = }) => { report(index, item); };
 ```
 
 A visit relies on three facts. The collection remains available for traversal, the selected entry retains its release responsibility, and the observer may read the selected target while its actual owner is live. Each callback entry binds the owner of that particular target, including when one compiled callback body visits several regions. An index selects the entry at that step. Compaction can change a surviving element’s index while preserving its owner.
@@ -458,7 +461,7 @@ For an empty sequence, visit and drain make zero handoffs. For a three-element i
 
 ## Series as a container abstraction
 
-`series` is a CoD abstract type in the shared container interface vocabulary. It is not a new builtin collection and does not require every collection to conform. A collection implementation conforms explicitly when its semantics provide a typed logical sequence suitable for `series` operations. The first readable numeric profile supplies `len(column) -> UInt64` and an indexed value read for each logical ordinal in the half-open interval from zero to that length. The concrete series translates this ordinal to its own axis and checks the access. `visit(column)` can use those two operations. A caller requiring an addressable native element or a writable projection must select a series implementation that grants that access. For a branded sheet column a `series` view translates the second logical position (ordinal 1) to the corresponding `SheetRow`. A view of the second row of a one-based Julia matrix can translate that same ordinal to column 2. With logical samples 11, 21, 31, both reads yield 21. A caller of the original branded column still supplies its declared index type. A view retains its actual backing owner. For computed samples there need be no borrowed sample slot. An independent bulk-upload protocol needs a consumer that these ordinary operations cannot serve.
+`series` is a CoD abstract type in the shared container interface vocabulary. It is not a new builtin collection and does not require every collection to conform. A collection implementation conforms explicitly when its semantics provide a typed logical sequence suitable for `series` operations. The first readable numeric profile supplies `column.len() -> UInt64` and an indexed value read for each logical ordinal in the half-open interval from zero to that length. The concrete series translates this ordinal to its own axis and checks the access. `column.visit()` can use those two operations. A caller requiring an addressable native element or a writable projection must select a series implementation that grants that access. For a branded sheet column a `series` view translates the second logical position (ordinal 1) to the corresponding `SheetRow`. A view of the second row of a one-based Julia matrix can translate that same ordinal to column 2. With logical samples 11, 21, 31, both reads yield 21. A caller of the original branded column still supplies its declared index type. A view retains its actual backing owner. For computed samples there need be no borrowed sample slot. An independent bulk-upload protocol needs a consumer that these ordinary operations cannot serve.
 
 The CoD builtin array remains one-dimensional. CoD collection implementations can conform to `series` where appropriate; `julia.cod` can make its arrays and views conform, including a strided view of a matrix row. Matrix and Tensor remain library-level abstractions supplied by `julia.cod`, not CoD builtin collection types. Tuple is not added to the container inventory by this decision.
 

@@ -86,7 +86,7 @@ This gives user programs an ISA-like way to design execution protocols. In the s
 
 ## Binding presence is not business optionality
 
-A resource symbol can declare a direct region-reference type. H-181 prohibits moving ownership out and WPO rejects an access without a supplied binding; the language need not insert Maybe. The design also permits a deliberate `symbol @x :: Maybe<SomeRegion>`: bound absence is a business value, whereas an unbound @x is still a compile error. General sum construction/matching and this illustrative type spelling are not implemented. Declaring the symbol does not establish either a region or an absent value. Shadowing and captured perform preserve the underlying resource owners in both cases. [Typed binding contract](SymbolicDynamicScope.md#binding-availability-and-optional-resource-values)
+A resource symbol can declare a direct region-reference type. H-181 prohibits moving ownership out and WPO rejects an access without a supplied binding; the language need not insert Maybe. A resource symbol may explicitly carry an optional value. An installed absence then has business meaning, and an unbound required symbol still diagnoses. Declaring the symbol does not establish either a region or an absent value. Shadowing and captured perform preserve the underlying resource owners in both cases. [Typed binding contract](SymbolicDynamicScope.md#binding-availability-and-optional-resource-values)
 
 ## Synchronous acceptance
 

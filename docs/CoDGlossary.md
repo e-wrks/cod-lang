@@ -31,6 +31,8 @@ A namespace groups modules and nested namespaces. In the default production layo
 
 **Abstract type, concrete data type.** An abstract type names a nominal interface to which concrete types can conform. A concrete product or sum declared with `data` specifies a representation. For example, `Reuse` names the shared interface and a library’s storage manager supplies a concrete representation. [Abstract types and data declarations](../design/DomainLanguageDesign.md#abstract-types-and-data-declarations)
 
+**Nominal conformance.** A visible declared relation lets a type satisfy an abstract type constraint. An adapter with extension authority can publish that relation and the implementing members on the same concrete type identity. For example, a path exception can implement `DiagnosticRenderable` and supply `.emitRepr()`. A method with that spelling alone suffices only for the applicable direct call. [Named library capabilities](../spec/Storage.md#named-library-capabilities)
+
 **Algebraic data type (ADT), product, sum, alternative.** A product has fields that coexist in each instance. A sum holds one of its declared alternatives at a time, along with that alternative’s payload. Here `Shipment` is the sum type. The data constructor names `Queued` and `Dispatched` select alternatives in `make` and identify them in a pattern. `Queued` is fieldless and `Dispatched` carries a carton count. [Named sums](../design/DomainLanguageDesign.md#named-sum-constructors)
 
 ```cod
@@ -46,6 +48,8 @@ export data Shipment
 **Type family specialization.** A narrower head describes a group of member types. For example, one specialization can provide fields, constructors and generic methods for both value and required-reference elements. Each member keeps its own element semantics. The full head determines whether a nullable element member exists at all. A family can also specialize on a compile-time callable kind. Constructor overload resolution can infer a concrete member when the written operands determine it. [Member type inference in make by ctor](../spec/Storage.md#member-type-inference-in-make-by-ctor) · [Specializations and field selection](../design/DomainLanguageDesign.md#type-family-specializations)
 
 **Method family, method.** A method family groups callable methods under one identity. The family visible at a call determines which overloads can participate. Dispatch selects a method for that call. For a type family such as `Maybe`, `Maybe[UInt64]` is a member type and `Just` is a sum alternative. These terms distinguish choosing a type, choosing a representation within a sum, and choosing code to run. [Callable families](../design/ModuleWorlds.md#callable-families-and-explicit-installation) · [Type families](../design/DomainLanguageDesign.md#type-families-and-member-types)
+
+**Knowhow** is a named constraint on one or more types with required free operation families. An **implementation block** contributes those operations for specified type arguments in a selected module interpretation. For example, `CrossComparable[String,R]` relates two operands whose authors may be independent. A **nominal conformance** such as `R <: Iterable[Rune]` establishes a property of R and the required receiver behavior. [Knowhow contracts](../spec/Calls.md#knowhow-constraints-and-free-operations)
 
 ### Regions and graphs
 
@@ -79,6 +83,8 @@ export data Shipment
 
 **`val`, `ref`, `ptr`, `const`.** A `val` holds a value in its own storage. A readable `ref` selects a non-null target. A `ptr` can represent absence with null. Establishing a binding, initializing a target’s payload and permitting a write are separate questions. A fixed binding may still select a writable target, and a rebindable slot may select a read-only target. [Initialization, absence and access](../design/RegionalOwnership.md#separate-initialization-absence-and-access) · [Independent qualifiers](../design/RegionalOwnership.md#independent-binding-and-target-qualifiers)
 
+**Lexical record (`view`).** A nominal group of fixed-size lexical bindings. In `view it := text.iter()`, the caller holds the record's source binding and mutable byte offset. The text stays in its actual owner. Borrowing the record lets a method advance that same offset. Explicit component delivery can create a second cursor with its own offset. [Lexical records](../spec/Storage.md#lexical-records)
+
 ### Three kinds of aliasing
 
 | Term | What shares identity | What a later change does |
@@ -108,6 +114,8 @@ For example, binding a reference to a graph root selects the existing root. A li
 **Spare, destructive reuse.** Offering an object for reuse applies its defining type’s field policy. For example, `reuse Page { bytes }` selects the backing reached through `bytes` along with the page’s own storage. The concrete **reuse manager** implements `Reuse` and manages available storage. Destructive reuse begins when the storage is repurposed. The caller must initialize the new occupant before reading it. Access through an older typed reference after repurposing has undefined behavior even if the owner is still live. [Reuse policy](../design/RegionalOwnership.md#intrinsic-field-selection-for-reuse) · [Initialization in reused storage](../design/ConstructionAndAcquisition.md#initialization-in-reused-storage)
 
 ### Binding, dispatch and call entry
+
+**Type-qualified method.** A named `func` or `proc` selected through a type, as in `HolidayParcel::minimum()`. It takes the written arguments and has no instance receiver. A concrete body on an abstract type can be called or inherited. Cooperative `super::` continues in the C3 order of the qualified call. [Type-qualified methods](../spec/Calls.md#type-qualified-methods)
 
 **Receiver-based OO dispatch and multiple dispatch.** The receiver and operation help select the eligible member families. Within a family, the actual types of `self` and the other arguments can decide which method runs. For example, a single shipping desk can quote a different price for a letter and a crate. A free call starts with lexical lookup. [Operation-specific lookup](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
 
@@ -147,7 +155,7 @@ For example, binding a reference to a graph root selects the existing root. A li
 
 **Unit of measure (UoM).** A unit is a named compile-time identity that says what a scalar quantity measures. Given a declared unit `Length`, both `UInt32(Length)` and `UInt64(Length)` carry that unit. The representation width belongs to the quantity type. Selecting `Length` under a local alias preserves its unit identity. [Unit identity](../design/ScalarUnitsAndIndexTypes.md#independent-uom-identity) · [Quantity types](../design/ScalarUnitsAndIndexTypes.md#quantity-types-and-lossless-widening)
 
-**Container interfaces and collection implementations.** A *container interface* specifies behavior a caller can rely on. For example, `map` specifies what a lookup returns. A *collection implementation* supplies the concrete operations and storage representation. For example, `dict` implements `map` with insertion-ordered traversal. *Collections* is the collective term for these implementations. A *bundled collection implementation* ships with CoD, as `dict` does in `containers/dict`. A *builtin array* gets its element and indexing semantics directly from the language and can serve as a collection’s backing. [Container interfaces and public modules](../spec/libraries/Collections.md#public-modules)
+**Container interfaces and collection implementations.** A *container interface* specifies behavior a caller can rely on. For example, `map` specifies the result and loan of its public `.lookup(key)` member. A *collection implementation* supplies the concrete operations and storage representation. For example, `dict` implements `map` with insertion-ordered traversal. *Collections* is the collective term for these implementations. A *bundled collection implementation* ships with CoD, as `dict` does in `containers/dict`. A *builtin array* gets its element and indexing semantics directly from the language and can serve as a collection’s backing. [Container interfaces and public modules](../spec/libraries/Collections.md#public-modules)
 
 **Array index, subscript.** A builtin named array is one-dimensional and declares one index domain. A library can define several axes, their origins and the storage layout. An **indexed read** `m[r, c]` supplies both coordinates to one operation. An **indexed value transfer** `m[r, c] <- value` supplies a value to write. An **indexed reference binding** `m[r, c] = target` supplies a target to bind. Each operation has its own method family. [Builtin arrays](../design/CollectionsAndBuiltinContainers.md#builtin-containers-and-related-forms) · [Indexing terminology](../design/CollectionsAndBuiltinContainers.md#indexing-terminology)
 

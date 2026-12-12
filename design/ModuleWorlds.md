@@ -291,17 +291,16 @@ A vocabulary can publish a procedure symbol before any module implements it:
 
 ```cod
 # vocabulary.cod
-symbol @p : proc() -> i64;
-export proc @p;
+export proc symbol @p() -> Int64
 ```
 
 ```cod
 # provider.cod
-import "./vocabulary.cod" proc @p;
-proc @p() -> i64 { return 7 }
+import "./vocabulary.cod" proc @p
+proc @p() -> Int64 { return 7 }
 ```
 
-The symbol declaration creates the empty family. Export publishes it under the symbol’s identity. In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
+The declaration creates the empty family and publishes it under the symbol’s identity. An author listing typed contracts can write `export symbol @p:proc() -> Int64` for the same interface. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
 
 These excerpts belong to three separate modules. The tariff package publishes its methods under
 the billing vocabulary's `@quote` identity.
@@ -337,7 +336,7 @@ symbol from "string/__modu__.cod" { @sout }
 
 The singleton `symbol from "string/__modu__.cod" @sout` has the same meaning. Braces group identity selections. The `var` spelling checks the published kind. Both select the same identity, declared type, owner role and access contract. The ordinary rules for visibility, local naming and conflicts, source-context fallback, and module dependency and initialization apply equally. Both declarations are valid before any stream is installed. Neither acquires the owner's release responsibility, captures a target, requires an incoming effect or adds an extension grant.
 
-A use such as `writeUtf8(@sout, piece)` inside a procedure reads the currently installed target and its actual owner at argument evaluation. The checker must prove an installation with the required access and lifetime on each path reaching that read. A procedure can carry that requirement to its caller. A nested installation selects the inner writer until scope cleanup restores its predecessor. Existing operations that explicitly prepare an operand or capture an installed value keep their established evaluation points. Ordinary module initialization still runs under its own dependency and effect rules.
+A use such as `(@sout).writeUtf8(piece)` inside a procedure reads the currently installed target and its actual owner at argument evaluation. The checker must prove an installation with the required access and lifetime on each path reaching that read. A procedure can carry that requirement to its caller. A nested installation selects the inner writer until scope cleanup restores its predecessor. Existing operations that explicitly prepare an operand or capture an installed value keep their established evaluation points. Ordinary module initialization still runs under its own dependency and effect rules.
 
 Verify an external module can select an uninstalled variable using either spelling, including a renamed local name. Install an outer writer, call a helper using the other spelling, shadow it in a nested scope and call the helper again after cleanup. Verify the outer, inner and restored targets on normal and caught-failure paths. A reachable read with no supplying installation must reject in either program. If a module's default list contains `var @sout`, the same checks follow by substituting the list under `using`. A wrong `var` kind, private source symbol or incompatible local name retains its ordinary declaration diagnostic.
 

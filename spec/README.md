@@ -6,7 +6,7 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
 | [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
-| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, transfer, allocation authority and region options. |
+| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
@@ -22,13 +22,14 @@ Use the specification to look up a source form, public name, signature, result o
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) |
 | `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
-| `string` | [Text types](libraries/String.md#immutable-text) and [builder, rendering and UTF-8 writer interfaces](libraries/String.md#building-and-rendering) |
+| `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
+| `ordering` | [Ordering codes, homogeneous and cross-type comparison](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
 | `containers/maybe` | [Tagged optional values](libraries/Collections.md#public-modules) |
-| `pcl` | [Bundled parser-combinator namespace](Modules.md#parser-combinator-library-namespace) |
+| `pcl` | [Parser operations and public receiver members](libraries/Parser.md) |
 | `os/path` | [Path types and component alternatives](libraries/Paths.md#path-and-component-types), [operations](libraries/Paths.md#operations) and [root traversal modes](libraries/Paths.md#root-traversal) |
 
 A rule in these chapters describes the observable behavior of a conforming program. Compiler coverage is a separate question. A compiler supporting a subset must preserve the specified behavior of programs it accepts and diagnose unsupported forms. An explicitly open question remains open at publication. Subsequent changes to this specification follow the [design issue, PR and release process](../AGENTS.md#design-issues-pull-requests-and-releases).

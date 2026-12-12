@@ -305,14 +305,14 @@ The initializer of `v` infers the owner named by `e`. A readonly source permits 
 Read-only enumeration is this operation applied to each member. A readonly batch supports inspection. Taking and draining require writable access to the collection. The first-edition operations below use a writable batch and an in-range position `i`. The callback’s member loan belongs to that member’s owner. The position identifies its current place in FIFO order.
 
 ```cod
-visit(batch.exceptions) (index, v) => {{
+batch.exceptions.visit() (index, v) => {{
     report(index, v);
 }};
 
-exception selected:Error <- take_at(batch.exceptions, i);
+exception selected:Error <- batch.exceptions.take_at(i);
 retry(selected);
 
-for exception e:Error <- drain(batch.exceptions) {
+for exception e:Error <- batch.exceptions.drain() {
     report_or_retry(e);
 }
 ```

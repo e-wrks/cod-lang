@@ -2,6 +2,8 @@
 
 The `monad` library exports the ordinary callable families below. The operands of its composition and mapping factories select initialized receivers in the same actual owner O. Constructing the result requires allocation authority in O. A failed reservation leaves the result unpublished and skips field initialization. Rebinding or expiry of an operand’s lexical holder and movement of the shared backing preserve the receiver and call interpretation selected at construction.
 
+Select these composition and construction families by name from `monad`. Their fixed operand order and, for operators, defining fixity apply across receivers. The result supplies its own `(())` member for the later invocation. A re-export preserves these identities. [Operator vocabulary](../Source.md#standard-operator-vocabulary)
+
 ## Operation families
 
 | Operation | Behavior when the result is called |

@@ -21,6 +21,8 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - Brackets on a type name apply its ordered arguments, as in `array[Int64, SheetRow]`. In an expression, `adjustments[row]` is an indexed operation. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
+The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
+
 ## Comma-separated lists
 
 These lists require commas between entries and allow one trailing comma in a nonempty list. Leading commas, empty interior entries, a second trailing comma and semicolons are syntax errors. Each construct retains its minimum number of entries. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.
@@ -28,6 +30,7 @@ These lists require commas between entries and allow one trailing comma in a non
 | List | Example |
 | --- | --- |
 | Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
+| Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
 | Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
 | Intrinsic structural region roots | `region State { count:UInt64, ptr next:Node }` |
 | Enum members | `enum Mode:UInt8 { Read = 1, Write = 2, }` |
@@ -48,9 +51,11 @@ Group operators before recognizing a numeral’s sign. A prefix minus adjacent t
 
 An ordinary double-quoted String literal accepts UTF-8 characters and the escapes `\"`, `\\`, `\n`, `\r`, `\t`, `\0`, `\u{HEX}`. A Unicode scalar escape must denote a scalar at or below U+10FFFF outside the surrogate range. Unknown escapes, malformed UTF-8 and unescaped newlines reject. Three double quotes delimit a multiline runtime String. The first unescaped triple closes it. The same escapes apply. Spaces, tabs and physical LF or CRLF inside the delimiters are content. Source locations retain the original byte offsets. A leading documentation position and a module path have their own grammar.
 
+A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
+
 ## Symbolic tokens and operations
 
-A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is rejected. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
+A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. Reject it as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
 | --- | --- |
@@ -59,7 +64,7 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
-| `in`, `not in` | Prepare the key before the collection. Apply the selected membership contract. |
+| `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |
 | `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
 | `·`, `$`, `\`, `<$>`, `<&>`, `>>=`, `<\|>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
@@ -124,6 +129,12 @@ Owner projection and an argument’s `value -> label` use their respective gramm
 **Compiler scope.** Production interprets the effective declarations in the selected module world. A client selecting only `cod/operators` cannot use a `monad` infix through that selection. A client also selecting `using "monad" { ($) }` obtains loose binding. The booter uses a fixed *standard subset*. For each family in that subset, check the canonical identity, rank and associativity against the effective declaration in its owning module. For example, if the subset includes `monad`’s `($)`, an owning declaration of `infix left 800 ($)` fails there. Diagnose a missing declaration in the defining module. The seed must read the bundled source reached during bootstrap. These are delivery requirements for the new declarations.
 
 The booter silently skips a custom fixity declaration and continues to the following module item. An unrelated family with a familiar spelling cannot acquire a standard interpretation. An unsupported infix use is diagnosed at its complete token, even when its declaration was skipped. [Independent vocabulary example](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+
+## Static Rune arrays
+
+In an expression, the builtin element type `Rune` followed by brackets containing exactly one double-quoted text literal, as in `Rune["--run"]`, constructs a readonly static array. Decode the literal using the ordinary source UTF-8 and escape rules, then emit one Rune per Unicode scalar in order. `Rune[""]` has zero elements, `Rune["--run"]` has five, `Rune["a界\u{1F680}"]` has three, and `Rune["\0"]` has one. Combining marks count separately. Malformed encoding, a surrogate or an out-of-range scalar is a located literal error.
+
+The annotation `"界":Rune` requires exactly one decoded scalar. Both `"":Rune` and `"ab":Rune` fail that requirement. An ordinary typed element list such as `Rune["a":Rune, "界":Rune]` still checks each element as a Rune. In `Rune[s]`, a runtime String `s` cannot supply a static Rune element or trigger text expansion. A value receiver `r[i]` uses ordinary indexing, and `array[Rune]` in a type position applies a type family. The array's owner is `static`. Its index domain comes from independently established array context, defaulting to `UInt32`; its elements contain no encoded-byte offsets. [Static array literals](../design/CollectionsAndBuiltinContainers.md#static-array-literals)
 
 ## Typed enum domains
 
