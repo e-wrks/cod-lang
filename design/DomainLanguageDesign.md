@@ -134,18 +134,20 @@ Abstract-to-abstract <: stays nominal; similar method signatures do not make abs
 
 H-218 requires a declared relation for data applicability to an abstract constraint. Matching method signatures or fields cannot manufacture that relation. With an available declaration, the compiler can select methods constrained by the abstraction and then validate each demanded call's signature, access, effects, lifetime and visible implementation. An uncalled missing implementation does not invalidate the declaration. There is no Interface body, eager complete-body inventory or structural-conformance inference.
 
-Head-only declarations refer to the same separately defined data identity and may occur in different modules. Illustrative adapter modules:
+Two adapter modules can publish different conformances for the same data type using head-only declarations.
 
-```text
+```cod
 # adapter-a.cod
 import "model.cod" SomeADT;
-import "interfaces.cod" SomeAbsType;
+using "interfaces.cod" SomeAbsType;
 data SomeADT <: SomeAbsType;
+export SomeADT;
 
 # adapter-b.cod
 import "model.cod" SomeADT;
-import "interfaces.cod" AnotherAbsType;
+using "interfaces.cod" AnotherAbsType;
 data SomeADT <: AnotherAbsType;
+export SomeADT;
 ```
 
 H-527–H-535 adds [disjoint declarations with existing endpoint-ancestry exemptions](SymbolicDynamicScope.md#disjoint-declarations-and-exempt-inheritance-paths) as a separately scoped constraint on the fused inheritance graph. A shorter conformance declaration for an already established indirect relation accepts with a warning: show the existing path and explain that intermediate abstractions and their method contracts remain applicable. This does not add a new independent path, erase an old path or eagerly require every method implementation. Publication carries the original record; H-532 requires a locally defined or explicitly imported endpoint for each newly constrained pair. A subtype cannot independently select two listed parents: X <: A followed by X <: B rejects even when B <: A is exempt; X <: B followed by X <: A only restates an existing relationship and warns. This general rule also prevents adding Error conformance to an established checked exception. The existing type graph supplies exemptions without a separate path store. D-10 retains finite generic/cyclic proof boundaries.
@@ -154,13 +156,15 @@ Neither adapter defines fields, allocates an object or creates another identity 
 
 H-220 distinguishes declaration permission from consumer visibility. An adapter must explicitly import the ADT before declaring `data D <: A;`; merely using D supplies no permission to extend it. A third-party consumer can use the adapter to obtain the declared conformance, without acquiring extension permission. The abstract endpoint must resolve to its intended type identity; H-220 does not impose an additional import requirement on that endpoint just to name the relation.
 
-Illustrative consumer selection with the existing resource-selection shape:
+The consumer can select the first adapter alone.
 
-```text
+```cod
 using "adapter-a.cod" SomeADT;
 ```
 
-This source view can carry the adapter's declared conformance together with the existing data identity. An import of that adapter may additionally grant extension permission; using suffices for conformance-aware calls. Exact association, batch selection and re-export syntax remain to be completed. Module inclusion alone is not a substitute for selecting the adapter's exposed resources. Using SomeADT from its original representation module does not automatically discover relationships supplied only by an unrelated adapter. Aliases retain the same data identity; selecting several adapter views should compose their visible relationships without creating alias-specific types.
+A consumer selecting `SomeADT` through the adapter sees its published conformance. Selecting only the original representation module leaves that contribution outside the consumer’s view. Aliases keep the same data identity. [Public type views](../spec/Modules.md#visibility-and-family-identity)
+
+The same head-only form lets two libraries describe independent uses of a builtin. The collection library declares `data String <: Hashable;` and the rendering library declares `data String <: DiagnosticRenderable;`. Each publishes its own String view. An audit writer can select both views and keep the original immutable text in its actual owner. A caller selecting only the hash helper needs no rendering methods. [Named library capabilities](../spec/Storage.md#named-library-capabilities) · [Hashable keys](../spec/libraries/Collections.md#hashable-keys) · [Rendering](../spec/libraries/String.md#building-and-rendering)
 
 A declaration supplies admissibility, not a method body, storage permission or promise of complete behavior. Generic parent implementations become candidates through declared relationships, not through circular proof that those candidates themselves demonstrate conformance. The previous circular structural-inference issue therefore no longer requires a solver; method lookup, inherited applicability and demanded body checking still require precise rules. Duplicate declarations of the same identity pair should be idempotent evidence rather than repeated methods; that diagnostic/merging policy remains proposed.
 
