@@ -35,9 +35,9 @@ The superscripts identify design goals. Language versions have separate [release
 
 | Term | Scope |
 | --- | --- |
-| [CoD¹](../design/ComprehendOnDemand.md#cod¹--让程序图本身可以执行) | Current language and platform design, including executable typed graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod²--把理解工作做成可以验证的成果) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod²-的核心--用证明解释业务决定). |
-| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod³--从已理解的业务到机器码) | Research into compiling that verified implementation to target machine code on demand. |
+| [CoD¹](../design/ComprehendOnDemand.md#cod--让程序图本身可以执行) | Current language and platform design, including executable typed graphs. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod--把理解工作做成可以验证的成果) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-的核心--用证明解释业务决定). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod--从已理解的业务到机器码) | Research into compiling that verified implementation to target machine code on demand. |
 
 ### Modules and identity
 
