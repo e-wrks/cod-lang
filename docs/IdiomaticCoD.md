@@ -1082,6 +1082,20 @@ presence fact before a later selection. A null check never repairs an expired ow
 See [reference argument selection](../design/RegionalOwnership.md#owner-qualified-reference-arguments)
 and [separate storage obligations](../design/RegionalOwnership.md#separate-initialization-absence-and-access).
 
+### Ask the receiver for its operation
+
+Select `dict` from `containers/dict` when building a tally, or `map` from `containers/interfaces` when consuming one. The tally carries its public members. Prepare the lookup once and retain the returned slot for the increment.
+
+```cod
+case tally.lookup(sheet) of {
+    _ -> { audit_lookup(sheet); fallthrough }
+    null -> { tally.put(sheet, 1) }
+    ref count -> { count <-:+ 1 }
+}
+```
+
+For a packing slip with sheets A, F, B, F, the finished tally has `tally.len() == 3` and F has count 2. A function can query the concrete in-memory dictionary. A report that can also receive a transaction-backed map needs a procedure and its required bindings. A traversal that combines two sources chooses the free algorithm `zip(left, right)`. Each source supplies its own `.iter()`. [Collection operations and dispatch](../spec/libraries/Collections.md#collection-operations)
+
 ### Decide what to retain from a lookup or pop
 
 A stock lookup borrows a value still in the map. A deque pop lends an item slot that has just
@@ -1621,68 +1635,46 @@ installation and invocation as separate decisions.
 
 ## Give domain values a display vocabulary
 
-After the [booter cutover](../design/NamespaceModules.md), select the text namespace’s defaults to collect or join text:
+A price label and a diagnostic serve different readers. The price module can publish both forms on the same type. It selects the two capabilities and the output procedure it calls.
 
 ```cod
-using "string"
-```
+using "string" { DisplayRenderable, DiagnosticRenderable, emit }
 
-This selects `str`, `repr` and `(++)` from `string/__modu__.cod`. The two collectors create
-immutable text. The streaming hooks `emitStr` and `emitRepr` write to the scoped output and can
-be selected explicitly. A domain module that wants its values to work in both settings imports
-the hooks together with the collectors it will publish.
+export data Price <: DisplayRenderable { cents:UInt64 }
+data Price <: DiagnosticRenderable;
 
-The following module publishes a small `Price` type and its adapted formatting families:
-
-```cod
-export data Price {
-    cents:UInt64
-}
-
-export import "string" { str, repr, emitStr, emitRepr, (++) }
-import "string" emit
-
-proc emitStr(price:const Price in P) -> void where {const owner P} {
-    emitStr(price.cents)
+export proc const Price.emitStr() -> void {
+    self.cents.emitStr()
     emit(" cents")
 }
 
-proc emitRepr(price:const Price in P) -> void where {const owner P} {
+export proc const Price.emitRepr() -> void {
     emit("Price(cents=")
-    emitStr(price.cents)
+    self.cents.emitStr()
     emit(")")
 }
 ```
 
-The imported families are adapted in this module's interpretation. Publishing the adapted
-collectors with their hooks ensures that a consumer selects the interpretation containing these
-methods. This is a concrete reason to use `import` when extending a library family; merely selecting
-the original source-preserving collector does not move its internal lookup into this adapter.
-
-Inside a procedure with this module's vocabulary selected:
+A client selects the type from the price module and the collectors from `string`. In a procedure:
 
 ```cod
-ref price = make Price { cents <- 4200:UInt64 }
+using "./price.cod" Price
+using "string"
+
+ref price = make Price { cents <- 4200 }
 ref label = str(price)
 ref detail = repr(price)
 ```
 
-The results contain `4200 cents` and `Price(cents=4200)`. The collectors install their own private
-output for rendering and restore the preceding `@sout`. They require no existing writer for this
-collection. A call to `emitStr(price)` instead requires a live installed output and writes there.
-Ignoring the result of `str(price)` still performs collection; it never changes the call into
-streaming.
+The two results contain `4200 cents` and `Price(cents=4200)`. Each collector supplies its own writer and returns immutable text. When assembling a report on the current writer, call `price.emitStr()` to stream the label there. Inside the diagnostic member, `self.cents.emitStr()` appends the decimal digits of the builtin `UInt64` directly. A writer failure propagates; leaving a collector restores the writer that was active before it.
 
-Use `emitStr` or `emitRepr` for a nested value when writing a larger representation incrementally.
-Use `str` or `repr` when the caller needs the text as a value. Give persisted or interoperable text
-its own specified format: a user-defined diagnostic representation does not promise reconstruction
-or version stability.
+A type can publish just its diagnostic form. For example, select `InvalidPathComponentException` from `os/path` and `repr` from `string`. A failure caused by the slash in `"图/out"` renders as `subpath: separator at byte 3 in "图/out"`. For a redacted report in the same caller, give redaction its own named operation. Renaming a type import still selects the same exception identity. Give persisted or interoperable text its own format. [Rendering and type-view publication](../spec/libraries/String.md#publishing-and-migrating-a-renderer)
 
 ### Keep text working storage local; choose the owner of retained text
 
 `StringBuilder` is lexical working storage. `++` builds text there, while `make String(builder) in D`
 constructs immutable text in the explicitly chosen allocation-capable owner D. For example, inside
-a procedure selecting `(++)` and the Price vocabulary from this adapter, with the standard String
+a procedure selecting `(++)` from `string` and `Price` from its defining module, with the standard String
 construction selected and a live allocation-capable owner D:
 
 ```cod
@@ -1696,7 +1688,7 @@ own lexical scope. Constructing the String consumes the accumulated contents for
 the builder's ownership or ability to be used again.
 
 The standard text-only concatenations are functions. Formatting an arbitrary domain value uses
-procedural display hooks, so choose a procedural context for that path. Operand preparation occurs
+procedural display members, so choose a procedural context for that path. Operand preparation occurs
 before rendering. A borrowed operand remains connected to its selected target; a later operand
 that writes that target can affect what the formatter sees. When an earlier scalar snapshot is the
 intent, prepare it explicitly in a `val` before the operation. Prefer such named preparation when
@@ -1709,7 +1701,7 @@ current scope.
 
 [Building text](../design/StringBuilding.md#building-a-piece-of-text)
 [Display operand preparation](../design/StringBuilding.md#preparing-display-operands)
-[Shared rendering hooks](../design/StringBuilding.md#user-defined-display-and-diagnostic-representations)
+[Rendering members](../design/StringBuilding.md#user-defined-display-and-diagnostic-representations)
 
 ## Use canonical source form
 

@@ -22,13 +22,13 @@ Use the specification to look up a source form, public name, signature, result o
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) |
 | `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
-| `string` | [Text types](libraries/String.md#immutable-text) and [builder, rendering and UTF-8 writer interfaces](libraries/String.md#building-and-rendering) |
+| `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
 | `containers/maybe` | [Tagged optional values](libraries/Collections.md#public-modules) |
-| `pcl` | [Bundled parser-combinator namespace](Modules.md#parser-combinator-library-namespace) |
+| `pcl` | [Parser operations and public receiver members](libraries/Parser.md) |
 | `os/path` | [Path types and component alternatives](libraries/Paths.md#path-and-component-types), [operations](libraries/Paths.md#operations) and [root traversal modes](libraries/Paths.md#root-traversal) |
 
 A rule in these chapters describes the observable behavior of a conforming program. Compiler coverage is a separate question. A compiler supporting a subset must preserve the specified behavior of programs it accepts and diagnose unsupported forms. An explicitly open question remains open at publication. Subsequent changes to this specification follow the [design issue, PR and release process](../AGENTS.md#design-issues-pull-requests-and-releases).

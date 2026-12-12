@@ -3,7 +3,7 @@
 
 ## Building a piece of text
 
-`left ++ right` returns a builder in the full lexical scope of the operator use. The four text-only func overloads accept each pairing of String and StringBuilder. The same standard family also provides a procedural display path for other operands. A `CString` can widen to `String`. Chaining associates left at additive precedence. Evaluate each operand once in source order. For two text operands, the result contains both byte sequences as observed by the operation. Later appends to either input or to the result leave the others unchanged. This also defines `b ++ b`. Use `append(b, piece)` to extend a particular builder. Appending a builder to itself appends its entry contents once.
+`left ++ right` returns a builder in the full lexical scope of the operator use. The four text-only func overloads accept each pairing of String and StringBuilder. The same standard family also provides a procedural display path for other operands. A `CString` can widen to `String`. Chaining associates left at additive precedence. Evaluate each operand once in source order. For two text operands, the result contains both byte sequences as observed by the operation. Later appends to either input or to the result leave the others unchanged. This also defines `b ++ b`. Use `b.append(piece)` to extend a particular builder. Appending a builder to itself appends its entry contents once.
 
 The working owner comes from the use site; a lowering can pass its scratch destination into the operator. For a selected standard method, the result has the owner it would have in an explicit `make StringBuilder(left, right)` at that use site. An ordinary method returning a reference into its own activation would fail the lifetime check. An optimization that happens to allocate a return slot in the caller cannot by itself establish this source-level owner. A builder preserves its accumulated bytes if a shorter-lived input expires. Retain an immutable segment only with proof that its owner covers every use; otherwise materialize the contribution in the builder's own workspace. Segment layout and allocation are library choices. A sequence of appends can grow incrementally, and a chain of concatenations need not flatten every prefix. Ordinary owner checks prevent escaping the workspace. Neither a region field nor a native string argument accepts the working builder.
 
@@ -11,17 +11,17 @@ The working owner comes from the use site; a lowering can pass its scratch desti
 
 ### Concatenating displayable values
 
-Selecting the text namespace’s `(++)` gives the operator a text meaning even when both operands have other types. Its general library method builds the concatenation of their display forms. A String (including a widened CString) or StringBuilder contributes its existing bytes. Each other operand must support an applicable, unambiguous `emitStr` in the selected interpretation. A `repr` spelling is requested explicitly when wanted. Use of `++` grants no general conversion for assignment, argument passing or another operator.
+Selecting the text namespace’s `(++)` gives the operator a text meaning even when both operands have other types. Its general library method builds the concatenation of their display forms. A String (including a widened CString) or StringBuilder contributes its existing bytes. Each other operand must conform to `DisplayRenderable` with a usable `.emitStr()` member in the selected interpretation. A `repr` spelling is requested explicitly when wanted. Use of `++` grants no general conversion for assignment, argument passing or another operator.
 
 ```cod
-# In a proc with the standard operator and the position adapter’s display hooks.
+# In a proc with the standard operator and the public SourcePosition view.
 # p is a SourcePosition at line 2, byte column 1.
 ref label = "at " ++ p;                 # builder containing "at 2:1"
 ref code = 12u64 ++ 7u64;               # builder containing "127"
 ref quoted = "path=" ++ repr("a\nb");    # contains a quoted path, with an escaped newline
 ```
 
-The four text-only cases keep their more-specific func methods and need no output installation. The general method is a proc because its user-defined renderer can access dynamic effects. A direct call in a func whose selected method needs `emitStr` rejects under the existing callable rules. A library may define a more-specific function using explicit inputs only. Select the unique most-specific visible operator method before checking its body. An application’s specific `(++)` method can define its own operation and result under the ordinary module rules. An ambiguity rejects. If a demanded standard formatting call lacks a display method, diagnose that call; looking for a different operator or rendering mode after failure would change dispatch. Ordinary access, owner, initialization, nullable argument and checked failure rules apply to the selected methods.
+The four text-only cases keep their more-specific func methods and need no output installation. The general method is a proc because its user-defined renderer can access dynamic effects. A direct call in a func whose selected method invokes a procedural display renderer rejects under the existing callable rules. A library may define a more-specific function using explicit inputs only. Select the unique most-specific visible operator method before checking its body. An application’s specific `(++)` method can define its own operation and result under the ordinary module rules. An ambiguity rejects. If a demanded standard formatting call lacks a display method, diagnose that call; looking for a different operator or rendering mode after failure would change dispatch. Ordinary access, owner, initialization, nullable argument and checked failure rules apply to the selected methods.
 
 For each binary call, prepare the left and right operands once in order under the caller’s existing effects. Then produce their contributions left to right, routing formatting output into a private lexical builder. Read borrowed targets with the ordinary prepared-reference semantics. The formatter for the left operand can therefore observe a payload write performed by the right operand expression. Each contribution is appended once; later mutation of an operand cannot alter the completed bytes. `a ++ b ++ c` completes the first binary call before evaluating c. A throwing operand prevents rendering for that call. A throwing renderer stops the remaining contributions, restores the prior `@sout` and returns no result. Previously executed user effects keep their ordinary behavior. The standard result belongs to the full lexical scope of the operator use. A direct write into result storage may eliminate scratch and intermediate immutable Strings when it preserves these observations, including the dynamic output loan. The operator supplies the output installation used by its renderers, so its caller can build text without first installing a writer.
 
@@ -62,7 +62,7 @@ export ref symbol @sout:Utf8StreamOut in O where {owner O};
 
 A caller can select `var @sout` alongside `emit` in a single `using` list and install a destination with `effect @sout = writer`. Direct procedural helpers can call `emit(piece)` at any depth. Every reachable lookup requires a live installation. Each binding borrows its own actual owner. A nested installation restores the preceding target and owner on normal and exceptional exit. The stream owner retains responsibility for flush and close.
 
-`emit(piece)` writes the bytes of a String or builder. It delegates to the public writer extension point `writeUtf8(@sout, piece)`. A new writer type implements `writeUtf8(out, piece)`; the explicit `out` selects the concrete backend by ordinary [method dispatch](ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence). A type implementing a representation uses the one-argument rendering hooks below. The display hook also participates in general string concatenation. A func can compose text or append to an explicit builder. Reading or installing the dynamic output requires a proc context.
+`emit(piece)` writes the bytes of a String or builder. It delegates to the public writer extension point `(@sout).writeUtf8(piece)`. A new writer type implements the public `.writeUtf8(piece)` member. The explicit writer selects the concrete backend by ordinary [method dispatch](ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence). A type implementing a representation uses the corresponding readonly receiver members below. The display hook also participates in general string concatenation. A func can compose text or append to an explicit builder. Reading or installing the dynamic output requires a proc context.
 
 For example, a compiler can render an object manifest to a file or use identical bytes as an in-memory test fixture. Here `ObjectList` and the `objects` generator belong to the application.
 
@@ -103,53 +103,38 @@ Each call to `emit_object` has its own lexical workspace. A synchronous stream w
 
 ## User-defined display and diagnostic representations
 
-An object manifest can use `emitStr` while streaming to a file and `str` when a caller needs the completed text in memory. [Complete string interface](../spec/libraries/String.md#building-and-rendering)
+A source location often needs both a short label such as `12:7` and a diagnostic such as `SourcePosition(line=12, column=7)`. Publish `DisplayRenderable` and `DiagnosticRenderable` on the type view used by those callers. An exception used only in error reports needs just the diagnostic capability. Neither type has to be a writer. [Rendering signatures and builtin implementations](../spec/libraries/String.md#building-and-rendering)
 
-The type author implements the ordinary `emitStr` and `emitRepr` procedure families. A method takes the value being rendered. Standard output failure can propagate through an unannotated formatter. Other checked operations in its body follow the ordinary callable contract. It calls `emit` for literal pieces and `emitStr` or `emitRepr` for nested values. If the two representations coincide, a method can explicitly delegate. Ordinary module-world selection applies to every family. A missing or ambiguous method rejects on the required path, and a failing method propagates its exception once.
-
-For example, the booter adapter (planned `e-wrks/cod-seed`) represents a SourcePosition (planned `e-wrks/cod-seed`) using a one-based line and byte column. Both coordinates are zero for an unavailable position. A receiving module can export its adapted collectors and renderers together.
+The path-component example exercises an existing type owned by a different source module. The diagnostics child imports the exception type with extension authority. Its ordinary member delegates the number and spelling to their standard renderers.
 
 ```cod
-export import "string" { str, repr, emitStr, emitRepr };
-import "string" emit;
-using "./SourceStorage.cod" SourcePosition;
+import "./../PathComponents.cod" InvalidPathComponentException
+using "./../PathComponents.cod" InvalidPathComponentReason { ContainsSeparator, ContainsNul }
+using "string" { DiagnosticRenderable, emit }
 
-proc emitStr(p:const SourcePosition in P) -> void
-    where {const owner P} {
-    if (p.line == 0u64 && p.column == 0u64) {
-        emit("<unknown>");
-        return;
+data InvalidPathComponentException <: DiagnosticRenderable;
+export proc const InvalidPathComponentException.emitRepr() -> void {
+    emit("subpath: ")
+    case self.reason of {
+        ContainsSeparator -> { emit("separator") }
+        ContainsNul -> { emit("NUL") }
+        _ -> { emit("empty component") }
     }
-    emitStr(p.line);
-    emit(":");
-    emitStr(p.column);
-    return;
+    emit(" at byte ")
+    self.byte_offset.emitStr()
+    emit(" in ")
+    self.spelling.emitRepr()
 }
-
-proc emitRepr(p:const SourcePosition in P) -> void
-    where {const owner P} {
-    emit("SourcePosition(line=");
-    emitStr(p.line);
-    emit(", column=");
-    emitStr(p.column);
-    emit(")");
-    return;
-}
+export InvalidPathComponentException
 ```
 
-A standard collector evaluates its argument once under the caller’s bindings. It allocates a private lexical builder and installs that builder as `@sout` for the dynamic extent of the streaming method. On normal completion it restores the previous binding and finishes the builder into the caller’s use-site owner. An escaping failure restores the previous binding and publishes no partial String. The collector requires no pre-existing output for its own rendering. Effects of evaluating an argument before entry still follow that argument’s contract. Any independently declared checked failures of the selected callable remain caller obligations.
+The public path entry can write `export from "./diagnostics" InvalidPathComponentException`. A client selects that type and the free collector `repr` from `string`. The collector uses the conformance attached to the selected exception view. The old child’s free formatter export and separate alias for the String overload have become the exception member and its explicit nested call. [Path diagnostic and expected output](../spec/libraries/Paths.md#standard-path-diagnostic)
 
-For example, `ref text = repr(p);` leaves the outer writer alone, including when a formatter calls `repr(child)` while already streaming its parent. To contribute that collected text explicitly, use `emit(text);`. For incremental nested output use `emitRepr(child);` directly. Discarding `repr(p)` still performs collection and cleanup. Result use never switches a call from collection to streaming. A formatter that explicitly writes through a separately held writer still has its ordinary effects.
-
-The collector must resolve its corresponding hook in its selected module interpretation. Renaming a family preserves its identity. A receiver-adapted collector can use an imported and extended hook; a source-preserving collector sees its original interpretation. Qualification still needs the correct target and selected writer method when a nested proc reads `@sout`. The only compiler-supported use-site result owner here belongs to the standard collecting adapters. Streaming methods need the ordinary borrowed symbol and proc checks.
-
-The `12:7` display and `SourcePosition(line=12, column=7)` representation describe the same input. A sum can select a spelling for each constructor. A graph type can print a domain identifier or bounded summary. The core provides no field walker, automatic private-field exposure or address rendering. Custom `repr` has no parse, identity reconstruction or stability guarantee. Recursive traversal and its termination belong to the method that elects to follow edges.
-
-Standard text display preserves its contents, including NUL. Standard text representation surrounds the contents with double quotes and escapes double quotes, backslashes, LF, CR, TAB and U+0000 using the literal spellings. Use `\u{HEX}` with minimal uppercase hexadecimal digits for the remaining C0 and U+007F–U+009F controls. Other Unicode scalar values retain their UTF-8 encoding. The resulting quoted String representation can re-enter the CoD literal grammar. For the booter’s u64 coordinates, display uses locale-independent ASCII decimal, including zero and the full u64 range. Fraction methods, when that type is implemented, must preserve the stored numerator and denominator and the [approved fraction output](FixedWidthFractions.md); this prototype does not choose floating-point, fraction suffix or unit-formatting policy.
+Consider a diagnostic already writing to a file. A nested `repr(child)` collects into a private builder. Only an explicit `emit(text)` sends that collected result to the file. A direct `child.emitRepr()` streams there immediately. If the nested renderer raises an exception, cleanup restores the file writer before the outer handler emits its next message. A write that failed after accepting a prefix leaves that prefix observable. Apply the same restoration on normal completion and on failure of final String construction. A custom representation promises reconstruction or version stability only when its own contract establishes it. Future fixed-width fraction rendering must preserve the stored numerator and denominator under the [fraction output contract](FixedWidthFractions.md).
 
 ## Library and intrinsic boundary
 
-Keep the rendering hooks, collecting adapters, user-type methods, decimal digits, quoting, output selection, segment composition and partial-write handling in ordinary library or provider code wherever their existing operations suffice. Resolve imported builtins and ordinary callables by identity. A local callable named `str`, a method named `repr`, or a renamed import receives exactly its normal module meaning. No frontend keyword, per-ADT hook, universal textual conversion, locale formatter or type-name branch is needed. Re-export the same callable identity when a consumer needs the extended family. Verify that a source-preserving view and a receiver-adapted view retain their ordinary differences.
+The bundled `string` module defines the rendering capabilities, implements decimal digits and quoting, and selects the destination. `UInt64` and `String` participate under their actual builtin identities. Decimal and quoting behavior can stay in ordinary CoD. Placement consumes the canonical `Reuse` identity directly, which explains its home in `cod/lang`. [Named library capabilities](../spec/Storage.md#named-library-capabilities)
 
 The compiler/runtime boundary has three responsibilities that source spelling alone cannot prove:
 
@@ -163,14 +148,14 @@ A new intrinsic is warranted only for an operation that genuinely needs compiler
 
 ## Failure, cleanup and acceptance
 
-The library defines its own nominal `export data Utf8WriteError <: Error { code:u64 }` with the ordinary `Error` identity from `std:exceptions`. A terminal UTF-8 output failure raises that type. Calls to `writeUtf8`, `emit`, the streaming hooks and the collecting adapters can propagate it without a catch or a `throws` clause. A formatter usually cannot recover from losing its destination. The application boundary that knows how to abandon a report, handle a closed pipe or fail an export can catch the concrete error there. A higher-level operation promising durable publication can translate it into its own checked failure under its normal contract.
+The library defines its own nominal `export data Utf8WriteError <: Error { code:u64 }` with the ordinary `Error` identity from `std:exceptions`. A terminal UTF-8 output failure raises that type. Calls to `.writeUtf8()`, `emit`, the rendering members and the collectors can propagate it without a catch or a `throws` clause. A formatter usually cannot recover from losing its destination. The application boundary that knows how to abandon a report, handle a closed pipe or fail an export can catch the concrete error there. A higher-level operation promising durable publication can translate it into its own checked failure under its normal contract.
 
 ```cod
 using "string" Utf8WriteError;
 
 # The caller has installed the stream. The recovery helper records the code
 # through an independent channel.
-try { emitRepr(position); }
+try { position.emitRepr() }
 catch (e:Utf8WriteError) { record_output_failure(e.code); };
 ```
 

@@ -6,7 +6,7 @@ A **container interface** specifies the operations and guarantees a caller can r
 
 | Module | Public surface |
 | --- | --- |
-| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set` and `series` and publishes the applicable free operation families `lookup`, `contains`, `put`, `add`, `remove`, `len` and `visit`. A client can use the vocabulary alone. |
+| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set`, `series` and `Iterable[T]` with the public named members below. A client can use the vocabulary alone. |
 | `containers/deque` | `deque` and its operations on both ends. |
 | `containers/vector` | `vector` and its growth and indexed operations. |
 | `containers/dict` | `dict` and its insertion-ordered map operations. |
@@ -14,11 +14,13 @@ A **container interface** specifies the operations and guarantees a caller can r
 | `containers/tree_map` | `tree_map` and its key-ordered map operations. |
 | `containers/tree_set` | `tree_set` and its key-ordered set operations. |
 | `containers/maybe` | The tagged optional `Maybe` and its alternatives `Just` and `Nothing`. |
-| `containers` | A common entry re-exports the shared vocabulary and the six collection implementations with their operations, preserving the defining identities. |
+| `containers` | A common entry re-exports the shared vocabulary and the six collection implementations with their public members and the vector indexing operators, preserving the defining identities. It also publishes the independently selected free algorithms `fold` and `zip`. |
 
-Each bundled collection implementation has its own defining module. A work queue can select `using "containers/deque" { deque, push_back, pop_back }`. A program extending the shared lookup family can write `import "containers/interfaces" lookup`. Selecting a child requires only its own dependencies. A re-export retains the family identity, and the selected interpretation determines the available methods. [Module selection and extension](../Modules.md#visibility-and-family-identity)
+Selecting a public type selects its public OO member families in that interpretation. For example, `using "containers/deque" deque` admits `pending.push_back(item)` and `pending.pop_back()`. A façade re-exports the type with those members. A new collection declares its own nominal conformance and supplies the corresponding named members on the concrete receiver. An adapter adding members to someone else’s type needs an eligible import of that type. Users select the adapter’s view to see its contributions. A dotted call reaching a free fallback supplies no evidence that a type implements the required OO member. [Type publication and extension](../Modules.md#visibility-and-family-identity) · [Named dotted calls](../Calls.md#named-dotted-calls)
 
 A vector client can select `vector` from `containers/vector` with any permitted reuse manager. The intrinsic manager type `Reuse` and policy family `@reuse` are defined in `cod/lang`. The location of a concrete manager’s bookkeeping is an implementation choice. [Manager selection and field policy](../BuiltinModules.md#manager-selection-and-field-policy)
+
+The installed bootstrap also exports storage names used by other modules. Type selections such as `KeyedStore`, `QueueStore`, `PublicStore`, `VectorCells` and `SavedExtent` retain their identity and owner constraints. Helpers shared by the hash index, tree index and raw backing remain implementation interfaces. Their export between source files creates no operation required of an independent map, set or vector. Apply this distinction also to `SizeClassReuse`: its size-class selection, withdrawal and staged retirement serve the selected manager. In the bootstrap child, the direct StringTable client selects the manager type for `.select_class`, `.withdraw_extent` and `.stage_retirement`. The same receiver owns `.reserve_release`, `.classify_release`, `.discard_release` and `.offer_extent`. The completed `FreeExtent` owns `.publish_release()` because it already records the selected class. The lower-level raw byte-extent helper works with a nullable raw selection, including zero on absence. Keep acquisition, possible refusal and publication in their original order. [Concrete manager and client](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/cod/StringTable.cod)
 
 Re-exporting an existing declaration under another path preserves its defining identity. Moving the declaration itself to a different module changes that identity. A previously published DBMR referring to the old definition remains subject to the ordinary identity and schema compatibility checks. [Package and module identity](../Modules.md#git-package-identity-and-local-worktree-dependencies) · [Persistent type and callable identities](../Regions.md#same-branch-direct-tags-in-the-booter)
 
@@ -28,7 +30,7 @@ Re-exporting an existing declaration under another path preserves its defining i
 
 | Container interface or collection implementation | Operations and results |
 | --- | --- |
-| `map[K,V]` | `lookup(m,k)` yields a nullable loan of the stored V in the map owner. A readonly map yields readonly access. `put` inserts or updates and returns void. `remove` returns whether an entry was removed. `visit` lends a const key and a value with the access allowed by the receiver. |
+| `map[K,V]` | `m.lookup(k)` yields a nullable loan of the stored V in the map owner. A readonly map yields readonly access. `put` inserts or updates and returns void. `remove` returns whether an entry was removed. `visit` lends a const key and a value with the access allowed by the receiver. |
 | `dict[K,V]` | A map that visits in insertion order. Updating an equal key retains its original stored key and position. Deleting and reinserting appends a new entry. |
 | `sorted_map[K,V]`, `tree_map[K,V]` | The interface requires key-ordered traversal. The bundled `tree_map` implements it. Key ordering and map equality must agree on which keys are distinct. |
 | `set[K]`, `hash_set[K]` | The interface requires each distinct key to be visited once. `add` and `remove` return true on a membership change. The bundled `hash_set` retains first insertion order. |
@@ -37,27 +39,53 @@ Re-exporting an existing declaration under another path preserves its defining i
 | `deque[T]` | `push_front` and `push_back` add at either end. `pop_front` and `pop_back` yield a nullable loan of the detached item slot. A later push cannot recycle a slot already handed out this way. |
 | `vector[E,I]` | Growable storage with append, logical length and indexed access under its declared element mode and index domain. `vector[E]` defaults I to `UInt32`. |
 
-`key in collection` and `key not in collection` evaluate the key first and the collection second, then invoke the selected `contains(collection, key)`. Membership in a map tests for the presence of the slot. A stored zero or null still counts as present. The public `hash` of a key yields `UInt64`. Hash collisions require an equality check.
+A map, set, series, deque or vector exposes its logical count as an independent `UInt64` through `.len()`. The bodyless procedure declaration on the interface admits either callable kind. For example, in the vocabulary and dictionary modules respectively:
 
-`len` gives an independent `UInt64` count. A map lookup borrows the input key under its own owner. Inserting a new key must prepare a suitable key in the map owner before publishing the entry. Allocation failure preserves the previous members and their order. Allocating collections use the reuse manager selected for the instance. Growth must preserve existing valid target loans under the collection’s contract. [Key ownership](#keys-and-traversal-order) · [Collection storage](../BuiltinModules.md#manager-selection-and-field-policy)
+```cod
+export proc const map[K,V].len() -> UInt64 where {K,V};
+```
+
+```cod
+export func const dict[K,V].len() -> UInt64 where {K,V} {
+    return index_length(self.index)
+}
+```
+
+An independent transaction-backed map can implement its own `proc const Inventory.len()` and consult the active transaction. At `stock.len()`, a function caller needs every possible selected target to be a function. A procedure may reach either kind. Apply the ordinary family-wide incoming requirements of the selected interpretation and the checked failure contract. Missing supply is diagnosed even when the member call has the right `UInt64` result. [Dispatch and effects](../Calls.md#named-dotted-calls)
+
+A map lookup borrows the input key under its own owner. Inserting a new key must prepare a suitable key in the map owner before publishing the entry. Allocation failure preserves the previous members and their order. Allocating collections use the reuse manager selected for the instance. Growth must preserve existing valid target loans under the collection’s contract. [Key ownership](#keys-and-traversal-order) · [Collection storage](../BuiltinModules.md#manager-selection-and-field-policy)
 
 ## Collection operations
 
 | Call or selection | Applicable collection and result |
 | --- | --- |
-| `len(xs)`, `a.size` | Independent `UInt64` logical count, or runtime length of a fixed array. The count is independent of the index or key type. |
-| `contains(xs, k)`, `k in xs`, `k not in xs` | Map or set membership. The infix forms prepare k before xs. |
-| `lookup(m, k)` | Map value slot, null on absence. Receiver access determines whether the borrowed value is writable. |
-| `put(m, k, v)` | Insert or update a writable map. Success returns void. |
-| `add(s, k)`, `remove(xs, k)` | Set insertion or set/map removal. Return true exactly when membership changes. |
-| `hash(k)` | Independent `UInt64`. Equal keys must have equal hashes. |
-| `visit(xs)` | A map callback receives a readonly key and a value under receiver access. A set callback receives a readonly key. An ordered indexed sequence visits each index and item in order, retaining duplicates. |
-| `fold(xs, seed)` | Accumulate in visitation order, returning the seed on empty input. |
-| `push_front(q, x)`, `push_back(q, x)` | Prepare the item in the deque owner before linking. Failure preserves both endpoints. |
-| `pop_front(q)`, `pop_back(q)` | Mutable deque. Return null on empty or a loan of the detached slot. |
-| `append(v, x)` | Growable vector. Prepare any replacement storage and publish only on success. |
-| `take_at(xs, i)`, `drain(xs)` | On collections admitting removal, commit one removal per successful handoff. An early exit leaves the suffix. |
-| `Maybe`, `Just`, `Nothing` | Tagged optional payload. A present nullable item and absence are distinguishable. |
+| `xs.len()`, `a.size` | Logical element count, or the intrinsic readonly element count of a fixed array. Both yield `UInt64` independently of the axis or key type. |
+| `xs.contains(k)`, `k in xs`, `k not in xs` | Map or set membership. A stored zero or nullable value counts as present. Infix prepares k first, then xs, once each, calls the Boolean membership member on the prepared receiver and complements the result for `not in`. A failed key skips xs. The ordinary dotted call evaluates its receiver first. |
+| `m.lookup(k)` | Map value slot in the map owner, null on absence. Receiver access limits the borrowed value’s access. |
+| `m.put(k, v)` | Insert or update a writable map. Success returns void. |
+| `s.add(k)`, `xs.remove(k)` | Set insertion or set/map removal. Return true exactly when membership changes. |
+| `k.hash()` | Hashable key’s independent `UInt64`. Equality across owners implies equal hashes. Resolve collisions by key equality. Key equality keeps its operator family. Sorted collections select `cmp` under `Comparable[K]` and require its `EQ` to agree with key equality. |
+| `xs.visit()` with a trailing observer | A map lends a readonly key and a value under receiver access. A set lends a readonly key. An indexed sequence visits each index and item in order, retaining duplicates. A visitor can bind a different item owner at each callback. |
+| `xs.iter()` | A fresh traversal of an iterable receiver in its specified order. The collection and loan contracts below govern the offered elements. |
+| `fold(xs, seed)`, `zip` with two through five inputs | Independently selected free algorithms. Fold accumulates in visitation order and returns the seed on empty input. Zip consumes one cursor from each input. |
+| `q.push_front(x)`, `q.push_back(x)` | Prepare item and link before publishing either end of the deque. |
+| `q.pop_front()`, `q.pop_back()` | Mutable deque. Return null on empty or a loan of the detached item slot. |
+| `v.append(x)`, `v.grow_filled(count, initial)`, `v.grow_unfilled(count)` | Change a writable vector under its element-mode and initialization rules. Growth preserves the old prefix and publishes replacement storage only after successful preparation. |
+| `xs.take_at(i)`, `xs.drain()` | Collections offering consuming access. Commit one removal per successful handoff. Early exit from a drain leaves the suffix. |
+| `a[i]`, `a[i] <- x`, `a[i] = target` | Dedicated indexed operations with the declared axis, bounds, mode and access. [Indexed storage](#indexed-storage-and-traversal) |
+| `Maybe`, `Just`, `Nothing` | Tagged optional and its constructors. A present nullable payload remains distinct from absence. |
+
+### Traversal capabilities
+
+The nominal `Iterable[T]` interface requires the named OO member `.iter()`. Both the public `String` view and builtin `array[Rune]` conform to `Iterable[Rune]`. A concrete receiver can also offer its own cursor directly. A receiver that supplies `.iter()` need only support traversal. Length, indexed access, a writable slot and a consuming handoff each need their own contract. Map cursors offer keys and values in the order specified for that map, with const keys. Set cursors offer const keys. Deque iteration observes items from front to back. Vector iteration follows logical index order and its slot lifetime rules. A readable series can supply computed values by ordinal. None of these traversals removes an element. Conflicting structural mutation during a traversal remains the author’s responsibility. The dedicated exception batch uses a per-call owner for its observer and an owning handoff on removal. A single borrowed-yield owner cannot describe its independently owned exceptions.
+
+Select the free `fold` and `zip` families explicitly from the bundled `containers` entry or through a re-export. A type selection alone introduces neither bare name. The two- through five-input overloads obtain each iterator once in written order, stop at the first exhaustion and yield the complete group under the labels `first`, `second`, `third`, `fourth`, `fifth` through the selected arity. Each cursor advances only when the consumer continues. For example, pairing text containing `"a界"` with a one-item independently authored collection yields one pair. An immediate return advances neither cursor. [Ordering, Iterable and zip](https://github.com/e-wrks/cod-lang/pull/46) · [Synchronous handoff](../Iteration.md#completion-and-feedback) · [Lexical cursor design](https://github.com/e-wrks/cod-lang/pull/38)
+
+### Migrating free calls and extensions
+
+For the [v0.3.0 free collection families](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations), move the collection actual to receiver position as shown above. Remove the bare operation selections from the vocabulary, child and aggregate imports and re-exports. Change an independent implementation’s free method head to a member on its own conforming type. Re-exporting the receiver type preserves its defining identity and selected public member interpretation. The vector child and the aggregate entry retain the explicit `([])` and `([]<-)` operator selections. A bare operator call needs its ordinary selection. Bracket syntax keeps its own fixed/variadic and member/free rules. A former free-family alias or stored reference to a free operation needs an explicitly authored wrapper if its consumer still requires a free callable. The standard surface supplies neither a free `len` nor a macro.
+
+A community library can export a free function `len(x)` that calls `x.len()` wherever the target is guaranteed functional. Another can export a free procedure for clients admitting procedural targets. A client selects its preferred family, retaining its defining module and callable kind. A type import alone publishes no such bare name. [Module-world selection](../Modules.md#visibility-and-family-identity)
 
 ## Detached deque items and vector slot loans
 
@@ -91,9 +119,9 @@ An ordinary bracket call checks the fixed-arity group (including applicable para
 
 | Call | Effect on membership | What the caller receives |
 | --- | --- | --- |
-| `visit(xs) (index, item) => { ... }` | Visits the current elements in collection order. Membership stays intact, including when the callback throws. | The collection’s index and its declared read access to the element. For an owning element this is a readonly target view covered for the callback invocation. |
-| `take_at(xs, i)` | Removes the selected element from a writable collection. | An independent bits result for a bits element, or the original owning holder for an independently owned resource. |
-| `drain(xs)` in a `for` header | Removes the next element at each handoff. Unvisited elements stay in the collection if execution leaves the loop early. | One result per iteration, under the same element-transfer contract as removal. |
+| `xs.visit() (index, item) => { ... }` | Visits the current elements in collection order. Membership stays intact, including when the callback throws. | The collection’s index and its declared read access to the element. For an owning element this is a readonly target view covered for the callback invocation. |
+| `xs.take_at(i)` | Removes the selected element from a writable collection. | An independent bits result for a bits element, or the original owning holder for an independently owned resource. |
+| `xs.drain()` in a `for` header | Removes the next element at each handoff. Unvisited elements stay in the collection if execution leaves the loop early. | One result per iteration, under the same element-transfer contract as removal. |
 
 An exception batch owns each retained exception. Non-consuming visitation lends the selected item for the callback. An owning handoff consumes exactly one selected member and transfers its release obligation. Compare the [completion after a drain](../ResultsAndCleanup.md#deferred-failures-and-return-state).
 

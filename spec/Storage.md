@@ -172,6 +172,14 @@ An abstract type can inherit from several abstract parents. A concrete data type
 
 A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.
 
+### Named library capabilities
+
+A standard API that accepts independently authored types for a named capability declares a nominal abstract type and its required named OO members. The library publishes the access, result, allowed callable kind and effects for each operation. Concrete types may also publish members serving only their own callers.
+
+A generic call constrained by the capability needs a visible nominal conformance. It can be declared by the type author, inherited through a declared relation, or contributed by an authorized adapter in the selected world. On each demanded path check the actual member implementation against its contract. An unused operation requires no eager implementation check. An ordinary direct call to a same-spelled member may succeed even when using the value at the abstract constraint rejects. A dotted call reaching a free fallback cannot satisfy the member obligation.
+
+Builtin types can implement a bundled capability under their existing identities. Their bits or storage representation, owner, access and lifetime keep their original meaning. For example, the standard `UInt64` implementations participate in generic rendering with an ordinary scalar argument. The public protocols and their members belong to the library that consumes them. Use `cod/lang` for canonical identities on which language intrinsics depend, such as `Reuse` and `@reuse` in placement and retirement. [Receiver selection](Calls.md#named-dotted-calls) · [Rendering](libraries/String.md#building-and-rendering) · [Storage reuse](BuiltinModules.md#intrinsic-storage-reuse)
+
 ## Reference assignment and swap
 
 | Destination access | Source access | Builtin behavior | Result access |

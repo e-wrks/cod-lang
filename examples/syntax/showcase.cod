@@ -102,9 +102,9 @@ ref sent:Shipment = make Dispatched { cartons <- 3 }
 val carton_count <- cartons_sent(sent)
 
 ## Record the lookup before matching its result.
-case lookup(tally, sheet) of {
+case tally.lookup(sheet) of {
     _ -> { audit_lookup(sheet); fallthrough }
-    null -> { put(tally, sheet, 1:UInt64) }
+    null -> { tally.put(sheet, 1) }
     ref count -> { count <-:+ 1 }
 }
 
@@ -175,6 +175,24 @@ func const Dense.([])(index:UInt64) -> UInt64 { self.values[index] }
 
 func Dense.([]<-)(value:UInt64, index:UInt64) -> void {
     self.values[index] <- value
+}
+
+
+## The public Price view carries both rendering capabilities.
+using "string" { DisplayRenderable, DiagnosticRenderable, emit }
+
+export data Price <: DisplayRenderable { cents:UInt64 }
+data Price <: DiagnosticRenderable;
+
+export proc const Price.emitStr() -> void {
+    self.cents.emitStr()
+    emit(" cents")
+}
+
+export proc const Price.emitRepr() -> void {
+    emit("Price(cents=")
+    self.cents.emitStr()
+    emit(")")
 }
 
 

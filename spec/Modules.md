@@ -78,11 +78,13 @@ The project directory is the source and namespace root. Stage bootstrap dependen
 
 ### Parser-combinator library namespace
 
-The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
+The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. See the [parser API and child-module migration](libraries/Parser.md). [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
 
 ## Visibility and family identity
 
 A type carries its public named OO member families, call operators, constructors and applicable indexing families. Views of the same type merge permitted contributions by identity. Selecting a symbol retains its declared type and that type’s public member behavior.
+
+A public type view may carry its standard conformance and associated member implementation, including through an explicit re-export from an adapter. The author of a foreign-type extension imports the type with the necessary permission; a consumer can select the published view with `using`. Ordinary selection of that view admits its members and declared relations without activating them. Equivalent contributions merge by identity. Conflicting methods for the same signature in selected views use the ordinary conflict diagnostic even if the type has two local aliases. An unrelated unselected adapter contributes nothing to the world. [Public path exception renderer](libraries/Paths.md#standard-path-diagnostic)
 
 A free callable has its own name binding. For a bare call or a reference to the family by name, use a local binding or a written `using` or `import` whose expanded selection includes the family at that spelling. Named selections, groups, publisher defaults and module `{..}` all qualify. Selecting a type or symbol alone introduces no bare free callable names, even for a factory returning the type. A rename selects the whole family at the local spelling. Only an eligible `import` of the family grants permission to extend it. A [named dotted call](Calls.md#named-dotted-calls) can discover a public free family through its receiver.
 
