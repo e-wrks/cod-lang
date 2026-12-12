@@ -21,6 +21,8 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - Brackets on a type name apply its ordered arguments, as in `array[Int64, SheetRow]`. In an expression, `adjustments[row]` is an indexed operation. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
+The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
+
 ## Comma-separated lists
 
 These lists require commas between entries and allow one trailing comma in a nonempty list. Leading commas, empty interior entries, a second trailing comma and semicolons are syntax errors. Each construct retains its minimum number of entries. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.
@@ -47,6 +49,12 @@ In a labeled receiving item the omitted source label selects its same-named fiel
 Group operators before recognizing a numeral’s sign. A prefix minus adjacent to the first digit of its complete numeral operand is part of the literal. Spaced `- 1` and `-(1)` invoke negation, while `x-1` is infix subtraction. Preserve the sign of floating `-0.0`. A postfix annotation types its immediate operand. An explicitly typed numeral is read directly in its requested representation. Converting an already typed value checks the conversion when evaluated.
 
 An ordinary double-quoted String literal accepts UTF-8 characters and the escapes `\"`, `\\`, `\n`, `\r`, `\t`, `\0`, `\u{HEX}`. A Unicode scalar escape must denote a scalar at or below U+10FFFF outside the surrogate range. Unknown escapes, malformed UTF-8 and unescaped newlines reject. Three double quotes delimit a multiline runtime String. The first unescaped triple closes it. The same escapes apply. Spaces, tabs and physical LF or CRLF inside the delimiters are content. Source locations retain the original byte offsets. A leading documentation position and a module path have their own grammar.
+
+### Static Rune arrays
+
+In an expression, the builtin element type `Rune` followed by brackets containing exactly one double-quoted text literal, as in `Rune["--run"]`, constructs a readonly static array. Decode the literal using the ordinary source UTF-8 and escape rules, then emit one Rune per Unicode scalar in order. `Rune[""]` has zero elements, `Rune["--run"]` has five, `Rune["a界\u{1F680}"]` has three, and `Rune["\0"]` has one. Combining marks count separately. Malformed encoding, a surrogate or an out-of-range scalar is a located literal error.
+
+The annotation `"界":Rune` requires exactly one decoded scalar. Both `"":Rune` and `"ab":Rune` fail that requirement. An ordinary typed element list such as `Rune["a":Rune, "界":Rune]` still checks each element as a Rune. In `Rune[s]`, a runtime String `s` cannot supply a static Rune element or trigger text expansion. A value receiver `r[i]` uses ordinary indexing, and `array[Rune]` in a type position applies a type family. The array's owner is `static`. Its index domain comes from independently established array context, defaulting to `UInt32`; its elements contain no encoded-byte offsets. [Static array literals](../design/CollectionsAndBuiltinContainers.md#static-array-literals)
 
 ## Symbolic tokens and operations
 

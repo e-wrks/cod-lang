@@ -402,3 +402,37 @@ symbol @port:UInt64
 postpon { effect @port <- read_port() }
 postpon catch (failure:const ConfigError) { effect @port <- 8080 }
 postpon { prepare_listener(@port) }
+
+# Knowhow, independent type owners, and static Rune spellings
+# Fragments from the ordering vocabulary and its CLI client.
+knowhow CrossComparable[A,B] {
+    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+        where {const owner L, const owner R}
+}
+
+using "containers" zip
+using "./text_order.cod" { CrossComparable, cross_cmp }
+using "string" String
+using "ordering" Ordering {..}
+
+func matches_argument(text:const String in S, spelling:const array[Rune] in T,
+    prefix:bool) -> bool where {const owner S, const owner T} {
+    if (!prefix) return cross_cmp(text, spelling) == EQ
+
+    val matched:UInt64 <- 0
+    for { val actual <- first, val wanted <- second } := zip(text, spelling) {
+        if (actual != wanted) return false
+        matched <-:+ 1
+    }
+    return matched == spelling.size
+}
+
+val is_run <- matches_argument(argument, Rune["--run"], false)
+view letters := Rune["a界\u{1F680}"].iter()
+while (letters.has_current()) {
+    observe(letters.current())
+    letters.advance()
+}
+for { val a <- first, val b <- second, val c <- third } := zip(xs, ys, zs) {
+    observe_three(a, b, c)
+}

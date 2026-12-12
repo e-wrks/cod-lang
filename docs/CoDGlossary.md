@@ -47,6 +47,8 @@ export data Shipment
 
 **Method family, method.** A method family groups callable methods under one identity. The family visible at a call determines which overloads can participate. Dispatch selects a method for that call. For a type family such as `Maybe`, `Maybe[UInt64]` is a member type and `Just` is a sum alternative. These terms distinguish choosing a type, choosing a representation within a sum, and choosing code to run. [Callable families](../design/ModuleWorlds.md#callable-families-and-explicit-installation) · [Type families](../design/DomainLanguageDesign.md#type-families-and-member-types)
 
+**Knowhow** is a named constraint on one or more types with required free operation families. An **implementation block** contributes those operations for specified type arguments in a selected module interpretation. For example, `CrossComparable[String,R]` relates two operands whose authors may be independent. A **nominal conformance** such as `R <: Iterable[Rune]` establishes a property of R and the required receiver behavior. [Knowhow contracts](../spec/Calls.md#knowhow-constraints-and-free-operations)
+
 ### Regions and graphs
 
 **Region, root.** A region holds storage for a graph of objects with a common lifetime. A root is a named field through which CoD accesses an intrinsic structural region. Direct pointer edges in a regional graph stay inside that region. [Regional ownership](../design/RegionalOwnership.md) · [Region roots](../design/GraphGrainedMemoryManagement.md#structural-region-definitions-and-variable-storage)

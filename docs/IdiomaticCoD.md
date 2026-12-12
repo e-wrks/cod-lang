@@ -20,6 +20,7 @@ update the guide and the showcase together. Look up language terms in the
 - [Make storage and access visible](#make-storage-and-access-visible)
   - [Regional counter fields](#share-a-regional-counter-or-take-a-snapshot), [arrays and axes](#choose-an-array-by-its-index-domain), [reuse](#decide-when-a-spare-slot-can-change-occupants), [swarm handoffs and packets](#hand-work-to-a-child-or-send-a-packet)
 - [Choose a storage parent and a receiver interface](#choose-a-storage-parent-and-a-receiver-interface)
+- [Use knowhow to compare independently authored types](#use-knowhow-to-compare-independently-authored-types)
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
 - [Effects Composition](#effects-composition)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop)
@@ -762,6 +763,88 @@ for later use, give the functor value its actual owner and keep the receiver liv
 [Accessors, member names and receiver owners](../design/DomainLanguageDesign.md#receivers-in-field-accessors-and-member-methods)
 [Functor receivers and synchronous use](../design/DomainLanguageDesign.md#functor-receivers-and-callback-arguments)
 [Callable values and owner dependencies](../design/CallableStorageAndHereAccess.md#function-value-and-functor-value)
+
+## Use knowhow to compare independently authored types
+
+A command-line classifier needs to know whether an argument matches a spelling. A tool that sorts suggestions has a different question. Both `"--ru"` and `"--pu"` sort before `"--run"`, but only `"--ru"` matches its first four characters. Give the sorting operation its own contract. That lets a module compare text with a collection of Runes even when it owns neither type.
+
+For a Haskell reader, CoD's **knowhow declaration** plays the role of the *class declaration*. The `ordering` vocabulary gives the relationship a name and defines its free operation family. Each operand is a readonly loan with its own actual owner. The `proc` ceiling allows an in-memory implementation to be a function and a transaction-backed implementation to be a procedure.
+
+```cod
+knowhow CrossComparable[A,B] {
+    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+        where {const owner L, const owner R}
+}
+```
+
+The **implementation block** plays the role of the *instance declaration*. Here is the selectable text adapter in `text_order.cod`. It imports the contract, uses the standard scalar order for Runes and publishes its interpretation. Both cursors start at their own input. The first differing Rune decides the order. If all common pairs compare equal, the first cursor to reach its end identifies the shorter input.
+
+```cod
+import "ordering" CrossComparable
+using "ordering" { Ordering {..}, cmp }
+using "containers" Iterable
+using "string" String
+
+knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
+    func cross_cmp(text:const String in S, runes:const R in T) -> Ordering
+        where {const owner S, const owner T} {
+        view left := text.iter()
+        view right := runes.iter()
+        while (left.has_current()) {
+            if (!right.has_current()) return GT
+            val order <- cmp(left.current(), right.current())
+            if (order != EQ) return order
+            left.advance()
+            right.advance()
+        }
+        if (right.has_current()) return LT
+        return EQ
+    }
+}
+
+export CrossComparable
+export cross_cmp
+```
+
+The **constraint in `where`** plays the role of the *class constraint*. A generic client names the relationship once, then uses an ordinary free call in its body. The consuming module selects the adapter that supplies the implementation for these actual types.
+
+```cod
+# comparison.cod
+using "ordering"
+
+export func compare_pair(a:const A in L, b:const B in R) -> Ordering
+    where {A, B, CrossComparable[A,B], const owner L, const owner R} {
+    return cross_cmp(a, b)
+}
+
+# In the consuming module
+using "./comparison.cod" compare_pair
+using "./text_order.cod" { CrossComparable, cross_cmp }
+val direct <- cross_cmp("--ru", Rune["--run"])
+val through_generic <- compare_pair("--ru", Rune["--run"])
+```
+
+Both calls return `LT`. Four Rune pairs compare equal, then the left cursor is exhausted while the right still has `"n":Rune`. The array belongs to the static owner. A runtime text argument can belong to a different owner. To see what module selection contributes, replace the adapter selection with `using "ordering"` in a client with no other text adapter. The contract and operation are visible, but the required implementation for these operands is missing. An unrelated free function with the same name cannot satisfy the constraint. A procedure-only cursor needs an implementation and calling context that admit its procedure operations. For an order intrinsic to one domain type, use `Comparable[T]` and `cmp`. [Ordering](../spec/libraries/Ordering.md) · [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
+
+### Match a flag against a static spelling
+
+The classifier takes its `CString` argument through a readonly `String` formal. Use the selected `cross_cmp` for exact equality. For a prefix, use `zip` from `containers` and count matching Runes. A mismatch returns from the classifier immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+
+```cod
+func matches_argument(text:const String in S, spelling:const array[Rune] in T,
+    prefix:bool) -> bool where {const owner S, const owner T} {
+    if (!prefix) return cross_cmp(text, spelling) == EQ
+
+    val matched:UInt64 <- 0
+    for { val actual <- first, val wanted <- second } := zip(text, spelling) {
+        if (actual != wanted) return false
+        matched <-:+ 1
+    }
+    return matched == spelling.size
+}
+```
+
+With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. The same spelling and argument rules appear in the booter’s flag classifier. Its numeric-limit parser shows a separate use of Rune traversal. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 ## Choose a callable by its dependencies
 

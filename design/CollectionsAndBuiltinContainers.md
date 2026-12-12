@@ -263,6 +263,8 @@ The [first edition](#first-edition-scope) assigns these operations to bundled an
 
 The intrinsic type `array[E, I]` names a one-dimensional array with element type `E` and index domain `I`. Writing `array[E]` supplies `UInt32` for `I`. Equal canonical arguments identify the same intrinsic member across modules. Independently declared named arrays retain their nominal identities and declared axes. With a zero-based `UInt32` axis there are at most 2³² elements, subject also to the backing's byte limit. The independent `.size` is a `UInt64` even for an empty literal. The index type imposes no graph-pointer width.
 
+For a command-line spelling, `Rune["--run"]` has five scalar elements. A prefix matcher can count the matching pairs from `zip(argument, spelling)` and compare the count with `spelling.size`. A shorter argument never completes the expected prefix. [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [Zipped traversal](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
+
 A manifest can keep signed adjustments under its own row domain:
 
 ```cod

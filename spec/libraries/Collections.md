@@ -16,6 +16,8 @@ A **container interface** specifies the operations and guarantees a caller can r
 | `containers/maybe` | The tagged optional `Maybe` and its alternatives `Just` and `Nothing`. |
 | `containers` | A common entry re-exports the shared vocabulary and the six collection implementations with their operations, preserving the defining identities. |
 
+Select `Iterable` from `containers/interfaces` and the free `zip` family from `containers`. The aggregate also re-exports `Iterable`. [Iterable and cursor contracts](#iterables-and-zipped-traversal)
+
 Each bundled collection implementation has its own defining module. A work queue can select `using "containers/deque" { deque, push_back, pop_back }`. A program extending the shared lookup family can write `import "containers/interfaces" lookup`. Selecting a child requires only its own dependencies. A re-export retains the family identity, and the selected interpretation determines the available methods. [Module selection and extension](../Modules.md#visibility-and-family-identity)
 
 A vector client can select `vector` from `containers/vector` with any permitted reuse manager. The intrinsic manager type `Reuse` and policy family `@reuse` are defined in `cod/lang`. The location of a concrete manager’s bookkeeping is an implementation choice. [Manager selection and field policy](../BuiltinModules.md#manager-selection-and-field-policy)
@@ -101,4 +103,21 @@ An exception batch owns each retained exception. Non-consuming visitation lends 
 
 ## Keys and traversal order
 
-A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare and hash consistently while stored. Equal keys denote one entry. Check equality even when hashes match. The insertion-ordered collections retain the first position and stored key on update. Removing and reinserting puts a new member at the end. The sorted collections visit key order and require ordering equivalence to agree with membership. A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating collection pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)
+A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare and hash consistently while stored. Equal keys denote one entry. Check equality even when hashes match. The insertion-ordered collections retain the first position and stored key on update. Removing and reinserting puts a new member at the end. Sorted maps and sets require `Comparable[K]` in the selected key interpretation. They visit keys in `cmp` order. Its `EQ` must agree with membership equality across owners. [Ordering and key laws](Ordering.md#natural-and-cross-type-order) A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating collection pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)
+
+## Iterables and zipped traversal
+
+`containers/interfaces` defines the nominal abstract interface `Iterable[T]`. A concrete conformance provides an ordinary `.iter()` member yielding a fresh lexical cursor over that particular input. The concrete cursor type comes from the selected member. Its `.has_current() -> bool` tests availability, `.current()` offers a T under its declared value or loan mode, and `.advance() -> void` moves the cursor one element. Call `.current()` and `.advance()` only after a successful availability test. Each cursor borrows its own actual source owner. Advancing one cursor leaves independently acquired cursor positions intact. Any borrowed item retains its declared access and validity interval.
+
+The public text view supplies `String <: Iterable[Rune]` in Unicode scalar order. The builtin `array[Rune]` supplies `Iterable[Rune]` directly in index order, including for a static literal. A `CString` can use the selected readonly String member through ordinary widening, retaining the actual source owner. A separately authored collection can declare conformance and supply a different cursor type. A conformance establishes traversal alone. An independently selected [ordering implementation](Ordering.md) supplies comparison. A procedure-backed collection may require procedure operations. Check every selected traversal body against the actual cursor methods it reaches. In particular the functional traversal for text and static Rune arrays is usable in a function.
+
+There is one free `zip` family with these fixed arities. Each input can have a different iterable type, element type, mode and owner. Each yielded component preserves its corresponding input element's contract.
+
+| Call | Labels of the synchronous yield, in order |
+| --- | --- |
+| `zip(a,b)` | `first, second` |
+| `zip(a,b,c)` | `first, second, third` |
+| `zip(a,b,c,d)` | `first, second, third, fourth` |
+| `zip(a,b,c,d,e)` | `first, second, third, fourth, fifth` |
+
+Prepare the inputs and obtain each iterator once in written order. Test availability left to right, stopping on the first exhausted cursor. Only after all are current, prepare the current elements in order and offer one complete group. After the consumer continues, advance each cursor in order and repeat. A departure during preparation offers no partial group. A consumer's break, outward return or escaping failure skips every advance for that group and runs the required cleanup. Each generator completes with void and accepts void feedback. For three cursors with an empty middle input, all three iterators are obtained, the third availability test is skipped, and no element is read, offered or advanced. [Synchronous handoff](../Iteration.md#completion-and-feedback)
