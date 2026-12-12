@@ -96,6 +96,7 @@ A module's symbol declaration gives the name its identity and contract. The tabl
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
 | `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
+| `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
 | `region symbol @arena:State` | A scoped whole-region resource. |
 | `symbol @session:own handle Session` | A scoped owning native handle with its disposal obligation. |
 
@@ -121,7 +122,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Bottom-returning here symbols
 
-A procedure can install a synchronous exit for use by its callees. The symbol's identity selects the exit dynamically. The supplied body determines where control goes when invoked.
+A procedure can install a synchronous exit for use by its callees. `behave` selects the active installation by symbol identity. An outward `return` from the selected single-brace body has the same destination and cleanup obligations as one from an [explicitly forwarded `here` body](#direct-lexical-access). Every intervening call preserves the supplying activation, including calls across module boundaries and calls with no written `here` parameter.
 
 | Source form | Contract |
 | --- | --- |

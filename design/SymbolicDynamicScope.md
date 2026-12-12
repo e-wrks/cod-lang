@@ -1032,6 +1032,39 @@ H-185 specifies the call forms: `p(...)` resolves a lexical procedure; `perform 
 
 For example, replaying a saved handler with `perform @p(...)` can observe a different binding from calling it with `behave @p(...)`. [Procedure call forms](../spec/Calls.md#procedure-call-forms)
 
+### Forwarding a synchronous exit through a symbol
+
+In the [game example](../docs/IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop),
+suppose `runGame` calls `updateWorld`, which calls `handleInput`. With explicit
+[`here` forwarding](CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable),
+both helpers would take the two callbacks as arguments. With
+[here symbols](../spec/Calls.md#bottom-returning-here-symbols), the current bindings supply
+them implicitly. In both versions `return score` completes the particular invocation of
+`runGame` that supplied the body. The bare `return` completes the supplying `runApp`.
+A nested game shadows `@endGame` while continuing to use the same `@quitApp`.
+
+The [incoming effect check](#family-wide-effect-requirements-before-20) accounts for both
+symbols at `handleInput` and through `updateWorld`. The game supplies `@endGame` locally and
+passes the requirement for `@quitApp` on to its caller. The application supplies `@quitApp`.
+Independently check the lifetime of the selected body's lexical slots, actual owners and
+failure boundary. A saved binding can be restored only while those dependencies remain live.
+
+**Implementation approach.** Reuse the synchronous `here` descriptor and protected return
+path. Install the checked entry with its live lexical context and destinations. At `behave`,
+select that binding and invoke it under current dynamic bindings. Even a helper with no
+explicit callback must propagate an outward return from a callee. Carry its destination and
+payload through each helper's cleanup until the matching activation receives it. The installing
+procedure itself must recognize that destination even when its local installation discharged
+the incoming requirement. This also applies when the helper is compiled separately.
+
+Check both routes with the same events and cleanup trace. An inner win delivers 42, the
+restored outer game can deliver 43, and quitting from the nested game skips both pending
+score updates. A successful return passes ordinary catches. A failure preparing the score
+belongs to the invoking helper, while a failure escaping the body follows the installation's
+lexical failure boundary. Use the same [cleanup rules](../spec/Iteration.md#effects-failures-and-cleanup)
+on both routes. Only the explicit callback has a receiving call for a callback-level `break`.
+The installed body's `⊥` contract rules out normal feedback to the helper.
+
 ### Lexical calls and shadowing
 
 An inferred owner name in `where {owner o}` is a const lexical binding. Choose a different owner name if `o` already denotes a visible symbol. The owner’s ordinary access and allocation constraints still apply. [Owner bindings](RegionalOwnership.md#region-owners-with-root-policy-access)

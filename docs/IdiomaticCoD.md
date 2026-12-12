@@ -1331,6 +1331,11 @@ game. On `WindowClosed`, the selected body returns from `runApp`. Both scopes un
 `showScore` call never starts. A nested game installs its own `@endGame`. Returning to the outer
 game restores the outer game's destination.
 
+Think of each exit as a single-brace [`here` callback](#preserve-the-intended-control-destination)
+forwarded through the helpers. The dynamic binding supplies it implicitly. If you insert
+`updateWorld` between `runGame` and `handleInput`, it needs no callback parameters. The `return`
+in the selected body still leaves the invocation that installed it.
+
 Use `⊥` when code after the request must be unreachable in the requesting helper. A logging-only
 body that falls through fails that contract. For an event received on a worker, queue the event
 data and let the owning loop dispatch it. In a native event pump, return the event to CoD before
