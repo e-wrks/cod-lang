@@ -69,3 +69,9 @@ A double-braced full scope inside the body has its own callable completion. A bo
 | A cleanup failure is handled internally and cleanup completes without an escaping failure | Preserve the body transfer. No caught internal failure alone changes the for's outward completion. |
 | An ordinary cleanup exception escapes the generator | The new escaping failure completes the whole traversal under the ordinary exception replacement and return cancellation rules. |
 | Generator-owned deferred failures remain after their pass | Apply the [deferred failure rules](ResultsAndCleanup.md#deferred-failures-and-return-state). Retain the outstanding body exception separately in `body_exception`. An undeliverable pending return requires ordinary cancellation and exact release. |
+
+## Conditional loops
+
+`while (condition) { body }` is a pre-test loop with void completion. Evaluate the condition as a `bool` before every prospective iteration, including the first. A false test exits immediately. A true test enters the single-brace body. Falling through or executing a bare `continue` starts a fresh test. A bare `break` exits the nearest targeted loop without another test. This loop has no handoff or feedback payload. A `return` in the body reaches the enclosing callable. A departure from either the test or the body follows ordinary failure and cleanup rules and supplies no further test. Repetition uses bounded control stack, including when a cursor has no known length.
+
+The braces have the ordinary lexical scope rules. Run the cleanup due on each exit from an entered scope, and keep a defer registered with an enclosing full scope attached to that scope. A compound condition obeys ordinary short-circuit evaluation. For example, `while (a.has_current() && b.has_current())` does not test `b` on a false left test. See the [cursor traversal contracts](libraries/Collections.md#iterables-and-zipped-traversal).

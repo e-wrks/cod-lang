@@ -21,6 +21,8 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - Brackets on a type name apply its ordered arguments, as in `array[Int64, SheetRow]`. In an expression, `adjustments[row]` is an indexed operation. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
+The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
+
 ## Comma-separated lists
 
 These lists require commas between entries and allow one trailing comma in a nonempty list. Leading commas, empty interior entries, a second trailing comma and semicolons are syntax errors. Each construct retains its minimum number of entries. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.
@@ -127,6 +129,12 @@ Owner projection and an argument’s `value -> label` use their respective gramm
 **Compiler scope.** Production interprets the effective declarations in the selected module world. A client selecting only `cod/operators` cannot use a `monad` infix through that selection. A client also selecting `using "monad" { ($) }` obtains loose binding. The booter uses a fixed *standard subset*. For each family in that subset, check the canonical identity, rank and associativity against the effective declaration in its owning module. For example, if the subset includes `monad`’s `($)`, an owning declaration of `infix left 800 ($)` fails there. Diagnose a missing declaration in the defining module. The seed must read the bundled source reached during bootstrap. These are delivery requirements for the new declarations.
 
 The booter silently skips a custom fixity declaration and continues to the following module item. An unrelated family with a familiar spelling cannot acquire a standard interpretation. An unsupported infix use is diagnosed at its complete token, even when its declaration was skipped. [Independent vocabulary example](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+
+## Static Rune arrays
+
+In an expression, the builtin element type `Rune` followed by brackets containing exactly one double-quoted text literal, as in `Rune["--run"]`, constructs a readonly static array. Decode the literal using the ordinary source UTF-8 and escape rules, then emit one Rune per Unicode scalar in order. `Rune[""]` has zero elements, `Rune["--run"]` has five, `Rune["a界\u{1F680}"]` has three, and `Rune["\0"]` has one. Combining marks count separately. Malformed encoding, a surrogate or an out-of-range scalar is a located literal error.
+
+The annotation `"界":Rune` requires exactly one decoded scalar. Both `"":Rune` and `"ab":Rune` fail that requirement. An ordinary typed element list such as `Rune["a":Rune, "界":Rune]` still checks each element as a Rune. In `Rune[s]`, a runtime String `s` cannot supply a static Rune element or trigger text expansion. A value receiver `r[i]` uses ordinary indexing, and `array[Rune]` in a type position applies a type family. The array's owner is `static`. Its index domain comes from independently established array context, defaulting to `UInt32`; its elements contain no encoded-byte offsets. [Static array literals](../design/CollectionsAndBuiltinContainers.md#static-array-literals)
 
 ## Typed enum domains
 
