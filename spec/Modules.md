@@ -94,6 +94,8 @@ For names admitted to ordinary source fallback, explicit local declarations and 
 
 Selecting or re-exporting a type also carries its public [type-qualified methods](Calls.md#type-qualified-methods) and the defining head’s parent order. A type rename changes the qualifier spelling. An authorized import may contribute or override a member in the selected interpretation. A bare name still needs its own binding.
 
+For a [hash collection](libraries/Collections.md#selecting-key-operations), the key's selected public type view supplies the nominal hash member. The ordinary equality family has its own selection. For example, `using "./bin.cod" { AsciiBinCode, (==) }` selects both contributions for a new stock dictionary. A consumer receiving the existing dictionary uses its established key operations even if the consumer does not select that free family for its own source.
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)

@@ -60,7 +60,7 @@ A repeated owner variable denotes the same actual owner at that call. Two distin
 | `count:UInt64`, `val count:UInt64` | The containing instance stores the bits directly. The payload has its own initialization and write permissions. |
 | `ref shared:UInt64` | Required binding to a target in the same actual owner. Reading the target also requires its payload to be initialized. |
 | `ptr next:Node` | Nullable binding under the same owner. Dereference requires a presence proof or an admitted checked null path. |
-| `name:String` | Required same-owner immutable text. See [immutable text](libraries/String.md#immutable-text). |
+| `name:String`, `code:B` for a [String-backed opaque brand](#string-backed-opaque-brands) | Required same-owner immutable text with the declared type. See [immutable text](libraries/String.md#immutable-text). |
 | Typed `action` or receiver-bound `func` field | Same-owner receiver edge and checked callable interpretation. See [callable selection and storage](Calls.md#callable-selection-and-storage). |
 
 ### Lexical records
@@ -134,6 +134,23 @@ A named unit has a compile-time identity independent of a numeric representation
 | `amount:f64(m* <- cm <- mm)` | Permit conversion to `m`; a direct conversion wins, otherwise use the declared indirect route `mm → cm → m` when it connects the supplied unit to `m`. |
 
 An exact unit match needs no conversion. Where the parameter admits conversion, prefer a direct applicable conversion, then the declared connected itinerary, then a compile-time search for a unique path. If several routes remain, report the selected route and its alternatives. A compiler option may promote this warning to an error. Conversion and its ordinary numeric effects complete before the next argument. General compound-unit algebra and the fixed-width fraction representation have separate design work.
+
+## String-backed opaque brands
+
+```cod
+data CaseInsensitiveString =: String
+type BinKey = CaseInsensitiveString
+```
+
+The `data` declaration creates a distinct nominal type with the storage and lifetime rules of immutable `String`. The backing name must resolve to the builtin `String` identity, possibly through a transparent synonym. `BinKey` above is a synonym for the brand. A second `data` declaration creates a different type even with identical backing. The numeric form `type B =: String` is invalid. This form does not extend branding to arbitrary records, mutable builders or the `CString` refinement.
+
+Given a String-backed brand `B` and an initialized String selection `text`, `text:B` lends that target under the nominal type `B`. Given a key of this type, `key:String` lends its original String. Evaluate the operand once. Both conversions preserve the selected target, actual owner, access and lifetime. They allocate no backing, copy no bytes and perform no validation or normalization. A nullable source needs the ordinary presence proof. Rebinding the source slot leaves a completed selection intact. A live selection follows backing movement and cannot escape its owner. In particular, `(text:B):String is text` holds for an unchanged selection.
+
+Require the explicit conversion in either direction. Overload selection, parameter passing and field binding cannot insert it. A literal can supply the String operand of `"A1":B` under the [literal rules](Source.md#numeric-inference-and-text-literals). To change from B to a different String-backed brand C, write `(key:String):C`. Reject a direct `key:C`. To test for C-string eligibility use `(key:String):CString` with the ordinary [NUL check](libraries/String.md#immutable-text).
+
+The brand is non-bits. Ordinary reference and result loans retain the source owner. A `val` bits transfer or a loan outliving that owner is invalid. A field `code:B` is a required immutable text selection of type B under the same owner rule as `name:String`, including in an active sum alternative. Install a ready same-owner selection with `=`. The conversion supplies no writable place, allocation authority or transfer method. To retain the spelling independently, first construct text in the destination under its own allocation authority, then apply the brand there. [Text construction](libraries/String.md#immutable-text) · [Transfer and binding](#payload-transfer-and-place-selection)
+
+A brand can declare its own operators, members and nominal conformances. Its backing alone supplies none of String's equality, ordering, hashing, traversal or rendering behavior. The application defines the relation, including any treatment of case. [Hashable keys](libraries/Collections.md#hashable-keys) · [Worked example](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
 
 ## Payload transfer and place selection
 
