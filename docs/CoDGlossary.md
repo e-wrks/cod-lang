@@ -470,8 +470,13 @@ In `pick(1)`, the **untyped literal** participates in [dispatch](#from-a-name-to
 | `type Count = UInt64` | A transparent **synonym** gives the same type another name. |
 | `type Row =: UInt64` | A **numeric brand** has its own identity. Inherited arithmetic that produces `UInt64` under the backing rules returns `Row`. A wider numeric result requires explicit conversion. |
 | `data RowKey =: UInt64` | An **opaque brand** has its own identity. The backing grants neither arithmetic nor numeric literal matching. The author can define operators. |
+| `data AsciiBinCode =: String` | A String-backed **opaque brand** gives immutable text a distinct nominal identity. Conversion preserves the selected spelling, actual owner and lifetime. |
 
-[Brand boundaries](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands) · [Give row numbers a domain](IdiomaticCoD.md#give-row-numbers-a-domain)
+[Brand boundaries](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands) · [Give row numbers a domain](IdiomaticCoD.md#give-row-numbers-a-domain) · [String-backed opaque brands](../spec/Storage.md#string-backed-opaque-brands)
+
+#### Hashable
+
+`Hashable` is the nominal abstract type for a key that supplies a readonly `.hash()` function returning `UInt64`. A hash collection also needs key equality. Equal keys have equal hashes across owners. A hash match alone cannot establish equality. [Hashable keys](../spec/libraries/Collections.md#hashable-keys) · [Bin codes](IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
 
 #### Unit of measure
 

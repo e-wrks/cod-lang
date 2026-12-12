@@ -4,6 +4,16 @@
 
 Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equality compares the complete text, including bytes after an interior zero, and preserves differences between distinct Unicode sequences. A literal borrows immutable text from the image’s static owner. A runtime borrow retains its actual backing owner. A `name:String` field is a required, non-null selection of immutable text in the containing object’s actual owner. A region-backed representation must survive relocation. [Source text](../Source.md#numeric-inference-and-text-literals) · [Direct String fields](../Storage.md#stored-fields)
 
+A [String-backed opaque brand](../Storage.md#string-backed-opaque-brands) preserves the complete spelling and its owner. To obtain independent immutable text, `make String(input) in D` constructs the full sequence in the destination owner D. This requires allocation authority in D. The input loan remains usable for its own lifetime. Resolve a same-owner input across any backing movement during construction. A failure publishes no partial result.
+
+```cod
+# key is an AsciiBinCode in the scanner owner. D owns the destination field.
+const ref copy = make String(key:String) in D
+entry.code = copy:AsciiBinCode
+```
+
+The original text can expire after this installation. Binding `entry.code = key` directly requires the same actual owner. Builtin String also participates directly in [hash-based collections](Collections.md#hashable-keys) under its ordinary exact equality.
+
 `CString` is the NUL-free refinement. Its encoded length excludes a native terminator. A NUL-free literal may initialize a `CString` argument directly. A value declared `String` needs an explicit `:CString` assertion for that argument. Known failure rejects statically. A failed runtime check raises `TypeAssertionFailedError` before provider entry. A synchronous C adapter must supply stable bytes with an accessible trailing zero for the duration of the call. [Borrowing for C](../NativeInterop.md#borrowed-locations)
 
 The bundled `string` module publishes the canonical builtin type with `export String;`. A client can select its public member view with `using "string" String` and call `text.iter()`. The intrinsic type name remains available for annotations and literals in every module. The ordinary module selection rules govern visibility of library members. An explicit selection or a re-export carries the same type identity. A generic consumer uses the public members on the selected argument type view. [Module visibility](../Modules.md#visibility-and-family-identity)

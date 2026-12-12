@@ -33,6 +33,39 @@ func (const String in O).iter() -> RuneIter[O] where {const owner O} {
 view actual := argument.iter()
 view expected := Rune["--run"].iter()
 
+## Stock keys preserve the first bin spelling. Helpers are in the container design example.
+# bin.cod
+using "containers/interfaces" Hashable
+import "cod/operators" (==)
+using "./ascii_keys.cod" { equal_codes, code_hash }
+
+export data AsciiBinCode =: String
+data AsciiBinCode <: Hashable;
+
+export func const AsciiBinCode.hash() -> UInt64 {
+    return code_hash(self:String)
+}
+
+export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
+    where {const owner L, const owner R} {
+    return equal_codes(a:String, b:String)
+}
+
+## Client of bin.cod
+using "containers" { KeyedStore, dict }
+using "./bin.cod" { AsciiBinCode, (==) }
+
+const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+
+audit.put("A1", 1)
+audit.put("B2", 2)
+audit.put("a1", 3)
+
+stock.put("A1":AsciiBinCode, 1)
+stock.put("B2":AsciiBinCode, 2)
+stock.put("a1":AsciiBinCode, 3)
+
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3
 

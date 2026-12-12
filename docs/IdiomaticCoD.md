@@ -23,7 +23,7 @@ update the guide and the showcase together. Look up language terms in the
 - [Use knowhow to compare independently authored types](#use-knowhow-to-compare-independently-authored-types)
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
 - [Effects Composition](#effects-composition)
-- [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop)
+- [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop) and [bin codes](#keep-the-first-spelling-of-a-bin-code)
 - [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries), including [exits from nested event loops](#let-a-nested-input-handler-finish-the-right-loop)
 - [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols), including [the iterator protocol](#use-the-iterator-protocol-to-compare-two-inputs)
 - [Make module boundaries express intent](#make-module-boundaries-express-intent), including [single-file and multi-file namespaces](#choose-the-public-interface-for-the-workflow)
@@ -1197,15 +1197,67 @@ Each borrow depends on the slot’s actual owner. Choose an independent value wh
 must survive that owner. For a value containing references, decide which referenced data the report
 also needs to own.
 
-A map stores the first key it accepts for each equality class. Consider a bin code whose equality
-ignores case and whose hash gives equal codes the same `UInt64` result. Insert `"A1"`, then `"B2"`.
-Updating with `"a1"` changes the value at the first entry and preserves its spelling and position.
-The map owns the stored key, so the caller's original key can expire. Iteration lends a const key,
-including when it lends a writable value. Delete the first entry and reinsert `"a1"` to obtain
-the new spelling at the end.
-
 [Container pointer results](../design/CollectionsAndBuiltinContainers.md)
 [Interned map keys and iteration](../design/CollectionsAndBuiltinContainers.md#interned-map-keys-and-iteration)
+
+### Keep the first spelling of a bin code
+
+A scanner reads `"A1"`, `"B2"`, then `"a1"`. The audit dictionary records each distinct spelling.
+The stock dictionary treats ASCII upper and lower case alike and prints the first spelling on the
+packing slip. Lowercasing the stored key would lose the capital A.
+
+Give stock keys their own [opaque brand](../spec/Storage.md#string-backed-opaque-brands).
+The [two helpers](../design/CollectionsAndBuiltinContainers.md#one-spelling-two-key-types) fold
+ASCII A–Z identically and process the entire text, including any bytes after a zero. The equality
+operator compares the folded sequences. The hash member must give equal sequences the same result.
+
+```cod
+# bin.cod
+using "containers/interfaces" Hashable
+import "cod/operators" (==)
+using "./ascii_keys.cod" { equal_codes, code_hash }
+
+export data AsciiBinCode =: String
+data AsciiBinCode <: Hashable;
+
+export func const AsciiBinCode.hash() -> UInt64 {
+    return code_hash(self:String)
+}
+
+export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
+    where {const owner L, const owner R} {
+    return equal_codes(a:String, b:String)
+}
+```
+
+Select the brand with its nominal conformance and select its equality family when constructing
+`stock`. Both dictionaries live in the writable region `bins`. They use `noreuse` because the
+warehouse discards the whole region after this import.
+
+```cod
+using "containers" { KeyedStore, dict }
+using "./bin.cod" { AsciiBinCode, (==) }
+
+const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+
+audit.put("A1", 1)
+audit.put("B2", 2)
+audit.put("a1", 3)
+
+stock.put("A1":AsciiBinCode, 1)
+stock.put("B2":AsciiBinCode, 2)
+stock.put("a1":AsciiBinCode, 3)
+```
+
+Now `audit.len()` is 3. Visiting `stock` gives `"A1" → 3` followed by `"B2" → 2`. Remove the first
+entry and reinsert `"a1"` to put that spelling last. A visitor can read the original label with
+`key:String` even when the value slot is writable.
+
+For a runtime String `scan`, use `stock.lookup(scan:AsciiBinCode)`. The conversion borrows the
+scanner’s text. Inserting a new bin retains its original spelling in the stock owner, so the
+scanner can release its input afterwards. Use `String` directly when spelling determines identity.
+[Hashable keys and selection](../spec/libraries/Collections.md#hashable-keys)
 
 ## Choose control and cleanup boundaries
 
