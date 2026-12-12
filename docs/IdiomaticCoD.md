@@ -828,14 +828,64 @@ val through_generic <- compare_pair("--ru", Rune["--run"])
 
 Both calls return `LT`. Four Rune pairs compare equal, then the left cursor is exhausted while the right still has `"n":Rune`. The array belongs to the static owner. A runtime text argument can belong to a different owner. To see what module selection contributes, replace the adapter selection with `using "ordering"` in a client with no other text adapter. The contract and operation are visible, but the required implementation for these operands is missing. An unrelated free function with the same name cannot satisfy the constraint. A procedure-only cursor needs an implementation and calling context that admit its procedure operations. For an order intrinsic to one domain type, use `Comparable[T]` and `cmp`. [Ordering](../spec/libraries/Ordering.md) · [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
 
-### Match a flag against a static spelling
+### Match a scanned seal to a manifest
 
-The classifier takes its `CString` argument through a readonly `String` formal. Use the selected `cross_cmp` for exact equality. For a prefix, use `zip` from `containers` and count matching Runes. A mismatch returns from the classifier immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+A scanner can check whether two seal numbers match even when there is no useful order on seals. Publish just the equality operation for that direction.
 
 ```cod
+# seals.cod
+import "ordering" CrossEq
+
+export data ScannedSeal { serial:UInt64 }
+export data ManifestSeal { serial:UInt64 }
+
+knowhow CrossEq[ScannedSeal,ManifestSeal] {
+    func cross_eq(scan:const ScannedSeal in S, expected:const ManifestSeal in M) -> bool
+        where {const owner S, const owner M} {
+        return scan.serial == expected.serial
+    }
+}
+
+export CrossEq
+export cross_eq
+```
+
+A helper shared by scanners and other clients can ask for the one operation it uses.
+
+```cod
+# matching.cod
+using "ordering" { CrossEq, cross_eq }
+
+export func matches(a:const A in L, b:const B in R) -> bool
+    where {A, B, CrossEq[A,B], const owner L, const owner R} {
+    return cross_eq(a, b)
+}
+```
+
+```cod
+# In the receiving module, with scan and expected in their respective owners
+using "./matching.cod" matches
+using "./seals.cod" CrossEq
+val accepted <- matches(scan, expected)
+```
+
+A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the free operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
+
+### Match a flag against a static spelling
+
+The classifier receives its `CString` argument through a readonly `String` formal. For an exact match, select `cross_eq` and the text adapter’s `CrossComparable` head. With no separate equality implementation, `cross_eq` tests the adapter’s one comparison result against `EQ`. A client selecting `matches` from `matching.cod` can use that same adapter to satisfy the helper’s `CrossEq` constraint. For example, `matches("--run", Rune["--run"])` returns true. The adapter is a function for these two inputs, so the classifier can be a function too.
+
+For a prefix, use `zip` and count matching Runes. A mismatch returns immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+
+```cod
+using "ordering" cross_eq
+using "./text_order.cod" CrossComparable
+using "containers" zip
+using "string" String
+
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool where {const owner S, const owner T} {
-    if (!prefix) return cross_cmp(text, spelling) == EQ
+    if (!prefix) return cross_eq(text, spelling)
 
     val matched:UInt64 <- 0
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
@@ -846,7 +896,7 @@ func matches_argument(text:const String in S, spelling:const array[Rune] in T,
 }
 ```
 
-With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. The same spelling and argument rules appear in the booter’s flag classifier. Its numeric-limit parser shows a separate use of Rune traversal. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
+With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. Compare these spelling rules with the booter’s flag classifier and the Rune traversal in its numeric-limit parser. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 ## Choose a callable by its dependencies
 

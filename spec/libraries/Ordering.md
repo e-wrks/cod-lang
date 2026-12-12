@@ -17,15 +17,37 @@ knowhow CrossComparable[A,B] {
         where {const owner L, const owner R}
 }
 
+knowhow CrossEq[A,B] {
+    proc cross_eq(a:const A in L, b:const B in R) -> bool
+        where {const owner L, const owner R}
+}
+
 export Comparable
 export cmp
 export CrossComparable
 export cross_cmp
+export CrossEq
+export cross_eq
 
-default { Ordering {..}, Comparable, cmp, CrossComparable, cross_cmp }
+default { Ordering {..}, Comparable, cmp, CrossComparable, cross_cmp, CrossEq, cross_eq }
 ```
 
-The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. A use of `cmp` or `cross_cmp` additionally needs a selected implementation. The two families have independent identities even when their operand types coincide.
+The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The free families `cmp`, `cross_cmp` and `cross_eq` have distinct identities, even when the operand types coincide. A call needs an implementation in the selected interpretation.
+
+## Cross-type equality
+
+`CrossEq[A,B]` asks whether a value of `A` and a value of `B` match under the selected relation. Each operand is a readonly loan. The actual owners may coincide or differ. An implementation can answer equality alone. For example, a scanned seal can match the seal on a manifest without either type defining an order.
+
+Resolve a direct `cross_eq(a,b)` or a constraint `CrossEq[A,B]` for the ordered pair of actual types as follows.
+
+1. Select among applicable explicit `CrossEq` implementations by the [ordinary knowhow rules](../Calls.md#knowhow-constraints-and-free-operations). A unique selection supplies the answer without requiring an order. An ambiguity or a failed check on the selected operation is an error, even if a comparison is available.
+2. Only when no explicit implementation applies, use the selected `CrossComparable[A,B]` for that pair. A missing or ambiguous comparison is an error at this demand. The derived operation prepares both operands once in written order, invokes the selected `cross_cmp` once and returns true exactly for `EQ`. Propagate a departure without producing a Boolean or trying another implementation.
+
+The derived operation preserves the comparison's callable kind, owner requirements and effects. A `func` caller can use a function comparison. A procedure comparison requires a context that admits procedure calls.
+
+A generic body can discharge a `CrossEq[A,B]` requirement from its own `CrossComparable[A,B]` constraint. Use the comparison already selected for that constraint. If the body has a resolved `CrossEq[A,B]` constraint, use and forward that choice, including the particular comparison when derived. Nested calls do not search again for the implementation. A bare `cross_eq` call still needs the free family in the body's definition world. [Selecting the head and operation](../Modules.md#selecting-knowhow-implementations)
+
+The implication is specific to the `CrossComparable` and `CrossEq` identities declared by `ordering`. Renaming them preserves it. An unrelated head with the same spelling has no such rule. Equality alone supplies no order or reverse direction. Ordinary `==`, hashing and the [key laws](Collections.md#keys-and-traversal-order) remain independent. Explicit equality for the same relation must agree with the comparison's `EQ` result. This is an obligation on the author. An equality call runs only the chosen operation.
 
 ## Natural and cross-type order
 
