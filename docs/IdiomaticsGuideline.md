@@ -93,7 +93,7 @@ order, control destination or release responsibility. Assertions that a form is 
 
 ### 9. Use a consistent conceptual vocabulary
 
-Use the [shared CoD glossary](CoDGlossary.md) across guides, papers and implementation discussions. Give a concept one definition in General whenever programmers and designers or implementers need it to discuss behavior, an interface, a diagnostic or tool coverage. A reader-specific section can link to that definition. Reserve specialist definitions for work particular to that audience. Link to the governing contract when an example depends on its precise scope.
+Use the [shared CoD glossary](Glossary.md) across guides, papers and implementation discussions. Give a concept one definition in General whenever programmers and designers or implementers need it to discuss behavior, an interface, a diagnostic or tool coverage. A reader-specific section can link to that definition. Reserve specialist definitions for work particular to that audience. Link to the governing contract when an example depends on its precise scope.
 
 Distinguish bits transfer, reference binding, target writes, declared place aliasing, runtime target
 aliasing, name/identity aliasing, ownership transfer and graph transfer. Use the

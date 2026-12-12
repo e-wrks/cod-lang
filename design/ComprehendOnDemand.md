@@ -4,25 +4,25 @@
 
 人类和智能体应当能够用最适于思考和沟通的形式共同创作业务逻辑。机器应当能够用最适于检查、存取和执行的结构实现它。连接两者的工作包括理解业务、选择表示、构造实现，以及解释**凭什么相信这个实现达成了原意**。
 
-我们用 [CoD](../docs/CoDGlossary.md#project-and-tools) 的一次方、二次方和三次方为三个阶段命名。上标标记研究目标的递进，与语言版本、类型层级及编译趟数无关。
+我们用 [CoD](../docs/Glossary.md#project-and-tools) 的一次方、二次方和三次方为三个阶段命名。上标标记研究目标的递进，与语言版本、类型层级及编译趟数无关。
 
 | 阶段 | 要回答的问题 | 交付给下一步的东西 |
 | --- | --- | --- |
-| **CoD¹ · 当前的 CoD 设计与实现** | 怎样让机器直接使用领域程序？ | 有类型、可检查的程序图，以及能解释其指令和[效应（effects）](../docs/CoDGlossary.md#effect-symbol)的原生执行机制。 |
+| **CoD¹ · 当前的 CoD 设计与实现** | 怎样让机器直接使用领域程序？ | 有类型、可检查的程序图，以及能解释其指令和[效应（effects）](../docs/Glossary.md#effect-symbol)的原生执行机制。 |
 | **CoD² · Comprehend on Demand，按需理解** | 怎样从业务意图得到合适的对象模型，又能解释每个关键选择？ | 形式化的业务约定、智能体构造的 CoD¹ 实现，以及可独立核验的对应关系和证明。 |
 | **CoD³ · Compile on Demand，完整的按需编译** | 当具体需求出现时，怎样把已经理解的业务逻辑编译成适合目标环境的机器码？ | 从业务约定经面向对象（OO）的实现到原生执行的完整路径，以及在条件变化时判断哪些成果仍然有效的依据。 |
 
-本文延伸[区域语义平台设计纲领](RegionalSemanticPlatformCharter.md)。文中专用术语可直接查阅 [CoD 词汇表](../docs/CoDGlossary.md)。CoD¹ 包括正在建设的目标，CoD²、CoD³ 是研究方向。下文的形式记号和业务案例用于说明这些方向。已发布的语言契约以[相应版本的规格](https://github.com/e-wrks/cod-lang/tree/v0.3.0/spec)为准。
+本文延伸[《CoD 设计纲领》](Manifesto.md)。文中专用术语可直接查阅 [CoD 词汇表](../docs/Glossary.md)。CoD¹ 包括正在建设的目标，CoD²、CoD³ 是研究方向。下文的形式记号和业务案例用于说明这些方向。已发布的语言契约以[相应版本的规格](https://github.com/e-wrks/cod-lang/tree/v0.3.0/spec)为准。
 
-三个阶段之间有一个刻意的张力。**CoD¹ 彻底排除[闭包（closure）](../docs/CoDGlossary.md#closure)这一语言抽象。CoD² 把闭包放在业务创作的中心，并负责在实现中消解闭包。CoD³ 将由此得到的 CoD¹ 实现按需编译为机器码。**
+三个阶段之间有一个刻意的张力。**CoD¹ 彻底排除[闭包（closure）](../docs/Glossary.md#closure)这一语言抽象。CoD² 把闭包放在业务创作的中心，并负责在实现中消解闭包。CoD³ 将由此得到的 CoD¹ 实现按需编译为机器码。**
 
 ## 一门语言面对三种工作
 
-在 [2003 年的 Scheme 讨论](https://people.csail.mit.edu/gregs/ll1-discuss-archive-html/msg03277.html)里，Guy Steele 从只有一个 `apply` 方法的对象看闭包。Anton van Straaten 又从闭包出发，把[方法分派](../docs/CoDGlossary.md#from-a-name-to-a-call)本身写成一段计算。那则禅宗公案值得留下的问题是，**在眼前这项工作中，我们希望哪些结构直接可见，哪些细节可以交给别人推导？**
+在 [2003 年的 Scheme 讨论](https://people.csail.mit.edu/gregs/ll1-discuss-archive-html/msg03277.html)里，Guy Steele 从只有一个 `apply` 方法的对象看闭包。Anton van Straaten 又从闭包出发，把[方法分派](../docs/Glossary.md#from-a-name-to-a-call)本身写成一段计算。那则禅宗公案值得留下的问题是，**在眼前这项工作中，我们希望哪些结构直接可见，哪些细节可以交给别人推导？**
 
-机器要识别同一个对象，找到它的状态，判断谁可以读写、谁负责释放，选定可调用的方法，追踪一次修改影响的其他程序。CoD¹ 优先让这些事实显式存在于类型、[接收者（receiver）](../docs/CoDGlossary.md#receiver)、[所有者（owner）](../docs/CoDGlossary.md#owner)和图的边上。标准库以[具名 OO 成员](../spec/Storage.md#named-library-capabilities)表达由独立类型实现的能力。算法可以写成自由操作，跨类型的关系可以用 [`knowhow`](../docs/CoDGlossary.md#knowhow) 表达。社区库可以选择自己的组织方式。
+机器要识别同一个对象，找到它的状态，判断谁可以读写、谁负责释放，选定可调用的方法，追踪一次修改影响的其他程序。CoD¹ 优先让这些事实显式存在于类型、[接收者（receiver）](../docs/Glossary.md#receiver)、[所有者（owner）](../docs/Glossary.md#owner)和图的边上。标准库以[具名 OO 成员](../spec/Storage.md#named-library-capabilities)表达由独立类型实现的能力。算法可以写成自由操作，跨类型的关系可以用 [`knowhow`](../docs/Glossary.md#knowhow) 表达。社区库可以选择自己的组织方式。
 
-人类和智能体讨论业务时，往往先关心一件事如何做成。询价成功才订舱，订舱成功才归档。[`monad` 的组合式写法](../docs/CoDGlossary.md#action-composition) `request >>= book >>= report` 让读者在一行里看见这个顺序。一个阶段内部如何保存状态，可以留到单独讨论该阶段时再展开。反过来，当工作转到追查一次错误、修改共享策略时，具名实体和显式关系又很适合人和智能体阅读。[发运与归档](../docs/IdiomaticCoD.md#effects-composition)
+人类和智能体讨论业务时，往往先关心一件事如何做成。询价成功才订舱，订舱成功才归档。[`monad` 的组合式写法](../docs/Glossary.md#action-composition) `request >>= book >>= report` 让读者在一行里看见这个顺序。一个阶段内部如何保存状态，可以留到单独讨论该阶段时再展开。反过来，当工作转到追查一次错误、修改共享策略时，具名实体和显式关系又很适合人和智能体阅读。[发运与归档](../docs/IdiomaticCoD.md#effects-composition)
 
 整体论（Holism）促使我们问整个业务必须成立的性质是什么。还原论（Reductionism）促使我们寻找能逐项实现和验证的构件。两种范式都能承担这两类工作。**组合性（Compositionality）的价值，在于说明根据各部分的哪些保证、按怎样的连接规则，可以推出整体的保证。** 这也是 CoD² 对形式系统的首要要求。
 
@@ -34,12 +34,55 @@
 
 | 作者要做的事 | CoD¹ 的表达 | 可以依赖的事实 |
 | --- | --- | --- |
-| 选定无须环境的计算 | [函数值（function value）](../docs/CoDGlossary.md#function-value) | 选中无捕获的函数代码。 |
-| 在调用者仍然活跃时就地执行或转发一段行为 | [`here`](../docs/CoDGlossary.md#here) 同步回调 | 在提供回调的[那一次调用](../docs/CoDGlossary.md#lexical-scope)中按权限读写变量。回调不能逃逸，转发时仍保留原来的[返回去向](../docs/CoDGlossary.md#full-scope-and-return-destination)和借用期限。 |
-| 保存一项带状态的计算或工作 | 显式构造数据 receiver，按契约使用 [functor value](../docs/CoDGlossary.md#functor-value) 或 [`action`](../docs/CoDGlossary.md#action) | 状态由有类型的字段和边承担。调用视图[借用](../docs/CoDGlossary.md#loan) receiver，[区域](../docs/CoDGlossary.md#region-and-root)中的相应字段保留指向同一 owner 内 receiver 的边。 |
-| 调用时使用当前环境提供的能力 | 动态安装的[效应符号（effect symbol）](../docs/CoDGlossary.md#effect-symbol) | 依赖受检查，调用使用当时有效的绑定，离开安装作用域时恢复。 |
+| 选定无须环境的计算 | [函数值（function value）](../docs/Glossary.md#function-value) | 选中无捕获的函数代码。 |
+| 把一段控制结构交给库执行，保留从外层返回的能力 | [`here`](../docs/Glossary.md#here) 同步调用与转发 | 单花括号体可以访问[提供者那次调用](../docs/Glossary.md#lexical-scope)的活跃变量，并保留原来的[控制去向](../docs/Glossary.md#full-scope-and-return-destination)。跨层返回仍要完成沿途清理，回调不能逃逸。 |
+| 保存一项带状态的计算或工作 | 显式构造数据 receiver，按契约使用 [functor value](../docs/Glossary.md#functor-value) 或 [`action`](../docs/Glossary.md#action) | 状态由有类型的字段和边承担。调用视图[借用](../docs/Glossary.md#loan) receiver，[区域](../docs/Glossary.md#region-and-root)中的相应字段保留指向同一 owner 内 receiver 的边。 |
+| 调用时使用当前环境提供的能力 | 动态安装的[效应符号（effect symbol）](../docs/Glossary.md#effect-symbol) | 依赖受检查，调用使用当时有效的绑定，离开安装作用域时恢复。 |
 
 允许编译器选择寄存器、栈或合法的作用域内后备存储。若程序企图让一次词法访问超出其有效期，编译器不能靠装箱共享变量、保留整个栈帧或延长 owner 寿命来接受它。社区库仍然可以用对象实现高阶组合，所有保存和调用都遵守同一组规则。即使从数学上可以把某个可调用对象看作闭包，也不能据此推导出任何额外的存储权限。[无闭包的语言模型](CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [显式生命周期](GlobalVariablesDoneRight.md#explicit-lifetimes-without-closures) · [v0.3.0 可调用形式](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#callable-selection-and-storage)
+
+### 一对花括号决定谁在返回
+
+把一段代码交给库，作者至少有两种意图。有时它要算出一个值，交还给库继续加工。有时它已经算出了外层问题的答案。读到 `return` 那一行，能分清这两件事吗？
+
+Julia 的 [`do` 块](https://docs.julialang.org/en/v1/manual/functions/#Do-Block-Syntax-for-Function-Arguments)把匿名函数写在调用后面，作为第一个实参传入。下面的 `return 7` 从这个匿名函数返回。两次加法都会执行，`demo()` 得到 108。[Julia 对 `return` 的说明](https://docs.julialang.org/en/v1/base/base/#return)
+
+```julia
+plus_one(body) = body() + 1
+
+function demo()
+    n = plus_one() do
+        return 7
+    end
+    return n + 100
+end
+```
+
+CoD 也能把正文写在调用后面。作者还可以选择是否在这里建立一个新的返回边界。
+
+```cod
+func plus_one(here body() -> UInt64) -> UInt64 {
+    body() + 1
+}
+
+proc demo() -> UInt64 {
+    val n <- plus_one() { return 7 }
+    return n + 100
+}
+```
+
+| 只替换 `plus_one()` 后面的正文 | 谁拿到 7 | `demo()` 的结果 |
+| --- | --- | --- |
+| `{{ return 7 }}` | `body()` 返回给 `plus_one`，与上面 Julia 例子的返回去向相同。 | 108 |
+| `{ continue 7 }` | 这一次 `body()` 调用得到反馈。 | 108 |
+| `{ break 7 }` | 整个 `plus_one()` 调用直接交付 7，跳过加一。 | 107 |
+| `{ return 7 }` | `demo` 的调用者直接得到 7，两次加法都跳过。 | 7 |
+
+写一段独立计算时，Julia 的 `do … end` 和 CoD 的双花括号都很自然。单花括号的价值在于**让库定义的控制结构读起来像语言自带的控制结构**。把遍历交给库，原来循环体里的 `return` 仍然可以结束外层过程。中间加几层同步转发，业务作者也不必逐层约定特殊返回值。代价是增减一层花括号足以改变程序的答案，格式化和重构都须保留这层含义。
+
+把加法换成[运费结算](../docs/IdiomaticCoD.md#preserve-the-intended-control-destination)，就能看出这个区别值多少钱。基础运费 100，附加费 7，客户获准全额免运费。若免单正文把 0 交还给计算附加费的步骤，后面仍要加上基础运费，客户就会被收取 100。若它从整次运费结算中[跨层返回](Manifesto.md#35-用-here-把结构化控制带进库里) 0，才兑现了全额免单。
+
+因此，Comprehension 在解释一份翻译时，要能回答业务方的追问。**“你证明了算出来的是零。凭什么说客户最后应付的运费也是零？”** 证据应当从免运费条件一直追到最终交付的运费总额，指出哪次加法被跳过、哪些清理仍须完成，以及清理失败会怎样影响交付。
 
 ### 原生的领域机器，直接解释的业务图
 
@@ -53,15 +96,15 @@
 
 任一仓接受即结束该次路由。这里有四个节点，F 有两条入边。同一批订单中若有两单分别从 R 和 U 到达 F，就要各自发出一次预订请求。[仓储路由案例](https://github.com/e-wrks/cod-effects/blob/9fd44b29ef74f49d4d81ed367882aeb04cb4f38f/papers/AlgebraicEffectsIsAllYouNeed.md#two-entries-share-one-fallback)
 
-[程序、执行实例与执行环境](RegionalSemanticPlatformCharter.md#32-程序执行实例与环境分离)各有自己的生命周期。
+[程序、执行实例与执行环境](Manifesto.md#32-程序执行实例与环境分离)各有自己的生命周期。
 
-1. **程序**保存在磁盘支持的内存区域（[DBMR](../docs/CoDGlossary.md#dbmr)）中。其有向图允许共享和环（[DCG](../docs/CoDGlossary.md#dcg)），具体领域可以收紧约束，例如这里要求可达路由无环。节点保存仓库、拒绝分支等领域信息。同一区域内的[相对引用](../docs/CoDGlossary.md#relocation)使图在另一基址打开时仍能指向同一个备用节点。
+1. **程序**保存在磁盘支持的内存区域（[DBMR](../docs/Glossary.md#dbmr)）中。其有向图允许共享和环（[DCG](../docs/Glossary.md#dcg)），具体领域可以收紧约束，例如这里要求可达路由无环。节点保存仓库、拒绝分支等领域信息。同一区域内的[相对引用](../docs/Glossary.md#relocation)使图在另一基址打开时仍能指向同一个备用节点。
 2. **执行实例**携带这一次的订单、当前位置和临时状态。一次执行结束，程序仍可处理下一单。
-3. **执行环境**为预订请求 [`@reserve`](../docs/CoDGlossary.md#effect-symbol) 安装[处理程序（handler）](../docs/CoDGlossary.md#handler)。预览可以记录请求并按脚本回复，实盘可以执行库存预订。调用者须知道两种解释各自承诺什么，尤其是原子性、失败和重试。
+3. **执行环境**为预订请求 [`@reserve`](../docs/Glossary.md#effect-symbol) 安装[处理程序（handler）](../docs/Glossary.md#handler)。预览可以记录请求并按脚本回复，实盘可以执行库存预订。调用者须知道两种解释各自承诺什么，尤其是原子性、失败和重试。
 
-[HLVM](../docs/CoDGlossary.md#hlvm)（High Level Virtual Machine）直接解释 DBMR 里的 DCG。领域指令可以由可调用的区域数据对象承载。兼容的执行器已经具备原生编译的调用方法和 handler。发布一张用现有指令组成的新图，执行器检查其类型连接和所需解释后即可运行。持久节点里无需保存本进程的代码地址、栈帧或这次安装的 handler。[v0.3.0 区域图与持久镜像](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md)
+[HLVM](../docs/Glossary.md#hlvm)（High Level Virtual Machine）直接解释 DBMR 里的 DCG。领域指令可以由可调用的区域数据对象承载。兼容的执行器已经具备原生编译的调用方法和 handler。发布一张用现有指令组成的新图，执行器检查其类型连接和所需解释后即可运行。持久节点里无需保存本进程的代码地址、栈帧或这次安装的 handler。[v0.3.0 区域图与持久镜像](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md)
 
-这给[代数效应（Algebraic Effects）](../docs/CoDGlossary.md#handler)一个具体用途。业务程序决定何时请求预订、怎样根据回复继续，环境决定怎样履行请求。这里用一次回复就能决定后续路线。[持久续延、多次恢复](RegionalSemanticPlatformCharter.md#62-续延与持久执行边界)、外部事务恰好一次执行各有额外义务。[解释与执行边界](RegionalSemanticPlatformCharter.md#6-effects-解释与-llvm-原生执行)
+这给[代数效应（Algebraic Effects）](../docs/Glossary.md#handler)一个具体用途。业务程序决定何时请求预订、怎样根据回复继续，环境决定怎样履行请求。这里用一次回复就能决定后续路线。[持久续延、多次恢复](Manifesto.md#62-续延与持久执行边界)、外部事务恰好一次执行各有额外义务。[解释与执行边界](Manifesto.md#6-effects-解释与-llvm-原生执行)
 
 **在这一阶段，预先编译好领域机器就足以执行词汇范围内的新业务图。** 对一张具体图再生成一次机器码，可能消除分派、内联多个节点、提前计算稳定条件。一次领域指令若已经由原生方法完成大量工作，或者主要耗时来自库存服务，剩下的解释开销可能很小。再次生成机器码的边际收益有待测量。CoD¹ 因而给后两阶段留下一个可运行、可观测的比较基准。
 
@@ -85,7 +128,7 @@ urgent = tryAt(C, backup)
 
 闭包让作者把仓库和拒绝后的行为放进定义环境，保留订单作为调用输入。预订由执行时的解释提供。业务讨论可以先回答一个更重要的问题，**超时算不算拒绝？** 在这个例子中，超时按故障处理。若第一家仓已经成功预订，只是回复丢失，擅自改试下一家会有重复预订的风险。
 
-CoD² 应让作者尽早检查订单和仓库的领域类型、分支是否覆盖全部回复、[effect 需求](../docs/CoDGlossary.md#family-wide-effect-requirement)、失败能否传播，以及组合时交接的值和权限是否满足下一步。对于尚未决定的业务含义，系统应给出能区分候选解释的输入和后果。人类决定可接受的业务承诺，智能体把决定写回可检查的约定。
+CoD² 应让作者尽早检查订单和仓库的领域类型、分支是否覆盖全部回复、[effect 需求](../docs/Glossary.md#family-wide-effect-requirement)、失败能否传播，以及组合时交接的值和权限是否满足下一步。对于尚未决定的业务含义，系统应给出能区分候选解释的输入和后果。人类决定可接受的业务承诺，智能体把决定写回可检查的约定。
 
 从 CoD² 进入 CoD¹ 时，每个自由变量都需要有可解释的去处。以价格上限为例，构造过滤器时上限为 100，随后调整为 70，再送来价格 80。捕获当时的值会接受，观察同一项可变配置会拒绝。若原意要求观察更新，就得证明实现选择了正确的目标、读取时刻和有效寿命。做不到时，应指出缺少的条件。把 100 复制进字段虽然能通过存储检查，却改变了这个业务答案。[活绑定与快照](ParserCombinatorLibSupport.md#lexical-composition-or-an-independently-owned-plan)
 
@@ -120,7 +163,7 @@ backorder ≈ Z
 
 第一条由缺货操作的定义成立。第二条的两边都先为当前订单请求同一个仓库 w。接受时都返回 w，故障时都传播同一个故障。只有拒绝才继续，此时两边已经发出相同的请求、收到相同的回复，余下部分恰好可以用前提 `next ≈ n`。用 B 代入得到 `backup ≈ F`，再分别用 A、C 代入得到 `retail ≈ R` 和 `urgent ≈ U`。
 
-这条证明能用于许多路线。即使两条路线各自持有一份 F 的副本，上述推导也成立。因此还要单独检查 `R.on_decline` 和 `U.on_decline` 的[目标身份](../docs/CoDGlossary.md#three-kinds-of-aliasing)。**明确一份证明看不见什么，和给出这份证明同样重要。**
+这条证明能用于许多路线。即使两条路线各自持有一份 F 的副本，上述推导也成立。因此还要单独检查 `R.on_decline` 和 `U.on_decline` 的[目标身份](../docs/Glossary.md#three-kinds-of-aliasing)。**明确一份证明看不见什么，和给出这份证明同样重要。**
 
 ### 一段应当能够展开核验的回答
 
@@ -163,7 +206,7 @@ backorder ≈ Z
 >
 > 仓许，则自是仓发。仓辞，则以是单行后策。遇故，则告其故而止。
 
-“合之为策”时已有仓与后策，对应上文用 `tryAt(w, next)` 构造[闭包](../docs/CoDGlossary.md#closure)。“及受单”才引入这一单，对应调用时传入 `order`。这里可以研究**指代和省略怎样表达绑定**。“其仓”须指回定策时所择的仓，“是单”须指向本次受理的订单。若把“以是单”省去，文法凭什么仍能确定交给后策的是哪一单？若上下文中有两张订单都说得通，系统应能指出歧义所在，请作者明言。
+“合之为策”时已有仓与后策，对应上文用 `tryAt(w, next)` 构造[闭包](../docs/Glossary.md#closure)。“及受单”才引入这一单，对应调用时传入 `order`。这里可以研究**指代和省略怎样表达绑定**。“其仓”须指回定策时所择的仓，“是单”须指向本次受理的订单。若把“以是单”省去，文法凭什么仍能确定交给后策的是哪一单？若上下文中有两张订单都说得通，系统应能指出歧义所在，请作者明言。
 
 再看两句很容易被当作同一条业务规则的话。试给“则”和“惟……乃……”约定不同的推理方向。
 
@@ -190,13 +233,14 @@ backorder ≈ Z
 
 - 只取消零售备用仓，可以沿用预订指令的实现和局部证明，重新检查改动的边与受影响的路线。
 - 将预订服务的超时从“故障”改为“结果未知，须对账”，原来的回复分类已经不完整。应重新讨论业务语义和恢复义务。
-- 换目标处理器而业务约定不变，通常可以沿用业务推导，重新核查布局、[原生接口](../docs/CoDGlossary.md#native-provider-and-abi)与生成代码所依赖的条件。
+- 年度索引超过 4 GiB，改用 64 位[图指针](../docs/Glossary.md#graph-pointer-width)。需要核对新布局、容量和读取程序。若索引仍把每件商品映射到原来的仓库记录，并且查询顺序等业务所依赖的行为都保持不变，原来的选仓推导就能沿用。
+- 换目标处理器而业务约定不变，通常可以沿用业务推导，重新核查布局、[原生接口](../docs/Glossary.md#native-provider-and-abi)与生成代码所依赖的条件。
 
-这就是 Comprehend **on Demand**。把已经理解的东西留下来，让新问题触发有针对性的再理解。提出候选修改、发布业务程序、获准执行库存操作，三者的权限分别授予。[可信检查核心](RegionalSemanticPlatformCharter.md#54-元程序与可信检查核心) · [权限与审阅](RegionalSemanticPlatformCharter.md#103-权限审阅与执行分离)
+这就是 Comprehend **on Demand**。把已经理解的东西留下来，让新问题触发有针对性的再理解。提出候选修改、发布业务程序、获准执行库存操作，三者的权限分别授予。[可信检查核心](Manifesto.md#54-元程序与可信检查核心) · [权限与审阅](Manifesto.md#103-权限审阅与执行分离)
 
 ## CoD³ · 从已理解的业务到机器码
 
-完整的 Compile on Demand 从一项具体业务需求出发。它可以复用 CoD² 已经给出的设计，也可以在所依赖的条件改变时请求新的理解。选定并检查 OO 实现后，由编译器针对所选[模块世界（module world）](../docs/CoDGlossary.md#module-world-and-tls-world)中的解释、类型、布局、能力契约和目标环境生成机器码。
+完整的 Compile on Demand 从一项具体业务需求出发。它可以复用 CoD² 已经给出的设计，也可以在所依赖的条件改变时请求新的理解。选定并检查 OO 实现后，由编译器针对所选[模块世界（module world）](../docs/Glossary.md#module-world-and-tls-world)中的解释、类型、布局、能力契约和目标环境生成机器码。
 
 ```text
 人类与智能体共同创作的业务逻辑
@@ -213,6 +257,6 @@ CoD¹    显式的对象、区域、调用与 effects
 
 **CoD³ 的范围是这条从意图到原生执行的完整路径。** 即使从未给 CoD¹ 的图解释器增加即时编译（JIT），智能体也可以把一项具体业务构造为可独立编译的 CoD¹ 源程序。反过来，单给一张 DCG 生成机器码，仍然没有回答这张图为何表达了原意。两项研究可以独立推进。
 
-同一业务既可由 HLVM 解释又可由生成的 OO 实现执行时，给它们相同输入和 effect 回复，比较请求轨迹、结果、失败、可观察的[清理](../docs/CoDGlossary.md#cleanup-and-completion)和[图发布](../spec/Regions.md#publishing-a-private-graph)。另行检查必须保留的源图身份和编辑关系。两条路径若共同依赖同一个有误的翻译，就可能一起出错，因此还需要独立的业务约定和反例。CoD² 的业务证明本身也不证明编译器、原生 handler 或目标机器正确。
+同一业务既可由 HLVM 解释又可由生成的 OO 实现执行时，给它们相同输入和 effect 回复，比较请求轨迹、结果、失败、可观察的[清理](../docs/Glossary.md#cleanup-and-completion)和[图发布](../spec/Regions.md#publishing-a-private-graph)。另行检查必须保留的源图身份和编辑关系。两条路径若共同依赖同一个有误的翻译，就可能一起出错，因此还需要独立的业务约定和反例。CoD² 的业务证明本身也不证明编译器、原生 handler 或目标机器正确。
 
-机器码依赖具体条件。把模拟库存的解释内联后，切到实盘必须重新选择或生成相容的代码。程序版本和理解成果仍应可供重新审阅。沿用现有工具链分工，[`cod`](../docs/CoDGlossary.md#project-and-tools) 追求宿主快速编译和直接运行，[`cfe`](../docs/CoDGlossary.md#project-and-tools) 面向优化及交叉构建。[执行与特化](RegionalSemanticPlatformCharter.md#63-原生实现与特化)
+机器码依赖具体条件。把模拟库存的解释内联后，切到实盘必须重新选择或生成相容的代码。程序版本和理解成果仍应可供重新审阅。沿用现有工具链分工，[`cod`](../docs/Glossary.md#project-and-tools) 追求宿主快速编译和直接运行，[`cfe`](../docs/Glossary.md#project-and-tools) 面向优化及交叉构建。[执行与特化](Manifesto.md#63-原生实现与特化)

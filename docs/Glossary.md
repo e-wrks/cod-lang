@@ -1,0 +1,702 @@
+# CoD glossary
+
+## General context
+
+Use this glossary to identify a term or source form. Follow the section links for rules, rationale and examples. The [specification](../spec/README.md) describes the working language. Each [release](https://github.com/e-wrks/cod-lang/releases) fixes its own contract.
+
+| Topic | Entries |
+| --- | --- |
+| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) |
+| Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
+| Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
+| Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
+| Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
+| Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
+| Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
+| Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Compiler terminology](#design-and-implementation-context) |
+
+### Project and tools
+
+**CoD** is the language. Lowercase **`cod`** is its host compile-and-run command.
+
+| Planned command | Purpose |
+| --- | --- |
+| `cod` (Compile on Demand) | Compile and run an entry on the current host. |
+| `cfe` (Compile for Ever) | Build an optimized executable for the host or a supported cross target. |
+| `codp` | Manage packages. |
+| `ffe` (Format For Ever) | Format CoD source. |
+| `codup` | Install the toolchain and target components. |
+
+[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles)
+
+#### Design stages
+
+The superscripts identify design goals. Language versions have separate [release numbers](https://github.com/e-wrks/cod-lang/releases).
+
+| Term | Scope |
+| --- | --- |
+| [CoD¹](../design/ComprehendOnDemand.md#cod¹--让程序图本身可以执行) | Current language and platform design, including executable typed graphs. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod²--把理解工作做成可以验证的成果) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod²-的核心--用证明解释业务决定). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod³--从已理解的业务到机器码) | Research into compiling that verified implementation to target machine code on demand. |
+
+### Modules and identity
+
+#### Package, namespace and module
+
+A **package** is a unit of dependency resolution. A Git URL and stable branch identify a Git package. A **namespace** groups modules and nested namespaces. A **module** has its own declarations, imports and exports.
+
+A **command entry** is the selected `__main__.cod`. It starts a program and cannot itself be imported.
+
+[Package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies) · [Module selection](../spec/Modules.md#selecting-a-module) · [Entry files](../spec/Modules.md#project-roots-and-entry-files)
+
+#### Dependency alias
+
+A **dependency alias** selects a package for module lookup. A **rename** (`X as Y`) gives a selected declaration a different spelling while preserving its identity.
+
+[Branch selection](../spec/Modules.md#dependency-aliases-for-coexisting-branches) · [Public selectors](../spec/Modules.md#public-selectors)
+
+#### Module world and TLS world
+
+| Term | Meaning |
+| --- | --- |
+| **Module world** | The identities, types, callable contracts and methods visible in one module’s interpretation. |
+| **TLS world** | The typed dynamic bindings currently active in a thread’s thread-local storage (TLS). |
+
+[The two worlds](../design/ModuleWorlds.md#the-two-sets-of-entities) · [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity) · [Active bindings](../spec/Calls.md#incoming-bindings-and-checked-departures)
+
+#### Vocabulary module
+
+A **vocabulary module** declares shared identities. Repeated selections of a declaration preserve its identity. Independent declarations can have the same spelling. A **mixin** takes effect in its importing module and can import shared identities.
+
+[Shared identities](../design/ModuleWorlds.md#vocabulary-modules-establish-shared-identities)
+
+### Types and families
+
+#### Algebraic data type
+
+An **algebraic data type** (ADT) describes a **product** of coexisting fields or a **sum** of alternatives. An instance of a sum holds one alternative at a time. A **data constructor** selects an alternative in construction and identifies it in a pattern.
+
+[Nominal declarations](../spec/Storage.md#nominal-declarations-and-construction) · [Named sums](../design/DomainLanguageDesign.md#named-sum-constructors) · [Case patterns](../spec/Source.md#case-heads-and-control)
+
+#### Typed enum
+
+An **enum** names a closed set of values with fixed-width integer codes and no payload. The integer type is its **backing type**. Two names in one enum can denote the same **member**. Members of separately declared enums have distinct types even if the backing types and codes match.
+
+[Enum values and aliases](../spec/Source.md#typed-enum-domains) · [Expected members](../spec/Source.md#expected-enum-members)
+
+#### Type family
+
+| Expression | Meaning |
+| --- | --- |
+| `data deque[T]` | Declares the **type family** `deque`. |
+| `deque[T]` in a generic method | A **type application**. Its argument can still be a parameter. |
+| `deque[UInt64]` | A concrete **member type** of the family. |
+| `make deque[UInt64]()` | Constructs an **instance** of that member type. |
+
+The defining family and the ordered canonical arguments determine member identity. This includes the element mode if the family declares one. In kind terminology, `deque` takes one type and produces a type, written `Type → Type`.
+
+[Values and member types](../spec/Storage.md#values-and-member-types) · [Type families and member types](../design/DomainLanguageDesign.md#type-families-and-member-types)
+
+#### Type family specialization
+
+A **specialization** supplies fields, constructors or methods for a narrower pattern of family arguments. A pattern can constrain element modes or a callable kind.
+
+[Specialization](../spec/Storage.md#type-family-specializations-and-callable-kind) · [Member type inference](../spec/Storage.md#member-type-inference-in-make-by-ctor)
+
+#### Method family
+
+A **method family** groups callable methods under one identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
+
+[Family identity](../spec/Modules.md#visibility-and-family-identity) · [Callable selection](../spec/Calls.md#callable-selection-and-storage)
+
+#### Nominal conformance
+
+An **abstract type** names an interface. A **concrete data type** supplies a representation. **Nominal conformance** (`T <: I`) is a declared relationship visible in the selected type view. A matching method alone can satisfy a direct call. The constraint also requires the declared relationship.
+
+An **adapter** can publish conformance and implementing members for an existing type under the applicable extension permissions.
+
+[Named library capabilities](../spec/Storage.md#named-library-capabilities) · [Publishing an adapter](../spec/libraries/String.md#publishing-and-migrating-a-renderer)
+
+#### `knowhow`
+
+A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
+
+[Contracts](../spec/Calls.md#knowhow-constraints-and-free-operations) · [Implementation selection](../spec/Modules.md#selecting-knowhow-implementations) · [Comparison example](IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
+
+#### Bottom type
+
+The **bottom type** (`⊥`) has no values. An invocation returning `⊥` has no normal successor. A `void` invocation can complete normally without delivering a value.
+
+[Result rules](../spec/ResultsAndCleanup.md#establishing-a-callable-result) · [Bottom result](../design/CallableResultInference.md#the-bottom-result)
+
+### Regions and graphs
+
+#### Region and root
+
+A **region** owns storage for a graph of objects with a common lifetime. A **root** is a named field providing entry to a structural region’s graph. Direct stored edges stay within one backing.
+
+[Graph edges](../spec/Regions.md#graph-edges-and-backing-movement) · [Root access](../spec/Regions.md#root-access-and-owner-roles)
+
+#### Owner
+
+An **actual owner** is the particular scope, region or other owning resource that determines a target’s lifetime. An **owner role** such as `O` in `ref x:T in O` names an owner in a signature. Repeated uses of a role require the same actual owner. Distinct roles can select the same owner.
+
+**Allocation authority** permits placing new storage under an owner. Target access and responsibility for release are separate permissions and obligations.
+
+[Owner roles](../spec/Regions.md#root-access-and-owner-roles) · [Allocation authority](../spec/Storage.md#owner-qualified-construction) · [Owner constness and allocation](../design/RegionalOwnership.md#owner-constness-and-allocation) · [Lexical owner](#in-here) · [Native handles](../spec/NativeInterop.md#native-handles)
+
+#### Structural and nominal regions
+
+A **structural region** matches a required set of roots and may supply others. An opaque **nominal region** (`region type`) matches by declared identity and exposes operations in place of CoD roots.
+
+An **owner root requirement** names a root needed at placement. A **root binding** records the selection for that instance. Later root rebinding preserves the instance’s original selection.
+
+[Structural regions](../design/GraphGrainedMemoryManagement.md#structural-region-definitions-and-variable-storage) · [Nominal regions](../design/GraphGrainedMemoryManagement.md#opaque-nominal-region-types) · [Root binding](../design/RegionalOwnership.md#owner-root-binding-at-placement)
+
+#### DCG
+
+A **directed graph admitting cycles** (DCG) permits shared targets and cycles. A particular graph may be acyclic.
+
+[Graph structure](../design/Manifesto.md#2-统一表示与职责分层) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+
+#### Regional GADT
+
+A **generalized algebraic data type** (GADT) can constrain the result type of each constructor. In CoD’s platform design, a **regional GADT** uses such types to describe nodes and their permitted connections in a [regional graph](#region-and-root).
+
+[Representation and typing](../design/Manifesto.md#2-统一表示与职责分层) · [Graph contents](../design/Manifesto.md#31-同一表示体系中的三类内容)
+
+#### DBMR
+
+A **disk-backed memory region** (DBMR) stores a graph in a file that can be mapped into memory. The term also denotes the saved image. **Publication** makes a completed private graph available as an immutable version under the intrinsic DBMR contract.
+
+[Storage technique](../design/GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique) · [Acquisition](../spec/Regions.md#dbmr-acquisition-modes) · [Publication](../spec/Regions.md#publishing-a-private-graph) · [Migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+
+#### HLVM
+
+A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler).
+
+[Native execution](../design/Manifesto.md#63-原生实现与特化) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
+
+#### DSDS
+
+**Domain-Specific Database Solutions** (DSDS) use domain types, access paths and operations under an explicit storage and consistency contract.
+
+[Access paths](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#publish-the-access-paths-with-the-data) · [Execution](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#send-a-dml-program-to-the-records-it-changes) · [Consistency](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#give-each-observation-a-consistency-contract)
+
+#### Relocation
+
+A **backing** is the storage containing a graph. **Relocation** changes its base address while preserving the identity of live targets. A **relative locator** still selects the same target after a move.
+
+A **backed graph pointer** is a stored `ref` or `ptr` link represented by an unsigned byte offset from that backing’s base. Targets have positive offsets. Zero denotes null in a nullable field.
+
+[Movement and growth](../spec/Regions.md#graph-edges-and-backing-movement) · [Pointer layout](../design/RegionalAndLexicalStorageRefactor.md#backed-graph-pointer-layout) · [Pointer width](#graph-pointer-width) · [Graph transfer](#transfer-and-rebinding)
+
+### Bindings and access
+
+#### Loan
+
+A **loan** permits access to a selected **target** within a specified lifetime and access mode. The [owner](#owner) must remain live. Borrowing transfers no release obligation.
+
+A **place** is selected storage. A **reference slot** is a place holding a target selection. Rebinding changes that selection. A write through the reference changes the selected target.
+
+[Binding and access](../spec/Storage.md#binding-access-and-placement) · [Place selection](../spec/Storage.md#payload-transfer-and-place-selection)
+
+#### `val`, `ref`, `ptr` and `const`
+
+A `val` holds a value in its own storage. A readable `ref` selects a non-null target. A `ptr` can also hold `null`. Check the position of `const` to see which operation it restricts.
+
+| Declaration | Can this slot select a different target? | Can this reference write to the target? |
+| --- | --- | --- |
+| `const ref p:T` | No | Yes, given writable target access |
+| `ref p:const T` | Yes, within the slot’s contract | No |
+| `const ref p:const T` | No | No |
+
+Binding a target, initializing its contents and obtaining permission to write are separate steps.
+
+[Binding and access rules](../spec/Storage.md#binding-access-and-placement) · [Initialization and absence](../design/RegionalOwnership.md#separate-initialization-absence-and-access) · [Fixed binding or readonly access](IdiomaticCoD.md#distinguish-a-fixed-binding-from-readonly-access)
+
+#### Lexical scope
+
+A **lexical scope** is a source extent in which bindings are visible. An **activation** is one execution of that code. Recursive invocations have distinct activations.
+
+[Direct lexical access](../spec/Calls.md#direct-lexical-access) · [Full scopes](../design/ExceptionControl.md#full-scopes-as-immediate-ordinary-calls)
+
+#### `in here`
+
+In an owner position, **`here`** denotes the current [full lexical scope’s](#full-scope-and-return-destination) owner. A single-brace group shares its enclosing owner. A local binding can borrow a target owned elsewhere.
+
+| Form | Meaning |
+| --- | --- |
+| `make T in here { … }` | Select this owner explicitly for construction. |
+| `ptr p:T in here = null` or `ptr p:T = null in here` | Establish this owner for future targets of the empty slot. |
+| `in (here:S { x as r })` | Use a structural owner view with `x` supplying root `r`. |
+| `yields ref T in here` | Borrow from the [generator invocation](#generator-invocation-owner). |
+
+[Owner-directed construction](../design/ConstructionAndAcquisition.md#owner-directed-construction) · [Null and owner identity](../design/RegionalOwnership.md#null-literals-tests-and-statically-established-owners) · [Structural views](../design/RegionalOwnership.md#owner-root-binding-at-placement)
+
+<a id="lexical-graph-width"></a>
+
+#### Graph pointer width
+
+**Graph pointer width** (`ptr_bits`) is the size of the relative offset in a [stored `ref` or `ptr` link](#relocation). Each backing uses 32 or 64 bits independently of native pointer size. A 32-bit backing spans at most 4 GiB including its header. Growth preserves the width.
+
+| Context | Width selection |
+| --- | --- |
+| Full lexical scope | First applicable setting from `owner here(64 -> ptr_bits)`, the defining module’s `default`, `--ptr-bits`, then 32. |
+| Intrinsic region | `make region(64 -> ptr_bits)` selects 64. Omission selects 32. |
+| Existing [DBMR](#dbmr) | The caller must supply the published width. A mismatch has undefined behavior. |
+
+[Width and growth](../spec/Regions.md#graph-edges-and-backing-movement) · [Lexical settings](../design/RegionalAndLexicalStorageRefactor.md#selecting-the-width-of-a-lexical-owner) · [Region options](../spec/Storage.md#region-construction-options) · [DBMR open](../spec/Regions.md#dbmr-acquisition-modes) · [Choosing a width](IdiomaticCoD.md#choose-the-graph-pointer-width-for-each-owner)
+
+#### Lexical record
+
+A **lexical record** (`view`) is a nominal, fixed-size group of lexical bindings. It can hold independent bits and loans from different owners. Borrowing a record preserves its slots. Delivering its components to a new record creates distinct slots and preserves the selected targets. Regional storage excludes lexical records transitively.
+
+[Declaration and storage](../spec/Storage.md#lexical-records) · [Result delivery](../spec/ResultsAndCleanup.md#lexical-record-results) · [Iterator example](IdiomaticCoD.md#use-the-iterator-protocol-to-compare-two-inputs)
+
+### Three kinds of aliasing
+
+| Term | What shares identity | What a later change does |
+| --- | --- | --- |
+| **Declared place aliasing** | `var a -> slot` gives a second name to the selected place. | A rebind of that reference slot is visible through either name. |
+| **Runtime target aliasing** | Two independent bindings select the same target A. | A write to A is visible through both. Rebinding one slot to B leaves the other selecting A. |
+| **Name/identity aliasing** | A local spelling, such as a renamed import, denotes an existing declaration. | A type selected under the new spelling retains its nominal identity. |
+
+[Alias terminology](../design/CallableViewsAndCaptures.md#alias-terminology) · [Reference identity](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator)
+
+### Transfer and rebinding
+
+| Operation | Effect |
+| --- | --- |
+| **Bits transfer** | `dst <- src` copies initialized pure bits into destination storage. The source remains available. |
+| **Reference binding or rebinding** | `p = target` selects a target for a slot under the required owner and access contract. |
+| **Target write** | `p <- value` writes through a writable reference. Other loans of the target can observe the change. |
+| **Ownership transfer** | Transfers responsibility for a resource and its eventual release. |
+| **Callable construction and capture** | Establishes the selected code, receiver and permitted dependencies under the [callable contract](#callables-and-effects). |
+| **Graph transfer** | Constructs or maps objects in a destination graph under explicit rules for sharing and cycles. |
+
+[Place selection](../spec/Storage.md#payload-transfer-and-place-selection) · [Reference assignment and swap](../spec/Storage.md#reference-assignment-and-swap) · [Transfer terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
+
+### Construction and reuse
+
+| Form | Meaning |
+| --- | --- |
+| **Make by ctor** · `make T(args)` | Select a constructor, including for an empty argument list. |
+| **Make by init** · `make T { x <- v }` | Initialize fields directly when the applicable product or alternative declares no constructor. |
+
+**Readiness** is the established initialization state required for a particular use. A bound reference can select storage that still needs initialization.
+
+[Construction rules](../spec/Storage.md#nominal-declarations-and-construction) · [Construction forms](../design/ConstructionAndAcquisition.md#make-by-ctor-and-make-by-init) · [Initialization and access](../design/RegionalOwnership.md#separate-initialization-absence-and-access)
+
+#### Spare and destructive reuse
+
+A **reuse manager** implements `Reuse`. The `.spare` operation offers storage to the manager under the item type’s field policy. **Destructive reuse** begins when storage is repurposed. Access through an old typed reference then has undefined behavior, even within the owner’s lifetime.
+
+[Intrinsic reuse](../spec/BuiltinModules.md#intrinsic-storage-reuse) · [Field policy](../spec/BuiltinModules.md#manager-selection-and-field-policy) · [Initialization in reused storage](../design/ConstructionAndAcquisition.md#initialization-in-reused-storage)
+
+### Binding, dispatch and call entry
+
+#### Receiver
+
+A **receiver** is the object on which a member is invoked. In `x.m(a)`, `x` is the receiver and `a` an explicit argument. In an instance method, `self` denotes the receiver. A **call operator** lets an object be invoked as `x(a)`.
+
+**OO dispatch** considers members visible on the selected receiver view. **Multiple dispatch** can use the types of the receiver and other arguments to choose a method. For a named dotted call, applicable OO members take priority over free families.
+
+[Member selection](../spec/Calls.md#member-selection-and-receiver-access) · [Dotted lookup and fallback](../spec/Calls.md#named-dotted-calls) · [Call operators](IdiomaticCoD.md#choose-a-field-read-a-named-action-or-a-call-operator)
+
+#### Type-qualified method
+
+A **type-qualified method** (`T::m(args)`) selects an operation through a nominal type without an instance. **C3** orders the type and its ancestors for the selected signature. `super::` continues in that order. A named ancestor selects a specific starting type.
+
+[Type-qualified methods](../spec/Calls.md#type-qualified-methods) · [C3 linearization](../spec/Calls.md#c3-for-type-qualified-calls) · [Inheritance example](IdiomaticCoD.md#publish-a-minimum-charge-before-an-order-exists)
+
+#### Override
+
+A **receiver override** specializes an inherited method on a child receiver. An **imported method override** supplies an implementation of an existing signature in an explicitly extended family in the receiving module. An **operator override** is the operator case.
+
+In a named OO method, `default name(args)` uses the preceding family view. `super.name(args)` starts at the lexical storage parent. Both keep the current `self`. [Override rules](../design/ModuleWorlds.md#imported-method-overrides)
+
+#### From a name to a call
+
+1. **Name resolution** identifies what the written name denotes in its [module world](#module-world-and-tls-world).
+2. **Dispatch** chooses the applicable [method](#method-family) from the visible family.
+3. **Operand preparation** evaluates the inputs in order at execution. If one fails, earlier effects survive and the callee has yet to enter.
+
+[Name identity](../design/ModuleWorlds.md#identity-records-aliases-and-publication) · [Argument binding and defaults](../spec/Calls.md#argument-binding-and-defaults)
+
+#### Fixity
+
+**Fixity** specifies how an infix operator groups with others. A higher **rank** binds more tightly. **Associativity** governs grouping at equal rank. A rename preserves the defining family’s fixity.
+
+[Fixity declarations](../spec/Source.md#user-defined-infix-fixity) · [Standard ranks](../spec/Source.md#standard-operator-vocabulary) · [Module selection](../spec/Modules.md#selecting-user-defined-infix-operators)
+
+#### Formal parameter pack
+
+A **formal** declares an input contract. An **actual** supplies an operand. A **formal parameter pack** (`R...`) binds a finite ordered sequence of contracts, possibly empty or heterogeneous. `rest:R...` declares the corresponding formals and `rest...` forwards them in order.
+
+[Pack rules](../spec/Calls.md#formal-parameter-packs) · [Forwarding example](../spec/libraries/Monad.md#an-ordinary-residual-receiver)
+
+### Callables and effects
+
+#### Functions and procedures
+
+**Callable kind** distinguishes a **function** (`func`) from a **procedure** (`proc`). A function can write through permitted inputs. Its own operations cannot read dynamic bindings or call procedures. A procedure can use and install dynamic bindings. CoD has no standalone procedure value.
+
+[Call forms](../spec/Calls.md#procedure-call-forms) · [Functions and procedures](../design/SymbolicDynamicScope.md#functions-and-procedures) · [Choosing a callable](IdiomaticCoD.md#choose-a-callable-by-its-dependencies)
+
+#### Function value
+
+A **function value** (`func …`) selects code with a checked signature. Its holder is lexical. It has no bound receiver or captured runtime variables.
+
+[Callable selection and storage](../spec/Calls.md#callable-selection-and-storage) · [Function and functor values](../design/CallableStorageAndHereAccess.md#function-value-and-functor-value)
+
+#### Functor value
+
+A **functor value** (`func … in O`) binds a function call operator to an initialized [receiver](#receiver) in owner `O`. Its holder is lexical. A typed backed field stores an edge to a same-owner receiver and the checked call selection. Reading it forms a lexical view.
+
+[Callable storage](../spec/Calls.md#callable-selection-and-storage) · [Stored fields](../spec/Storage.md#stored-fields)
+
+#### `action`
+
+An **action** is a receiver-bound callable with a declared signature, permitted checked failures and required dynamic bindings. A **ready action** takes no further arguments and still needs invocation.
+
+A **callable view** is held in lexical storage. An action view borrows its receiver. A typed action field retains a same-owner receiver and its call interpretation. Reading it yields a fresh view.
+
+[Callable views](../spec/Calls.md#callable-selection-and-storage) · [Stored fields](../spec/Storage.md#stored-fields) · [Effects composition](IdiomaticCoD.md#effects-composition)
+
+#### Action composition
+
+**Composition** constructs a callable from other callables. The `monad` library prepares operands at construction. The composed operations run on invocation.
+
+| Form | Operation |
+| --- | --- |
+| `g · f` | Pass the result of `f` to `g`. |
+| `f $ x`, `f \ x` | Bind the next argument and retain a callable for the remaining inputs. |
+| `g <$> a`, `a <&> g` | Map `g` over the result of ready action `a`. |
+| `a >>= k` | Pass the normal result of `a` to the next action `k`. |
+
+[Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
+
+#### Forwarding receiver
+
+A **forwarding receiver** is a data object whose call operator forwards to a selected named callable. Writing `own` on any method of an eligible named ownerless family lets a bare name construct such a receiver when its contract, placement and authority are established.
+
+[Forwarding receivers](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
+
+#### Closure
+
+A **closure** pairs code with bindings from its defining environment. CoD¹ has no closure value. It expresses dependencies through arguments, explicit receivers or synchronous [direct lexical access](#calling-a-supplied-body).
+
+[Language model](../design/CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [CoD¹ and closures](../design/ComprehendOnDemand.md#彻底排除闭包这一语言抽象)
+
+#### Effect symbol
+
+An **effect** is a request whose interpretation depends on the surrounding environment. An **effect symbol** (`@s`) gives a typed dynamic binding a stable identity. The contract determines whether it supplies a value, reference, resource, callable, procedure handler or [synchronous exit](#dynamically-supplied-far-exit).
+
+An **installation** (`effect`) establishes a binding for a **dynamic scope**, including calls made within it. Scope exit restores the previous binding, including during unwinding. Writes through references persist.
+
+[Declaration forms](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) · [Installation](../spec/Calls.md#installing-a-declared-symbol) · [Storage categories](../spec/Calls.md#symbolic-storage-categories) · [Symbol identity](IdiomaticCoD.md#select-a-symbols-identity-before-using-its-current-binding)
+
+#### Handler
+
+A **handler** supplies the implementation of an effect request. For a procedure symbol, the call form determines both the selected implementation and the dynamic bindings it observes.
+
+| Call | Selected code | Dynamic bindings |
+| --- | --- | --- |
+| `@p(args)` | Lexical procedure family | Current |
+| `behave @p(args)` | Installed handler | Current |
+| `perform @p(args)` | Installed handler | Required bindings saved at installation and replayed for this call |
+
+[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/Manifesto.md#61-业务程序声明意图handler-提供解释) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
+
+<a id="bottom-returning-here-symbol"></a>
+
+#### Dynamically supplied far exit
+
+A **dynamically supplied far exit** uses a **bottom-returning `here` symbol** to return across intervening calls. `behave @s(args)` selects the active installation. The single-brace body’s `return` targets the live invocation that supplied it. The transfer is synchronous and runs required [cleanup](#cleanup-and-completion).
+
+The [bottom result](#bottom-type) (`⊥`) rules out normal resumption at the invocation site. The body determines how control leaves, including whether it returns or throws.
+
+[Declarations, installation and invocation](../spec/Calls.md#bottom-returning-here-symbols) · [Explicit forwarding](../spec/Calls.md#direct-lexical-access) · [Nested exits example](IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop)
+
+#### Entry default handler
+
+The command entry can select a symbolic procedure family with `using` or `import`. Before module initialization, the runtime can establish a default handler if the family implements the symbol and the initial [TLS world](#module-world-and-tls-world) supplies all its required bindings. If one is missing, the selection remains available for later activation.
+
+[Entry defaults](../design/AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults)
+
+#### Family-wide effect requirement
+
+The **incoming requirements** of a call are the dynamic symbols its caller must supply. Before 2.0, checking accounts for bindings supplied locally at each use and takes the union of the remaining requirements across all visible methods of the selected family, including transitive requirements. Only the selected method executes.
+
+[Incoming bindings and checked departures](../spec/Calls.md#incoming-bindings-and-checked-departures) · [Family-wide checking](../design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
+
+### Control and cleanup
+
+#### `here`
+
+As a parameter modifier, `here` restricts callable use to the active call. In an owner position, it identifies storage.
+
+| Source form | Meaning |
+| --- | --- |
+| `here f() -> void` | [Non-escaping callable parameter](#here-parameter) |
+| `apply() { … }`, `apply() {{ … }}` | [Supplied body and control destinations](#calling-a-supplied-body) |
+| `here symbol @s() -> ⊥`, `symbol @s:here () -> ⊥` | [Dynamically supplied far exit](#dynamically-supplied-far-exit) |
+| `make T in here { … }`, `ptr p:T in here`, `null in here` | [Current lexical owner](#in-here) |
+| `owner here(64 -> ptr_bits)` | [Graph pointer width for this scope](#graph-pointer-width) |
+| `yields ref T in here` | [Generator invocation owner](#generator-invocation-owner) |
+| `here src() yields T`, `here p = src !> stages` | [Producer parameter and open pipeline in the pipeline design](#here-in-a-pipeline) |
+
+#### `here` parameter
+
+As a parameter modifier, **`here`** declares a **non-escaping callable**. A callee may invoke it zero or more times or forward it synchronously to a compatible `here` parameter. It cannot save or return the supplied callable for later use. A compatible receiver supplied as the argument keeps its own lifetime.
+
+[Direct lexical access](../spec/Calls.md#direct-lexical-access) · [Invocation and forwarding](../design/CallableStorageAndHereAccess.md#here-use-and-procedure-calls)
+
+#### Calling a supplied body
+
+A **supplied body** is code passed at a call site. **Direct lexical access** lets it use the live slots of the particular activation that supplied it. Synchronous forwarding preserves the activation and control destinations.
+
+| Transfer in a single-brace body | Destination |
+| --- | --- |
+| `continue` | Resume the invoker at this handoff, with feedback if required. |
+| `break` | Finish the originating call or traversal. |
+| `return` | Return from the lexical supplier, even across intervening calls. |
+
+A **far return** (nonlocal return) crosses calls to a lexically determined destination. It is structured control flow. Catches cannot intercept a successful return. An escaping cleanup failure can cancel delivery.
+
+[Control rules](../spec/Calls.md#direct-lexical-access) · [Feedback and exits](../spec/Iteration.md#completion-and-feedback) · [Cleanup on transfer](../spec/Iteration.md#effects-failures-and-cleanup) · [Structured control example](../design/Manifesto.md#35-用-here-把结构化控制带进库里)
+
+#### Full scope and return destination
+
+A **full scope** has its own [lexical owner](#in-here), return destination and cleanup. Standalone `{{ … }}` executes immediately. Both supplied forms below are non-escaping.
+
+| Supplied body | Destination of `return x` |
+| --- | --- |
+| `() => { return x }` | The enclosing callable that supplied the body. |
+| `() => {{ return x }}` | This invocation of the supplied body. |
+
+[Full scopes](../spec/ResultsAndCleanup.md#establishing-a-callable-result) · [Single-brace bodies](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) · [Compare the results](IdiomaticCoD.md#preserve-the-intended-control-destination)
+
+#### Offer, receiving header and feedback
+
+A **generator** declares `yields` and invokes an implicit first `here` parameter named `yield`. An **offer** supplies components to a body. Its **receiving header** identifies the components and binding modes. **Feedback** is the result sent back to the invoker when the body continues.
+
+[Generator and loop body](../spec/Iteration.md#generator-and-loop-body) · [Feedback](../spec/Iteration.md#completion-and-feedback) · [Receiving headers](../design/RangedForAndGenerators.md#one-receiving-header-for-both-call-forms)
+
+#### Generator invocation owner
+
+In `yields ref T in here`, `here` denotes the generator’s own activation. Its handoffs share that owner. A loan from it cannot outlive the invocation. An `in here` written in the loop body denotes the body’s enclosing lexical owner.
+
+[Generator handoff](../spec/Iteration.md#generator-and-loop-body) · [Invocation lifetime](../design/RangedForAndGenerators.md#generator-invocation-owner)
+
+#### `here` in a pipeline
+
+In the pipeline design, a **producer** offers items synchronously. A **transformer** consumes an upstream traversal and makes downstream offers. The proposed `here src() yields T` accepts a producer. `here p = src !> stages` names an **open pipeline** awaiting a consumer. Naming it preserves the existing lifetime limits.
+
+[Pipeline operators](../spec/Source.md#standard-operator-vocabulary) · [Producer parameter proposal](../design/ProducersAndTransformers.md#a-transformer-takes-a-producer-as-an-input) · [Open pipelines](../design/ProducersAndTransformers.md#lexical-variables-for-open-pipelines) · [Pipeline example](IdiomaticCoD.md#name-reusable-pipeline-connections)
+
+#### Conditional loop
+
+A **conditional loop** (`while`) tests a Boolean expression before each iteration. A bare `continue` repeats the test. A bare `break` exits the loop. Neither carries generator feedback.
+
+[Conditional loops](../spec/Iteration.md#conditional-loops) · [Control in case arms](../spec/Source.md#case-heads-and-control)
+
+#### Result and reception
+
+A **result** is delivered on normal completion after required cleanup. A value result preserves the saved bits. A borrowed result preserves a selected target and its access and owner. A **receiving list** binds or transfers components of a structural result into destinations.
+
+[Scalar results](../spec/ResultsAndCleanup.md#scalar-result-reception) · [Structural results](../spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) · [Overlapping destinations](../spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
+
+#### Cleanup and completion
+
+**Completion** describes how a computation finishes. **Cleanup** runs the work due as a scope exits. **`defer`** registers an action for reverse-order execution on normal or exceptional exit. Module-level registrations share a shutdown order.
+
+**Return state** is the pending result during cleanup. `if returning ()` matches a bare return or normal void fallthrough.
+
+[Registration and execution](../spec/ResultsAndCleanup.md#deferred-registration-and-execution) · [Pending return](../spec/ResultsAndCleanup.md#inspecting-a-pending-return) · [Module shutdown](../design/ExceptionControl.md#module-level-deferred-actions)
+
+#### Checked exceptions, unchecked errors and deferred failures
+
+- A **checked exception** requires a covering catch or compatible declaration. A **checked ceiling** bounds the checked failures a callable may propagate.
+- **`Error`** is the unchecked branch of `Exception`.
+- A **deferred failure** escapes a deferred action into the scope’s failure queue. A bodyless `defer catch` handles matching queued failures. The original body exception has its own propagation path.
+
+[Exception propagation](../spec/Calls.md#exception-construction-and-propagation) · [Checked departures](../spec/Calls.md#incoming-bindings-and-checked-departures) · [Deferred failures](../spec/ResultsAndCleanup.md#deferred-failures-and-return-state) · [Exception ownership](../spec/ResultsAndCleanup.md#exception-ownership)
+
+### Numbers and collections
+
+#### Literals and defaults
+
+In `pick(1)`, the **untyped literal** participates in [dispatch](#from-a-name-to-a-call) by its value. A uniquely selected parameter supplies the expected type. If equally specific candidates remain, the call is ambiguous. Numeric `default` applies only after other inference is exhausted. In `1:UInt32`, the **typed literal** already specifies its type.
+
+[Dispatch before literal typing](../design/NumericLiterals.md#dispatch-before-literal-typing) · [Literal rules](../spec/Source.md#numeric-inference-and-text-literals)
+
+#### Numeric brands, opaque brands and synonyms
+
+| Declaration | Meaning |
+| --- | --- |
+| `type Count = UInt64` | A transparent **synonym** gives the same type another name. |
+| `type Row =: UInt64` | A **numeric brand** has its own identity. Inherited arithmetic that produces `UInt64` under the backing rules returns `Row`. A wider numeric result requires explicit conversion. |
+| `data RowKey =: UInt64` | An **opaque brand** has its own identity. The backing grants neither arithmetic nor numeric literal matching. The author can define operators. |
+| `data Key =: String` | A **String-backed opaque brand** gives immutable text a distinct identity. Explicit conversion in either direction preserves the text, owner and lifetime. |
+
+[Brand boundaries](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands) · [String-backed opaque brands](../spec/Storage.md#string-backed-opaque-brands) · [Index example](IdiomaticCoD.md#give-row-numbers-a-domain)
+
+#### Hashable
+
+**`Hashable`** is a nominal interface requiring a readonly `.hash()` function returning `UInt64`. Hash collections also require key equality. Equal keys must hash alike across owners. Distinct keys can share a hash.
+
+[Hashable keys](../spec/libraries/Collections.md#hashable-keys) · [Equality and key retention](IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
+
+#### Unit of measure
+
+A **unit of measure** (UoM) names what a scalar quantity measures at compile time. Given a declared unit `Length`, both `UInt32(Length)` and `UInt64(Length)` carry that unit. The quantity type determines the representation width. A local alias preserves unit identity.
+
+[Units and nominal domains](../spec/Storage.md#units-and-nominal-scalar-domains) · [Unit identity](../design/ScalarUnitsAndIndexTypes.md#independent-uom-identity) · [Quantity types](../design/ScalarUnitsAndIndexTypes.md#quantity-types-and-lossless-widening)
+
+#### `Rune`
+
+A **`Rune`** represents one Unicode scalar. `"界":Rune` is valid. `"ab":Rune` contains two scalars and is rejected. `Rune["a界"]` is a readonly static array of two scalars.
+
+[Literal typing](../spec/Source.md#numeric-inference-and-text-literals) · [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [ASCII byte names](../spec/libraries/String.md#byte-oriented-ascii-names)
+
+#### Text and rendering
+
+**`String`** is immutable length-delimited UTF-8. **`CString`** excludes NUL. A **`StringBuilder`** accumulates text. **Display rendering** (`.emitStr()`) and **diagnostic rendering** (`.emitRepr()`) write through the current `@sout`. The free collectors `str` and `repr` return text.
+
+[Text and bytes](../spec/libraries/String.md#immutable-text) · [Rendering and UTF-8 writers](../spec/libraries/String.md#building-and-rendering) · [C text loans](../spec/NativeInterop.md#borrowed-locations)
+
+#### Ordering
+
+**`Ordering`** names three comparison results, `LT`, `EQ` and `GT`. `Comparable[T]` requires `cmp` for like types. `CrossComparable[A,B]` independently requires `cross_cmp` for a pair of types.
+
+[Public declarations](../spec/libraries/Ordering.md#public-module) · [Comparison rules](../spec/libraries/Ordering.md#natural-and-cross-type-order)
+
+#### Containers and collections
+
+A **container interface** defines behavior. A **collection implementation** supplies storage and operations. For example, `dict` implements `map`. A **builtin array** has language-defined element and indexing rules.
+
+[Public modules](../spec/libraries/Collections.md#public-modules) · [Interfaces and implementations](../spec/libraries/Collections.md#container-interfaces-and-collection-implementations) · [Operations](../spec/libraries/Collections.md#collection-operations)
+
+#### Iterator
+
+An **iterator** is a cursor recording a traversal position. `Iterable[T]` requires `.iter()` to produce a fresh cursor with `.has_current()`, `.current()` and `.advance()`. The free generator `zip` offers complete groups from two through five inputs until one is exhausted.
+
+[Traversal contracts](../spec/libraries/Collections.md#iterables-and-zipped-traversal) · [Iterator example](IdiomaticCoD.md#use-the-iterator-protocol-to-compare-two-inputs)
+
+#### Range and slice
+
+A **range** supplies two bounds and no explicit step. A **slice** omits a bound or specifies a step with `by`. Both are axis selectors. `..` excludes the stop and `..=` includes it.
+
+[Range and slice values](../spec/Iteration.md#range-and-slice-values) · [Indexed traversal](../spec/libraries/Collections.md#indexed-storage-and-traversal)
+
+#### Array index and subscript
+
+An **index** selects a position in a collection. A builtin named array is one-dimensional and declares one index domain. A library can supply several axes, choose their origins and define the storage layout. The subscript syntax below invokes three different method families.
+
+| Source | Operation |
+| --- | --- |
+| `m[r, c]` | **Indexed read** supplies both coordinates to one operation. |
+| `m[r, c] <- value` | **Indexed value transfer** supplies a value to write. |
+| `m[r, c] = target` | **Indexed reference binding** supplies a target to bind. |
+
+With default checks, an invalid builtin index raises `IndexOutOfBoundsError`. A builtin write checks the destination before evaluating the right-hand side.
+
+[Builtin arrays](../design/CollectionsAndBuiltinContainers.md#builtin-containers-and-related-forms) · [Indexing terminology](../design/CollectionsAndBuiltinContainers.md#indexing-terminology) · [Bounds](../spec/libraries/Collections.md#bounds-and-indexed-destinations)
+
+#### Lookup, pop and snapshot
+
+Map **lookup** and deque **pop** return nullable pointers. A missing key or empty deque gives `null`. A successful result borrows a slot under its [owner](#owner).
+
+| What you keep | What a later operation can change |
+| --- | --- |
+| A successful map lookup | The loan selects a live value slot. A write to that slot is observable through the loan. |
+| A successful deque pop | The loan selects a detached slot. Later deque operations leave its immediate value intact. Objects reached through its fields can still change. |
+| A **snapshot** of a bits value | The caller keeps an independent copy of the bits as observed. Later writes to the source leave the copy unchanged. |
+
+[Borrowed results](../spec/libraries/Collections.md#detached-deque-items-and-vector-slot-loans) · [What to retain](IdiomaticCoD.md#decide-what-to-retain-from-a-lookup-or-pop)
+
+#### Interned map key
+
+An **interned map key** is the key the map stores on first insertion. An equal-key update replaces the value and preserves the first key and its insertion position. Iteration lends readonly access to the key even when it lends writable access to the value.
+
+[Keys and traversal order](../spec/libraries/Collections.md#keys-and-traversal-order) · [Key interning](../design/CollectionsAndBuiltinContainers.md#interned-map-keys-and-iteration)
+
+### Concurrency
+
+#### Actor, go process and swarm
+
+An **Actor** supplies the computation for a **go process**. In the production design each launch uses a dedicated OS thread with fresh TLS and an actual **swarm**, the resource pool owned by the main process and borrowed by its children.
+
+A **swarm region** belongs to one live swarm. Launch can transfer it to a child of the same swarm under the provider’s declared transfer contract.
+
+[Launch and completion](../spec/Concurrency.md#launch-and-completion) · [Ownership and transfer](../spec/Concurrency.md#ownership-and-transfer) · [Swarm handoff](../design/ActorChannels.md#declaring-a-swarm-providers-handoff-operations)
+
+#### `chan` and packet region
+
+A typed **`chan`** carries only compatible ordinary regions, even within one swarm. The receiver sees a whole validated packet or nothing from that transmission. An ordinary send gives no delivery receipt. A reply or acknowledgement is a separate application message.
+
+[Regions and packets](../design/ActorChannels.md#process-local-regions-pool-bound-regions-and-packets) · [Send and reception](../design/SymbolicDynamicScope.md#actor-concurrency-direction) · [Message contract](../spec/Concurrency.md#typed-messages)
+
+### Native interfaces and representation
+
+#### Native provider and ABI
+
+A **native provider** implements declared native operations through a C interface. An **application binary interface** (ABI) specifies binary calling or representation conventions. The generated provider interface and the compiler’s internal call conventions have distinct contracts.
+
+[Native declarations](../spec/NativeInterop.md#declarations-and-scalar-results) · [Generated C providers](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/LLVMInterop.md#generated-c-providers-for-the-first-booter) · [Nominal region providers](../design/NativeInterop.md#native-package-providers-for-nominal-regions)
+
+#### Native handle
+
+A **native handle** (`handle type`) names an opaque resource. An **owning handle** carries one disposal obligation. A **borrowed handle** retains a dependency on the specified live owner. **Disposal** releases the resource in native code.
+
+[Handle contracts](../spec/NativeInterop.md#native-handles) · [Native disposal](../design/NativeInterop.md#native-handle-disposal)
+
+<a id="owner-and-payload-addresses"></a>
+
+#### Owner address and resolved payload address
+
+An **owner address** identifies an opaque control record for the duration of a loan. A **payload address** locates data for immediate use. For CoD-managed storage, resolve the offset against the current backing base again after every intervening callback.
+
+[Borrowed locations](../spec/NativeInterop.md#borrowed-locations) · [C loan example](../design/NativeInterop.md#regional-loans-across-callbacks)
+
+#### Native C virtual owner
+
+An absolute C pointer locates native storage. The lending resource and loan determine which target is accessible and for how long.
+
+- `in handle` selects a readonly owner with no reuse manager. A permitted writable loan can still update its target. The handle payload stays opaque to CoD.
+- `in crt` selects the process-lifetime C runtime heap. Its fixed manager is `crt.reuser`. The author must release each whole allocation and respect its lifetime.
+
+[Source bytes and line records](../design/NativeInterop.md#native-c-as-a-virtual-owner) · [Manual heap placement](../spec/NativeInterop.md#manual-placement-in-the-c-heap)
+
+### Compiler stages and profiles
+
+| Tool | Responsibility |
+| --- | --- |
+| **Seed** | The C++ translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
+| **Booter** | The compiler written in CoD checks source, including its own. It can build a successor compiler. |
+| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools). |
+
+A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
+
+[Build and self-check](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/README.md#build-on-linux-x86-64) · [Compiler operations](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/CompilerPipeline.md#independently-selectable-compiler-operations)
+
+## User context
+
+| Related terms | Worked example |
+| --- | --- |
+| [Loan](#loan) · [Runtime target aliasing](#three-kinds-of-aliasing) · [Bits transfer](#transfer-and-rebinding) | [Value and borrowed results](IdiomaticCoD.md#choose-the-result-contract-before-choosing-the-receiver) |
+| [Module world](#module-world-and-tls-world) · [Method family](#method-family) · [Handler](#handler) | [Current and replayed bindings](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe) |
+| [`here`](#here) · [Full scope](#full-scope-and-return-destination) · [Completion](#cleanup-and-completion) | [Return destinations](IdiomaticCoD.md#preserve-the-intended-control-destination) |
+| [Owner](#owner) · [Swarm](#actor-go-process-and-swarm) · [`chan`](#chan-and-packet-region) | [Launch and message transfer](IdiomaticCoD.md#hand-work-to-a-child-or-send-a-packet) |
+
+## Design and implementation context
+
+### Phases, facts and traversals
+
+A **producer** records a fact and its dependencies for a revision. **Fact completion** derives further information. A **consumer** uses those facts. Runtime [completion](#cleanup-and-completion) concerns control flow.
+
+A **phase** is a unit of compiler work. A **traversal** visits nodes and edges in a graph. Phases can share a graph while requiring different traversals. A shared traversal must preserve each phase’s inputs, visitation and stopping conditions, results and diagnostic order.
+
+[Compiler pipeline and fact dependencies](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/CompilerPipeline.md#replacing-the-booter-pipeline) · [Callable results](../design/CallableResultInference.md#results-of-proc-func-and-here-bodies)

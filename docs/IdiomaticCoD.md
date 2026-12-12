@@ -11,7 +11,7 @@ shown outside a named callable run in a full lexical scope; procedural contexts 
 dependencies are identified where needed. The [syntax showcase](../examples/syntax/showcase.cod)
 collects short examples of the source forms used here. When changing a source form shown in both,
 update the guide and the showcase together. Look up language terms in the
-[shared CoD glossary](CoDGlossary.md#general-context).
+[shared CoD glossary](Glossary.md#general-context).
 
 
 ## Contents
@@ -477,6 +477,27 @@ See [region construction](../design/ConstructionAndAcquisition.md#region-constru
 [region declarations](../design/RegionalOwnership.md#region-as-a-declaration-keyword-throughout-the-language),
 [consumed names](../design/RegionalOwnership.md#named-owner-consumption) and
 [call entry and owning results](../design/ExceptionControl.md#e4--consuming-calls-and-results).
+
+### Choose the graph pointer width for each owner
+
+A retailer keeps a daily catalog and builds a temporary index across a year of catalogs.
+The daily catalogs each fit in a 32-bit backing. The index needs 6 GiB in one backing.
+Keep the catalogs compact and give the index 64-bit [graph pointers](Glossary.md#graph-pointer-width).
+
+Put `owner here(64 -> ptr_bits)` at the start of the full scope that builds the index
+if its nodes live in that scope. If the index must survive the builder, choose
+`64 -> ptr_bits` on the `make region` that owns the nodes. Setting the builder’s
+lexical width alone would leave a newly created intrinsic region at its 32-bit default.
+Neither choice changes the catalogs the builder reads.
+
+Estimate the largest backing the job will need, including its header, roots and alignment.
+A 32-bit backing tops out at 4 GiB. Growing it cannot widen existing offsets. A 64-bit
+selection still leaves the job subject to capacity limits and available storage.
+When reopening a saved catalog, supply its original width even inside the wider index builder.
+
+[Region options](../spec/Storage.md#region-construction-options) ·
+[Backing growth](../spec/Regions.md#graph-edges-and-backing-movement) ·
+[Opening a DBMR](../spec/Regions.md#dbmr-acquisition-modes)
 
 ### Decide when a spare slot can change occupants
 
@@ -1383,10 +1404,15 @@ game. On `WindowClosed`, the selected body returns from `runApp`. Both scopes un
 `showScore` call never starts. A nested game installs its own `@endGame`. Returning to the outer
 game restores the outer game's destination.
 
-Think of each exit as a single-brace [`here` callback](#preserve-the-intended-control-destination)
-forwarded through the helpers. The dynamic binding supplies it implicitly. If you insert
-`updateWorld` between `runGame` and `handleInput`, it needs no callback parameters. The `return`
-in the selected body still leaves the invocation that installed it.
+Choose a [dynamically supplied far exit](Glossary.md#dynamically-supplied-far-exit) when
+a nested helper can recognize an event but an enclosing operation owns the decision.
+Here, only the application decides what to do with a completed score. Treating a closed window
+as a score of zero would display a result for an abandoned game.
+
+Each binding implicitly forwards a single-brace [`here` callback](#preserve-the-intended-control-destination).
+If you insert `updateWorld` between `runGame` and `handleInput`, it needs no callback
+parameters. Both exit requirements still travel through it. Keep the call synchronous so
+the invocation that installed the selected body is still there to receive the return.
 
 Use `⊥` when code after the request must be unreachable in the requesting helper. A logging-only
 body that falls through fails that contract. For an event received on a worker, queue the event

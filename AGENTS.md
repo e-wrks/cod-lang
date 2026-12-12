@@ -17,7 +17,7 @@ delivery, tool changes and working-paper revisions. The
 
 - Use this repository's published versions as the authority for the language
   contract. Cite the version and relevant section of its specification. Check
-  the release notes, the [charter](design/RegionalSemanticPlatformCharter.md)
+  the release notes, the [charter](design/Manifesto.md)
   and related rules when establishing what already applies. Use the current
   specification as the working text when preparing the first release.
 - Use a GitHub issue to raise a design question, propose a change to a language
@@ -102,7 +102,7 @@ delivery, tool changes and working-paper revisions. The
   target swarm and starts with fresh TLS on a dedicated OS thread. The main
   process owns the swarm and child go processes borrow it. Swarm regions stay
   within their live swarm. Typed `chan`s carry ordinary regions.
-  [Charter principles](design/RegionalSemanticPlatformCharter.md#核心原则) ·
+  [Charter principles](design/Manifesto.md#核心原则) ·
   [Go launch](design/SymbolicDynamicScope.md#go-process-launch)
 - Preserve relocation without rewriting regional edges, owner lifetime,
   allocator pairing and publication guarantees. Discuss proposed changes to
@@ -136,7 +136,7 @@ delivery, tool changes and working-paper revisions. The
 
 ## Terminology
 
-Use the [CoD glossary](docs/CoDGlossary.md) in specifications, guides,
+Use the [CoD glossary](docs/Glossary.md) in specifications, guides,
 diagnostics and discussions.
 
 - When a participant uses an imprecise term, give the established CoD term

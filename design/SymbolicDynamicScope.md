@@ -2348,7 +2348,7 @@ An on-demand compilation that changes the program's symbol set needs a compatibl
 
 ## Actor concurrency direction
 
-**CoD concurrency uses Actors communicating through statically typed chans.** A *go process* is the independently running execution started by `go`. It gives an Actor its own stack, TLS and one dedicated OS thread for its lifetime. Several can run within one OS process. The target swarm can place work on a thread, in a local worker process or in a recruited process on another machine. The [charter](RegionalSemanticPlatformCharter.md#核心原则) excludes a traditional coroutine mechanism.
+**CoD concurrency uses Actors communicating through statically typed chans.** A *go process* is the independently running execution started by `go`. It gives an Actor its own stack, TLS and one dedicated OS thread for its lifetime. Several can run within one OS process. The target swarm can place work on a thread, in a local worker process or in a recruited process on another machine. The [charter](Manifesto.md#核心原则) excludes a traditional coroutine mechanism.
 
  supplies this scoped contract under D-10-ACTOR-CHAN, continuing H-151/H-152's Actor direction and message type parameter. A chan has a statically checked message type. Its sending and receiving ends can be modeled independently. Their formal producer/transformer/consumer types will follow support for higher-kinded type synonyms. The concrete signatures, receiver count and ownership of endpoint references remain open. An unchecked wire representation or native address is not a well-typed CoD message.
 

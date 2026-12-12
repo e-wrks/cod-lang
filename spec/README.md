@@ -36,7 +36,7 @@ A rule in these chapters describes the observable behavior of a conforming progr
 
 ## Scope of this edition
 
-These chapters cover the core forms and public library interfaces listed above. The [design chapters](../design/README.md) explain the choices with worked examples. The [glossary](../docs/CoDGlossary.md) defines the shared terminology, and the [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) illustrate usage.
+These chapters cover the core forms and public library interfaces listed above. The [design chapters](../design/README.md) explain the choices with worked examples. The [glossary](../docs/Glossary.md) defines the shared terminology, and the [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) illustrate usage.
 
 The catalogs describe the public language and library contracts in this edition. A toolchain can also provide compiler and storage helpers for its own implementation.
 

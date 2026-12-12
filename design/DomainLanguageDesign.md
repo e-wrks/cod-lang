@@ -47,7 +47,7 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
 
-The governing context is [the charter](RegionalSemanticPlatformCharter.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+The governing context is [the charter](Manifesto.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
 H-96 puts coordinated language/application development in scope. Define a bounded contract for each increment and track unresolved choices in design issues. A concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language and code-generation dependency remain choices for their respective designs. Follow the implementing repository's rules for its toolchain, builds and tests. The scope of the first language version is open. Keep the broader GADT, kind-level and multi-domain goals in view when choosing it.
 
@@ -390,7 +390,7 @@ An author whose collection needs a root can bind its placement owner alongside i
 
 #### Type family specializations
 
-A *type family specialization* describes the members selected by a narrower argument pattern. The defining module may use narrower `data` heads to give disjoint groups their own stored fields, constructors and methods. An abstract `type` family retains its interface role. Use *member type* for a particular type and *type application* for an expression such as `vector[E]` in a generic method. [Shared vocabulary](../docs/CoDGlossary.md#types-and-families)
+A *type family specialization* describes the members selected by a narrower argument pattern. The defining module may use narrower `data` heads to give disjoint groups their own stored fields, constructors and methods. An abstract `type` family retains its interface role. Use *member type* for a particular type and *type application* for an expression such as `vector[E]` in a generic method. [Shared vocabulary](../docs/Glossary.md#types-and-families)
 
 As a syntax illustration, a measurement table has a logical row for each sample time. One column must have a reading at every row. Another may start with all readings missing and accept late arrivals. A library can express both contracts in the same family. In this illustration `ReadingCells` stores contiguous entries and `ReadingPages` represents a page directory.
 
