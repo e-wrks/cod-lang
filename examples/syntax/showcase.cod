@@ -468,14 +468,20 @@ knowhow CrossComparable[A,B] {
         where {const owner L, const owner R}
 }
 
+knowhow CrossEq[A,B] {
+    proc cross_eq(a:const A in L, b:const B in R) -> bool
+        where {const owner L, const owner R}
+}
+
+# In the CLI client
+using "ordering" cross_eq
+using "./text_order.cod" CrossComparable
 using "containers" zip
-using "./text_order.cod" { CrossComparable, cross_cmp }
 using "string" String
-using "ordering" Ordering {..}
 
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool where {const owner S, const owner T} {
-    if (!prefix) return cross_cmp(text, spelling) == EQ
+    if (!prefix) return cross_eq(text, spelling)
 
     val matched:UInt64 <- 0
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
