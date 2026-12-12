@@ -31,7 +31,7 @@ The binder determines the reading of `rest:R...`. A `formals` parameter describe
 
 ## Incoming bindings and checked departures
 
-A symbol has a canonical identity. A scoped installation supplies its active value or procedure for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](#symbol-declarations-and-installations)
+A symbol has a canonical identity. A scoped installation supplies its active value, procedure handler or synchronous here body for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](#symbol-declarations-and-installations)
 
 Checked exception ceilings and incoming symbol requirements are independent. A checked departure needs a covering handler or declaration. An unchecked `Error` can still be caught. On a departure, skip the unexecuted normal continuation and perform the applicable cleanup. An owning exception handoff retains its live region until responsibility is transferred or released. The trusted seed can translate valid inputs without performing all soundness checks. The booter and production compiler must enforce the checks for the forms they accept. [Exception obligations](#exception-construction-and-propagation) · [Exception owners](ResultsAndCleanup.md#exception-ownership)
 
@@ -43,7 +43,8 @@ Checked exception ceilings and incoming symbol requirements are independent. A c
 | `@p(...)`, procedure symbol | Call the lexical procedure family for that symbol under current bindings. |
 | `@f(...)`, function-valued symbol | Read and invoke the installed function under its declared contract. |
 | `perform @p(...)` | Select the active procedure handler, temporarily install its saved bindings, and restore the caller’s bindings on exit. |
-| `behave @p(...)` | Select the active procedure handler and use current dynamic values. |
+| `behave @p(...)`, procedure symbol | Select the active procedure handler and use current dynamic values. |
+| `behave @s(...)`, bottom-returning here symbol | Invoke the active synchronous body under current dynamic bindings. [Here symbols](#bottom-returning-here-symbols) |
 
 A function cannot read a dynamic binding or invoke a procedure. A synchronous `here` callback can use the actual live slots of its defining activation. Forwarding it preserves that activation and its access permissions.
 
@@ -74,13 +75,14 @@ Synchronous direct access designates the live lexical slots of the particular su
 | --- | --- |
 | Block literal | Standalone `{{ ... }}` invokes immediately. At a here parameter, `{{ ... }}` has its own return and cleanup. A trailing `{ ... }` has supplier-directed return and exception propagation, `continue` for invocation feedback and `break` for the originating call. |
 | Here-parameter call, including a `for` body | The supplied body uses its particular defining activation. A receiver may invoke it repeatedly or forward it synchronously to a compatible here formal. The `for` header receives each handoff under its declared modes. In the equivalent single-brace here call, `continue` sends feedback, `break` ends the original call and `return` targets the lexical supplier. [Generator elaboration](Iteration.md#generator-and-loop-body) |
+| `effect @s = (args) => { … }`, here symbol | The supplied body retains the live lexical activation and its return and failure destinations through synchronous dynamic invocation. [Here symbols](#bottom-returning-here-symbols) |
 | `effect @sym(...) { ... }` body | A reached installation may invoke a method that needs lexical slots only while its particular defining activation is available. Module-world family registration alone supplies no live frame. Scoped replay and restoration must prove those slots live. |
 | Module top level | Each incorporated module, including the selected `__main__`, executes its top-level code with direct access to its own initialized lexical slots. Its prefix and `postpon` fragments share that module activation. A callable declared there keeps its own access rules. [Module scope and example](Modules.md#entry-and-lifetime) |
 | Functor used as a here callable | A data receiver with a compatible `()` overload can supply a synchronous here argument. Invocation uses the receiver under its actual owner and access permissions. The bounded callable may be forwarded to another compatible here formal while the receiver remains live. The receiver itself keeps its ordinary data type and storage eligibility. |
 
 ## Symbol declarations and installations
 
-A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler and an installed function.
+A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler, an installed function and an installed here body.
 
 ### Declaring a symbol by kind or by type
 
@@ -94,6 +96,7 @@ A module's symbol declaration gives the name its identity and contract. The tabl
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
 | `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
+| `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
 | `region symbol @arena:State` | A scoped whole-region resource. |
 | `symbol @session:own handle Session` | A scoped owning native handle with its disposal obligation. |
 
@@ -116,6 +119,24 @@ For a procedure family, a local body installs a compatible local method. `effect
 | `effect @bits <- rhs` | Transfer bits into TLS, save the preceding payload, restore it on scope exit. |
 | `effect @resource <- rhs` | Acquire an eligible whole-region owner for this scope, preserve any hidden owner and restore lookup on exit. Releasing the new acquisition does not revive its consumed ordinary source. |
 | `effect @object = rhs` | Temporarily rebind the reference; restore the previous reference on exit. Mutations of either referent are not rolled back. |
+
+### Bottom-returning here symbols
+
+A procedure can install a synchronous exit for use by its callees. `behave` selects the active installation by symbol identity. An outward `return` from the selected single-brace body has the same destination and cleanup obligations as one from an [explicitly forwarded `here` body](#direct-lexical-access). Every intervening call preserves the supplying activation, including calls across module boundaries and calls with no written `here` parameter.
+
+| Source form | Contract |
+| --- | --- |
+| `here symbol @s(x:T) -> ⊥` or `symbol @s:here (x:T) -> ⊥` | Declare the same synchronous callback contract at a definition site. Either spelling admits an empty parameter list. Preserve the written labels, order, types, modes, access and owner relationships. The type-oriented form also admits the positional signature `symbol @s:here (T1, T2) -> ⊥`. An attached `export` publishes the identity for selection with `symbol from`. |
+| `effect @s = (x, y) => { … }` | Check the inline literal against the declared formals. On reaching the installation, make the body available until scope exit. Installation yields void. The body runs only on invocation. |
+| `behave @s(a, b)` | In a procedural context, invoke the effective installation once with the ordinary argument preparation and current dynamic bindings. An argument departure skips the body. Every reachable use requires an active installation, including through a helper. The call has no normal successor. |
+
+**Return destinations.** In a single-brace literal, `return e` belongs to the particular enclosing callable activation that supplied it. Check the operand and its lifetime against that callable's result, and enforce its successful-exit obligations, including promised initialization. A bare return can complete a void supplier. In a double-braced literal the return belongs to the callback itself. Check every installation against `⊥` after its applicable cleanup. Reachable fallthrough, local return or feedback delivering normally to the invoker rejects. An independently permitted throw, a bottom call or divergence can satisfy bottom. The symbol type by itself does not specify a particular return destination. A callback-level `break` in an installed literal has no originating receiving call and rejects. Loops inside the literal retain their own control targets.
+
+**Unwind.** A successful outward return passes ordinary catches, abandons the pending helper calls and runs their entered cleanup. An intermediate frame's `finally` or deferred action can complete locally while the supplier's return remains pending. Delivery waits for the required drains. A failure during argument preparation belongs to the invocation site. A failure escaping a single-brace body follows the supplier's live lexical failure boundary. Check its obligations at the supplying installation. Double braces retain ordinary callback failure checking. An escaping cleanup failure follows the existing replacement and aggregation rules. [Protected exits](Iteration.md#effects-failures-and-cleanup) · [Return state and cleanup](ResultsAndCleanup.md#deferred-failures-and-return-state)
+
+**Availability.** Shadowing saves the previous binding and every scope exit restores it. Two active executions of the same source installation designate distinct activations. The checker must establish the live lexical slots, owners, return and failure destinations, and required incoming effects at each possible invocation. A scoped replay of an ordinary procedure may restore a saved binding only while its original installation and dependencies remain valid on the current synchronous call chain. The usual checks for re-entry, completed initialization, mutation and release apply. [Direct lexical access](#direct-lexical-access)
+
+The declared kind admits invocation through `behave`. Bare `@s(...)`, `perform @s(...)`, reading a handler value and installing a procedure family by name are invalid for this kind. A module selection supplies the identity only. Passing the binding to another Actor, retaining it after scope exit or installing it as a startup default cannot supply a live return destination. A new Actor can send a request to the loop for dispatch in its own activation. This form specifies inline installations of bottom-result bodies. [Actor entry](Concurrency.md#launch-and-completion)
 
 ## Member selection and receiver access
 
@@ -195,6 +216,7 @@ An authorized additional conformance supplies its visible operations through the
 | Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
+| Bottom-returning here symbol | An inline installation supplies a live synchronous body. The binding is scoped and can be invoked with `behave`. [Here symbols](#bottom-returning-here-symbols) |
 | Symbolic procedure | A scoped installation supplies a handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
 
 Every `effect` expression yields void. Selection or definition of a symbolic procedure supplies its identity or methods. An installation supplies its active handler. Assignment of a symbolic procedure with `effect @p = source` rejects. Scoped restoration restores the hidden binding and preserves ordinary updates made to its referents.
