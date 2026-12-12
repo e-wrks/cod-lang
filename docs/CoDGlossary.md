@@ -79,6 +79,8 @@ export data Shipment
 
 **`val`, `ref`, `ptr`, `const`.** A `val` holds a value in its own storage. A readable `ref` selects a non-null target. A `ptr` can represent absence with null. Establishing a binding, initializing a target’s payload and permitting a write are separate questions. A fixed binding may still select a writable target, and a rebindable slot may select a read-only target. [Initialization, absence and access](../design/RegionalOwnership.md#separate-initialization-absence-and-access) · [Independent qualifiers](../design/RegionalOwnership.md#independent-binding-and-target-qualifiers)
 
+**Lexical record (`view`).** A nominal group of fixed-size lexical bindings. In `view it := text.iter()`, the caller holds the record's source binding and mutable byte offset. The text stays in its actual owner. Borrowing the record lets a method advance that same offset. Explicit component delivery can create a second cursor with its own offset. [Lexical records](../spec/Storage.md#lexical-records)
+
 ### Three kinds of aliasing
 
 | Term | What shares identity | What a later change does |

@@ -28,6 +28,28 @@ With an LF in the source this yields the same bytes as `"first\n  second"`. Pres
 
 The value uses the same immutable backing, byte length, owner and `CString` admission rules as ordinary text. The module path and foreign linkage productions keep their own quoted token forms. Either production may span whitespace between its tokens. A formatter may preserve a multiline literal verbatim or use an equivalent escaped spelling that yields identical bytes.
 
+## Two independent text cursors
+
+The booter compares a borrowed `CString` argument with a `String` option spelling. The exact option `--ptr-bits` takes its width from the following argument. A prefix match on `--ptr-bits=` lets the parser diagnose an attached width such as `--ptr-bits=32`. Its existing byte comparison already takes one forward pass. An iterator lets a caller that needs Unicode scalars express the comparison directly and use the same traversal with other collections. [Flag matcher](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74)
+
+A string cursor needs two things with different lifetimes. Its fixed binding selects the text in the source owner. Its mutable offset lives with the cursor in the calling scope. In the `RuneIter` example, `String.iter` receives a readonly source and returns both components by label. A `CString` widened to `String` keeps its original owner. A procedure can update the lexical offset even when all it can do to the selected text is read it. For example, an advance method that has decoded a valid scalar can pass its width to this helper. [View declaration and owner roles](../spec/Storage.md#lexical-records) · [Labelled results and explicit duplication](../spec/ResultsAndCleanup.md#lexical-record-results)
+
+```cod
+proc advance_offset(view it:RuneIter[O], width:UInt64) -> void where {const owner O} {
+    it.utf8_offset <-:+ width
+}
+```
+
+For a relocation check, select text containing `"a界"` into `view it := selected.iter()`. Read `"a":Rune` and advance one byte. Rebind `selected` to another string in the same owner and grow that owner's backing. The next read through `it` must still give `"界":Rune` over bytes `[1,4)` of the first string. An independently forked cursor retains its own position. Repeated traversals of long-lived readonly texts under `noreuse` require zero reservations or retirements for the cursor records. [Text literal rules](../spec/Source.md#numeric-inference-and-text-literals)
+
+### A generic zip consumer
+
+The proposed library `zip` selects each input's ordinary `.iter()` once, in argument order, and holds the two returned views in distinct lexical slots. The two source owners may differ. A single generic traversal tests whether both cursors have an item, offers the current pair through a synchronous yield and advances on continuation. The shorter input ends traversal. A return from the loop body skips further advances and yields. Each concrete iterator supplies its own current-item and advance operations under ordinary method selection. The bundled traversal has overloads for two through five inputs. [Iterable and zip contracts](https://github.com/e-wrks/cod-lang/pull/46) [Synchronous iteration and early exit](../spec/Iteration.md#completion-and-feedback)
+
+For the CLI, pair the borrowed text with a static Rune array. A prefix matcher counts equal pairs and requires the entire expected spelling. With `"--ptr"` and `Rune["--ptr-bits="]`, the text runs out first and the prefix fails. An exact flag can select the lexicographic text comparison and require `EQ`. [Iterator protocol in use](../docs/IdiomaticCoD.md#use-the-iterator-protocol-to-compare-two-inputs)
+
+Exercise the same `zip` with text `"a界"` and an independently authored collection supplying the two runes through its own iterator. Expect the pairs `("a":Rune, "a":Rune)` and `("界":Rune, "界":Rune)`. Give the collection a third item and check that no third pair is offered. If the first pair differs and the body returns, neither iterator advances to its next item. This checks extension by the collection author without adding a container-specific overload to `zip`. The traversal uses the two explicit cursor positions throughout one synchronous generator call.
+
 ## Storage and transfer policies
 
 When text participates in `destination <- source`, retain the ordinary `(<-)` overload family in the calling module world, including a method specialized for the destination’s allocation policy. This applies to text operands and to containing records. A compiler shortcut for `String` must preserve the method selected by ordinary dispatch, including its effects and failures. Allocation, interning, reuse and handling of overlapping transfers belong to the selected method. Access to the actual owners and permission to allocate follow the [graph-transfer contract](RegionalOwnership.md#root-policy-dispatch-and-actual-owner-arguments).

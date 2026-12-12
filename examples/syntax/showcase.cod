@@ -20,6 +20,19 @@ ref summary = make String(builder) in report_owner
 unit Position
 val offset:Int64(Position) <- Position(5)
 
+## Iterator protocol example from Idiomatic CoD.
+view RuneIter[owner O] {
+    const ref source:const String in O,
+    val utf8_offset:UInt64,
+}
+
+func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+    return { self -> source, 0 -> utf8_offset }
+}
+
+view actual := argument.iter()
+view expected := Rune["--run"].iter()
+
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3
 
@@ -66,7 +79,7 @@ export enum Priority:UInt8 { Standard, Urgent }
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
-        Urgent -> 0;
+        Urgent -> 0
         Standard -> 1
     }
 }
@@ -75,10 +88,10 @@ export data Shipment
   = Queued {}
   | Dispatched { cartons:UInt64 }
 
-"""Returns the number of cartons already sent."""
+"""Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
 default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
     case shipment of {
-        Dispatched { val count <- cartons } -> count;
+        Dispatched { val cartons <- } -> cartons
         Queued -> 0
     }
 }

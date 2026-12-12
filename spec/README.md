@@ -6,7 +6,7 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
 | [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
-| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, transfer, allocation authority and region options. |
+| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
