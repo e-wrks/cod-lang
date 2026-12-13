@@ -120,15 +120,21 @@ For a [hash collection](libraries/Collections.md#selecting-key-operations), the 
 
 ### A type in the receiving module world
 
-The receiving [module world](../docs/Glossary.md#module-world-and-tls-world) keeps one effective definition per type identity. A local extension changes the methods or conformances visible under every local alias of that identity. It leaves the defining module’s publication and independent importers unchanged. A foreign extension needs permission on its written selection. Extending a callable family likewise changes the receiver’s interpretation only. [Example and implementation options](../design/ModuleWorlds.md#extending-a-type-in-the-receiving-world)
+The receiving [module world](../docs/Glossary.md#module-world-and-tls-world) keeps one effective definition per type identity. All aliases of that identity see the same local contributions. Extending an imported type or callable family leaves its source publication and independent importers unchanged. [Example and implementation options](../design/ModuleWorlds.md#extending-a-type-in-the-receiving-world)
 
-The defining head supplies the abstract parents written there in declaration order. Each imported type view supplies its published list. A local head-only conformance contributes the named abstract parent. Process the inputs for the same type together, preserving the receiving module’s written order for precedence ties. This order applies only to forming the abstract parent list. Ordinary free-family lookup, member identity and extension permissions keep their own rules.
+Both `using` and `import` contribute the selected type view’s published abstract parent list. Combining those lists is ordinary selection. Declaring a new conformance such as `data Parcel <: Handling;` extends the type. For a foreign type that declaration requires `import` permission on the type it names. A `using` alias alone grants no such permission. The type’s defining module can add its own conformances directly.
 
-Form the type’s final list of direct abstract parents before [C3 linearization](Calls.md#c3-for-type-qualified-calls). Preserve the relative order within each input list. Use canonical identities, including the arguments of applied types. Repeated paths to the same parent contribute one position. An explicit duplicate within one declared parent list remains an error.
+Form one final list of direct abstract parents per type in this world before [C3 linearization](Calls.md#c3-for-type-qualified-calls).
 
-Choose the first remaining list head that occurs in no remaining tail. Consider eligible heads in the source order of their contributing selections or declarations. Emit the chosen identity once and remove it from the heads of all lists that supply it. If parents remain and no head qualifies, report the contradictory orders at the composition with the contributing sites. The order in which modules finish loading or rows are stored has no effect.
+1. Take the defining head’s written list for a local type, the published list from each selected view, and a singleton list for each additional local conformance. Use canonical parent identities, including applied type arguments. An explicit duplicate within one declared list is an error. Repeated paths across lists give the same parent one position.
+2. Preserve the relative order within every input list. Among the direct parents present, each strict subtype must precede its ancestors. Keep both identities in the list. These constraints apply even when the ancestor was selected first.
+3. A remaining head is eligible if it occurs in no remaining tail and has no remaining strict subtype in the inputs. Choose the first eligible head in written selection or declaration order. Append it once and remove it from every list headed by that identity. Repeat until the lists are empty. If parents remain with no eligible head, report the contradictory orders at the composition and identify the contributing sites.
 
-For independent parents, the inputs `[A, B]` then `[A, C]` yield `[A, B, C]`. Swapping the selections yields `[A, C, B]`. The inputs `[A, B]` then `[C, A]` require `[C, A, B]`. The pair `[A, B]` and `[B, A]` is inconsistent.
+For independent parents, the inputs `[A, B]` then `[A, C]` yield `[A, B, C]`. Reversing the selections yields `[A, C, B]`. The inputs `[A, B]` then `[C, A]` require `[C, A, B]`. The pair `[A, B]` and `[B, A]` is inconsistent.
+
+Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yield `[Handling, BaseRate]` in either order. A single written list `[BaseRate, Handling]` contradicts the subtype constraint and must be rejected.
+
+Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
 ## Compile-time selection of ordinary statements
 
