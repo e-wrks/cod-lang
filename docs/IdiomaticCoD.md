@@ -871,21 +871,32 @@ val accepted <- matches(scan, expected)
 
 A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the free operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
 
-### Match a flag against a static spelling
+### Use a comparison to answer an equality question
 
-The classifier receives its `CString` argument through a readonly `String` formal. For an exact match, select `cross_eq` and the text adapter’s `CrossComparable` head. With no separate equality implementation, `cross_eq` tests the adapter’s one comparison result against `EQ`. A client selecting `matches` from `matching.cod` can use that same adapter to satisfy the helper’s `CrossEq` constraint. For example, `matches("--run", Rune["--run"])` returns true. The adapter is a function for these two inputs, so the classifier can be a function too.
-
-For a prefix, use `zip` and count matching Runes. A mismatch returns immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+The same `matches` helper can check a command-line flag. In a separate client, select the text adapter’s `CrossComparable` head. This makes its comparison available to the helper. Select the free `cross_eq` operation as well if the client calls it directly.
 
 ```cod
-using "ordering" cross_eq
+using "./matching.cod" matches
 using "./text_order.cod" CrossComparable
-using "containers" zip
-using "string" String
+using "ordering" cross_eq
 
+val exact <- cross_eq("--run", Rune["--run"])
+val through_helper <- matches("--run", Rune["--run"])
+val short_argument <- matches("--ru", Rune["--run"])
+```
+
+Both exact checks return true. The shorter argument gives false. Here no explicit equality implementation applies, so each check calls the selected comparison once and tests its result against `EQ`. The adapter is a function for these operands, so a function can make either call. If an explicit equality implementation applies, selection starts there. An ambiguous choice is an error. [Equality selection](../spec/libraries/Ordering.md#cross-type-equality)
+
+In the [flag matcher](#match-a-flag-against-a-static-spelling), the exact branch can use `cross_eq(text, spelling)` with these selections. The prefix branch still needs to check how much of the spelling matched.
+
+### Match a flag against a static spelling
+
+The classifier takes its `CString` argument through a readonly `String` formal. Use the selected `cross_cmp` for exact equality. For a prefix, use `zip` from `containers` and count matching Runes. A mismatch returns from the classifier immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+
+```cod
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool where {const owner S, const owner T} {
-    if (!prefix) return cross_eq(text, spelling)
+    if (!prefix) return cross_cmp(text, spelling) == EQ
 
     val matched:UInt64 <- 0
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
@@ -896,7 +907,7 @@ func matches_argument(text:const String in S, spelling:const array[Rune] in T,
 }
 ```
 
-With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. Compare these spelling rules with the booter’s flag classifier and the Rune traversal in its numeric-limit parser. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
+With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. The same spelling and argument rules appear in the booter’s flag classifier. Its numeric-limit parser shows a separate use of Rune traversal. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 ## Choose a callable by its dependencies
 
