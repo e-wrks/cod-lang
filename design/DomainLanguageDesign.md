@@ -197,8 +197,8 @@ CoD combines receiver-based OO dispatch with multiple dispatch within a method f
 Consider two methods in a shipping desk’s `quote` family.
 
 ```cod
-func const ShippingDesk.quote(parcel:Letter) -> UInt64 { return 2:UInt64 }
-func const ShippingDesk.quote(parcel:Crate) -> UInt64 { return 15:UInt64 }
+const func ShippingDesk.quote(parcel:Letter) -> UInt64 { return 2:UInt64 }
+const func ShippingDesk.quote(parcel:Crate) -> UInt64 { return 15:UInt64 }
 ```
 
 Hold `desk` fixed. At `desk.quote(parcel)`, a `Letter` supplied through a common abstract parcel view costs 2 and a `Crate` costs 15. The actual type of the non-receiver argument selects the overload. A **receiver override** specializes an inherited operation for a child receiver. An ordinary dotted call through a parent view can select it. Both rules describe which method runs, independently of how the compiler emits the call.
@@ -213,7 +213,7 @@ For indexing, keep **family priority** separate from **specificity within a fami
 
 Suppose `Grid`’s defining module publishes a free `quote(Grid)` returning 9. A client selects `Grid`. If the receiver has no applicable OO member or abstract default, `g.quote()` returns **9**. For the bare call `quote(g)`, the client must also have a binding for `quote`. Selecting only a free `quote(Int64)` leaves that bare call ill-typed and the dotted call still returns **9**. If the client instead selects an applicable free `quote(Grid)` returning 5, both calls return **5**. If the receiver now supplies an applicable member returning 2, the dotted call returns **2** and the free call still returns **5**. [Named dotted calls](../spec/Calls.md#named-dotted-calls)
 
-For a concrete example, let the only OO implementation be `func const Grid.quote(args:Int64...) -> Int64 { 1 }` and let the visible free `quote(g, i:Int64)` return 3. Then `g.quote(7)` returns 1 and `quote(g, 7)` returns 3. With the equivalent indexed read methods, `g[7]` returns 3. An explicit expansion restricts eligibility to variadic methods in the lookup belonging to its written call form.
+For a concrete example, let the only OO implementation be `const func Grid.quote(args:Int64...) -> Int64 { 1 }` and let the visible free `quote(g, i:Int64)` return 3. Then `g.quote(7)` returns 1 and `quote(g, 7)` returns 3. With the equivalent indexed read methods, `g[7]` returns 3. An explicit expansion restricts eligibility to variadic methods in the lookup belonging to its written call form.
 
 The production compiler (`e-wrks/cod`) emits a **warning by default** at a dotted call site that can select a free implementation. A compile-time option lowers this finding to **info**. Identify the written member and the resolved free callable by its canonical name. At a generic site, say which receiver can reach the free callable. Rewriting that site as `quote(x)` would also change the receivers that currently use members. Suggest an explicit free call only where it preserves the intended behavior. When all admitted targets use members, there is no fallback to report. Both severities preserve the selected method and its execution. The diagnostic applies to named dotted calls. An intentional free call and an indexed write reaching its free operator have their own call forms. Seed and booter delivery carry no requirement to issue this production diagnostic.
 
@@ -287,9 +287,9 @@ data Base { code:u64 }
 data Sub extends Base { detail:u64 }
 data Leaf extends Sub { attempt:u64 }
 
-func const Base.score() -> u64 { return self.code }
-func const Sub.score() -> u64 { return super.score() + self.detail }
-func const Leaf.score() -> u64 { return super(Base).score() + self.attempt }
+const func Base.score() -> u64 { return self.code }
+const func Sub.score() -> u64 { return super.score() + self.detail }
+const func Leaf.score() -> u64 { return super(Base).score() + self.attempt }
 ```
 
 For a leaf whose `code`, `detail` and `attempt` fields hold 10, 3 and 1 respectively, an ordinary call through a borrowed `Base` returns 11. Replacing only `super(Base)` with `super` in the leaf body gives 14. Inside `Sub.score`, `super` continues to start at `Base` even on a leaf. An assertion such as `(leaf:Base).score()` uses [ordinary concrete-type dispatch](#concrete-data-dispatch-through-abstract-parameters) and gives the same result as `leaf.score()`.
@@ -297,7 +297,7 @@ For a leaf whose `code`, `detail` and `attempt` fields hold 10, 3 and 1 respecti
 In an application module authorized to override the upstream `Sub.score()` of this example, the following method delegates with the current `self`.
 
 ```cod
-func const Sub.score() -> u64 { return default score() }
+const func Sub.score() -> u64 { return default score() }
 ```
 
 On a `Sub` with `code` 10 and `detail` 3, this returns 13 through the upstream `Sub.score()`. Replacing the body with `return super.score()` returns 10 through `Base.score()` on that same object. The former selects the preceding module view of the family. The latter starts at the storage parent of the type declaring the body. [Imported method overrides](ModuleWorlds.md#imported-method-overrides)
@@ -415,7 +415,7 @@ Once a type application determines its member, that member supplies the availabl
 A shared method can state that it accepts any admitted member of a family. In a method’s input pattern, a bare method parameter `E` occupying an element-mode position in `F[E]` binds the actual member’s **mode and underlying type**. Its domain comes from that position of the defining family in the selected revision. The `where` clause introduces the name once.
 
 ```cod
-func const ReportField[E].len() -> UInt64 where {E} {
+const func ReportField[E].len() -> UInt64 where {E} {
     return self.size
 }
 ```
@@ -784,15 +784,15 @@ In a single-brace arm, `break v;` can finish the case from any ordinary nested s
 
 #### Receivers in field accessors and member methods
 
-A field accessor is declared with `func T.@name()` and read as `x.name`. A member method is declared with `func T.name(...)` and called as `x.name(...)`. Both receive the initialized target selected by `x` as their implicit first argument, `self`. Write `const` immediately before the receiver type for readonly access. Omitting it requires writable access in either form. The declaration marker `@` identifies an accessor in this position. Reading the member uses its receiver without looking up a dynamic symbol.
+A field accessor is declared with `func T.@name()` and read as `x.name`. A member method is declared with `func T.name(...)` and called as `x.name(...)`. Both receive the initialized target selected by `x` as their implicit first argument, `self`. For a readonly receiver write `const func T.@name()` or `const func T.name(...)`. A short head without the prefix requires writable access. The declaration marker `@` identifies an accessor in this position. Reading the member uses its receiver without looking up a dynamic symbol.
 
 A library can expose virtual fields such as `.size` and `.shape` on its own array types through these accessors. Each library, including the independent `julia.cod` project, chooses its names, result types and dimension conventions. The one-dimensional builtin array has the language-defined [readonly size member](CollectionsAndBuiltinContainers.md#builtin-array-size).
 
-See [Member heads and implicit receiver bindings](../spec/Calls.md#member-selection-and-receiver-access).
+The [short receiver prefix](../spec/Calls.md#short-and-explicit-instance-receivers) lets readers see the access a call requires before working through a receiver type and its arguments. For example, `const proc Price.emitStr()` reads the price and writes to the installed stream. The callable remains a procedure. A single short spelling keeps requirements and implementations consistent across libraries.
 
 The leading `const ref` fixes the callee’s reference slot at entry for the whole invocation. A rebinding such as `self = other` is a source error even when `other` has the same type and actual owner. The slot also cannot be supplied to a helper that requires a rebindable reference slot. With a writable receiver, `self.n <- step` can update a writable field on the selected object. With a readonly receiver that write is a source error. The slot qualifier follows the ordinary callee-local parameter rule and adds no overload distinction.
 
-Here O denotes the actual owner of the receiver. The short declaration head introduces no source name for that owner. Prepare the receiver once, before the written arguments, under ordinary reference and completion rules. If a later argument rebinds the source slot, the call keeps the already selected target. If preparation fails, its later effects and the member body do not execute. A readonly target admits a readonly receiver. A fixed reference slot can still supply a writable target. For overloads otherwise identical, ordinary receiver-access ranking gives the writable match to a writable target. [Reference parameters](RegionalOwnership.md#owner-qualified-reference-arguments) · [Call-operator precedent](#functor-receivers-and-callback-arguments)
+The short declaration head introduces no source name for the receiver’s actual owner. A readonly short head withholds allocation authority through that role just as `const owner O` does in an explicit declaration. Prepare the receiver once, before the written arguments, under ordinary reference and completion rules. If a later argument rebinds the source slot, the call keeps the already selected target. If preparation fails, its later effects and the member body do not execute. A readonly target admits a readonly receiver. A fixed reference slot can still supply a writable target. For overloads otherwise identical, ordinary receiver-access ranking gives the writable match to a writable target. [Reference parameters](RegionalOwnership.md#owner-qualified-reference-arguments) · [Call-operator precedent](#functor-receivers-and-callback-arguments)
 
 Receiver access, result access and allocation permission have separate contracts. A writable accessor returning `u64` supplies independent bits. Its receiver qualifier alone supplies no setter or destination for a write to the property. A borrowed result keeps its declared mode, target access and actual owner. `Exception.cause` already selects a nullable readonly target under the receiver’s owner. In contrast, `tip` belongs to the individual catch binding. Passing the matched object to a method supplies the ordinary receiver and its owner. Access to that catch’s incoming tip requires selecting it at the catch binding. [Call results](ScalarCallResults.md) · [Exception cause](ExceptionControl.md#returning-a-locally-caught-exception) · [Catch-binding tip](ExceptionControl.md#the-catch-bindings-readonly-tip-field)
 
@@ -805,7 +805,7 @@ func (const Exception in O).get_cause() -> ptr const Exception in O
 }
 ```
 
-**One name per visible member.** For a given receiver type a spelling can denote a stored data field, a computed accessor family or a named method family. Reject any collision between these categories where the declarations first become visible together, including at module composition. Two [stored fields on different storage-parent levels](#product-storage-inheritance) belong to the same category and may shadow. For example, `data Policy { check:Threshold }` conflicts with `func const Policy.check(n:u64)` even when the data field itself supports a call operator. A declaration of `Policy.@check()` also conflicts with that stored field. Check this when establishing the member set even if nobody writes `policy.check`. Unrelated receiver types may use the same spelling. Overloads within one family follow ordinary signature and access rules.
+**One name per visible member.** For a given receiver type a spelling can denote a stored data field, a computed accessor family or a named method family. Reject any collision between these categories where the declarations first become visible together, including at module composition. Two [stored fields on different storage-parent levels](#product-storage-inheritance) belong to the same category and may shadow. For example, `data Policy { check:Threshold }` conflicts with `const func Policy.check(n:u64)` even when the data field itself supports a call operator. A declaration of `Policy.@check()` also conflicts with that stored field. Check this when establishing the member set even if nobody writes `policy.check`. Unrelated receiver types may use the same spelling. Overloads within one family follow ordinary signature and access rules.
 
 A writable accessor can change its receiver. Two evaluated reads of `counter.next` invoke the accessor twice and may produce different values. The choice between that interface and a named `counter.advance()` method belongs to the program author. Both use ordinary function, evaluation and result rules. The same receiver head also applies to [the functor call operator](#functor-receivers-and-callback-arguments). Extension permissions, setter declarations and bound method extraction have their own scope.
 
@@ -818,9 +818,9 @@ Declare a data call operator with an OO receiver head followed by `.(())`. This 
 ```cod
 data Threshold { minimum:u64 }
 
-func const Threshold.(())(x:u64) -> bool { x >= self.minimum }
+const func Threshold.(())(x:u64) -> bool { x >= self.minimum }
 
-func const Threshold.(())(x:u64, y:u64) -> bool {
+const func Threshold.(())(x:u64, y:u64) -> bool {
     x + y >= self.minimum
 }
 
@@ -833,7 +833,7 @@ These overloads admit `limit(x)`, `limit(x, y)` and `limit()` respectively. The 
 
 The receiver expression is evaluated once before the explicit arguments. With `limit.minimum` equal to 10 and `strict.minimum` equal to 20, `limit({{ limit = strict; return 12u64 }})` compares 12 against 10. The next `limit(12u64)` compares it against 20. A reserved, uninitialized target cannot supply the receiver. `make Threshold(...)` selects an initializer with field destinations. A direct call uses the initialized instance. Passing it synchronously to a compatible `here` parameter borrows it through the handoff. Binding a compatible `func` as a functor value retains its actual owner for every use. [Function value and functor value](CallableStorageAndHereAccess.md#function-value-and-functor-value)
 
-Put `const` before the receiver type for readonly target access. Omission requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `where {const owner O}` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
+Use `const func` or `const proc` for a short readonly call operator. Omitting the prefix requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `where {const owner O}` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
 
 For example, this procedure updates the selected Counter. After `count(3u64)` its initial value of 2 has become 5. Calling through `view` would require writable access to the same target.
 
@@ -911,8 +911,8 @@ Only Threshold’s methods participate in this call. For extension permission an
 **Sum alternatives in method signatures.** Use the visible constructor name in the OO receiver head. Resolve it to its declaring sum before registering the call method. The implicit first dispatch argument then carries the alternative constraint.
 
 ```cod
-func const Receipt.(())() -> u64 { 0u64 }
-func const Accepted.(())() -> u64 { self.id }
+const func Receipt.(())() -> u64 { 0u64 }
+const func Accepted.(())() -> u64 { self.id }
 
 func read_id(r:const Receipt in O) -> u64 where {const owner O} { r() }
 ```
@@ -1130,7 +1130,7 @@ H-262 permits a named non-optional owning region to supply an effect installatio
 
 **Confirmed local direction:** ordinary user storage uses lexical scopes and regions; H-277 additionally places symbolic bits payloads directly in TLS. Ordinary users can opt into [explicit heap placement in `crt`](ConstructionAndAcquisition.md#manual-heap-placement-in-crt) and take responsibility for its lifetime. H-180 reaffirms capture of permitted dynamic values; resource capture/replay does not copy the graph or consume ownership. H-277 admits region-symbol-backed interior references with lifetime checks; H-280/H-281 distinguishes their scoped rebinding from bits transfer. H-177 allows ordinary owning handles. Each region holds one direct-pointer graph, and all of its pointer edges stay inside that region. H-99/H-100/H-156/H-157. [Capture and lifetime discussion](SymbolicDynamicScope.md#storage-carriers-capture-types-and-lifetime)
 
-**Regional access:** functions operate on explicitly supplied regional data and may modify it; they cannot read/write dynamic bindings or invoke procedures. Procedures may call functions. H-197/H-198 establishes this mutable-state baseline; a separate const function may serve future read-only requirements. Regional references preserve their enclosing region association and lifetime across nested calls and returned views. See [D-10 storage semantics](SymbolicDynamicScope.md#storage-carriers-capture-types-and-lifetime).
+**Regional access:** functions operate on explicitly supplied regional data and may modify it; they cannot read/write dynamic bindings or invoke procedures. Procedures may call functions. H-197/H-198 establishes this mutable-state baseline. The [deferred `pure` declaration](ConstFunctionsAndTailCalls.md#declaration-surface) concerns behavior across the whole invocation. The `const func` instance head restricts access through the receiver. Regional references preserve their enclosing region association and lifetime across nested calls and returned views. See [D-10 storage semantics](SymbolicDynamicScope.md#storage-carriers-capture-types-and-lifetime).
 
 **Ownership boundary:** H-190 makes whole-region ownership intrinsic. Intra-region allocation/reuse policies belong to CoD user code, including free lists and pools. Typed slot reuse neither releases part of the region nor guarantees that an old reference still identifies the same logical item. D-14 prioritizes the missing ordinary holder, construction/result, optionality and reference-validity contract before chan transfer.
 

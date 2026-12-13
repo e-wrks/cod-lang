@@ -822,7 +822,7 @@ proc run() {
 }
 ```
 
-A func generator can therefore serve both function and procedure callers without separate traversal definitions. Func remains a restriction on its own operations and ordinary transitive calls, not a promise that no procedure-owned execution can occur between generator instructions. It already permits mutation through explicit memory and is not a purity annotation. No current rule for a future const func follows.
+A `func` generator can therefore serve both function and procedure callers without separate traversal definitions. The function restrictions apply to its own operations and ordinary transitive calls. The caller can still execute procedural work between generator instructions. On a [short instance head](../spec/Calls.md#short-and-explicit-instance-receivers), `const func` restricts the receiver and its unnamed owner role. Mutation through separately authorized arguments remains possible. [Purity checking](ConstFunctionsAndTailCalls.md#declaration-surface) remains deferred.
 
 ### Eligibility by lexical execution site
 

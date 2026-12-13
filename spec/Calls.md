@@ -150,18 +150,35 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
+### Short and explicit instance receivers
+
+On a short instance head write `const func` or `const proc` for readonly receiver access. Any permitted [publication prefix](Modules.md#publication-prefixes-and-module-defaults) comes first, as in `export const proc Price.emitStr()`. Without `const` the short head requires writable access. Reject `const` between the callable kind and the receiver type. The [v0.3.0 short order](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#member-selection-and-receiver-access) has no compatibility period.
+
+This rule applies to definitions and bodyless requirements for named instance methods, field accessors, indexing members and call operators. Each operation retains its ordinary access checks. Free and type-qualified calls have no implicit `self`. Reject the receiver prefix on their declarations and on constructors.
+
 | Declaration head | Use | Implicit callee-local binding |
 | --- | --- | --- |
-| `func const T.@label()` | `x.label` | `const ref self:const T in O` |
+| `const func T.@label()` | `x.label` | `const ref self:const T in O` |
 | `func T.@label()` | `x.label` | `const ref self:T in O` |
-| `func const T.inspect(n:u64)` | `x.inspect(n)` | `const ref self:const T in O` |
+| `const func T.inspect(n:u64)` | `x.inspect(n)` | `const ref self:const T in O` |
 | `func T.update(n:u64)` | `x.update(n)` | `const ref self:T in O` |
-| `func const T.(())(n:u64)` | `x(n)` | `const ref self:const T in O` |
+| `const proc Price.emitStr()` | `price.emitStr()` | `const ref self:const Price in O` |
+| `const proc map[K,V].len()` | `stock.len()` | `const ref self:const map[K,V] in O` |
+| `const func Dense.([])(index:UInt64)` | `x[i]` | `const ref self:const Dense in O` |
+| `const func T.(())(n:u64)` | `x(n)` | `const ref self:const T in O` |
 | `proc T.(())(n:u64)` | `x(n)` | `const ref self:T in O` |
 
-The short receiver head leaves the actual owner unnamed. Write `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause when the body or signature names that owner. Prepare the receiver once before the explicit arguments. A later rebind of the supplying slot preserves the selected target. The callee’s `self` slot is fixed. Its target can be writable or readonly independently. The production compiler warns by default when a named dotted call can reach a free family. An option can lower the diagnostic to information.
+In the calls above, prepare the receiver once before the explicit arguments. [Infix membership](libraries/Collections.md#collection-operations) retains its written order, key first. A later rebind of the supplying slot preserves the selected target, its actual owner and its lifetime constraints. The callee’s `self` slot is fixed in every row. It cannot be rebound or supplied as a rebindable slot. A writable target can supply a readonly receiver. Reject writes through readonly `self` and lending its target for writable access.
+
+O in the table denotes the actual owner. A short head introduces no source name for that role. The readonly short form has the same receiver contract as `(const T in O)` with `const owner O`. It cannot allocate through that role or pass it where allocation authority is required. Independently established access and authority remain available even when two roles select the same actual owner.
+
+To name the owner, write `func` or `proc` followed by `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause. Reject a leading receiver `const` on this explicit form. Check its target access and [allocation authority](Storage.md#owner-qualified-construction) independently. Equivalent short and explicit receiver contracts supply the same member signature when the remaining terms agree.
+
+The receiver prefix leaves callable kind, result access, checked failures and [incoming symbol requirements](#incoming-bindings-and-checked-departures) unchanged. For example, `const proc Price.emitStr()` can read the price and write through the installed output stream. Its caller must still meet the [renderer’s requirements](libraries/String.md#building-and-rendering).
 
 ### Named dotted calls
+
+The production compiler warns by default when a named dotted call can reach a free family. An option can lower the diagnostic to information.
 
 Resolve `n.score(args)` in the selected module interpretation. Evaluate the receiver once. Use the following order.
 

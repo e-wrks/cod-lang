@@ -115,7 +115,7 @@ using "./../PathComponents.cod" InvalidPathComponentReason { ContainsSeparator, 
 using "string" { DiagnosticRenderable, UInt64, String, emit }
 
 data InvalidPathComponentException <: DiagnosticRenderable;
-export proc const InvalidPathComponentException.emitRepr() -> void {
+export const proc InvalidPathComponentException.emitRepr() -> void {
     emit("subpath: ")
     case self.reason of {
         ContainsSeparator -> { emit("separator") }

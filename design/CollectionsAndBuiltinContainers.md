@@ -290,7 +290,7 @@ CoD’s only builtin array is one-dimensional. A named regional array declares o
 ```cod
 array Samples[UInt64]:UInt32
 
-export func const Samples.len() -> UInt64 {
+export const func Samples.len() -> UInt64 {
     return self.size
 }
 ```
@@ -421,12 +421,12 @@ This ordering selects one implementation. Ambiguity at the winning level, a miss
 
 For an ordinary indexed read, prefer an applicable fixed method over a variadic one. A declared default can fill an omitted fixed slot. This applies across the concrete receiver, its storage ancestors and its declared abstractions. A fixed method still needs compatible index types and receiver access. Explicit expansion `g[axes...]` selects a variadic method even for a single element.
 
-Suppose `ChildGrid extends BaseGrid` and declares conformance to `Matrix`. The method `func const Matrix.([])(i:Int64) -> Int64 { 2 }` supplies the one-index default. Compare two alternative definitions of the pack method:
+Suppose `ChildGrid extends BaseGrid` and declares conformance to `Matrix`. The method `const func Matrix.([])(i:Int64) -> Int64 { 2 }` supplies the one-index default. Compare two alternative definitions of the pack method:
 
 | Pack method in the example | `g[7]` on an actual `ChildGrid` | `g[7, 8]` |
 | --- | --- | --- |
-| A. `func const BaseGrid.([])(axes:Int64...) -> Int64 { 1 }` | 2 | 1 |
-| B. `func const ChildGrid.([])(axes:Int64...) -> Int64 { 1 }` | 2 | 1 |
+| A. `const func BaseGrid.([])(axes:Int64...) -> Int64 { 1 }` | 2 | 1 |
+| B. `const func ChildGrid.([])(axes:Int64...) -> Int64 { 1 }` | 2 | 1 |
 
 A visible free one-index method returning 3 leaves A and B at 2. In C, remove the `Matrix` method from B. The child still offers its pack, and the free method now handles `g[7]` and returns 3. A free fixed method taking `row:Int64, col:Int64 { 0 }` also returns 3 for this call when it replaces the free one-index method. The default fills the column after selection. Writing `g[axes...]` for an actual one-element pack reaches the child’s variadic method and returns 1 in all three cases.
 

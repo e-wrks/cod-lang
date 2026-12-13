@@ -42,16 +42,16 @@ Re-exporting an existing declaration under another path preserves its defining i
 A map, set, series, deque or vector exposes its logical count as an independent `UInt64` through `.len()`. The bodyless procedure declaration on the interface admits either callable kind. For example, in the vocabulary and dictionary modules respectively:
 
 ```cod
-export proc const map[K,V].len() -> UInt64 where {K,V};
+export const proc map[K,V].len() -> UInt64 where {K,V};
 ```
 
 ```cod
-export func const dict[K,V].len() -> UInt64 where {K,V} {
+export const func dict[K,V].len() -> UInt64 where {K,V} {
     return index_length(self.index)
 }
 ```
 
-An independent transaction-backed map can implement its own `proc const Inventory.len()` and consult the active transaction. At `stock.len()`, a function caller needs every possible selected target to be a function. A procedure may reach either kind. Apply the ordinary family-wide incoming requirements of the selected interpretation and the checked failure contract. Missing supply is diagnosed even when the member call has the right `UInt64` result. [Dispatch and effects](../Calls.md#named-dotted-calls)
+An independent transaction-backed map can implement its own `const proc Inventory.len()` and consult the active transaction. At `stock.len()`, a function caller needs every possible selected target to be a function. A procedure may reach either kind. Apply the ordinary family-wide incoming requirements of the selected interpretation and the checked failure contract. Missing supply is diagnosed even when the member call has the right `UInt64` result. [Dispatch and effects](../Calls.md#named-dotted-calls)
 
 A map lookup borrows the input key under its own owner. Inserting a new key must prepare a suitable key in the map owner before publishing the entry. Allocation failure preserves the previous members and their order. Allocating collections use the reuse manager selected for the instance. Growth must preserve existing valid target loans under the collection’s contract. [Key ownership](#keys-and-traversal-order) · [Collection storage](../BuiltinModules.md#manager-selection-and-field-policy)
 
@@ -131,7 +131,7 @@ An exception batch owns each retained exception. Non-consuming visitation lends 
 
 ```cod
 export type Hashable;
-export func const Hashable.hash() -> UInt64;
+export const func Hashable.hash() -> UInt64;
 ```
 
 A hash is an independent `UInt64` on every target. The method reads its receiver under the receiver's actual owner. It requires no allocation authority, incoming symbol or checked exception. A procedure, an unrelated free `hash` reached by dotted fallback, or a same-spelled method without nominal conformance cannot discharge `K <: Hashable`. Migrate [v0.3.0](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations) calls from `hash(k)` to `k.hash()`. A key author declares conformance and publishes the method on the type view. [Named capabilities](../Storage.md#named-library-capabilities)
@@ -143,7 +143,7 @@ data String <: Hashable;
 data UInt32 <: Hashable;
 data UInt64 <: Hashable;
 
-export func const UInt64.hash() -> UInt64 {
+export const func UInt64.hash() -> UInt64 {
     return self
 }
 

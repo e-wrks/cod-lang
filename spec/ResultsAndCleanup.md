@@ -114,7 +114,7 @@ A wrapper may forward a fresh compatible result with `return producer()`. All re
 To obtain an independent cursor from an existing one, the author can supply an ordinary method such as `fork`.
 
 ```cod
-func const RuneIter[O].fork() -> RuneIter[O] where {const owner O} {
+const func RuneIter[O].fork() -> RuneIter[O] where {const owner O} {
     return { self.source -> source, self.utf8_offset -> utf8_offset }
 }
 ```

@@ -590,9 +590,9 @@ only when the direct parent actually supplies an applicable niladic constructor.
 Choose the call form that expresses the dependency. `as_shipping.quote()` asks the actual receiver for its member. A free call `quote(as_shipping)` looks up the callable name in the current scope. When the dotted form reaches that free callable, the production compiler warns by default. Select the free family and call it by name if that dependency is intended, or lower the finding to info at compile time. For an indexed collection, a library can supply a default through a declared abstraction and a caller can select an adapter by choosing its module view. [Which family does each operation use?](../design/DomainLanguageDesign.md#how-receiver-dispatch-works)
 
 ```cod
-func const ShippingRate.quote() -> UInt64 { self.base_fee }
-func const ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
-func const PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
+const func ShippingRate.quote() -> UInt64 { self.base_fee }
+const func ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
+const func PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
 
 ref pickup = make PickupRate(10, 3, 1)
 ref as_shipping:ShippingRate = pickup
@@ -719,7 +719,7 @@ The card starts with at most as many reserved units as it has on hand.
 ```cod
 data StockCard { on_hand:UInt64, reserved:UInt64 }
 
-func const StockCard.@available() -> UInt64 { self.on_hand - self.reserved }
+const func StockCard.@available() -> UInt64 { self.on_hand - self.reserved }
 
 func StockCard.reserve(units:UInt64) -> bool {
     if (units > self.available) return false
@@ -747,9 +747,11 @@ It returns independent bits. The named action `reserve` signals a state change a
 writable receiver. `held_units` names the receiver owner because its result borrows a field.
 The result is readonly and its lifetime remains bounded by that actual owner.
 
-Put `const` before the receiver type for readonly access. Omitting it requires writable access,
-including for an accessor. The implicit `self` slot is fixed in both cases. In a writable
-method, `self.reserved <-:+ units` can update the field, while `self = other` is an error.
+Write `const func` or `const proc` on a [short readonly instance head](../spec/Calls.md#short-and-explicit-instance-receivers).
+The `available` accessor borrows the card for reading and has no allocation authority through
+its unnamed receiver owner. The short head of `reserve` requires writable access.
+Both methods have a fixed `self` slot. Inside `reserve`, `self.reserved <-:+ units` can update
+the field, while `self = other` is an error.
 A writable accessor can change its receiver on every read. Give
 that behavior an action name when callers should count invocations. A writable receiver alone
 grants no property setter, and a readonly receiver alone promises no purity. The target is
@@ -761,7 +763,7 @@ should apply the configured instance directly or pass it to a synchronous `here`
 
 ```cod
 data WeightLimit { maximum:UInt64 }
-func const WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
+const func WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
 func fits(here allowed(n:UInt64) -> bool, weight:UInt64) -> bool { allowed(weight) }
 
 ref limit = make WeightLimit { maximum <- 12 }
@@ -781,8 +783,8 @@ ref maximum:const UInt64 = limit()
 ```
 
 The zero-argument overload lends the field while its actual owner is live. The same head lets
-another parameter require that owner. The leading `const` governs receiver access, the result lends
-readonly access, and `const owner O` withholds allocation authority. To keep a selected `func`
+another parameter require that owner. The `const` inside `(const WeightLimit in O)` governs receiver
+access, the result lends readonly access, and `const owner O` withholds allocation authority. To keep a selected `func`
 for later use, give the functor value its actual owner and keep the receiver live through every call.
 
 [Accessors, member names and receiver owners](../design/DomainLanguageDesign.md#receivers-in-field-accessors-and-member-methods)
@@ -1074,7 +1076,7 @@ forwarding receiver.
 
 ```cod
 data BatchOfReport {}
-func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
+const func BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
 ```
 
 Use `make BatchOfReport in desk {}` where an explicit receiver is needed. The shorthand for a
@@ -1355,7 +1357,7 @@ using "./ascii_keys.cod" { equal_codes, code_hash }
 export data AsciiBinCode =: String
 data AsciiBinCode <: Hashable;
 
-export func const AsciiBinCode.hash() -> UInt64 {
+export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
 }
 
@@ -2000,18 +2002,19 @@ using "string" { DisplayRenderable, DiagnosticRenderable, UInt64, emit }
 export data Price <: DisplayRenderable { cents:UInt64 }
 data Price <: DiagnosticRenderable;
 
-export proc const Price.emitStr() -> void {
+export const proc Price.emitStr() -> void {
     self.cents.emitStr()
     emit(" cents")
 }
 
-export proc const Price.emitRepr() -> void {
+export const proc Price.emitRepr() -> void {
     emit("Price(cents=")
     self.cents.emitStr()
     emit(")")
 }
 ```
 
+Both `const proc` methods read the price through `self` and write through the installed stream.
 A client selects the type from the price module and the collectors from `string`. In a procedure:
 
 ```cod

@@ -45,7 +45,7 @@ using "./ascii_keys.cod" { equal_codes, code_hash }
 export data AsciiBinCode =: String
 data AsciiBinCode <: Hashable;
 
-export func const AsciiBinCode.hash() -> UInt64 {
+export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
 }
 
@@ -165,15 +165,15 @@ func PickupRate(base:UInt64, extra:UInt64, pickup:UInt64) {
     pickup_fee <- pickup
 }
 
-func const ShippingRate.@minimum_fee() -> UInt64 { self.base_fee }
+const func ShippingRate.@minimum_fee() -> UInt64 { self.base_fee }
 
 func (const ShippingRate in O).base_view() -> ref const UInt64 in O where {const owner O} {
     self.base_fee
 }
 
-func const ShippingRate.quote() -> UInt64 { self.minimum_fee }
-func const ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
-func const PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
+const func ShippingRate.quote() -> UInt64 { self.minimum_fee }
+const func ParcelRate.quote() -> UInt64 { super.quote() + self.handling }
+const func PickupRate.quote() -> UInt64 { super(ShippingRate).quote() + self.pickup_fee }
 
 ref rate = make PickupRate(100, 12, 5)
 val fee <- rate.quote()
@@ -198,7 +198,7 @@ val peak_with_handling <- PeakWithHandling::minimum()
 
 ## A configured predicate with a call operator.
 data WeightLimit { maximum:UInt64 }
-func const WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
+const func WeightLimit.(())(weight:UInt64) -> bool { weight <= self.maximum }
 func fits(here allowed(weight:UInt64) -> bool, weight:UInt64) -> bool { allowed(weight) }
 
 ref limit = make WeightLimit { maximum <- 12 }
@@ -208,7 +208,7 @@ val overweight <- not fits(limit, 13)
 ## Indexed read and indexed value transfer.
 data Dense { ref values:Samples[UInt64] }
 
-func const Dense.([])(index:UInt64) -> UInt64 { self.values[index] }
+const func Dense.([])(index:UInt64) -> UInt64 { self.values[index] }
 
 func Dense.([]<-)(value:UInt64, index:UInt64) -> void {
     self.values[index] <- value
@@ -221,12 +221,12 @@ using "string" { DisplayRenderable, DiagnosticRenderable, UInt64, emit }
 export data Price <: DisplayRenderable { cents:UInt64 }
 data Price <: DiagnosticRenderable;
 
-export proc const Price.emitStr() -> void {
+export const proc Price.emitStr() -> void {
     self.cents.emitStr()
     emit(" cents")
 }
 
-export proc const Price.emitRepr() -> void {
+export const proc Price.emitRepr() -> void {
     emit("Price(cents=")
     self.cents.emitStr()
     emit(")")
@@ -445,7 +445,7 @@ action shelve = file <&> filing_batch <&> shelf_for_batch
 
 ## Explicit alternative for a version of filing_batch without the marker.
 data BatchOfReport {}
-func const BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
+const func BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
 
 proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
               report:const ReportRequest in O)
