@@ -250,7 +250,7 @@ Julia 兼容模块归独立的 `julia.cod` 仓库维护，使用者按需引入�
 
 状态：已启动预研；基础执行与消息语义已确定，具体接口和生命周期继续讨论。
 
-CoD 面向一项任务调动多个线程、进程或集群机器的重任务场景。每次 `go` 都必须有目标资源池，即使入口不带参数。不指定目标池的启动不成立。swarm 的实现形式包括线程池、本机进程池和动态招募的跨机进程池。每个运行中的 go process 占用 worker 上的专属 OS 线程。两种入口都能移交所有权：以候选拼法 `go on(p) entry_proc(...)` 为例，按入口过程签名中的 `own region`、`own handle` 形参接收实参的所有权；双花括号正文则用显式列表接收。两种写法都从新的初始 TLS 开始，调用者已安装的动态绑定不会传入。Actor 间通过静态强类型的 `chan` 通信。[设计原则](../design/RegionalSemanticPlatformCharter.md#核心原则) · [启动写法](../design/SymbolicDynamicScope.md#go-process-launch)
+CoD 面向一项任务调动多个线程、进程或集群机器的重任务场景。每次 `go` 都必须有目标资源池，即使入口不带参数。不指定目标池的启动不成立。swarm 的实现形式包括线程池、本机进程池和动态招募的跨机进程池。每个运行中的 go process 占用 worker 上的专属 OS 线程。两种入口都能移交所有权：以候选拼法 `go on(p) entry_proc(...)` 为例，按入口过程签名中的 `own region`、`own handle` 形参接收实参的所有权；双花括号正文则用显式列表接收。两种写法都从新的初始 TLS 开始，调用者已安装的动态绑定不会传入。Actor 间通过静态强类型的 `chan` 通信。[设计原则](../design/Manifesto.md#核心原则) · [启动写法](../design/SymbolicDynamicScope.md#go-process-launch)
 
 基础发送采用 UDP 式语义，不保证接收、不提供回执。应用按需建立可靠流、重试和业务结算协议。
 当系统有依据判断后续发送大概率失败时，应向发送者报系统故障；

@@ -1,6 +1,6 @@
 # CoD language design
 
-The [language charter](design/RegionalSemanticPlatformCharter.md) sets the project’s goals, the [glossary](docs/CoDGlossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
+The [CoD manifesto](design/Manifesto.md) sets the project’s goals, the [glossary](docs/Glossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
 
 ## Specification and design
 

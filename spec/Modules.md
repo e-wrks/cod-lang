@@ -43,7 +43,29 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 
 Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
-A parent’s `__modu__.cod` can select private definitions through explicit relative paths and publish chosen names. An exported alias preserves the defining identity. `default { ... }` selects published spellings, including re-exports. `default export` adds the published entry to that set. A mark on a method selects the published family. Repeated marks on the same entry are idempotent.
+A parent’s `__modu__.cod` can select private definitions through explicit relative paths and
+publish chosen names. An exported alias preserves the defining identity.
+
+### Publication prefixes and module defaults
+
+On a definition with one publishable name, `export` has the same effect as a separate
+`export name`. The combined prefix `default export` also selects that entry by default.
+Both prefixes precede any `own` marker. A mark on a method applies to its published family.
+Repeated marks for the same entry are idempotent. A plain definition adds no publication mark.
+The [knowhow rules](#selecting-knowhow-implementations) apply these choices separately to the
+head and to each operation family.
+
+Resolve a `default { ... }` group against the module's complete public table. It can precede
+the definitions or re-exports it names. Use their public spellings. An unknown or private
+entry is an error. A group alone cannot publish a name. Take the union of all groups and
+`default export` marks. For example, the [`ordering` module](libraries/Ordering.md#public-module)
+lists `Ordering {..}` and marks the enum `default export`. A caller receives the type once
+and also receives its three members. An empty `default {}` contributes no entries. If the union
+is empty, callers must write a selector.
+
+A [module doclet](Source.md#module-and-definition-doclets) can precede the initial group.
+The [guide's placement rule](../docs/IdiomaticsGuideline.md#publication-and-module-documentation)
+does not restrict other legal positions for exports or default groups.
 
 ### Selecting user-defined infix operators
 
@@ -94,6 +116,8 @@ For names admitted to ordinary source fallback, explicit local declarations and 
 
 Selecting or re-exporting a type also carries its public [type-qualified methods](Calls.md#type-qualified-methods) and the defining head’s parent order. A type rename changes the qualifier spelling. An authorized import may contribute or override a member in the selected interpretation. A bare name still needs its own binding.
 
+For a [hash collection](libraries/Collections.md#selecting-key-operations), the key's selected public type view supplies the nominal hash member. The ordinary equality family has its own selection. For example, `using "./bin.cod" { AsciiBinCode, (==) }` selects both contributions for a new stock dictionary. A consumer receiving the existing dictionary uses its established key operations even if the consumer does not select that free family for its own source.
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)
@@ -102,8 +126,37 @@ A type-level product kind can declare a field of kind `Type` and a prefix projec
 
 ## Selecting knowhow implementations
 
-Publish a knowhow head and its ordinary free operation names explicitly, including through a default group. Selecting the head makes its constraint available. Select a free family by name for a bare call. An `import` of a head authorizes fulfilling its listed operations inside an explicit implementation block. Each fulfilled family is bound in the implementing module and can be exported under its ordinary name. A module can publish its enriched interpretation with `export CrossComparable` and `export cross_cmp`. A client selects that view to obtain its implementation; a dependency's private import never contributes to an unrelated client.
+A [knowhow declaration or implementation block](Calls.md#knowhow-constraints-and-free-operations)
+accepts an optional `export` or `default export` immediately before `knowhow`. Each required
+operation or implementation inside the block independently accepts either prefix immediately
+before `func` or `proc`. These marks have the same effect as publishing the corresponding
+names separately and, for `default export`, adding them to a default group.
+
+| Marked site | Public entry | What a client selecting just that entry receives |
+| --- | --- | --- |
+| `knowhow CrossComparable[A,B]` | `CrossComparable` | The constraint and its required signatures. |
+| Its `proc cross_cmp(…)` requirement | `cross_cmp` | The free family for a bare call. A bodyless requirement supplies no implementation. |
+| `knowhow CrossComparable[String,R]` implementing that head | `CrossComparable` | The enriched head, including the implementation for applicable constrained calls. |
+| Its `func cross_cmp(…)` implementation | `cross_cmp` | The free family with its selected implementation for direct calls. |
+
+Selecting the head alone introduces no bare operation name. Selecting only the free family
+supplies no head for a client's generic constraint. For example, the
+[ordering vocabulary](libraries/Ordering.md#public-module) publishes both. A CLI adapter
+can publish only `cross_cmp`. A client of that adapter can call
+`cross_cmp("--ru", Rune["--run"])` but needs a selected enriched head to satisfy a generic
+`CrossComparable[String,array[Rune]]` demand.
+
+An `import` of a head authorizes fulfilling its listed operations inside the block.
+Each fulfilled family is bound in the implementing module. Writing a prefix grants no
+extension permission. The block must implement every requirement, even when it publishes
+only one free family. A head carries the module's selected interpretation as a whole,
+even when a mark appears on just one of several implementation blocks. A dependency's
+private import contributes nothing to an unrelated client.
 
 A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated free family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.
 
-Selecting a fulfilled operation alone with `using` preserves its public interpretation for a direct call. It cannot supply a generic requirement for the whole head. Conversely, a selected enriched head can satisfy a generic requirement without introducing the bare operation name. Preserve this distinction through re-exports. For example, selecting a text adapter's `CrossComparable` and the `ordering` family's `cross_eq` permits [derived equality](libraries/Ordering.md#cross-type-equality). The caller need not bind `cross_cmp` by name. Selecting only the adapter's `cross_cmp` permits its direct use but cannot provide the required comparison head.
+For [derived equality](libraries/Ordering.md#cross-type-equality), a client can select the
+text adapter's `CrossComparable` head and the free operation `cross_eq` from `ordering`.
+The head supplies the comparison without introducing the bare name `cross_cmp`. Selecting
+only the adapter's `cross_cmp` allows a direct comparison but supplies no comparison head
+for the derivation. The same distinction holds through a re-export.

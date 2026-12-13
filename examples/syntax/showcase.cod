@@ -33,6 +33,42 @@ func (const String in O).iter() -> RuneIter[O] where {const owner O} {
 view actual := argument.iter()
 view expected := Rune["--run"].iter()
 
+## Stock keys preserve the first bin spelling. Helpers are in the container design example.
+# bin.cod
+"""Give inventory importers a case-insensitive key for ASCII bin codes."""
+default {}
+
+using "containers/interfaces" Hashable
+import "cod/operators" (==)
+using "./ascii_keys.cod" { equal_codes, code_hash }
+
+export data AsciiBinCode =: String
+data AsciiBinCode <: Hashable;
+
+export func const AsciiBinCode.hash() -> UInt64 {
+    return code_hash(self:String)
+}
+
+export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
+    where {const owner L, const owner R} {
+    return equal_codes(a:String, b:String)
+}
+
+## Client of bin.cod
+using "containers" { KeyedStore, dict }
+using "./bin.cod" { AsciiBinCode, (==) }
+
+const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
+
+audit.put("A1", 1)
+audit.put("B2", 2)
+audit.put("a1", 3)
+
+stock.put("A1":AsciiBinCode, 1)
+stock.put("B2":AsciiBinCode, 2)
+stock.put("a1":AsciiBinCode, 3)
+
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3
 
@@ -75,7 +111,10 @@ val available <- remaining_stock(inventory)
 
 # 03 — Enums, Sum Types, and Default Exports
 
-export enum Priority:UInt8 { Standard, Urgent }
+"""Let dispatchers classify shipments and count dispatched cartons."""
+default { Priority {..}, cartons_sent }
+
+default export enum Priority:UInt8 { Standard, Urgent }
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
@@ -95,8 +134,6 @@ default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {
         Queued -> 0
     }
 }
-
-default { Priority {..} }
 
 ref sent:Shipment = make Dispatched { cartons <- 3 }
 val carton_count <- cartons_sent(sent)
@@ -463,13 +500,13 @@ postpon { prepare_listener(@port) }
 
 # Knowhow, independent type owners, and static Rune spellings
 # Fragments from the ordering vocabulary and its CLI client.
-knowhow CrossComparable[A,B] {
-    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+default export knowhow CrossComparable[A,B] {
+    default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
         where {const owner L, const owner R}
 }
 
-knowhow CrossEq[A,B] {
-    proc cross_eq(a:const A in L, b:const B in R) -> bool
+default export knowhow CrossEq[A,B] {
+    default export proc cross_eq(a:const A in L, b:const B in R) -> bool
         where {const owner L, const owner R}
 }
 

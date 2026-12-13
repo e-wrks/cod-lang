@@ -1,8 +1,8 @@
 # Domain language design: discussion and decision tracker
 
-Discussion revision: 267
+Discussion revision: 268
 
-Recorded: 2026-12-06
+Recorded: 2026-12-12
 
 Phase: coordinated language/SNN design, implementation planning and validation.
 
@@ -47,7 +47,7 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
 
-The governing context is [the charter](RegionalSemanticPlatformCharter.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+The governing context is [the charter](Manifesto.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
 H-96 puts coordinated language/application development in scope. Define a bounded contract for each increment and track unresolved choices in design issues. A concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language and code-generation dependency remain choices for their respective designs. Follow the implementing repository's rules for its toolchain, builds and tests. The scope of the first language version is open. Keep the broader GADT, kind-level and multi-domain goals in view when choosing it.
 
@@ -390,7 +390,7 @@ An author whose collection needs a root can bind its placement owner alongside i
 
 #### Type family specializations
 
-A *type family specialization* describes the members selected by a narrower argument pattern. The defining module may use narrower `data` heads to give disjoint groups their own stored fields, constructors and methods. An abstract `type` family retains its interface role. Use *member type* for a particular type and *type application* for an expression such as `vector[E]` in a generic method. [Shared vocabulary](../docs/CoDGlossary.md#types-and-families)
+A *type family specialization* describes the members selected by a narrower argument pattern. The defining module may use narrower `data` heads to give disjoint groups their own stored fields, constructors and methods. An abstract `type` family retains its interface role. Use *member type* for a particular type and *type application* for an expression such as `vector[E]` in a generic method. [Shared vocabulary](../docs/Glossary.md#types-and-families)
 
 As a syntax illustration, a measurement table has a logical row for each sample time. One column must have a reading at every row. Another may start with all readings missing and accept late arrivals. A library can express both contracts in the same family. In this illustration `ReadingCells` stores contiguous entries and `ReadingPages` represents a page directory.
 
@@ -1251,7 +1251,17 @@ The native source prototype reports selected implementation contexts alongside a
 
 #### Definition doclets
 
-A triple-quoted token in leading documentation position attaches to the next named definition in the same declaration list. Put it directly before the definition, including its `export` or other declaration prefixes. Comments and whitespace, including blank lines, may intervene. An intervening statement separator or unrelated item ends this association. In a field or enum list, put the next member’s doclet after the separating comma and immediately before that member. Line placement alone cannot turn a return operand into documentation. Use grammar position to decide attachment for a declaration, method overload, data constructor or named field. A closing delimiter ends the current list. A doclet cannot drift across that boundary or past a malformed declaration onto its next valid sibling. A triple-quoted operand, initializer or callable result remains a [runtime text literal](Utf8Strings.md#multiline-string-literals).
+A library reader needs to know what the whole module offers before looking up one operation.
+The [module doclet](../spec/Source.md#module-and-definition-doclets) belongs immediately before
+the opening `default { ... }` group. That group distinguishes the module description from a
+doclet on the first definition, even when the definition starts with `default export`.
+See the [single-file library](NamespaceModules.md#a-single-file-module).
+
+Place a definition doclet immediately before the definition, including its `export` or other
+prefixes. The [source rules](../spec/Source.md#module-and-definition-doclets) attach it by
+grammar position, including for a method overload, data constructor or named field. Comments
+and blank lines may intervene. A semicolon breaks the association. A triple-quoted operand,
+initializer or callable result remains a [runtime text literal](Utf8Strings.md#multiline-string-literals).
 
 ```cod
 """Checks whether a row contains a node. See AstSlot (planned `e-wrks/cod-seed`)."""

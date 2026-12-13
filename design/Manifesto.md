@@ -10,9 +10,9 @@
 
 **CoD 要打通从业务意图到原生执行的双向路径。** 从一项业务约定出发，能构造出适合机器执行的程序。从一次预订请求出发，也能追溯到发出它的指令、采用的规则、背后的业务决定，以及这些决定成立的条件。
 
-本文讨论支撑这条路径的语言、存储、执行与工具。配套纲领 [*Comprehend on Demand, Compile on Demand*](ComprehendOnDemand.md) 展开人类和智能体怎样共同创作、推理和解释。初次阅读可随文查阅 [CoD 词汇表](../docs/CoDGlossary.md)。
+本文讨论支撑这条路径的语言、存储、执行与工具。配套纲领 [*Comprehend on Demand, Compile on Demand*](ComprehendOnDemand.md) 展开人类和智能体怎样共同创作、推理和解释。初次阅读可随文查阅 [CoD 词汇表](../docs/Glossary.md)。
 
-已发布的语言契约见 [v0.3.0 规格](https://github.com/e-wrks/cod-lang/tree/v0.3.0/spec)，后续设计见[规格工作稿](../spec/README.md)。下文区分架构目标与研究设想。伪记号用于解释思路，编译器实际覆盖范围由[各阶段的实现与验证](../docs/CoDGlossary.md#compiler-stages-and-profiles)说明。
+已发布的语言契约见 [v0.3.0 规格](https://github.com/e-wrks/cod-lang/tree/v0.3.0/spec)，后续设计见[规格工作稿](../spec/README.md)。下文区分架构目标与研究设想。伪记号用于解释思路，编译器实际覆盖范围由[各阶段的实现与验证](../docs/Glossary.md#compiler-stages-and-profiles)说明。
 
 ## 1. 项目定位
 
@@ -24,9 +24,9 @@
 | **CoD²** · Comprehend on Demand | 怎样从业务约定构造实现，并证明它保留了原意？ | 把“急件照旧”写成可核验的命题，找出只改变零售路线的修改，说明结论适用的条件。 |
 | **CoD³** · Compile on Demand | 怎样按具体需求把这项业务编译到目标机器上？ | 由经过核验的 CoD¹ 实现生成原生代码，保留从业务约定到这次构建的依据。 |
 
-CoD¹ 用保存在[区域](../docs/CoDGlossary.md#region-and-root)中的有类型图统一承载领域知识、事实和程序，奠定存储和执行基础。CoD² 与 CoD³ 是长期研究方向。上标与语言版本、编译趟数、类型层级无关。
+CoD¹ 用保存在[区域](../docs/Glossary.md#region-and-root)中的有类型图统一承载领域知识、事实和程序，奠定存储和执行基础。CoD² 与 CoD³ 是长期研究方向。上标与语言版本、编译趟数、类型层级无关。
 
-**创作时，突出业务规则怎样组合。实现时，明确状态和对象之间的关系。** 在 CoD² 的设想中，人类和智能体可以先讨论“先试 A，拒绝后怎么办”，用[闭包](../docs/CoDGlossary.md#closure)和函数组合逐步写出完整策略。进入 CoD¹，仓库、后续策略、订单和预订服务各有明确的位置。一个对象保存什么，哪几处共用它，谁能修改它，何时可以释放它，都能沿着类型和引用检查。
+**创作时，突出业务规则怎样组合。实现时，明确状态和对象之间的关系。** 在 CoD² 的设想中，人类和智能体可以先讨论“先试 A，拒绝后怎么办”，用[闭包](../docs/Glossary.md#closure)和函数组合逐步写出完整策略。进入 CoD¹，仓库、后续策略、订单和预订服务各有明确的位置。一个对象保存什么，哪几处共用它，谁能修改它，何时可以释放它，都能沿着类型和引用检查。
 
 这也是整体与局部相接的地方。业务方关心整条路线的保证，工程师需要知道各个构件应当履行什么义务。**组合规则要能说明，凭哪些局部保证可以推出整体结论。** 一项假设改变时，这份推导还告诉我们要重查哪里。
 
@@ -34,8 +34,8 @@ CoD¹ 用保存在[区域](../docs/CoDGlossary.md#region-and-root)中的有类�
 
 1. **业务意图是一等对象。** 保留经确认的约定、可观察的行为和允许的变化。在 CoD¹ 中，业务逻辑由有类型的程序图完整表达。CoD² 研究如何核验两者的对应关系。
 2. **领域语义是一等对象。** 概念、类型关系、事实、程序和对环境提出的请求都有身份，可以查询、组合与检查。
-3. **集成保持原程序的含义。** 用显式映射连接领域，用[处理程序（handler）](../docs/CoDGlossary.md#handler)适配环境。业务规则改变时，发布有据可查的新版本。
-4. **语义层级与计算阶段分离。** 值、类型和描述类型如何形成的 kind 可以分别保存在[区域（region）](../docs/CoDGlossary.md#region-and-root)里。一次集成可以用到全部三层。
+3. **集成保持原程序的含义。** 用显式映射连接领域，用[处理程序（handler）](../docs/Glossary.md#handler)适配环境。业务规则改变时，发布有据可查的新版本。
+4. **语义层级与计算阶段分离。** 值、类型和描述类型如何形成的 kind 可以分别保存在[区域（region）](../docs/Glossary.md#region-and-root)里。一次集成可以用到全部三层。
 5. **结构化存取与源码可读性兼得。** 机器能直接访问持久图，读者能按需打开源码，沿着名字、引用和依赖读懂它。
 6. **编辑也是受检查的语义操作。** 人类和智能体遵循同样的身份、版本、权限、校验和发布规则。智能体提出的证明应能由独立检查器复核。
 7. **默认快速编译并直接运行。** 宿主开发追求短反馈时间。优化构建和交叉构建另有入口。
@@ -45,15 +45,15 @@ CoD¹ 用保存在[区域](../docs/CoDGlossary.md#region-and-root)中的有类�
 
 小写的 `cod` 是生产工具链中的一条命令。它承担从 CoD 源码到宿主执行的工作。CoD³ 所说的完整按需编译还要回答这份源码如何从业务约定得到。
 
-| [工具](../docs/CoDGlossary.md#project-and-tools) | 典型用法 | 目标 |
+| [工具](../docs/Glossary.md#project-and-tools) | 典型用法 | 目标 |
 | --- | --- | --- |
-| [seed 与 booter](../docs/CoDGlossary.md#compiler-stages-and-profiles) | C++ seed 从受信任的 CoD 源码构建并保留 `cod-booter`。由 CoD 编写的 booter 检查源码并构建后继编译器。 | 快速完成自举，逐步扩大受检查的编译能力。 |
+| [seed 与 booter](../docs/Glossary.md#compiler-stages-and-profiles) | C++ seed 从受信任的 CoD 源码构建并保留 `cod-booter`。由 CoD 编写的 booter 检查源码并构建后继编译器。 | 快速完成自举，逐步扩大受检查的编译能力。 |
 | `cod` · Compile on Demand | 默认像 `go run` 一样，为当前宿主编译并直接运行，无须用户接管可执行文件。 | seed、booter 和首版 `cod` 都以 Go 式快速编译和中等运行时性能为目标。 |
 | `cfe` · Compile for Ever | 为本机或其他目标平台优化构建，默认保存可执行文件，供以后运行。 | 追求高质量机器码。计划在首版实验，2.0 正式提供。 |
 
-例如，构建大型索引时，可以把各分片分派给不同机器，完成后再汇总。每个 [go process](../docs/CoDGlossary.md#actor-go-process-and-swarm) 在专属 OS 线程上运行一个 Actor，以全新的线程局部存储（[TLS](../docs/CoDGlossary.md#module-world-and-tls-world)）和初始动态绑定开始。即使复用 worker，也不能沿用上次任务的绑定。单线程承载大量轻任务有另一套成本取舍，CoD 不提供传统协程机制。
+例如，构建大型索引时，可以把各分片分派给不同机器，完成后再汇总。每个 [go process](../docs/Glossary.md#actor-go-process-and-swarm) 在专属 OS 线程上运行一个 Actor，以全新的线程局部存储（[TLS](../docs/Glossary.md#module-world-and-tls-world)）和初始动态绑定开始。即使复用 worker，也不能沿用上次任务的绑定。单线程承载大量轻任务有另一套成本取舍，CoD 不提供传统协程机制。
 
-每次 `go` 启动都需要实际的目标资源池 **swarm**。它可以采用线程池、本机进程池或动态招募的跨机 worker 进程。主进程拥有 swarm，子 go process 借用它。绑定到 swarm 的区域只能在该 swarm 内移交，且须由它在存活期间释放。类型化 [`chan`](../docs/CoDGlossary.md#chan-and-packet-region) 只传递普通区域，两端可以属于不同的 swarm。[v0.3.0 并发契约](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Concurrency.md) · [启动与 effects 边界](SymbolicDynamicScope.md#go-process-launch)
+每次 `go` 启动都需要实际的目标资源池 **swarm**。它可以采用线程池、本机进程池或动态招募的跨机 worker 进程。主进程拥有 swarm，子 go process 借用它。绑定到 swarm 的区域只能在该 swarm 内移交，且须由它在存活期间释放。类型化 [`chan`](../docs/Glossary.md#chan-and-packet-region) 只传递普通区域，两端可以属于不同的 swarm。[v0.3.0 并发契约](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Concurrency.md) · [启动与 effects 边界](SymbolicDynamicScope.md#go-process-launch)
 
 ## 2. 统一表示与职责分层
 
@@ -61,10 +61,10 @@ CoD¹ 用保存在[区域](../docs/CoDGlossary.md#region-and-root)中的有类�
 
 | 关心什么 | 概念 | 在这里起什么作用 |
 | --- | --- | --- |
-| 图可以怎样连接 | [DCG](../docs/CoDGlossary.md#dcg)，允许环的有向图 | 两条路线可以指向同一个备用策略。具体业务还可以要求所有可达路线无环。 |
-| 哪些连接在类型上合法 | 区域中的广义[代数数据类型](../docs/CoDGlossary.md#algebraic-data-type)（regional GADT） | 用构造子和类型约束表达一条指令能接收什么、产生什么、接到哪里。 |
-| 图怎样保存和重开 | [DBMR](../docs/CoDGlossary.md#dbmr)，磁盘支持的内存区域 | 按版本保存图，重新打开后仍可直接访问同一个共享目标。 |
-| 谁能运行这张图 | [HLVM](../docs/CoDGlossary.md#hlvm)，高级虚拟机 | 认识“试仓”“登记缺货”等领域指令，沿图执行，向环境请求预订。 |
+| 图可以怎样连接 | [DCG](../docs/Glossary.md#dcg)，允许环的有向图 | 两条路线可以指向同一个备用策略。具体业务还可以要求所有可达路线无环。 |
+| 哪些连接在类型上合法 | 区域中的广义[代数数据类型](../docs/Glossary.md#algebraic-data-type)（regional GADT） | 用构造子和类型约束表达一条指令能接收什么、产生什么、接到哪里。 |
+| 图怎样保存和重开 | [DBMR](../docs/Glossary.md#dbmr)，磁盘支持的内存区域 | 按版本保存图，重新打开后仍可直接访问同一个共享目标。 |
+| 谁能运行这张图 | [HLVM](../docs/Glossary.md#hlvm)，高级虚拟机 | 认识“试仓”“登记缺货”等领域指令，沿图执行，向环境请求预订。 |
 
 区域给不同语义对象提供共同的存储机制。各对象仍有各自的类型、权限和生命周期。领域模型规定“仓库”指什么，程序图规定何时向它发出请求，运行时负责把本次订单和获准使用的服务交给执行器。工具沿用这些身份，把同一个节点呈现为源码、图上的位置或一次调用的来源。
 
@@ -117,14 +117,55 @@ F 是一个程序节点，B 是一个仓库。两张订单分别从 R、U 到达
 
 | 业务概念 | 一种 CoD¹ 实现 | 必须核对的事实 |
 | --- | --- | --- |
-| 选定的仓库 w | “试仓”指令的[接收者](../docs/CoDGlossary.md#receiver)字段 | 请求与发货使用同一仓库。 |
-| 拒绝后要做的事 next | 指向同一[所有者](../docs/CoDGlossary.md#owner)中另一节点的边 | 两个入口按约定共用 F，构造者退出后目标仍然有效。 |
+| 选定的仓库 w | “试仓”指令的[接收者](../docs/Glossary.md#receiver)字段 | 请求与发货使用同一仓库。 |
+| 拒绝后要做的事 next | 指向同一[所有者](../docs/Glossary.md#owner)中另一节点的边 | 两个入口按约定共用 F，构造者退出后目标仍然有效。 |
 | 本次订单 | 调用参数 | 每次抵达 F 都使用当次订单。 |
-| 预订能力 | 执行时绑定的[效应符号](../docs/CoDGlossary.md#effect-symbol) `@reserve` | 绑定在本次调用中有效，行为满足预订契约。 |
+| 预订能力 | 执行时绑定的[效应符号](../docs/Glossary.md#effect-symbol) `@reserve` | 绑定在本次调用中有效，行为满足预订契约。 |
 
-CoD¹ 以面向对象（OO）的方式优先表达带状态的能力，[具名成员](../spec/Storage.md#named-library-capabilities)让不同类型提供同一项能力。算法可以是自由操作，跨类型的关系可以用 [`knowhow`](../docs/CoDGlossary.md#knowhow) 表达。社区库可以自行组织这些抽象。
+CoD¹ 以面向对象（OO）的方式优先表达带状态的能力，[具名成员](../spec/Storage.md#named-library-capabilities)让不同类型提供同一项能力。算法可以是自由操作，跨类型的关系可以用 [`knowhow`](../docs/Glossary.md#knowhow) 表达。社区库可以自行组织这些抽象。
 
-**CoD¹ 排除闭包这一语言抽象。** [函数值（function value）](../docs/CoDGlossary.md#function-value)选择无捕获代码，[functor value](../docs/CoDGlossary.md#functor-value) 绑定显式接收者，二者的调用视图都遵守词法存储规则。[`here`](../docs/CoDGlossary.md#here) 只在提供者仍活跃、所借对象仍有效时同步执行或转发。需要在图中长期保存的 [`action`](../docs/CoDGlossary.md#action) 字段持有同一所有者内的接收者边和调用所需的解释信息。不能靠延长栈帧或暗中装箱来延长[借用](../docs/CoDGlossary.md#loan)的有效期。[可调用形式与存储](CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [消解闭包的证明](ComprehendOnDemand.md#先证明消解闭包保留了什么)
+**CoD¹ 排除闭包这一语言抽象。** [函数值（function value）](../docs/Glossary.md#function-value)选择无捕获代码，[functor value](../docs/Glossary.md#functor-value) 绑定显式接收者，二者的调用视图都遵守词法存储规则。需要在图中长期保存的 [`action`](../docs/Glossary.md#action) 字段持有同一所有者内的接收者边和调用所需的解释信息。不能靠延长栈帧或暗中装箱来延长[借用](../docs/Glossary.md#loan)的有效期。[可调用形式与存储](CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [消解闭包的证明](ComprehendOnDemand.md#先证明消解闭包保留了什么)
+
+### 3.5 用 `here` 把结构化控制带进库里
+
+仓储员想从一批候选仓中找到第一个有货的仓。遍历可能要分页、打开游标、调用好几层帮助过程。**库作者负责怎样遍历，业务作者决定何时已经得到了整个过程的答案。** 把遍历交给库之后，读者仍应能顺着源码的嵌套看出一次 `return` 会结束谁。这是 CoD 对结构化程序设计（Structured Programming）的一项要求。
+
+假定 `proc candidates() yields UInt64` 按顺序给出正数仓号，`in_stock(id)` 查看库存，零表示没有找到。这个查询只选仓，不发出预订请求。
+
+```cod
+proc first_stocked() -> UInt64 {
+    for val id <- candidates() {
+        if (in_stock(id)) return id
+    }
+    return 0
+}
+```
+
+把上面的 `for` 换成下面的调用，循环体连一个字也不用改。
+
+```cod
+candidates() (id) => {
+    if (in_stock(id)) return id
+}
+```
+
+两种写法都把这段代码交给生成器隐含的第一个 [`here` 形参](../docs/Glossary.md#here) `yield`。假定候选仓依次为 7、9、11，仓 9 最先有货。即使是游标深处的帮助过程调用了转发来的 `yield`，`return 9` 仍结束**写下这段代码的那一次 `first_stocked` 调用**。仓 11 不再受访，末尾的 `return 0` 也被跳过。
+
+这就是跨层返回（nonlocal return，有时也称 far return）。它能跨过很深的调用链，落点却由词法结构确定。单花括号体可以访问提供者仍然活跃的变量，也保留它的控制去向。同步转发多少次都不改变这两件事。递归时，同一行代码的两次活跃调用各有自己的变量和返回去向。
+
+| 在这段遍历体里写 | 完成哪一层 | 接着发生什么 |
+| --- | --- | --- |
+| `continue` | 当前这次 `yield` | 生成器接着运行，由它决定是否再给一个仓号。 |
+| `break` | 整次 `candidates()` 遍历 | `first_stocked` 继续执行，走到 `return 0`。 |
+| `return id` | 本次 `first_stocked()` | 它的调用者收到找到的仓号。 |
+
+作者无须保存跳转地址，也不能指定任意落点。沿途已经进入的 `finally`、登记的 `defer` 和资源释放按各自的作用域执行。普通 `catch` 拦不住一次成功的返回。假如遍历在 `finally` 中关闭游标，仓号要等清理成功才交付。未处理的清理失败可以取消这次交付。编译器还要检查返回值的类型、寿命和目标承诺的初始化。
+
+**结束一局和退出应用，差别在于还该不该显示分数。** 在[游戏示例](../docs/IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop)里，玩家获胜，输入处理过程请求 `behave @endGame(score)`，应用拿到分数并显示。玩家关窗，同一个过程请求 `behave @quitApp()`，连等待显示分数的那一步也一起退出。若把关窗当作零分，应用就会给一局中途放弃的游戏显示成绩。
+
+这样的[跨层退出（far exit）](../docs/Glossary.md#dynamically-supplied-far-exit)让决定权留在负责业务结果的那一层。游戏决定怎样交付分数，应用决定何时结束。两者动态提供各自的出口。中间即使再加几层输入处理，也无须给每一层增加退出标志。调用仍在同一条同步调用链上。`behave` 选择当前安装的正文，[`⊥`](../docs/Glossary.md#bottom-type) 表明请求方没有正常后继，单花括号里的 `return` 决定退出哪一次调用。
+
+[v0.3.0 词法访问与转发](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#direct-lexical-access) · [v0.3.0 遍历与清理](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Iteration.md#effects-failures-and-cleanup) · [工作稿中的同步退出符号](../spec/Calls.md#bottom-returning-here-symbols) · [与 Julia 的 `do` 对读](ComprehendOnDemand.md#一对花括号决定谁在返回)
 
 ## 4. 多 domain、多 region 的即时集成
 
@@ -144,7 +185,7 @@ CoD¹ 以面向对象（OO）的方式优先表达带状态的能力，[具名�
 
 ### 4.3 跨 region 引用与能力
 
-持久图里的普通 `ref`、`ptr` 边使用同一实际后备存储内的相对位置。区域[整体重定位](../docs/CoDGlossary.md#relocation)后，沿新基址仍可找到原目标，无须逐条重写边。跨区域的依赖需要独立的身份和解析规则。程序图可以记录仓库 B 的领域身份，不能把库存区域中的地址或偏移直接装进路由图充当这条边。[v0.3.0 图边与后备存储](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md#graph-edges-and-backing-movement)
+持久图里的普通 `ref`、`ptr` 边使用同一实际后备存储内的相对位置。区域[整体重定位](../docs/Glossary.md#relocation)后，沿新基址仍可找到原目标，无须逐条重写边。跨区域的依赖需要独立的身份和解析规则。程序图可以记录仓库 B 的领域身份，不能把库存区域中的地址或偏移直接装进路由图充当这条边。[v0.3.0 图边与后备存储](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md#graph-edges-and-backing-movement)
 
 绑定时核查目标身份、版本、类型或角色、映射依据和权限。解析成功后，可在地址有效期有保证的范围内直接访问。卸载、重映射、切换版本和替换原生代码时，须遵守依赖与生命周期约束。不同领域共处一个进程时，还需单独考虑原生代码的隔离。
 
@@ -201,7 +242,7 @@ CoD² 把同样的分工用于理解业务。智能体可以反复寻找对象�
 
 对同一个 `@reserve`，预览环境记录请求、按脚本回答，实盘环境可能要原子地检查并扣减库存。一个进程可以同时运行这两种解释。每次执行都要明确选定解释，检查所需能力，防止加载顺序或全局注册把预览请求发给实盘。
 
-签名只描述部分契约。还要说明原子性、请求顺序、故障和恢复的含义。仓库明确拒绝才允许改试下一家。若已经扣减库存却在返回时断线，把超时解释成拒绝就可能导致重复预订。缺少所需能力时，应拒绝执行，或由有权决定的人明确选用另一项契约。[效应符号与调用](../docs/CoDGlossary.md#handler) · [仓储案例中的解释边界](ComprehendOnDemand.md#原生的领域机器直接解释的业务图)
+签名只描述部分契约。还要说明原子性、请求顺序、故障和恢复的含义。仓库明确拒绝才允许改试下一家。若已经扣减库存却在返回时断线，把超时解释成拒绝就可能导致重复预订。缺少所需能力时，应拒绝执行，或由有权决定的人明确选用另一项契约。[效应符号与调用](../docs/Glossary.md#handler) · [仓储案例中的解释边界](ComprehendOnDemand.md#原生的领域机器直接解释的业务图)
 
 ### 6.2 续延与持久执行边界
 
@@ -209,7 +250,7 @@ CoD² 把同样的分工用于理解业务。智能体可以反复寻找对象�
 
 片段内部可以用寄存器和普通调用栈，保存时须将需要跨越边界的状态显式记录下来。进程中的函数地址、栈帧、连接或设备句柄无法单独履行这项职责。外部资源需要显式的恢复或重新绑定协议。
 
-保存“收到回复后去哪里”和查明“库存到底扣过没有”是两项义务。后者需要外部服务提供操作身份与核对机制。能在两个环境分别启动同一张图，也不保证可以随时切换正在执行的环境。续延允许恢复几次、恢复后是否重新安装处理程序、取消和异常怎样触发[清理](../docs/CoDGlossary.md#cleanup-and-completion)，仍待专门设计。
+保存“收到回复后去哪里”和查明“库存到底扣过没有”是两项义务。后者需要外部服务提供操作身份与核对机制。能在两个环境分别启动同一张图，也不保证可以随时切换正在执行的环境。续延允许恢复几次、恢复后是否重新安装处理程序、取消和异常怎样触发[清理](../docs/Glossary.md#cleanup-and-completion)，仍待专门设计。
 
 ### 6.3 原生实现与特化
 
@@ -220,21 +261,23 @@ CoD² 把同样的分工用于理解业务。智能体可以反复寻找对象�
 对这条执行路径，后续有两项可以独立推进的工作。
 
 - **对给定的图特化。** 当图、映射与解释稳定时，可以研究为这个组合再生成机器码，减少分派或内联多个节点。若一次原生领域操作已完成大部分工作，或时间主要耗在库存服务上，节省的开销可能很小。相对直接解释的边际收益有待实测。
-- **完成 CoD³ 的按需编译。** 智能体可从经确认的业务约定构造一份可独立编译的 CoD¹ 面向对象实现，说明对应关系并提交核验。编译器按所选[模块世界](../docs/CoDGlossary.md#module-world-and-tls-world)、解释和目标环境生成机器码。这条路径不依赖给 HLVM 增加即时编译（JIT）。[*Comprehend on Demand, Compile on Demand*](ComprehendOnDemand.md)
+- **完成 CoD³ 的按需编译。** 智能体可从经确认的业务约定构造一份可独立编译的 CoD¹ 面向对象实现，说明对应关系并提交核验。编译器按所选[模块世界](../docs/Glossary.md#module-world-and-tls-world)、解释和目标环境生成机器码。这条路径不依赖给 HLVM 增加即时编译（JIT）。[*Comprehend on Demand, Compile on Demand*](ComprehendOnDemand.md)
 
 无论何时生成机器码，优化都要保留契约允许观察的请求顺序、次数、结果、故障、清理和发布行为。共用一个指令节点不构成缓存预订结果的理由。为模拟库存特化的代码，切换到实盘时须重新核对其依赖。
 
 ## 7. DBMR：高度结构化的持久语义单元
 
-DBMR 是一种存储技术。说“打开一个 DBMR”时，指打开用这项技术保存的区域映像。兼容的读取者可以在内存中直接访问已验证的图，省去从文本重建整张图的工作。包定义的[名义区域](../docs/CoDGlossary.md#structural-and-nominal-regions)可以选择 DBMR、普通内存或其他存储，各自说明更新与持久化契约。[术语约定](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique)
+DBMR 是一种存储技术。说“打开一个 DBMR”时，指打开用这项技术保存的区域映像。兼容的读取者可以在内存中直接访问已验证的图，省去从文本重建整张图的工作。包定义的[名义区域](../docs/Glossary.md#structural-and-nominal-regions)可以选择 DBMR、普通内存或其他存储，各自说明更新与持久化契约。[术语约定](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique)
 
 对长期保存的语义单元，应能找到根、身份、模型和格式版本、跨区域依赖、所属领域与必要的层级信息。哪些信息放在文件头、图内、侧索引或清单中，由存储规范决定。一张路由图可以长期保留，运行它的本次订单、安装的处理程序和工作线程各有自己的寿命。
 
 ### 7.1 可解释、可验证、可演进
 
-内置 DBMR 的调用者须给出正确的图宽度。满足此前提时，打开操作对同一个已打开的文件对象完成验证和映射，在授予访问之前检查格式、范围、布局、预期根类型和必要引用。打开失败应保留原文件。传错宽度违反调用前提，规格将其行为定为未定义。[v0.3.0 打开与构建](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md#dbmr-acquisition-modes)
+零售商每天发布一份商品目录。年底需要把一年的记录汇总到一张更大的索引里。假设每天的目录都能用 32 位偏移表示，年度索引却需要在一个区域里容纳 6 GiB 的数据。32 位偏移最多覆盖 4 GiB，因此只需把年度索引的[图指针宽度（graph pointer width）](../docs/Glossary.md#graph-pointer-width)选为 64 位。只要读取程序支持两种布局，就能直接使用旧目录，无须为这份年度报表重写全年的目录。
 
-映像通过验证后，执行器还要检查自己是否理解图中的指令和依赖。导入、编辑和重新加载各有检查边界。类型身份、模式版本、布局和[应用二进制接口（ABI）](../docs/CoDGlossary.md#native-provider-and-abi)应分别处理。跨架构共享、布局迁移、压缩和重新构造图都需要明确协议。
+这要求读取者知道每份映像发布时所用的 `ptr_bits`。它规定图中存储的相对偏移占多少位，无法从机器的原生地址宽度推断。调用者给出正确宽度后，内置 DBMR 的打开操作对同一个已打开的文件对象完成验证和映射，在授予访问之前检查格式、范围、布局、预期根类型和必要引用。打开失败应保留原文件。传错宽度违反调用前提，规格将其行为定为未定义。[v0.3.0 打开与构建](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md#dbmr-acquisition-modes)
+
+映像通过验证后，执行器还要检查自己是否理解图中的指令和依赖。导入、编辑和重新加载各有检查边界。类型身份、模式版本、布局和[应用二进制接口（ABI）](../docs/Glossary.md#native-provider-and-abi)应分别处理。跨架构共享、布局迁移、压缩和重新构造图都需要明确协议。
 
 整区重映射省下的是逐条改写区域内引用的成本。单个对象搬迁、校验、刷盘、查询、跨域解析与回收各自仍有成本。
 
@@ -387,11 +430,11 @@ Git 可以保存稳定的源码、清单和可审阅的约定。大型事实数�
 | 想进一步了解 | 从这里读起 |
 | --- | --- |
 | 三个幂次、业务创作与证明 | [*Comprehend on Demand, Compile on Demand*](ComprehendOnDemand.md) |
-| 语言术语与实际写法 | [CoD 词汇表](../docs/CoDGlossary.md) · [Idiomatic CoD](../docs/IdiomaticCoD.md) |
+| 语言术语与实际写法 | [CoD 词汇表](../docs/Glossary.md) · [Idiomatic CoD](../docs/IdiomaticCoD.md) |
 | 规格工作稿 | [区域图与持久镜像](../spec/Regions.md) · [Actor、swarm 与类型化通道](../spec/Concurrency.md) |
 | 所有权、引用与重定位 | [区域所有权](RegionalOwnership.md) · [区域和词法存储](RegionalAndLexicalStorageRefactor.md) · [构建与发布](ConstructionAndAcquisition.md#publishing-a-newly-created-dbmr) |
 | 调用、效应与资源释放 | [调用视图与捕获](CallableViewsAndCaptures.md) · [动态作用域](SymbolicDynamicScope.md) · [异常与清理](ExceptionControl.md) |
-| 编译器与包管理 | [自举验证](../docs/CoDGlossary.md#compiler-stages-and-profiles) · [自举项目与包目录](CodProjectStructureAndPkgMgmt.md) · [生产工具分工](../README.md#compiler-repositories) |
+| 编译器与包管理 | [自举验证](../docs/Glossary.md#compiler-stages-and-profiles) · [自举项目与包目录](CodProjectStructureAndPkgMgmt.md) · [生产工具分工](../README.md#compiler-repositories) |
 
 自举阶段使用手工准备的项目与依赖目录。生产工具链承担包管理与交互式运行。YAML 等可选交换格式的转换放在输入输出边界，区域分配和业务程序的表示可独立演进。
 

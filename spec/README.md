@@ -6,7 +6,7 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
 | [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
-| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, stored fields, lexical records, transfer, allocation authority and region options. |
+| [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [String-backed brands](Storage.md#string-backed-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
@@ -26,7 +26,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `ordering` | [Ordering codes, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
-| `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules) |
+| `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules), including [Hashable](libraries/Collections.md#hashable-keys) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
 | `containers/maybe` | [Tagged optional values](libraries/Collections.md#public-modules) |
 | `pcl` | [Parser operations and public receiver members](libraries/Parser.md) |
@@ -36,7 +36,7 @@ A rule in these chapters describes the observable behavior of a conforming progr
 
 ## Scope of this edition
 
-These chapters cover the core forms and public library interfaces listed above. The [design chapters](../design/README.md) explain the choices with worked examples. The [glossary](../docs/CoDGlossary.md) defines the shared terminology, and the [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) illustrate usage.
+These chapters cover the core forms and public library interfaces listed above. The [design chapters](../design/README.md) explain the choices with worked examples. The [glossary](../docs/Glossary.md) defines the shared terminology, and the [idiomatic guide](../docs/IdiomaticCoD.md) and [syntax showcase](../examples/syntax/showcase.cod) illustrate usage.
 
 The catalogs describe the public language and library contracts in this edition. A toolchain can also provide compiler and storage helpers for its own implementation.
 

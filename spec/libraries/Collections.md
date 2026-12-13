@@ -6,7 +6,7 @@ A **container interface** specifies the operations and guarantees a caller can r
 
 | Module | Public surface |
 | --- | --- |
-| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set`, `series` and `Iterable[T]` with the public named members below. A client can use the vocabulary alone. |
+| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set`, `series`, `Iterable[T]` and [Hashable](#hashable-keys) with the public named members below. It also publishes the `String`, `UInt32` and `UInt64` views with their hash members. A client can use the vocabulary alone. |
 | `containers/deque` | `deque` and its operations on both ends. |
 | `containers/vector` | `vector` and its growth and indexed operations. |
 | `containers/dict` | `dict` and its insertion-ordered map operations. |
@@ -64,7 +64,7 @@ A map lookup borrows the input key under its own owner. Inserting a new key must
 | `m.lookup(k)` | Map value slot in the map owner, null on absence. Receiver access limits the borrowed value’s access. |
 | `m.put(k, v)` | Insert or update a writable map. Success returns void. |
 | `s.add(k)`, `xs.remove(k)` | Set insertion or set/map removal. Return true exactly when membership changes. |
-| `k.hash()` | Hashable key’s independent `UInt64`. Equality across owners implies equal hashes. Resolve collisions by key equality. Key equality keeps its operator family. Sorted collections select `cmp` under `Comparable[K]` and require its `EQ` to agree with key equality. |
+| `k.hash()` | A [Hashable](#hashable-keys) receiver returns an independent `UInt64`. Equal keys across owners must have equal hashes. Resolve collisions by key equality. |
 | `xs.visit()` with a trailing observer | A map lends a readonly key and a value under receiver access. A set lends a readonly key. An indexed sequence visits each index and item in order, retaining duplicates. A visitor can bind a different item owner at each callback. |
 | `xs.iter()` | A fresh traversal of an iterable receiver in its specified order. The collection and loan contracts below govern the offered elements. |
 | `fold(xs, seed)`, `zip` with two through five inputs | Independently selected free algorithms. Fold accumulates in visitation order and returns the seed on empty input. Zip consumes one cursor from each input. |
@@ -125,11 +125,48 @@ An ordinary bracket call checks the fixed-arity group (including applicable para
 
 An exception batch owns each retained exception. Non-consuming visitation lends the selected item for the callback. An owning handoff consumes exactly one selected member and transfers its release obligation. Compare the [completion after a drain](../ResultsAndCleanup.md#deferred-failures-and-return-state).
 
+## Hashable keys
+
+`containers/interfaces` defines the nominal abstract type and its one required member. `containers` re-exports the same declaration.
+
+```cod
+export type Hashable;
+export func const Hashable.hash() -> UInt64;
+```
+
+A hash is an independent `UInt64` on every target. The method reads its receiver under the receiver's actual owner. It requires no allocation authority, incoming symbol or checked exception. A procedure, an unrelated free `hash` reached by dotted fallback, or a same-spelled method without nominal conformance cannot discharge `K <: Hashable`. Migrate [v0.3.0](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations) calls from `hash(k)` to `k.hash()`. A key author declares conformance and publishes the method on the type view. [Named capabilities](../Storage.md#named-library-capabilities)
+
+The standard library supplies direct conformances and function members for `String`, `UInt32` and `UInt64`. For a direct call on a builtin, select its public type view, for example `using "containers/interfaces" String` for `text.hash()`. The common `containers` entry re-exports these views. Selecting a hash collection or a helper constrained by the standard `Hashable` already supplies those builtin implementations for its own use. For example, this helper accepts both `hash_of("A1")` and `hash_of(7:UInt64)` without wrappers.
+
+```cod
+using "containers/interfaces" Hashable
+
+func hash_of(key:const K in O) -> UInt64 where {K <: Hashable, const owner O} {
+    return key.hash()
+}
+```
+
+String equality covers the full original sequence, including bytes after an interior zero. Integer keys use their ordinary value equality. A [String-backed brand](../Storage.md#string-backed-opaque-brands) supplies its own conformance and operations. An adapter adding a conformance and member to a foreign type needs the ordinary extension permission. Publish the resulting type view and select the equality family separately where required.
+
+### Selecting key operations
+
+A `dict[K,V]` or `hash_set[K]` requires `K <: Hashable` and an applicable function in the ordinary `(==)` family that compares two readonly keys of K under independently bound owners and returns `bool`. The owners can coincide. Equality must be an equivalence relation. Equal keys must have equal hashes across owners. Rebinding a source slot or moving its backing leaves an already selected key unchanged. A hash match still requires equality. Both results must remain stable for unchanged keys while the index is in use. Neither an order nor equality between two different types establishes these requirements. The `map` and `set` interfaces impose no hash requirement.
+
+Resolve both operations in the selected interpretation when constructing the hash collection, including when a generic factory receives the selection from its caller. Check the declared callable kinds and effects. Reject missing, ambiguous or incompatible selections. For a user-defined equality method, the constructing client selects the public interpretation of `(==)` containing that method. Selecting K alone supplies no free operator. [Family visibility](../Modules.md#visibility-and-family-identity)
+
+Use that same pair for lookup, membership, update, removal and rebuilding the index. Forwarding the collection through a generic call, an abstract map or set view, or a separately compiled module preserves its selection. A different local overload cannot redirect a probe. Equivalent re-exports preserve the original choice. Reject a binding that would require substituting an incompatible pair. This rule requires no particular runtime representation. The hash algorithm and its stability across versions are unspecified. A saved index still requires a [compatible interpretation](../Regions.md#same-branch-direct-tags-in-the-booter) before use. An implementation cannot probe buckets computed with an incompatible hash.
+
+### Retaining a key
+
+A probe borrows its input. Insertion of a new member additionally requires an applicable way to retain `K` under the collection's owner. Use bits transfer for bits keys and the applicable destination construction or graph transfer for keys with references. For String and its opaque brands preserve the entire original spelling in the destination owner, including the brand identity. A probe from another owner can use `stock.lookup(text:AsciiBinCode)` without constructing a second copy of the text.
+
+Prepare any retained key, value, storage and growth before publishing a new entry. On failure propagate the departure and preserve the previous entries and order. Pair acquisition and eligible retirement with the collection's selected manager. Updating an equal key retains the original key and position. In a hash set an equal addition returns false. [Bin code example](../../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
+
 <a id="keys-and-provider-order"></a>
 
 ## Keys and traversal order
 
-A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare and hash consistently while stored. Equal keys denote one entry. Check equality even when hashes match. The insertion-ordered collections retain the first position and stored key on update. Removing and reinserting puts a new member at the end. Sorted maps and sets require `Comparable[K]` in the selected key interpretation. They visit keys in `cmp` order. Its `EQ` must agree with membership equality across owners. [Ordering and key laws](Ordering.md#natural-and-cross-type-order) A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating collection pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)
+A map probe borrows the supplied key under its own owner. Key preparation and any fallible growth for insertion precede publication. A retained key must compare consistently while stored. Equal keys denote one entry. Hash-based collections also obey the [selection and retention rules](#selecting-key-operations). The insertion-ordered collections retain the first position and stored key on update. Removing and reinserting puts a new member at the end. Sorted maps and sets require `Comparable[K]` in the selected key interpretation. They visit keys in `cmp` order. Its `EQ` must agree with membership equality across owners. [Ordering and key laws](Ordering.md#natural-and-cross-type-order) A set visitor receives readonly keys. A map visitor also receives the actual value slot with access permitted by the receiver. Outstanding valid loans survive replacement of a separate bucket index. Each allocating collection pairs acquisition and eligible retirement with the actual manager bound at placement. [Storage reuse](../BuiltinModules.md#intrinsic-storage-reuse)
 
 ## Iterables and zipped traversal
 

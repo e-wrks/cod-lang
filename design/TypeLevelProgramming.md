@@ -1,6 +1,6 @@
 # Type-level programming in CoD
 
-During on-demand compilation, a type-level program can work with types already known in an ordinary module and contribute to the module world being formed. For example, given a container type, a receiving module can use its element type for a field. The service executes the composed program image after compilation. [Service and compilation stages](RegionalSemanticPlatformCharter.md#52-阶段不是进程的唯一全局属性)
+During on-demand compilation, a type-level program can work with types already known in an ordinary module and contribute to the module world being formed. For example, given a container type, a receiving module can use its element type for a field. The service executes the composed program image after compilation. [Service and compilation stages](Manifesto.md#52-阶段不是进程的唯一全局属性)
 
 
 ## Selecting ordinary statements with an option
@@ -38,7 +38,7 @@ Under either option setting, the bootstrap vector checks its logical length. Wit
 
 ## Type evaluation engine
 
-Before the engine runs, ordinary module checking and analysis have already formed a **directed graph admitting cycles (DCG)**. The graph includes type definitions processed so far and serves as the environment for type-level evaluation. The production **type evaluation engine** executes the CoD functors against that environment. For example, with the `elem` mapping below, evaluating `'elem deque[UInt64]'` yields the existing type `UInt64`. Results can contribute to ordinary module worlds and thereby to the final fused world. [DCG and HLVM terminology](../docs/CoDGlossary.md#regions-and-graphs) · [Trusted checking](RegionalSemanticPlatformCharter.md#54-元程序与可信检查核心)
+Before the engine runs, ordinary module checking and analysis have already formed a **directed graph admitting cycles (DCG)**. The graph includes type definitions processed so far and serves as the environment for type-level evaluation. The production **type evaluation engine** executes the CoD functors against that environment. For example, with the `elem` mapping below, evaluating `'elem deque[UInt64]'` yields the existing type `UInt64`. Results can contribute to ordinary module worlds and thereby to the final fused world. [DCG and HLVM terminology](../docs/Glossary.md#regions-and-graphs) · [Trusted checking](Manifesto.md#54-元程序与可信检查核心)
 
 A CoD functor value keeps its bound receiver’s actual owner and checked access. A `here` callable used during evaluation follows its ordinary synchronous lifetime. The quoted source determines expression grouping. How parsed forms are grouped into functors, shared and invoked belongs to the production design. Callable granularity · [Here callables](CallableViewsAndCaptures.md#forms-of-here-callable) · [Functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
 

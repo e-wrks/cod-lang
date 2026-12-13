@@ -217,7 +217,7 @@ The fulfillment catalog demonstrates ordered occurrences, membership and tallyin
 
 ## Public hash result
 
-A key type’s public `hash` overload returns `UInt64` on every target. A hash-based collection may use fewer bits for its bucket index or cached fingerprint. Colliding hashes require key equality to distinguish entries. The width decision leaves the hash algorithm and any cross-version persistence guarantee to their own contracts.
+The [Hashable](../spec/libraries/Collections.md#hashable-keys) member `key.hash()` returns `UInt64` on every target. A hash-based collection may use fewer bits for its bucket index or cached fingerprint. Colliding hashes require key equality to distinguish entries. The width decision leaves the hash algorithm and any cross-version persistence guarantee to their own contracts.
 
 ## Interned map keys and iteration
 
@@ -229,9 +229,54 @@ An equal-key update replaces only the value and keeps the original key payload a
 
 For the packing slip, let sheet keys compare by spelling. Both occurrences of `"F"` in `["A", "F", "B", "F"]` compare equal whether the compiler shares their static text or stores each separately. Visiting the four occurrences gives the tally and checklist three keys in order A, F, B. The F count is two. The tally and checklist each store a new key under their own owner. A lookup may borrow the static key directly. [Static literal identity](RegionalOwnership.md#static-literal-owner) · [Text storage and transfer](Utf8Strings.md#storage-and-transfer-policies)
 
-For a key that compares ASCII case-insensitively, insert the literals `"Ada" → 1` and `"Bob" → 2`. Read a key with spelling ADA from a temporary request, use it to update the tally to 3, then release the request. Iteration yields `"Ada" → 3`, `"Bob" → 2`. Delete with the literal `"ada"` and reinsert `"ADA" → 4`. Iteration now yields `"Bob" → 2`, `"ADA" → 4`. A writable iterator can update the 4 and exposes the stored key as const.
+The [bin-code example](#one-spelling-two-key-types) shows how to keep the original spelling even when the collection treats two spellings as equal.
 
-If the tally and checklist are keyed by the numeric brand `SheetRow`, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+For a numeric brand `SheetRow` with declared `Hashable` conformance, a hash member and row equality, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+
+### One spelling, two key types
+
+The [warehouse scanner](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code) feeds an exact audit dictionary and a stock dictionary that ignores ASCII letter case. Both receive the original scan. A transparent synonym of String would give both keys the same identity. A separate hash function could change the bucket while leaving the equality test unchanged. A record with a spelling field could express the domain but would require a separate object and a transfer rule for its field. An [opaque brand](../spec/Storage.md#string-backed-opaque-brands) lets the scanner lend one immutable String under either interpretation. No new backing is needed to probe.
+
+The application owns the folding rule. Here are the two helpers used in `bin.cod`, written against the [bootstrap text storage operations](../spec/BuiltinModules.md#choosing-standard-receiver-members). They treat bytes outside ASCII A–Z literally. Thus `"A\0X"` matches `"a\0x"` and differs from `"a\0y"`. The two spellings `"Ä"` and `"ä"` remain distinct. A product needing Unicode case folding would have to specify its own folding and normalization policy.
+
+```cod
+# ascii_keys.cod
+using "std:text-storage" { utf8_size, utf8_byte }
+
+func fold_ascii(byte:UInt8) -> UInt64 {
+    val n <- byte:UInt64
+    if (n >= 65 && n <= 90) return n + 32;
+    return n
+}
+
+export func equal_codes(a:const String in L, b:const String in R) -> bool
+    where {const owner L, const owner R} {
+    val size <- utf8_size(a)
+    if (size != utf8_size(b)) return false;
+    for (i in 0:UInt64 .. size) {
+        if (fold_ascii(utf8_byte(a, i)) != fold_ascii(utf8_byte(b, i))) return false
+    };
+    return true
+}
+
+export func code_hash(key:const String in S) -> UInt64 where {const owner S} {
+    val h <- 0:UInt64
+    for (i in 0:UInt64 .. utf8_size(key)) {
+        h <- (h * 131 + fold_ascii(utf8_byte(key, i)) + 1) % 72057594037927936:UInt64
+    };
+    return h
+}
+```
+
+Each step starts below 2⁵⁶, so multiplying by 131 and adding at most 256 fits in `UInt64`. The example preserves byte order in the calculation. The [public contract](../spec/libraries/Collections.md#hashable-keys) leaves the algorithm open. For a collision control, use `(h + fold_ascii(utf8_byte(key, i))) % 256:UInt64` instead. Then `"A1"` and `"1A"` both hash to 146 and must occupy distinct entries.
+
+| Scan | Exact audit dictionary | Stock dictionary |
+| --- | --- | --- |
+| Insert A1 → 1 and B2 → 2 | A1 → 1, B2 → 2 | A1 → 1, B2 → 2 |
+| Put a1 → 3 | A1 → 1, B2 → 2, a1 → 3 | A1 → 3, B2 → 2 |
+| Remove A1 and put a1 → 4 | B2 → 2, a1 → 4 | B2 → 2, a1 → 4 |
+
+Pass the live stock dictionary to a module with a different equality interpretation. The receiver still finds the first entry for `"a1"` after the second step. Selecting its local equality on each call could turn an update into another insertion. Keep the [selected key operations](../spec/libraries/Collections.md#selecting-key-operations) through the handoff. Test a renamed re-export, an independently owned probe after the scanner closes and a lookup after the dictionary backing moves. Failed key preparation or index growth must preserve the two entries and their positions. The corresponding hash set keeps the first spelling and returns false for the second addition of that bin.
 
 <a id="builtin-containers-and-related-forms"></a>
 
