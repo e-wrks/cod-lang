@@ -136,12 +136,30 @@ export func const Hashable.hash() -> UInt64;
 
 A hash is an independent `UInt64` on every target. The method reads its receiver under the receiver's actual owner. It requires no allocation authority, incoming symbol or checked exception. A procedure, an unrelated free `hash` reached by dotted fallback, or a same-spelled method without nominal conformance cannot discharge `K <: Hashable`. Migrate [v0.3.0](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations) calls from `hash(k)` to `k.hash()`. A key author declares conformance and publishes the method on the type view. [Named capabilities](../Storage.md#named-library-capabilities)
 
-The standard library supplies direct conformances and function members for `String`, `UInt32` and `UInt64`. For a direct call on a builtin, select its public type view, for example `using "containers/interfaces" String` for `text.hash()`. The common `containers` entry re-exports these views. Selecting a hash collection or a helper constrained by the standard `Hashable` already supplies those builtin implementations for its own use. For example, this helper accepts both `hash_of("A1")` and `hash_of(7:UInt64)` without wrappers.
+`containers/interfaces` declares the three builtin conformances and publishes the corresponding type views. Each has a public readonly function member. This excerpt shows one possible implementation for `UInt64`.
+
+```cod
+data String <: Hashable;
+data UInt32 <: Hashable;
+data UInt64 <: Hashable;
+
+export func const UInt64.hash() -> UInt64 {
+    return self
+}
+
+export String;
+export UInt32;
+export UInt64;
+```
+
+The common `containers` entry re-exports these views. For a direct call to the builtin member, select the receiver’s public type view, for example `using "containers/interfaces" String` for `text.hash()`.
+
+The standard `Hashable` constraint carries the three builtin implementations for its own demands. A hash collection or constrained helper retains those selections through import and re-export. For example, an importer selecting only `hash_of` can call both `hash_of("A1")` and `hash_of(7:UInt64)`. That selection alone leaves the builtin `.hash()` members outside the importer’s direct lookup.
 
 ```cod
 using "containers/interfaces" Hashable
 
-func hash_of(key:const K in O) -> UInt64 where {K <: Hashable, const owner O} {
+export func hash_of(key:const K in O) -> UInt64 where {K <: Hashable, const owner O} {
     return key.hash()
 }
 ```
