@@ -216,7 +216,7 @@ func Dense.([]<-)(value:UInt64, index:UInt64) -> void {
 
 
 ## The public Price view carries both rendering capabilities.
-using "string" { DisplayRenderable, DiagnosticRenderable, emit }
+using "string" { DisplayRenderable, DiagnosticRenderable, UInt64, emit }
 
 export data Price <: DisplayRenderable { cents:UInt64 }
 data Price <: DiagnosticRenderable;

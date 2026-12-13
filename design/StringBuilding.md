@@ -105,12 +105,14 @@ Each call to `emit_object` has its own lexical workspace. A synchronous stream w
 
 A source location often needs both a short label such as `12:7` and a diagnostic such as `SourcePosition(line=12, column=7)`. Publish `DisplayRenderable` and `DiagnosticRenderable` on the type view used by those callers. An exception used only in error reports needs just the diagnostic capability. Neither type has to be a writer. [Rendering signatures and builtin implementations](../spec/libraries/String.md#building-and-rendering)
 
-The path-component example exercises an existing type owned by a different source module. The diagnostics child imports the exception type with extension authority. Its ordinary member delegates the number and spelling to their standard renderers.
+The diagnostics module imports the exception from `PathComponents.cod` with extension authority.
+It selects the public `UInt64` and `String` views from `string` because the method below calls
+`.emitStr()` on the byte offset and `.emitRepr()` on the spelling.
 
 ```cod
 import "./../PathComponents.cod" InvalidPathComponentException
 using "./../PathComponents.cod" InvalidPathComponentReason { ContainsSeparator, ContainsNul }
-using "string" { DiagnosticRenderable, emit }
+using "string" { DiagnosticRenderable, UInt64, String, emit }
 
 data InvalidPathComponentException <: DiagnosticRenderable;
 export proc const InvalidPathComponentException.emitRepr() -> void {
@@ -128,7 +130,18 @@ export proc const InvalidPathComponentException.emitRepr() -> void {
 export InvalidPathComponentException
 ```
 
-The public path entry can write `export from "./diagnostics" InvalidPathComponentException`. A client selects that type and the free collector `repr` from `string`. The collector uses the conformance attached to the selected exception view. The old child’s free formatter export and separate alias for the String overload have become the exception member and its explicit nested call. [Path diagnostic and expected output](../spec/libraries/Paths.md#standard-path-diagnostic)
+The `os/path` entry selects the exception for the `throws` clause of `subpath` and re-exports
+the same type with its diagnostic conformance.
+
+```cod
+using "./diagnostics" InvalidPathComponentException
+export InvalidPathComponentException
+```
+
+A client that catches the exception needs only
+`using "os/path" InvalidPathComponentException` and `using "string" repr` to call `repr(error)`.
+The two builtin renderer selections stay in the diagnostics module.
+[Path diagnostic and expected output](../spec/libraries/Paths.md#standard-path-diagnostic)
 
 Consider a diagnostic already writing to a file. A nested `repr(child)` collects into a private builder. Only an explicit `emit(text)` sends that collected result to the file. A direct `child.emitRepr()` streams there immediately. If the nested renderer raises an exception, cleanup restores the file writer before the outer handler emits its next message. A write that failed after accepting a prefix leaves that prefix observable. Apply the same restoration on normal completion and on failure of final String construction. A custom representation promises reconstruction or version stability only when its own contract establishes it. Future fixed-width fraction rendering must preserve the stored numerator and denominator under the [fraction output contract](FixedWidthFractions.md).
 

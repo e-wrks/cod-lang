@@ -1990,10 +1990,12 @@ installation and invocation as separate decisions.
 
 ## Give domain values a display vocabulary
 
-A price label and a diagnostic serve different readers. The price module can publish both forms on the same type. It selects the two capabilities and the output procedure it calls.
+A price label and a diagnostic serve different readers. The price module publishes both forms
+on the same type. It selects the two rendering capabilities, the `emit` procedure and the
+public `UInt64` view for `self.cents.emitStr()`.
 
 ```cod
-using "string" { DisplayRenderable, DiagnosticRenderable, emit }
+using "string" { DisplayRenderable, DiagnosticRenderable, UInt64, emit }
 
 export data Price <: DisplayRenderable { cents:UInt64 }
 data Price <: DiagnosticRenderable;
