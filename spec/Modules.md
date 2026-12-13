@@ -114,9 +114,27 @@ A free callable has its own name binding. For a bare call or a reference to the 
 
 For names admitted to ordinary source fallback, explicit local declarations and selections precede fallback. Within a visited source view, a published alias wins at that spelling. An unexported local binding blocks deeper fallback along that path. Peer selections have equal priority. Collapse repeated paths only for the same identity and equivalent interpretation. If candidates of equal or indeterminate priority compete, require explicit selection. A wrong kind on the winning binding is an error. An anonymous or named procedure installation affects active TLS for its scope. Publishing a family or symbol creates no dynamic installation.
 
-Selecting or re-exporting a type also carries its public [type-qualified methods](Calls.md#type-qualified-methods) and the defining head’s parent order. A type rename changes the qualifier spelling. An authorized import may contribute or override a member in the selected interpretation. A bare name still needs its own binding.
+Publishing a local type binding carries its completed abstract parent list with its public [type-qualified methods](Calls.md#type-qualified-methods). A downstream selection receives this list as one input. A [publication-only re-export](../design/ModuleWorlds.md#publication-only-re-export) forwards the chosen source view without adding to the forwarding module’s local list. Renaming the type changes the qualifier spelling. A bare free call still requires its own binding.
 
 For a [hash collection](libraries/Collections.md#selecting-key-operations), the key's selected public type view supplies the nominal hash member. The ordinary equality family has its own selection. For example, `using "./bin.cod" { AsciiBinCode, (==) }` selects both contributions for a new stock dictionary. A consumer receiving the existing dictionary uses its established key operations even if the consumer does not select that free family for its own source.
+
+### A type in the receiving module world
+
+The receiving [module world](../docs/Glossary.md#module-world-and-tls-world) keeps one effective definition per type identity. All aliases of that identity see the same local contributions. Extending an imported type or callable family leaves its source publication and independent importers unchanged. [Example and implementation options](../design/ModuleWorlds.md#extending-a-type-in-the-receiving-world)
+
+Both `using` and `import` contribute the selected type view’s published abstract parent list. Combining those lists is ordinary selection. Declaring a new conformance such as `data Parcel <: Handling;` extends the type. For a foreign type that declaration requires `import` permission on the type it names. A `using` alias alone grants no such permission. The type’s defining module can add its own conformances directly.
+
+Form one final list of direct abstract parents per type in this world before [C3 linearization](Calls.md#c3-for-type-qualified-calls).
+
+1. Take the defining head’s written list for a local type, the published list from each selected view, and a singleton list for each additional local conformance. Use canonical parent identities, including applied type arguments. An explicit duplicate within one declared list is an error. Repeated paths across lists give the same parent one position.
+2. Preserve the relative order within every input list. Among the direct parents present, each strict subtype must precede its ancestors. Keep both identities in the list. These constraints apply even when the ancestor was selected first.
+3. A remaining head is eligible if it occurs in no remaining tail and has no remaining strict subtype in the inputs. Choose the first eligible head in written selection or declaration order. Append it once and remove it from every list headed by that identity. Repeat until the lists are empty. If parents remain with no eligible head, report the contradictory orders at the composition and identify the contributing sites.
+
+For independent parents, the inputs `[A, B]` then `[A, C]` yield `[A, B, C]`. Reversing the selections yields `[A, C, B]`. The inputs `[A, B]` then `[C, A]` require `[C, A, B]`. The pair `[A, B]` and `[B, A]` is inconsistent.
+
+Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yield `[Handling, BaseRate]` in either order. A single written list `[BaseRate, Handling]` contradicts the subtype constraint and must be rejected.
+
+Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
 ## Compile-time selection of ordinary statements
 

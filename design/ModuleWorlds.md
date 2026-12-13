@@ -28,7 +28,72 @@ Types, functions/procedures and their methods are the core entities in H-234. Th
 
 A symbolic procedure definition registers or extends module-world method information during compilation; it does not install TLS or capture runtime bindings. Reaching an effect with a body installs a fresh anonymous family containing its written methods. Name-only activation installs the selected lexical family. Each installation retains its defining interpretation and required symbolic bindings.
 
-Each receiver integrates exported information for identical identities in its own module world. The operation does not silently mutate the source worlds. Physical copying, sharing of immutable definitions and regional representation must preserve that independence; this inventory does not choose their implementation.
+Each module constructs its own interpretation of the definitions it selects. A type keeps its original identity across module worlds. Importing it gives the receiver permission to extend its own view. The source and every other importer keep their own views.
+
+### Extending a type in the receiving world
+
+The [existing parcel check](https://github.com/e-wrks/cod-seed/tree/48f70d4f9147eb5d25415a9f867e399f360322ec/workloads/level-2/type-qualified/public/parcel/local) quotes a minimum before any parcel exists. The shipment module publishes `Parcel` with a base minimum of 100 cents. An adapter imports that same type and adds a handling policy with a minimum of 130 cents. The adapter exports only its quote function.
+
+```cod
+# Private.cod
+import "./Shipment.cod" Parcel
+using "./../../Rates.cod" Handling
+
+export func policy() -> UInt64 { return Parcel::minimum() }
+data Parcel <: Handling;
+```
+
+Here `Handling <: BaseRate`. The adapter sees its own conformance even though the declaration follows the function. Its two inputs are `[BaseRate]` and `[Handling]`. The subtype must precede its ancestor, giving the adapter the direct parents `[Handling, BaseRate]`. Both identities remain present. The shipment module still has just `[BaseRate]`.
+
+```cod
+# Published.cod
+using "./Private.cod" policy
+using "./Shipment.cod" Parcel
+using symbol "std:io" @print
+
+behave @print(policy())           # 130
+behave @print(Parcel::minimum())  # 100
+```
+
+The client gets the adapter’s quote without acquiring its private conformance. If the adapter also exports its enriched `Parcel`, a client can select that view explicitly.
+
+**Implementation option.** A compiler can share immutable definitions and use copy-on-write for the receiving world’s type information. On a local change, keep the original declaration and storage layout, and give the receiving world its own changed conformance or method records. All local aliases resolve through the same entry. Publish a stable view for downstream selection. Reuse a computed parent order or a selected body only when its relevant interpretation still agrees. This choice needs no copy of a runtime parcel and no change to regional references.
+
+### Combining the same type through two selections
+
+Suppose the shipment module publishes a plain parcel with no abstract parent. Two independent adapters contribute a handling rate and a peak rate, each implementing the same `BaseRate::minimum()` family. For this example the two methods return fixed prices of 130 and 200 cents. Neither calls `super::`.
+
+```cod
+# In Handling.cod
+import "./Shipment.cod" Parcel
+using "./Rates.cod" Handling
+data Parcel <: Handling;
+export Parcel;
+```
+
+```cod
+# In Peak.cod
+import "./Shipment.cod" Parcel
+using "./Rates.cod" Peak
+data Parcel <: Peak;
+export Parcel;
+```
+
+```cod
+# Client.cod
+using "./Handling.cod" Parcel as Packed
+using "./Peak.cod" Parcel as Timed
+using symbol "std:io" @print
+
+behave @print(Packed::minimum())  # 130
+behave @print(Timed::minimum())   # 130
+```
+
+The client forms one list, `[Handling, Peak]`, for both aliases. [C3](../spec/Calls.md#c3-for-type-qualified-calls) gives `Parcel, Handling, Peak, BaseRate`. Reversing the two selections puts Peak first and both calls return 200. Replacing either or both `using` selections with `import` keeps the same [parent list](../spec/Modules.md#a-type-in-the-receiving-module-world) for that written order.
+
+The adapters need permission to declare new conformances. The client only combines existing ones. With the two `using` lines above, declaring `data Packed <: ExpressHandling;` would require selecting `ExpressHandling` and changing the selection of `Packed` to `import`. The new conformance would then be visible through `Timed` as well. Neither adapter would change.
+
+**Compiler coverage.** The [booter’s default selection](https://github.com/e-wrks/cod-seed/blob/48f70d4f9147eb5d25415a9f867e399f360322ec/booter/cod/semantics/QualifiedImports.cod#L108-L154) collects the original parent and additional relations separately. At this revision the [two client orders](https://github.com/e-wrks/cod-seed/tree/48f70d4f9147eb5d25415a9f867e399f360322ec/workloads/level-2/type-qualified/public/parcel) diagnose ambiguity at the first call with either `using` or `import`. The [receiver view](https://github.com/e-wrks/cod-seed/blob/48f70d4f9147eb5d25415a9f867e399f360322ec/booter/cod/graph/NamedRecordViews.cod#L132-L183) sorts handles for storage. Implementing the list rule also requires preserving the written order of the contributing selections.
 
 ## Identity records, aliases and publication
 
