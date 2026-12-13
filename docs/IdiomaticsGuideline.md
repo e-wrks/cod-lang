@@ -1,6 +1,6 @@
 # Idiomatics guideline
 
-Guideline revision: 12 · Updated: 2026-12-02
+Guideline revision: 13 · Updated: 2026-12-12
 
 
 ## Purpose and reader
@@ -205,6 +205,36 @@ Use all other confirmed style rules consistently. Bring unconfirmed formatting d
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This
 decision concerns CoD source and does not impose a line-width gate on Markdown prose or links.
 
+### Publication and module documentation
+
+Put `export` directly before each public definition. For a default entry write `default export`
+in that order. Keep the mark with the definition, after its doclet and before any `own`.
+Apply this independently to a `knowhow` head and each public free operation inside the block.
+For an overload family, put the prefix on its first declaration. It marks the whole family.
+Retain standalone publication for re-exports and for names that cannot carry individual
+prefixes, such as one name in a grouped declaration.
+
+Use the following layout for every `__modu__.cod`. Apply it also to an ordinary `.cod` file
+when its author intends a particular group of callers to select it with `using` or `import`.
+
+1. Write a triple-quoted module doclet identifying the audience and the work the module supports.
+2. Write one `default { ... }` group listing the complete default selection under its public
+   spellings, including member selections and renamed re-exports. Use `default {}` when callers
+   must select explicitly.
+3. Follow with dependencies and definitions. Keep `default export` on default definitions even
+   when the group names them.
+
+The group lets a caller see what an omitted selector brings into scope. A maintainer reading
+one definition can see its visibility there. Check that the group describes the effective
+defaults exactly. A missing entry in this overview is a style error even when a later
+`default export` makes the program work. Preserve the author's selection when formatting.
+Command entries, private helper files and excerpts showing individual definitions need no
+module overview.
+
+[Publication and defaults](../spec/Modules.md#publication-prefixes-and-module-defaults) ·
+[Doclet attachment](../spec/Source.md#module-and-definition-doclets) ·
+[Library examples](IdiomaticCoD.md#choose-the-public-interface-for-the-workflow)
+
 ### Formatting case-arm separators
 
 The first direct arm selects the style for its own `case`. Apply that style to every direct arm,
@@ -301,6 +331,7 @@ issues. [Design workflow](../AGENTS.md#design-issues-pull-requests-and-releases)
 
 Before accepting a revision of Idiomatic CoD, verify:
 
+- [ ] Public examples use declaration prefixes and their module overviews match the effective defaults.
 - [ ] Every normative claim has a current confirmed scope and a precise design reference.
 - [ ] Major recommendations explain their rationale, assumptions and relevant alternatives.
 - [ ] Examples are sufficient, jointly valid and classified accurately.

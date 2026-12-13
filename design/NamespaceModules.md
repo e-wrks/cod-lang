@@ -11,12 +11,18 @@ Suppose a pallet holds up to 48 cartons. The entire library is one file:
 
 ```cod
 # cartons/__modu__.cod
+"""Check carton counts against the packing desk's single-pallet limit."""
+default { fits_pallet }
+
 default export func fits_pallet(cartons:UInt64) -> bool {
     return cartons <= 48:UInt64
 }
 ```
 
-A caller writes `using "cartons"` and can call `fits_pallet(24:UInt64)`. The definition itself supplies the public name and default. There is no helper file to set up.
+A caller writes `using "cartons"` and can call `fits_pallet(24:UInt64)`. The opening group
+shows the packing desk what it receives. The definition publishes the same default, so the
+caller receives one family.
+[Module overview and declaration prefixes](../docs/IdiomaticsGuideline.md#publication-and-module-documentation)
 
 ## Select a library by its namespace
 
@@ -48,6 +54,9 @@ parcel_rates/
 
 ```cod
 # parcel_rates/__modu__.cod
+"""Quote a parcel for a shipping clerk before booking."""
+default { quote }
+
 using "./weight/billable.cod" billable_kg
 using "./tariff/zones/bands.cod" zone_charge
 using "./tariff/handling.cod" handling_charge
@@ -85,25 +94,31 @@ These three modules show how the author assembles the interfaces:
 
 ```cod
 # freight/customs/origin/__modu__.cod
+"""Help origin reviewers identify missing evidence before filing."""
+default { assess_origin }
+
 using "./evidence.cod" review_evidence as assess_origin
 export assess_origin
-default { assess_origin }
 ```
 
 ```cod
 # freight/customs/__modu__.cod
+"""Prepare a filing for brokers handling a shipment booked elsewhere."""
+default { prepare_filing }
+
 using "./filing.cod" assemble_declaration as prepare_filing
 export prepare_filing
-default { prepare_filing }
 ```
 
 ```cod
 # freight/__modu__.cod
+"""Book a shipment or let an auditor review its origin separately."""
+default { book_shipment }
+
 using "./booking.cod" book_with_carrier as book_shipment
 using "./customs/origin/evidence.cod" review_evidence as audit_origin
 export book_shipment
 export audit_origin
-default { book_shipment }
 ```
 
 `booking.cod` selects `using "./customs" prepare_filing`. Inside `customs`, `filing.cod` selects `using "./origin" assess_origin`. The ordinary `origin.cod` remains separately addressable as `"./origin.cod"`.

@@ -45,6 +45,10 @@ The superscripts identify design goals. Language versions have separate [release
 
 A **package** is a unit of dependency resolution. A Git URL and stable branch identify a Git package. A **namespace** groups modules and nested namespaces. A **module** has its own declarations, imports and exports.
 
+A **module doclet** is the triple-quoted documentation before a module’s opening
+`default { ... }` group. A **definition doclet** documents the following named definition.
+[Doclet attachment](../spec/Source.md#module-and-definition-doclets)
+
 A **command entry** is the selected `__main__.cod`. It starts a program and cannot itself be imported.
 
 [Package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies) · [Module selection](../spec/Modules.md#selecting-a-module) · [Entry files](../spec/Modules.md#project-roots-and-entry-files)

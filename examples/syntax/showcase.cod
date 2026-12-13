@@ -35,6 +35,9 @@ view expected := Rune["--run"].iter()
 
 ## Stock keys preserve the first bin spelling. Helpers are in the container design example.
 # bin.cod
+"""Give inventory importers a case-insensitive key for ASCII bin codes."""
+default {}
+
 using "containers/interfaces" Hashable
 import "cod/operators" (==)
 using "./ascii_keys.cod" { equal_codes, code_hash }
@@ -108,7 +111,10 @@ val available <- remaining_stock(inventory)
 
 # 03 — Enums, Sum Types, and Default Exports
 
-export enum Priority:UInt8 { Standard, Urgent }
+"""Let dispatchers classify shipments and count dispatched cartons."""
+default { Priority {..}, cartons_sent }
+
+default export enum Priority:UInt8 { Standard, Urgent }
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
@@ -128,8 +134,6 @@ default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {
         Queued -> 0
     }
 }
-
-default { Priority {..} }
 
 ref sent:Shipment = make Dispatched { cartons <- 3 }
 val carton_count <- cartons_sent(sent)
@@ -496,8 +500,8 @@ postpon { prepare_listener(@port) }
 
 # Knowhow, independent type owners, and static Rune spellings
 # Fragments from the ordering vocabulary and its CLI client.
-knowhow CrossComparable[A,B] {
-    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+default export knowhow CrossComparable[A,B] {
+    default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
         where {const owner L, const owner R}
 }
 
