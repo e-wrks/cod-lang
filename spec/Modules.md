@@ -154,3 +154,9 @@ even when a mark appears on just one of several implementation blocks. A depende
 private import contributes nothing to an unrelated client.
 
 A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated free family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.
+
+For [derived equality](libraries/Ordering.md#cross-type-equality), a client can select the
+text adapter's `CrossComparable` head and the free operation `cross_eq` from `ordering`.
+The head supplies the comparison without introducing the bare name `cross_cmp`. Selecting
+only the adapter's `cross_cmp` allows a direct comparison but supplies no comparison head
+for the derivation. The same distinction holds through a re-export.

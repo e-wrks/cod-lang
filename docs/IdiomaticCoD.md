@@ -864,6 +864,72 @@ val through_generic <- compare_pair("--ru", Rune["--run"])
 
 Both calls return `LT`. Four Rune pairs compare equal, then the left cursor is exhausted while the right still has `"n":Rune`. The array belongs to the static owner. A runtime text argument can belong to a different owner. To see what module selection contributes, replace the adapter selection with `using "ordering"` in a client with no other text adapter. The contract and operation are visible, but the required implementation for these operands is missing. An unrelated free function with the same name cannot satisfy the constraint. A procedure-only cursor needs an implementation and calling context that admit its procedure operations. For an order intrinsic to one domain type, use `Comparable[T]` and `cmp`. [Ordering](../spec/libraries/Ordering.md) · [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
 
+### Match a scanned seal to a manifest
+
+A scanner can check whether a scanned seal matches the manifest without defining an order
+on seals. The seal module publishes the `CrossEq` head for generic clients and the
+`cross_eq` operation for direct calls. Each client selects the entry it needs.
+
+```cod
+# seals.cod
+"""Check a scanned seal against the seal recorded on a manifest."""
+default {}
+
+import "ordering" CrossEq
+
+export data ScannedSeal { serial:UInt64 }
+export data ManifestSeal { serial:UInt64 }
+
+export knowhow CrossEq[ScannedSeal,ManifestSeal] {
+    export func cross_eq(scan:const ScannedSeal in S, expected:const ManifestSeal in M) -> bool
+        where {const owner S, const owner M} {
+        return scan.serial == expected.serial
+    }
+}
+```
+
+A helper shared by scanners and other clients can ask for the one operation it uses.
+
+```cod
+# matching.cod
+"""Let clients match two values using their selected equality relation."""
+default {}
+
+using "ordering" { CrossEq, cross_eq }
+
+export func matches(a:const A in L, b:const B in R) -> bool
+    where {A, B, CrossEq[A,B], const owner L, const owner R} {
+    return cross_eq(a, b)
+}
+```
+
+```cod
+# In the receiving module, with scan and expected in their respective owners
+using "./matching.cod" matches
+using "./seals.cod" CrossEq
+val accepted <- matches(scan, expected)
+```
+
+A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the free operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
+
+### Use a comparison to answer an equality question
+
+The same `matches` helper can check a command-line flag. In a separate client, select the text adapter’s `CrossComparable` head. This makes its comparison available to the helper. Select the free `cross_eq` operation as well if the client calls it directly.
+
+```cod
+using "./matching.cod" matches
+using "./text_order.cod" CrossComparable
+using "ordering" cross_eq
+
+val exact <- cross_eq("--run", Rune["--run"])
+val through_helper <- matches("--run", Rune["--run"])
+val short_argument <- matches("--ru", Rune["--run"])
+```
+
+Both exact checks return true. The shorter argument gives false. Here no explicit equality implementation applies, so each check calls the selected comparison once and tests its result against `EQ`. The adapter is a function for these operands, so a function can make either call. If an explicit equality implementation applies, selection starts there. An ambiguous choice is an error. [Equality selection](../spec/libraries/Ordering.md#cross-type-equality)
+
+In the [flag matcher](#match-a-flag-against-a-static-spelling), the exact branch can use `cross_eq(text, spelling)` with these selections. The prefix branch still needs to check how much of the spelling matched.
+
 ### Match a flag against a static spelling
 
 The classifier takes its `CString` argument through a readonly `String` formal. Use the selected `cross_cmp` for exact equality. For a prefix, use `zip` from `containers` and count matching Runes. A mismatch returns from the classifier immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
