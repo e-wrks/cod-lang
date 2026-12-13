@@ -102,7 +102,7 @@ Either a writable target input or an independently declared ref, ptr or action r
 | Readonly inputs and a declared ref, ptr or action receiver result in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority, including for a readonly result. |
 | Readonly inputs and no returned target or action receiver in O | `const owner O` | Rejected. |
 
-A typed null pointer retains its owner and target qualifier for this check. An `owner O` declaration permits allocation with caller-supplied authority. A `const owner O` declaration forbids allocation even when the caller holds that authority. Readonly access through either declaration still permits independently authorized aliases.
+A typed null pointer retains its owner and target qualifier for this check. An `owner O` declaration permits allocation with caller-supplied authority. A `const owner O` declaration forbids allocation even when the caller holds that authority. Readonly access through either declaration still permits independently authorized aliases. A [short readonly instance head](Calls.md#short-and-explicit-instance-receivers) gives the unnamed receiver role the permissions of `const owner O`.
 
 ## Relocation and publication
 

@@ -44,7 +44,7 @@ func InvoiceFloor(base_cents:u32, discount_bps:u16) {
     cents <- ((base_cents : u64) * payable_bps + 9999u64) / 10000u64;
 }
 
-func const InvoiceFloor.(())(here src() yields u64) yields u64 {
+const func InvoiceFloor.(())(here src() yields u64) yields u64 {
     for val cents <- src() {
         if (cents >= self.cents) { yield(cents); }
     }

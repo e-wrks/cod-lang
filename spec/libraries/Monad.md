@@ -62,7 +62,7 @@ export proc (\)(action target:[I, R... -> A] throwing X from F in O, x:I)
     return ($)(target, x)
 }
 
-proc const BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
+const proc BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
     return self.target(self.saved, rest...)
 }
 ```
@@ -102,7 +102,7 @@ export proc (<&>)(action source:[-> A] throwing X1 from F in O,
     return (<$>)(mapper, source)
 }
 
-proc const (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
+const proc (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
     return self.mapper(self.source())
 }
 ```
@@ -138,10 +138,10 @@ proc (·)(action g:[B -> C] in O, action f:[A -> B] in O)
     inner = f
 }
 
-func const (·)[func, A, B, C].(())(x:A) -> C {
+const func (·)[func, A, B, C].(())(x:A) -> C {
     return self.outer(self.inner(x))
 }
-proc const (·)[proc, A, B, C].(())(x:A) -> C {
+const proc (·)[proc, A, B, C].(())(x:A) -> C {
     return self.outer(self.inner(x))
 }
 ```

@@ -50,7 +50,9 @@ publish chosen names. An exported alias preserves the defining identity.
 
 On a definition with one publishable name, `export` has the same effect as a separate
 `export name`. The combined prefix `default export` also selects that entry by default.
-Both prefixes precede any `own` marker. A mark on a method applies to its published family.
+Both prefixes precede any `own` marker and the leading `const` of a
+[short readonly instance head](Calls.md#short-and-explicit-instance-receivers).
+A mark on a method applies to its published family.
 Repeated marks for the same entry are idempotent. A plain definition adds no publication mark.
 The [knowhow rules](#selecting-knowhow-implementations) apply these choices separately to the
 head and to each operation family.

@@ -26,10 +26,10 @@ The bundled `string` namespace defaults to the free collectors `str` and `repr` 
 
 ```cod
 export type DisplayRenderable;
-export proc const DisplayRenderable.emitStr() -> void;
+export const proc DisplayRenderable.emitStr() -> void;
 
 export type DiagnosticRenderable;
-export proc const DiagnosticRenderable.emitRepr() -> void;
+export const proc DiagnosticRenderable.emitRepr() -> void;
 
 export type Utf8StreamOut;
 export proc (Utf8StreamOut in D).writeUtf8(piece:const String in S) -> void
