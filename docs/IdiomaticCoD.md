@@ -804,6 +804,8 @@ default export knowhow CrossComparable[A,B] {
 
 The **implementation block** plays the role of the *instance declaration*. Here is the selectable text adapter in `text_order.cod`. It imports the contract, uses the standard scalar order for Runes and publishes its interpretation. Both cursors start at their own input. The first differing Rune decides the order. If all common pairs compare equal, the first cursor to reach its end identifies the shorter input.
 
+Declare `order` alongside the cursors. Its initial `EQ` covers two empty inputs. Each comparison updates that slot. On a mismatch, `return order` leaves `cross_cmp` before either cursor advances. A return inside `{{ ... }}` would finish only that inner call. [Loop body scope](../spec/Iteration.md#loop-body-scope)
+
 ```cod
 """Compare a command-line argument with a sequence of Unicode scalars."""
 default {}
@@ -818,15 +820,15 @@ export knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
         where {const owner S, const owner T} {
         view left := text.iter()
         view right := runes.iter()
+        val order <- EQ
         while (left.has_current()) {
-            if (!right.has_current()) return GT
-            val order <- cmp(left.current(), right.current())
-            if (order != EQ) return order
-            left.advance()
-            right.advance()
+            if (!right.has_current()) { return GT }
+            order <- cmp(left.current(), right.current())
+            if (order != EQ) { return order }
+            left.advance(); right.advance()
         }
-        if (right.has_current()) return LT
-        return EQ
+        if (right.has_current()) { return LT }
+        return order
     }
 }
 ```
@@ -932,23 +934,35 @@ In the [flag matcher](#match-a-flag-against-a-static-spelling), the exact branch
 
 ### Match a flag against a static spelling
 
-The classifier takes its `CString` argument through a readonly `String` formal. Use the selected `cross_cmp` for exact equality. For a prefix, use `zip` from `containers` and count matching Runes. A mismatch returns from the classifier immediately. When either input ends, the array’s element count tells you whether the whole expected spelling matched.
+For an exact flag, compare the whole argument with the spelling. For a prefix such as `--ptr-bits=`, accept more text after the spelling. `zip` stops when either input ends, so a run of equal pairs alone cannot distinguish a complete prefix from a truncated argument. Count the matching Runes and compare that count with the array’s size.
+
+In a separate client, select just `cross_cmp` from the adapter for the direct call. The `String` selection supplies the text iterator for `zip`. The builtin Rune array already has its iterator. The classifier can borrow a `CString` argument as a readonly `String` while the spelling stays in the static owner.
 
 ```cod
+using "ordering" Ordering { EQ }
+using "containers" zip
+using "string" String
+using "./text_order.cod" cross_cmp
+
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool where {const owner S, const owner T} {
-    if (!prefix) return cross_cmp(text, spelling) == EQ
+    if (!prefix) { return cross_cmp(text, spelling) == EQ }
 
-    val matched:UInt64 <- 0
+    val matched <- 0:UInt64
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
-        if (actual != wanted) return false
-        matched <-:+ 1
-    }
+        if (actual != wanted) { return false }
+        matched <- matched + 1:UInt64
+    };
     return matched == spelling.size
 }
 ```
 
-With `Rune["--run"]`, an exact match accepts `--run` and leaves `--ru` as a source operand. With `Rune["--ptr-bits="]` and prefix mode, `--ptr-bits=32` matches the attached-value spelling and receives the diagnostic asking for a separate argument. The shorter `--ptr-bits` still takes its separate value. The same spelling and argument rules appear in the booter’s flag classifier. Its numeric-limit parser shows a separate use of Rune traversal. [Flag classification](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L48-L74) · [Numeric limits](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L162) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
+The [booter’s classifier](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/cod/__main__.cod#L51-L78) selects `cross_cmp` from its own [ArgumentOrder.cod](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/cod/ArgumentOrder.cod#L1-L23). The classifier calls the operation directly, so that module only needs to export `cross_cmp`. A client of `compare_pair` also needs the `CrossComparable` head from the adapter.
+
+- `matches_argument(text, Rune["--run"], false)` recognizes `--run`. Both `--ru` and `--run!` remain source operands.
+- `matches_argument(text, Rune["--ptr-bits="], true)` recognizes `--ptr-bits=32`. The booter then [asks for a separate argument](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/cod/__main__.cod#L290-L295). With `--ptr-bits:32`, the colon mismatches the final required Rune, so the argument remains a source operand.
+
+[Command-line cases](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/workloads/level-2/booter-cli/check.sh#L24-L52) · [Pair visits and exhaustion](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 ## Choose a callable by its dependencies
 
@@ -1662,27 +1676,29 @@ The reporting helper must not retain a borrow after the catch releases its holde
 
 ### Use the iterator protocol to compare two inputs
 
-The booter accepts `--ptr-bits 32` as two arguments. It recognizes the prefix `--ptr-bits=` in `--ptr-bits=32` so it can reject that form and tell the caller to pass the width separately. A shorter spelling such as `--ru` remains a source operand. A shortest-input traversal would match every character of `--ru` against the start of `--run`, so the matcher must also check the length. [Flag classification](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L48-L74) · [Attached-value diagnostic](https://github.com/e-wrks/cod-seed/blob/fe0349bf6b8a064f78b091189b6d092d75cfe042/booter/cod/__main__.cod#L273-L278)
+The [flag matcher](#match-a-flag-against-a-static-spelling) compares a text argument with a static array one Rune at a time. The two cursors can use different units for their positions. For example, after traversing `"a界"` and `Rune["a界"]`, the text cursor has advanced four bytes and the array cursor has advanced two elements. Both have supplied exactly two Runes.
 
 A text cursor keeps the selected source in a fixed readonly binding and the current byte offset in its own lexical slot. The source remains in its actual owner. Each call to `.iter()` starts a fresh cursor, even on the same text.
 
 ```cod
-view RuneIter[owner O] {
+# In the string module
+export view RuneIter[owner O] {
     const ref source:const String in O,
-    val utf8_offset:UInt64,
+    val offset:UInt64,
 }
 
-func (const String in O).iter() -> RuneIter[O] where {const owner O} {
-    return { self -> source, 0 -> utf8_offset }
+export func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+    return { self -> source, 0:UInt64 -> offset }
 }
 
+# In the client, with the String view selected
 view actual := argument.iter()
 view expected := Rune["--run"].iter()
 ```
 
-The builtin Rune array supplies its own iterator. Its position counts elements, while the text cursor advances by each scalar’s UTF-8 width. One generic `zip(argument, Rune["--run"])` can drive both. Its `first` and `second` components are Runes. A mismatch can return from the classifier before either cursor advances. On normal completion, a prefix matcher checks that it saw the entire expected array. Exact matching can use `cross_cmp(argument, Rune["--run"]) == EQ` with the text comparison selected. [Cursor selection and lifetime](../spec/Storage.md#lexical-records) · [Returning from a loop body](../spec/Iteration.md#completion-and-feedback) · [Rune arrays, comparison and zipped traversal](https://github.com/e-wrks/cod-lang/pull/46)
+The [text cursor](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/library/string/__modu__.cod#L8-L30) advances by the UTF-8 width of the current Rune. The [array cursor](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/library/containers/interfaces/RuneArray.cod#L3-L25) increments its index by one. In [`zip(argument, Rune["--run"])`](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/library/containers/Zip.cod#L1-L12), `first` and `second` give the matcher the two current Runes before either cursor advances. Returning on a mismatch skips both advances. [Cursor selection and lifetime](../spec/Storage.md#lexical-records) · [Returning from a loop body](../spec/Iteration.md#completion-and-feedback)
 
-The limit parser has a different job. Its digits must be ASCII `0` through `9`; a scalar like `"２":Rune` is outside that range. A suffix is valid only as the final character and only for the selected option. For example, `2K` gives 2048 for graph capacity and 2000 for string capacity. Check the option's ceiling before accumulating each digit and before multiplying by the suffix scale. Iteration supplies the characters in order. Those option rules determine which numbers the caller accepts. [Booter limit parser](https://github.com/e-wrks/cod-seed/blob/87109302169c44d4ccc3c723b5b7fe5ce85d59b3/booter/cod/__main__.cod#L136-L183)
+The limit parser has a different job. Its digits must be ASCII `0` through `9`. A scalar like `"２":Rune` is outside that range. A suffix is valid only as the final character and only for the selected option. For example, `2K` gives 2048 for graph capacity and 2000 for string capacity. Check the option's ceiling before accumulating each digit and before multiplying by the suffix scale. Iteration supplies the characters in order. Those option rules determine which numbers the caller accepts. [Booter limit parser](https://github.com/e-wrks/cod-seed/blob/7dc59841426b89700a2615b7faaf566ca168106c/booter/cod/__main__.cod#L111-L168)
 
 ### Drive traversal through its declared feedback
 
