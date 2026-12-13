@@ -169,7 +169,10 @@ from the bundled ASCII module includes the scanner's five defaults and two less
 frequently used members. The module chooses the defaults. Every member belongs to `ASCII`.
 
 ```cod
-export enum ASCII:UInt8 {
+"""Give byte scanners names for ASCII characters and control codes."""
+default { ASCII { HT, LF, CR, SPACE, HASH } }
+
+default export enum ASCII:UInt8 {
     HT = 9,
     LF = 10,
     CR = 13,
@@ -178,7 +181,6 @@ export enum ASCII:UInt8 {
     HASH = 35,
     DEL = 127,
 }
-default { ASCII { HT, LF, CR, SPACE, HASH } }
 ```
 
 `using "ASCII"` selects the type and its five default members. A scanner reading `byte:UInt8`
@@ -794,8 +796,8 @@ A command-line classifier needs to know whether an argument matches a spelling. 
 For a Haskell reader, CoD's **knowhow declaration** plays the role of the *class declaration*. The `ordering` vocabulary gives the relationship a name and defines its free operation family. Each operand is a readonly loan with its own actual owner. The `proc` ceiling allows an in-memory implementation to be a function and a transaction-backed implementation to be a procedure.
 
 ```cod
-knowhow CrossComparable[A,B] {
-    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+default export knowhow CrossComparable[A,B] {
+    default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
         where {const owner L, const owner R}
 }
 ```
@@ -803,13 +805,16 @@ knowhow CrossComparable[A,B] {
 The **implementation block** plays the role of the *instance declaration*. Here is the selectable text adapter in `text_order.cod`. It imports the contract, uses the standard scalar order for Runes and publishes its interpretation. Both cursors start at their own input. The first differing Rune decides the order. If all common pairs compare equal, the first cursor to reach its end identifies the shorter input.
 
 ```cod
+"""Compare a command-line argument with a sequence of Unicode scalars."""
+default {}
+
 import "ordering" CrossComparable
 using "ordering" { Ordering {..}, cmp }
 using "containers" Iterable
 using "string" String
 
-knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
-    func cross_cmp(text:const String in S, runes:const R in T) -> Ordering
+export knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
+    export func cross_cmp(text:const String in S, runes:const R in T) -> Ordering
         where {const owner S, const owner T} {
         view left := text.iter()
         view right := runes.iter()
@@ -824,23 +829,33 @@ knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
         return EQ
     }
 }
-
-export CrossComparable
-export cross_cmp
 ```
+
+The two `export` prefixes serve different callers. A tool using only the bare call can select
+`cross_cmp`. A generic client can select the enriched `CrossComparable` head to satisfy the
+constraint on `compare_pair`. Removing the prefix from the head leaves direct calls available
+and keeps this module from supplying that constraint. Here `default {}` asks callers to make
+their selection explicit. See the [default entries in `ordering`](../spec/libraries/Ordering.md#public-module).
 
 The **constraint in `where`** plays the role of the *class constraint*. A generic client names the relationship once, then uses an ordinary free call in its body. The consuming module selects the adapter that supplies the implementation for these actual types.
 
 ```cod
 # comparison.cod
+"""Compare a pair using the caller's chosen cross-type order."""
+default {}
+
 using "ordering"
 
 export func compare_pair(a:const A in L, b:const B in R) -> Ordering
     where {A, B, CrossComparable[A,B], const owner L, const owner R} {
     return cross_cmp(a, b)
 }
+```
 
-# In the consuming module
+The consuming module selects `cross_cmp` for the direct call and `CrossComparable`
+for the call through `compare_pair`.
+
+```cod
 using "./comparison.cod" compare_pair
 using "./text_order.cod" { CrossComparable, cross_cmp }
 val direct <- cross_cmp("--ru", Rune["--run"])
@@ -1234,6 +1249,9 @@ operator compares the folded sequences. The hash member must give equal sequence
 
 ```cod
 # bin.cod
+"""Give inventory importers a case-insensitive key for ASCII bin codes."""
+default {}
+
 using "containers/interfaces" Hashable
 import "cod/operators" (==)
 using "./ascii_keys.cod" { equal_codes, code_hash }
@@ -1743,16 +1761,31 @@ indexing family to extend the free operator. [Named dotted calls](../spec/Calls.
 
 ### Choose the public interface for the workflow
 
-A small namespace can put its entire implementation and public interface in one file:
+A packing clerk wants to know what `using "cartons"` brings into scope. The person changing
+the pallet limit needs to see whether callers depend on that operation. A small namespace
+can answer both questions in one file.
 
 ```cod
 # cartons/__modu__.cod
+"""Check carton counts against the packing desk's single-pallet limit."""
+default { fits_pallet }
+
 default export func fits_pallet(cartons:UInt64) -> bool {
     cartons <= 48
 }
 ```
 
-`using "cartons"` brings `fits_pallet` into scope. This module is complete as written.
+The module doclet names the task. The opening group shows what `using "cartons"` selects.
+On the definition, `default export` publishes `fits_pallet` and marks it as a default.
+The two marks select one family. Use plain `export` for a public operation outside the
+default selection.
+
+Use this layout for each `__modu__.cod` and for ordinary `.cod` files offered to a particular
+audience, such as [the text comparison adapter](#use-knowhow-to-compare-independently-authored-types).
+Keep the opening list complete, including defaults published under an alias. An explicit-only
+module starts with its doclet and `default {}`. Private helpers need no such overview.
+[Canonical publication style](IdiomaticsGuideline.md#publication-and-module-documentation) ·
+[Public selectors](../spec/Modules.md#publication-prefixes-and-module-defaults)
 
 When a private calculation grows, its parent `__modu__.cod` can select a helper directly
 with `using "./tariff/zones/bands.cod" zone_charge`. The library can still publish just one
@@ -1779,15 +1812,24 @@ The origin namespace selects the private dossier review from its own directory:
 
 ```cod
 # freight/customs/origin/__modu__.cod
+"""Help origin reviewers identify missing evidence before filing."""
+default { assess_origin }
+
 using "./evidence.cod" review_evidence as assess_origin
 export assess_origin
 ```
 
-The root can give the same procedure another name for the audit desk:
+The root gives the same procedure another name for the audit desk. Both operations come
+from other files, so standalone exports publish the selected aliases.
 
 ```cod
 # freight/__modu__.cod
+"""Book a shipment or let an auditor review its origin separately."""
+default { book_shipment }
+
+using "./booking.cod" book_with_carrier as book_shipment
 using "./customs/origin/evidence.cod" review_evidence as audit_origin
+export book_shipment
 export audit_origin
 ```
 
@@ -1975,6 +2017,10 @@ func adjusted_fee(extra:UInt64) -> UInt64 of {
 written `(0:UInt64) => read_fee();`. In the second, the inner `}` ends the callback and the outer `}`
 ends the method. Keep both levels when wrapping lines. The same boundary applies in a grouped
 `effect` installation. [Method arm boundaries](../design/SymbolicDynamicScope.md#method-arm-boundaries)
+
+In the [carton library](#choose-the-public-interface-for-the-workflow), the triple-quoted text
+before `default { fits_pallet }` documents the module. A second doclet immediately before
+`default export func fits_pallet` would document that function alone.
 
 The shipment example's triple-quoted doclet sits directly before the exported function. It documents
 that definition. Its `[Shipment](Shipment)` link resolves in the documented declaration’s

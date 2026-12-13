@@ -1,8 +1,8 @@
 # Domain language design: discussion and decision tracker
 
-Discussion revision: 267
+Discussion revision: 268
 
-Recorded: 2026-12-06
+Recorded: 2026-12-12
 
 Phase: coordinated language/SNN design, implementation planning and validation.
 
@@ -1251,7 +1251,17 @@ The native source prototype reports selected implementation contexts alongside a
 
 #### Definition doclets
 
-A triple-quoted token in leading documentation position attaches to the next named definition in the same declaration list. Put it directly before the definition, including its `export` or other declaration prefixes. Comments and whitespace, including blank lines, may intervene. An intervening statement separator or unrelated item ends this association. In a field or enum list, put the next member’s doclet after the separating comma and immediately before that member. Line placement alone cannot turn a return operand into documentation. Use grammar position to decide attachment for a declaration, method overload, data constructor or named field. A closing delimiter ends the current list. A doclet cannot drift across that boundary or past a malformed declaration onto its next valid sibling. A triple-quoted operand, initializer or callable result remains a [runtime text literal](Utf8Strings.md#multiline-string-literals).
+A library reader needs to know what the whole module offers before looking up one operation.
+The [module doclet](../spec/Source.md#module-and-definition-doclets) belongs immediately before
+the opening `default { ... }` group. That group distinguishes the module description from a
+doclet on the first definition, even when the definition starts with `default export`.
+See the [single-file library](NamespaceModules.md#a-single-file-module).
+
+Place a definition doclet immediately before the definition, including its `export` or other
+prefixes. The [source rules](../spec/Source.md#module-and-definition-doclets) attach it by
+grammar position, including for a method overload, data constructor or named field. Comments
+and blank lines may intervene. A semicolon breaks the association. A triple-quoted operand,
+initializer or callable result remains a [runtime text literal](Utf8Strings.md#multiline-string-literals).
 
 ```cod
 """Checks whether a row contains a node. See AstSlot (planned `e-wrks/cod-seed`)."""

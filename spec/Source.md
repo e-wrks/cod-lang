@@ -23,6 +23,26 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
 
+## Module and definition doclets
+
+When the first tokens of a module are `"""…"""` followed by `default { ... }`, the
+triple-quoted text is a **module doclet**. It documents the containing module, including
+when the group is empty. A leading doclet before `default export func` or `export knowhow`
+documents that definition.
+
+A **definition doclet** is triple-quoted text in documentation position immediately before
+a named definition, including its declaration prefixes. It attaches to that definition in
+the same declaration list, including an individual overload or data constructor. Inside
+a knowhow block the same rule attaches a doclet to the following operation. A field or
+enum member can have its own doclet after the opening delimiter or the preceding comma.
+
+Whitespace and `#` comments may intervene. A statement separator, another item or the end
+of the declaration list breaks attachment. Never carry documentation across a malformed
+declaration to the next one. A triple-quoted token in expression position, including a return
+operand, remains a String literal. Doclets have no evaluation, storage, effects or public name.
+See [module defaults](Modules.md#publication-prefixes-and-module-defaults) and
+[documentation examples](../design/DomainLanguageDesign.md#definition-doclets).
+
 ## Comma-separated lists
 
 These lists require commas between entries and allow one trailing comma in a nonempty list. Leading commas, empty interior entries, a second trailing comma and semicolons are syntax errors. Each construct retains its minimum number of entries. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.

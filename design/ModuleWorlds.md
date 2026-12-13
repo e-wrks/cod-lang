@@ -1,6 +1,6 @@
 # Module worlds and flat TLS bindings
 
-Design revision: 122 · Recorded: 2026-12-10 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
+Design revision: 123 · Recorded: 2026-12-12 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
 
 
 ## The two sets of entities
@@ -246,11 +246,18 @@ The monad library defines and exports the composition families, including `(·)`
 A library author can mark existing public names as the default selection and can also mark a name at its definition:
 
 ```cod
-# Public names in string/__modu__.cod after cutover
+# string/__modu__.cod
+"""Build display text and diagnostic reports for application output."""
 default { str, repr, (++) }
+```
 
-# In a different library
-default export func version() -> u64 { 1u64 }
+The [carton library](NamespaceModules.md#a-single-file-module) shows the same default entry
+at the front and at its definition.
+
+```cod
+default export func fits_pallet(cartons:UInt64) -> bool {
+    return cartons <= 48:UInt64
+}
 ```
 
 `default { ... }` names public entries under the module's exported spellings, including public re-exports. An unknown or private entry rejects. `default export` publishes a named definition under the ordinary export rules and adds that public entry to the same set. Marking one method selects its whole published overload family. Repeated marks for the same entry are idempotent. `default` is contextual in these module declarations.
@@ -267,10 +274,13 @@ for that member. [Byte scanner example](../docs/IdiomaticCoD.md#ascii-members-in
 For example, a module can publish a symbolic variable and a symbolic procedure family under their respective kinds. The entries in its default list have the same spelling as the entries in a consumer’s list:
 
 ```cod
-# hooks.cod, after the declarations
-export var @sout
-export proc @flush
+# hooks.cod
+"""Give report writers an output stream and a way to flush it."""
 default { var @sout, proc @flush }
+
+using "string" Utf8StreamOut
+default export ref symbol @sout:Utf8StreamOut in O where {owner O}
+default export proc symbol @flush() -> void
 ```
 
 For each of `using`, `import` and `mixin`, writing only `"./hooks.cod"` has exactly the meaning of writing `"./hooks.cod" { var @sout, proc @flush }` after that verb. Substitution is a source-level equivalence. The compiler can retain checked selectors with their published spellings, kinds, origins and order. Apply ordinary privacy, renaming, destination, access, extension and body-availability rules at the receiving directive. If the explicitly written list would fail for one item, the omitted form fails there too. Items are never silently dropped to make a verb applicable. This also governs generated entries from the complete public table where module `{..}` is admitted. The public table excludes private entries and implicit fallback names. Type-owned methods and nested type-member selectors retain their existing rules.
@@ -342,7 +352,14 @@ Verify an external module can select an uninstalled variable using either spelli
 
 ### Public definitions and grouped selections
 
-Write `export` immediately before a named, publishable module-local definition. Examples from the booter source vocabulary:
+Write `export` immediately before a named, publishable module-local definition. The
+[publication prefixes](../spec/Modules.md#publication-prefixes-and-module-defaults) also
+apply to the head and free operations of a `knowhow` block independently. A CLI author can
+keep the constraint local and write `export func cross_cmp` on the implementation to offer
+only a direct comparison. Publishing the whole block as one unit would also expose the
+constraint to generic clients. [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
+
+Examples from the booter source vocabulary follow.
 
 ```cod
 export array SourceBytes[u64]:u8;

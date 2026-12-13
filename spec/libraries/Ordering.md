@@ -5,24 +5,20 @@
 The bundled module `ordering` publishes the following default selection. A client can write `using "ordering"` or select individual entries. Importing `containers` alone does not bring these spellings into lexical scope. The enum and its codes are fixed.
 
 ```cod
-export enum Ordering:Int8 { LT = -1, EQ = 0, GT = 1 }
-
-knowhow Comparable[T] {
-    proc cmp(a:const T in L, b:const T in R) -> Ordering
-        where {const owner L, const owner R}
-}
-
-knowhow CrossComparable[A,B] {
-    proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
-        where {const owner L, const owner R}
-}
-
-export Comparable
-export cmp
-export CrossComparable
-export cross_cmp
-
+"""Compare values of one type or pairs of independently authored types."""
 default { Ordering {..}, Comparable, cmp, CrossComparable, cross_cmp }
+
+default export enum Ordering:Int8 { LT = -1, EQ = 0, GT = 1 }
+
+default export knowhow Comparable[T] {
+    default export proc cmp(a:const T in L, b:const T in R) -> Ordering
+        where {const owner L, const owner R}
+}
+
+default export knowhow CrossComparable[A,B] {
+    default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
+        where {const owner L, const owner R}
+}
 ```
 
 The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. A use of `cmp` or `cross_cmp` additionally needs a selected implementation. The two families have independent identities even when their operand types coincide.
