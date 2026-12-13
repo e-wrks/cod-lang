@@ -27,7 +27,7 @@ In an action signature, a final `R...` expands the bound pack into the input lis
 
 In a call method, the final formal `rest:R...` introduces one ordinary formal per component of the bound R. In the body, `rest...` in argument position forwards those formals in order under their original contracts. An empty expansion contributes zero arguments. For example, a bits formal followed by a readonly reference delivers the bits and a loan of the same target. A callback or owner that is only passed through must still satisfy its ordinary call and lifetime obligations. A stored action signature carries its declared formal contracts. This expansion adds no argument defaults and performs no element conversions of its own.
 
-The binder determines the reading of `rest:R...`. A `formals` parameter describes a fixed, potentially heterogeneous signature for this specialization. An element type in `items:T...` declares the existing homogeneous variadic parameter, with its ordinary runtime array expansion and overload rules. A pack of formal contracts has no runtime collection value. See the [residual receiver and forwarding call](libraries/Monad.md#an-ordinary-residual-receiver).
+The binder determines the reading of `rest:R...`. When the generic declaration binds `R...`, `rest:R...` has one formal for each component of that specialization’s pack. An element type in `items:T...` declares the existing homogeneous variadic parameter, with its ordinary runtime array expansion and overload rules. A pack of formal contracts has no runtime collection value. See the [residual receiver and forwarding call](libraries/Monad.md#an-ordinary-residual-receiver).
 
 ## Incoming bindings and checked departures
 
