@@ -43,7 +43,9 @@ The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-
 
 In CoD’s design, the **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward, the agent creates the [program graph](#program-graph) and renders it as an interactive 2D interface. The human supplies business intent, tries cases, requests revisions and confirms the meaning of the reviewed version. Confirmation is distinct from checking a proof, authorizing publication or executing a live operation.
 
-[The till example](../design/Manifesto.md#cod-stages) · [Reviewing a warehouse route](../design/SemanticEditing.md#interactive-review)
+Using a system does not require authoring its programs. A clerk can flag a single discrepancy without knowing how the system calculated it. When the clerk and agent define how to handle future discrepancies, they are authoring a domain program together.
+
+[The till example](../design/Manifesto.md#cod-stages) · [Learning to author a rule](KnowYourJobDeeper.md#everyday-programming) · [Reviewing a warehouse route](../design/SemanticEditing.md#interactive-review)
 
 ### Modules and identity
 
