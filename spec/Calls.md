@@ -35,6 +35,8 @@ A symbol has a canonical identity. A scoped installation supplies its active val
 
 Checked exception ceilings and incoming symbol requirements are independent. A checked departure needs a covering handler or declaration. An unchecked `Error` can still be caught. On a departure, skip the unexecuted normal continuation and perform the applicable cleanup. An owning exception handoff retains its live region until responsibility is transferred or released. The trusted seed can translate valid inputs without performing all soundness checks. The booter and production compiler must enforce the checks for the forms they accept. [Exception obligations](#exception-construction-and-propagation) · [Exception owners](ResultsAndCleanup.md#exception-ownership)
 
+For [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer), preparation sees the bindings and handlers at the statement. Invocation uses the surviving context after restoration. A local installation can supply an argument read. It cannot discharge the selected family’s incoming requirement at entry if it expires before entry. Account for the outstanding requirement in the enclosing family as usual. Check failures of the transferred call against the declared ceiling and the surviving failure destinations. A handler exited by the transfer covers only operations within its extent.
+
 ## Procedure call forms
 
 | Written call | Selection and dynamic bindings |
@@ -236,7 +238,7 @@ For the selected signature, take the first implementation in the linearization. 
 | Bottom-returning here symbol | An inline installation supplies a live synchronous body. The binding is scoped and can be invoked with `behave`. [Here symbols](#bottom-returning-here-symbols) |
 | Symbolic procedure | A scoped installation supplies a handler. `perform` replays its required symbolic bindings and `behave` uses current bindings. Each selected owner must remain live through use and restoration. |
 
-Every `effect` expression yields void. Selection or definition of a symbolic procedure supplies its identity or methods. An installation supplies its active handler. Assignment of a symbolic procedure with `effect @p = source` rejects. Scoped restoration restores the hidden binding and preserves ordinary updates made to its referents.
+Every `effect` installation expression yields void. The [`effect return` statement](ResultsAndCleanup.md#explicit-tail-transfer) installs no binding. Selection or definition of a symbolic procedure supplies its identity or methods. An installation supplies its active handler. Assignment of a symbolic procedure with `effect @p = source` rejects. Scoped restoration restores the hidden binding and preserves ordinary updates made to its referents.
 
 ## Argument binding and defaults
 

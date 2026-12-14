@@ -1,6 +1,6 @@
 # Pure functions, knot-tying and tail calls: deferred research plan
 
-Design revision: 6 · Recorded: 2026-11-24 · Status: deferred pre-research; no implementation scheduled.
+Design revision 7 · 2026-12-14 · Purity, persistence and implicit TCO remain deferred research.
 
 
 ## Priority and scope
@@ -9,9 +9,9 @@ See [Current callable kinds and storage](../spec/Calls.md#callable-selection-and
 
 Recursive calls are a required part of the current callable/runtime work, for functions and procedures. Recursion does not require a tail-call guarantee, and success at finite source inlining is not a substitute for recursion support.
 
-The optional functional-programming direction combines const functions with persistent data structures. Its initial TCO exploration is confined to const functions. TCO for ordinary functions or procedures is not planned here. Complexity or cost may justify narrowing or abandoning the optional direction after human review; the recursion requirement remains.
+The optional functional-programming direction combines const functions with persistent data structures. The proposed **implicit** tail-call optimization (TCO) starts with `pure` functions. The working language separately defines [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) for ordinary callables. Its author chooses cleanup before entry and receives a bounded-stack guarantee for accepted transfers. [The parser workload](ParserCombinatorLibSupport.md#tail-transfer-between-productions) motivates this independent feature.
 
-Current development implements ordinary binding/target qualifiers under D-14 while remaining compatible with this direction. Persistence, purity checking, tail-call checking and speculative optimization remain deferred.
+D-14’s ordinary binding and target qualifiers remain independent of purity checking. Ordinary recursion and explicit transfer can be implemented without a purity checker.
 
 ## Declaration surface
 
@@ -76,7 +76,16 @@ Future evidence should include finite cycles with shared subgraphs, a recursive 
 
 ## TCO and the callable ABI
 
-TCO concerns growth of execution frames, not growth of result data or captured environments. Repeatedly wrapping a previous callable by value can grow its environment even if the calls use bounded stack space.
+Plan to reuse the implementation of `effect return` for eligible implicit calls. The additional work for `pure` is to identify tail positions and prove that the transfer preserves the ordinary meaning of the source. This plan introduces no new syntax for `pure` and gives an unmarked call no new space guarantee today.
+
+Consider a pure traversal that passes the remaining input and a bits accumulator to its next step. If the input owner survives, the accumulator has been prepared and the caller has no outstanding work, the next step can take the original result destination. Check two independent obligations.
+
+1. **Can the activation retire?** Reuse the explicit transfer checks for the selected target, prepared operands, surviving owners, callable dependencies and result destination. Include compiler-generated adapters and failure propagation in the bounded-stack proof.
+2. **Would earlier cleanup be observable?** Preserve ordinary evaluation, return conversions, handlers, cleanup order, resource failures and result inspection. For example, if a deferred entry can replace a prepared result of 7 with 8, it must still observe 7. Even `if returning ()` distinguishes an ordinary prepared result from a pending transfer. Purity permits private state, so checking for external mutation alone cannot answer this question.
+
+Use the shared transfer mechanism only after both proofs. An unproved optimization leaves the ordinary call semantics in force. An explicit request instead requires the transfer guarantee or a diagnostic. A compiler cannot obtain implicit TCO by mechanically rewriting every syntactic tail to `effect return`.
+
+TCO bounds execution frames. Repeatedly wrapping a previous callable by value can still grow its environment.
 
 The current callable direction is compatible in principle:
 
@@ -85,9 +94,7 @@ The current callable direction is compatible in principle:
 - Complete callable-value construction avoids pointers into an expired factory environment. Borrowed regions retain their own lifetime obligations.
 - Lexical lifetime ownership does not mandate physical stack backing. Scope-owned heap backing is not inherently incompatible with future TCO, but cleanup must remain correct.
 
-Const-function eligibility still depends on the particular call. Pending catch/finally/defer behavior, private-region release or an argument borrowing the departing frame may require that frame or an equivalent obligation to remain. Readonly external access alone does not prove these obligations removable.
-
-Research should start with self-tail recursion, then evaluate compatible mutual and indirect calls within the const-function subset. The exact guarantee, treatment of ineligible tail positions and supported ABI signatures are future decisions. Compiler adapters and exception plumbing must be included in bounded-stack evidence; optimizing only one visible call edge is insufficient.
+Start the implicit trial with self-tail recursion, then assess compatible mutual and indirect calls. Compare the traversal with a case where observing the prepared result changes the answer. Measure control-stack use separately from result storage. Which implicit cases might eventually carry a language guarantee remains open.
 
 ## Compatibility review during current work
 
@@ -100,7 +107,7 @@ A material conflict must be explained to a human before the incompatible choice 
 - Require broad semantic changes merely to distinguish callable-body constness from const storage/access or a const result.
 - Permanently prevent recursive data construction or required-ref cycles in pure, without assessing H-444's knot-tying goal and explaining the conflict. Current eager proc/func construction and its bounded support remain valid.
 
-An adapter without TCO today, a conservative rejected optimization, or remaining implementation work is not itself a material conflict. No current ABI is required to satisfy LLVM musttail universally. No concrete irreconcilable conflict was established during this planning review; this is not a proof of compatibility for unfinished implementation choices.
+A compiler can conservatively decline an implicit optimization. For an explicit transfer it must deliver the stack guarantee or issue a diagnostic. The contract leaves the choice of calling convention and lowering strategy to the implementation.
 
 D-16 review: no fraction syntax, representation, promotion, overflow behavior, formatting, UoM identity or transfer rule changes. A future const checker must examine the selected numeric/conversion method's behavior rather than assume purity from its operator spelling. Tail-call lowering must preserve evaluation/conversion order and numerical failure semantics.
 
@@ -112,7 +119,7 @@ Before implementation, settle only what the selected increment needs:
 - Checking of private state, helper calls, callbacks, overload dispatch and native services, including input stability assumptions.
 - Supported output construction/escape forms and exception/resource-failure behavior; no implicit rollback or ignored cleanup.
 - Knot-tying scope and evaluation/publication strategy, including finite graph identity, recursive demands and any delayed-result lifetime/observation boundary.
-- TCO eligibility, guarantee and diagnostics, including generic/mutual/indirect recursion and ABI restrictions.
+- Implicit TCO eligibility and diagnostics for pure functions, including generic, mutual and indirect recursion. Revisit any additional guarantee with the first pure traversal.
 
 Focused acceptance should demonstrate external-state preservation, allowed private mutation, immediate-result semantics and rejected dangling output. Tail recursion should execute far beyond ordinary call-stack capacity with measured bounded frame use, while preserving failures, cleanup and results. Add mutual/indirect cases only when they exercise supported mechanisms. Persistent-data experiments should assess version preservation and allocation cost separately from call-stack use.
 

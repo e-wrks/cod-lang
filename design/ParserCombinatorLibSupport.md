@@ -1,6 +1,6 @@
 # Parser combinator lib support
 
-Research WIP · revision 12 · 2026-12-10
+Research WIP · revision 13 · 2026-12-14
 
 Can a reusable grammar be ordinary CoD data, while an effectful call on each rule delivers one of Megaparsec's four outcomes to its caller? The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
@@ -55,6 +55,29 @@ One concrete `ExprRule` works with the v0.3.0 synchronous `here` contract. The d
 The linked driver produced `101 105 202 400 300 41` at both 32 and 64 bits. The two successes consumed one and five bytes. The missing close in `(x` failed after two bytes, and `?` failed at offset zero without consuming input. At EOF the fourth callback adapted the empty failure to an empty success carrying the exact zero-width `Missing` node installed in the caller’s arena. In the last call a single-brace callback returned `41` to its lexical supplier, with one callback invocation and one cleanup. [Driver observations](https://github.com/complyue/cod-project/blob/e15997ff932e9fa7e15be37f8730320c7c7d20ee/applications/cod-booter/workloads/stored-expression-rule/__main__.cod) · [Design review](https://github.com/e-wrks/cod-lang/issues/6)
 
 Revisit the public interface when a caller needs to store independently authored child rules with different receiver layouts while preserving each call’s output owner, or needs an answer type the concrete `void` callbacks cannot express. Bring the first such operation and its expected result. The installed frontend opening an independently published `cod.grammar` remains a production workload. [Reusable rule representations](#reusable-rules-and-the-scope-of-language-support) · [Packaged parser](#packaged-production-parser)
+
+## Tail transfer between productions
+
+The [stored expression rule](https://github.com/e-wrks/cod-seed/blob/e4e5134c5b13e5a0a2d4079be877919e70b5e7c3/workloads/level-3/stored-expression-rule/ExpressionRule.cod#L19-L66) calls `cok` after publishing a completed tree. Once the rule has finished its own work it can use [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer). Here are the two terminal paths after recognizing or rejecting a consumed expression, with the caller’s callbacks and live owners from the rule signature above.
+
+```cod
+if (accepted) {
+    effect return cok(tree, session.state, session.hints)
+}
+effect return cerr(session.error, session.state)
+```
+
+Use `eok` and `eerr` in the same way for empty outcomes. All four transfers match bare `if returning` during cleanup. A parser failure such as `cerr` is an ordinary protocol outcome. A failed argument or an escaping cleanup failure can prevent the callback from running. Once a continuation starts, its departure must never cause a second outcome. Install any run-wide effects outside the retiring production.
+
+A branch that restores choice entry and then invokes the right rule can forward all four surviving callbacks. A left invocation whose empty failure must still trigger that restoration has work pending. Its inline callback cannot keep a loan of the retired rule’s local fallback flag. The same distinction occurs in [ordered choice](https://github.com/e-wrks/cod-seed/blob/e4e5134c5b13e5a0a2d4079be877919e70b5e7c3/workloads/level-3/stored-expression-rule/ExpressionRule.cod#L91-L110).
+
+### Depth and unfinished work
+
+For `f(g(x))`, recognizing `x` leaves two closing delimiters and two call nodes to finish. The [argument parser](https://github.com/e-wrks/cod-seed/blob/e4e5134c5b13e5a0a2d4079be877919e70b5e7c3/booter/library/pcl/Expressions.cod#L310-L346) still has to accept a child and examine the delimiter. The [precedence climb](https://github.com/e-wrks/cod-seed/blob/e4e5134c5b13e5a0a2d4079be877919e70b5e7c3/booter/library/pcl/Expressions.cod#L388-L421) restores the operator and combines the operands after parsing the right side. Marking only the forwarding calls leaves native stack growth on these paths.
+
+One implementation to evaluate is to record pending grammar work explicitly and transfer between descent and resumption. A run in P can retain offsets, ranks and indices. Keep partial AST edges in N and pass the live grammar, input and result loans through the calls. This preserves regional edge rules without storing a lexical `here` in a region. The choice of representation belongs to the parser implementation.
+
+Check a long mutual transfer chain ending in a forwarded callback, then a deeply nested grammar that actually finishes every pending node. Measure native stack separately from explicit storage and AST size. Inspect spans and the order of construction, an absent close and recovery into the next declaration. A successful deep run alone cannot demonstrate bounded control stack. The linked workloads show existing ordinary calls. The explicit form and the depth comparison await compiler support. [Design decision](https://github.com/e-wrks/cod-lang/issues/58)
 
 ## Owners, checkpoints and publication
 
