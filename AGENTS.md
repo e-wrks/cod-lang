@@ -54,6 +54,13 @@ delivery, tool changes and working-paper revisions. The
   agreed guarantee, add the failing input, affected outcome and cost to the
   issue. Link delivery evidence from the implementing repository and continue
   independent work while the question is discussed.
+- At handoff or a change of scope, the design mainline checks the goal in
+  the development mainline's thread. Keep a matching active goal across
+  routine steps and leave queued work separate. If the objective must
+  change, ask the human user to delete the existing goal in that thread.
+  Wait for deletion before requesting a replacement. When no goal exists,
+  ask development to create one for the agreed outcome, acceptance evidence
+  and conditions for stopping at a major blocker. Confirm it is active.
 - Judge correctness, performance and maintainability against the workload.
   Check the existing path against the real caller when weighing reuse and
   refactoring. Inspect the implementation or ask its owner for a concrete
