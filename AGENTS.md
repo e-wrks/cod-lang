@@ -186,6 +186,10 @@ diagnostics and discussions.
   Coordinate branch switches across chats and preserve any work in progress.
   Check out the PR branch there, commit and push the changes, then return to
   `main` at handoff when safe. Use Git revision queries for read-only review.
+- For `cod-seed` PRs, the design main chat and its side chats share the
+  linked worktree at `/ws/EvtWorks/cod-seed-design/` on this host. Leave
+  the primary `cod-seed` checkout on `main` for development. Coordinate one
+  writer at a time and follow the handoff rules in `cod-seed/AGENTS.md`.
 - For a separate linked worktree, use the host's established worktree
   location. Reuse a checkout after verifying that its previous work is
   preserved and has no remaining need for that checkout.
