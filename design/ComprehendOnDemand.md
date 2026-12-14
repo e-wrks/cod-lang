@@ -165,6 +165,16 @@ backorder ≈ Z
 
 这条证明能用于许多路线。即使两条路线各自持有一份 F 的副本，上述推导也成立。因此还要单独检查 `R.on_decline` 和 `U.on_decline` 的[目标身份](../docs/Glossary.md#three-kinds-of-aliasing)。**明确一份证明看不见什么，和给出这份证明同样重要。**
 
+### 哪些改写可以交换次序
+
+构造零售策略时，考虑 `(λk. tryAt(A, k)) backup`。先把 `backup` 代入 k，再展开它的定义，或先展开定义再代入，都能得到 `tryAt(A, tryAt(B, backorder))`。这两条推导只组合策略，尚未收到订单。一个研究问题是，能否为一组明确限定的纯表达式证明，从同一表达式出发的任意两条有限改写路径都能继续走到共同的表达式？
+
+Masako Takahashi 在 [*Parallel Reductions in λ-Calculus*](https://doi.org/10.1006/inco.1995.1057)（1995）中给出了一种证明合流性的方法。对原项 `M` 做一次完全展开（complete development），同时收缩其中原有的全部 β 可约式，得到 `M*`。若一步平行归约得到 `M ⇒ N`，则还能走一步 `N ⇒ M*`。共同目标只取决于原项。这一步可以产生新的可约式，合流性本身也不保证计算终止。
+
+可先让[独立检查器](Manifesto.md#54-元程序与可信检查核心)核验两条推导中的绑定、代入和定义版本。若要把这种方法用于 CoD²，还须证明所选平行归约与逐步改写能到达相同的项，并为新增规则重新证明上述性质。[类型层的重叠方程](TypeLevelProgramming.md#when-type-reductions-disagree)给出了一个失去合流性的反例。
+
+再用仓储案例检验这份证明的边界。若一收到零售订单就同时向 A、B 请求预订，即使 A 接受也会多发一次请求。若把 F 复制成两个节点，逐单的请求序列仍可相同，却无法通过修改一个节点统一更换备用仓。前者要核对请求的次数、顺序以及[请求时有效的绑定、失败与清理](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#incoming-bindings-and-checked-departures)，后者要核对[区域图中边的目标身份和所属区域](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Regions.md#graph-edges-and-backing-movement)。平行归约用于比较推导，实际调用仍须遵守[实参的求值次序](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#argument-binding-and-defaults)。
+
 ### 一段应当能够展开核验的回答
 
 > **业务人员**　零售订单以后不要再试 B。急件照旧。你凭什么说急件没变？

@@ -80,3 +80,20 @@ widen UInt32 = UInt64
 In this sketch `'widen UInt32 : Type'` yields `UInt64`. The argument in `widen UInt64` has the right kind, but neither equation covers it. A located error when that result is needed is one option. The semicolons in the sketch separate declarations independently of line breaks. Ordinary text uses double quotes. [Operator tokens](SymbolicDynamicScope.md#symbolic-operator-tokens) · [Haskell signatures and equations](https://www.haskell.org/onlinereport/haskell2010/haskellch4.html)
 
 The form of a module parameter declaration, argument supply at the mixin site, block grammar and visibility of computed results remain open. Two vocabularies can each declare a projection named `elem`. How projections are exported and selected, who may contribute mappings, and how conflicts are diagnosed remain open. A fallback equation such as `widen t = t` would require an overlap rule. Recursive equations would require a decision about termination. [Deferred mixin questions](../docs/DesignTopics.md#body-mixin-templates)
+
+## When type reductions disagree
+
+Suppose a receiving module uses `widen (elem deque[UInt8])` for a field type. Add `widen t = t` to the proposed equations above and allow any matching equation to fire. Even with the same definitions and the same nominal `deque` family, two reductions give different field types.
+
+| First step | Intermediate expression | Result |
+| --- | --- | --- |
+| Project the element type | `widen UInt8` | `UInt32` by the specific equation |
+| Apply the general equation | `elem deque[UInt8]` | `UInt8` by projection |
+
+These results cannot be joined under the proposed rules. Even the shorter term `widen UInt8` matches both equations. Evaluating arguments first therefore leaves the overlap unresolved.
+
+Compare two policies when a template needs a fallback. Rejecting overlaps makes the conflict visible at definition time. Giving specific equations priority lets the author express a default. The evaluator can use that default only after ruling out every specific case. Try this policy with `widen (elem C)` while `C` is unknown, then supply `deque[UInt8]` through an alias. The result should still be `UInt32`. Check termination of recursive equations separately.
+
+For a pure fragment in a fixed module world, investigate [Takahashi’s confluence proof](ComprehendOnDemand.md#哪些改写可以交换次序). Jun Inoue and Walid Taha adapt the method to staging in [*Reasoning About Multi-Stage Programs*, Lemma 10](https://repository.rice.edu/server/api/core/bitstreams/d93c34b1-f247-4ebd-9251-a19639e6786f/content#page=7). Their work also shows why equations involving free variables need fresh justification across stages.
+
+For CoD, check that a rewrite preserves the binding of each free name in a selected block and introduces no ordinary call demand from an omitted block. The [v0.3.0 option guard and projection rules](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Modules.md#compile-time-selection-of-ordinary-statements) remain in force. Both overlap policies are research alternatives.
