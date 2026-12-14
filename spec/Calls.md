@@ -95,6 +95,7 @@ A module's symbol declaration gives the name its identity and contract. The tabl
 | `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
 | `ref symbol @cell:UInt64 in O where {owner O}` | A required borrowed target. A writable installation permits updates to that target. |
 | `ptr symbol @limit:const UInt64 in O where {owner O}` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `view symbol @parser:Parser[S,P] where {const owner S, owner P}` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
 | `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
@@ -114,13 +115,26 @@ Prefix a single-name declaration with `export` to publish it. Both `export proc 
 
 For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
 
-For a procedure family, a local body installs a compatible local method. `effect proc @p` installs the selected family with its required captured bindings. The pre-2.0 requirement is the union over the whole visible family after definite local supplies. A dynamically reached handler must be available and compatible at the use. For a variable, the declared mode determines whether installation saves a payload, a resource or a reference. Bare assignment cannot install a symbolic binding. The object-content transfer overload remains a design proposal.
+For a procedure family, a local body installs a compatible local method. `effect proc @p` installs the selected family with its required captured bindings. The pre-2.0 requirement is the union over the whole visible family after definite local supplies. A dynamically reached handler must be available and compatible at the use. For a variable, the declared mode determines whether installation saves a payload, a resource, a reference or a borrow of lexical slots. Bare assignment cannot install a symbolic binding. The object-content transfer overload remains a design proposal.
 
 | Source form | Operation and scope behavior |
 | --- | --- |
 | `effect @bits <- rhs` | Transfer bits into TLS, save the preceding payload, restore it on scope exit. |
 | `effect @resource <- rhs` | Acquire an eligible whole-region owner for this scope, preserve any hidden owner and restore lookup on exit. Releasing the new acquisition does not revive its consumed ordinary source. |
 | `effect @object = rhs` | Temporarily rebind the reference; restore the previous reference on exit. Mutations of either referent are not rolled back. |
+| `effect @parser = p` | Borrow the existing lexical record `p` for the scope. Restore the preceding borrow on exit. |
+
+### Borrowing a lexical record
+
+Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `where` clause. For example, `view symbol @parser:Parser[S,P] where {const owner S, owner P}` requires a single S for all source components and a single P for all session components of that `Parser`.
+
+**Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
+
+**Use.** In procedural code `@s` designates the borrowed record. Component selection, passing it as a view argument and calling its methods follow the same rules as for the formal. Each borrowed target carries the actual owner and permissions of its role. A callee can therefore pass `@parser.run` and `@parser.issue` together to an operation requiring one allocation-capable owner P. The symbol's owner parameter names are local to its declaration.
+
+**Restoration.** A nested installation can select a different record with different actual owners. On every exit restore the preceding association, including its access and authority. Changes to slots and targets persist. When a procedure handler captures a view symbol, `perform` replays the saved borrow of the same slots and observes their current contents. `behave` uses the current binding.
+
+**Lifetime.** Keep each record and its dependencies live while its binding is active, hidden or saved for replay. The borrow stays within the same synchronous call chain. Reject a use or restoration that could outlive its dependencies, including a transfer that would require a retiring activation's slots at entry. [Incoming bindings and checked departures](#incoming-bindings-and-checked-departures) · [Parser example](../design/SymbolicDynamicScope.md#borrowing-a-parser-context)
 
 ### Bottom-returning here symbols
 
@@ -233,6 +247,7 @@ For the selected signature, take the first implementation in the linearization. 
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
 | Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
 | Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| View symbol | [Borrow the lexical record's slots](#borrowing-a-lexical-record) with their declared access and owner relationships. Component writes follow ordinary lexical rules. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
 | Bottom-returning here symbol | An inline installation supplies a live synchronous body. The binding is scoped and can be invoked with `behave`. [Here symbols](#bottom-returning-here-symbols) |

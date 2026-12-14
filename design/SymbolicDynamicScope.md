@@ -204,6 +204,64 @@ H-555 permits an explicit `in O` lexical-owner borrow when it cannot outlive O, 
 
 Module symbol identities remain static; H-113's exclusion of lexical symbolic variable declarations is unchanged. The owner-parameter form below supplies a declaration-level owner binder, with installation-specific actual-owner evidence, rather than creating a lexical symbol identity. H-561 confirms this extension and staged acceptance; detailed proof algorithms and native representation remain separate. The compiler must reject unproved installations/restorations rather than fabricate a module-visible owner, silently promote a local slot or restore an expired binding. H-482's region-selector form keeps its installation-time owner constraint.
 
+### Borrowing a parser context
+
+The [manifest grammar](https://github.com/e-wrks/cod-seed/blob/42e65aef05a26a0fd9f1d69b75375d1f04a6dcca/workloads/level-3/transfer-manifest/authoring/reject/Rules.cod) passes four inputs to its rules. Bytes and the line index belong to the same source. The session and diagnostic share the owner in which the reader builds expectations. A nested parse needs all four together. Installing four independent symbols would let a caller accidentally replace just the bytes and retain the outer line index.
+
+The [lexical record](../spec/Storage.md#lexical-records) groups the slots and expresses those relationships once. The [view symbol](../spec/Calls.md#borrowing-a-lexical-record) lets a rule borrow the current group through a call. These excerpts adapt the [explicit runner](https://github.com/e-wrks/cod-seed/blob/42e65aef05a26a0fd9f1d69b75375d1f04a6dcca/workloads/level-3/transfer-manifest/authoring/reject/InlineFrame.cod) to the working specification.
+
+```cod
+view Parser[owner S, owner P] {
+    const ref source:const SourceBytes in S,
+    const ref lines:const SourceLines in S,
+    const ref run:ParseSession in P,
+    const ref issue:Diagnostic in P,
+}
+
+view symbol @parser:Parser[S,P] where {const owner S, owner P}
+here symbol @reject() -> ⊥
+
+func parser(source:const SourceBytes in S, lines:const SourceLines in S,
+    ref run:ParseSession in P, issue:Diagnostic in P)
+    -> Parser[S,P] where {const owner S, const owner P} {
+    return { source -> source, lines -> lines, run -> run, issue -> issue }
+}
+
+proc entered(limit:UInt64, source:const SourceBytes in S, lines:const SourceLines in S,
+    ref run:ParseSession in P, issue:Diagnostic in P, result:InlineFrame in N)
+    -> bool where {const owner S, owner P, const owner N} {
+    view p := parser(source, lines, run, issue)
+    effect @parser = p
+    effect @reject = () => { return false }
+    note(limit, result)
+    return true
+}
+```
+
+The function `parser` needs only the loans. The runner supplies [allocation authority](../spec/Storage.md#owner-qualified-construction) in P at installation. The binding of `run` is fixed and its target is writable. The rule can therefore request an expectation in P. A caller restricted to `const owner P` could still form the record but could not install this symbol.
+
+```cod
+proc note(limit:UInt64, result:InlineFrame in N) -> void where {const owner N} {
+    named(result.name, "note", "note name")
+    val size <- decimal(limit, "note length", "note exceeds 3 bytes")
+    skip_manifest_space(@parser.source, @parser.run)
+    expect(":")
+    payload(result.payload, size, "note byte")
+}
+
+proc decimal(limit:UInt64, name:const String in L, overflow:const String in M)
+    -> UInt64 where {const owner L, const owner M} {
+    val value <- 0:UInt64
+    if (!read_bounded_decimal_with_hint(@parser.run, @parser.source, @parser.issue,
+        value, limit, name, overflow, name)) {
+        behave @reject()
+    }
+    return value
+}
+```
+
+Here `named`, `expect` and `payload` use the same projections as `decimal` to call the explicit primitives. The caller keeps the draft in N and publishes it only on success. A child that must observe a rejection can shadow [`@reject`](../spec/Calls.md#bottom-returning-here-symbols) alone while sharing the session. A reentrant reader installs its own parser. If the inner reader fails on `4x`, it reports the failure against its own bytes and diagnostic. On return the outer reader of `2` resumes with its original session and hints. Restoration also runs during exception unwinding. Any edits made through an independent path to the outer slots remain visible.
+
 ### Owner-parameter reference symbols and implementation cost
 
 H-561 confirms the owner-parameter source form and staged sound acceptance after H-560's cost review. A first implementation may accept common proved cases and reject unproved ones explicitly. The comparison below identifies shared work and incremental cost; it is not a claim that either reference-symbol form is implemented or that its complete proof/physical value path is qualified.
