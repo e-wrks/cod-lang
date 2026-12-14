@@ -1577,7 +1577,7 @@ the local bindings or storage. An explicit tail transfer requires the prepared c
 cleanup. A replacement return or an outstanding cleanup failure cancels the handoff. A chain
 of accepted transfers uses bounded control stack.
 
-[CoD v0.4.0: explicit tail transfer](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#explicit-tail-transfer) ·
+[Explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) ·
 [Inspecting a pending return](../spec/ResultsAndCleanup.md#inspecting-a-pending-return)
 
 ### Let a nested input handler finish the right loop

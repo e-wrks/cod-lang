@@ -1,6 +1,6 @@
 # CoD language design
 
-The [CoD manifesto](design/Manifesto.md) sets the project’s goals, the [glossary](docs/Glossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
+The [CoD manifesto](design/Manifesto.md) sets out the project’s goal and guiding principles. The [glossary](docs/Glossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
 
 ## Specification and design
 

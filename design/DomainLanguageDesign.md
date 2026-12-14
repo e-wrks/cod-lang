@@ -47,7 +47,7 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
 
-The [charter](Manifesto.md#核心原则) sets the goals. [Regional ownership](RegionalOwnership.md) requires zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+The [charter](Manifesto.md#核心原则) states the guiding principles. [Regional ownership](RegionalOwnership.md) requires zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
 H-96 puts coordinated language/application development in scope. Define a bounded contract for each increment and track unresolved choices in design issues. A concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language and code-generation dependency remain choices for their respective designs. Follow the implementing repository's rules for its toolchain, builds and tests. The scope of the first language version is open. Keep the broader GADT, kind-level and multi-domain goals in view when choosing it.
 
@@ -1239,7 +1239,7 @@ The retailer sells a product by the box; inventory counts individual units. Both
 
 One option is a separate integration region recording the selections, their scope and provenance without rewriting either domain. Retain enough information to find each image's roots, identity, domain, semantic level, model and format versions, and dependencies. Their placement in the graph, a header, index or manifest is open.
 
-The route can store the identity of warehouse B, not an address or offset into the inventory region. Resolve the key under the selected version, mapping, type or role and permissions. A loan can survive backing movement even when a native address cannot. Resolve the target against the current backing before access. Remapping, unloading, switching versions or replacing native code must respect live dependencies. [Relationships between regions](GraphGrainedMemoryManagement.md#relationships-between-regions) · [v0.4.0 graph edges](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement)
+The route can store the identity of warehouse B, not an address or offset into the inventory region. Resolve the key under the selected version, mapping, type or role and permissions. A loan can survive backing movement even when a native address cannot. Resolve the target against the current backing before access. Remapping, unloading, switching versions or replacing native code must respect live dependencies. [Relationships between regions](GraphGrainedMemoryManagement.md#relationships-between-regions) · [Graph edges and backing movement](../spec/Regions.md#graph-edges-and-backing-movement)
 
 <a id="dl-09"></a>
 ### DL-09 — Compaction and backing-file publication

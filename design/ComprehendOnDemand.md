@@ -4,15 +4,15 @@
 
 人类和智能体应当能够用最适于思考和沟通的形式共同创作业务逻辑。机器应当能够用最适于检查、存取和执行的结构实现它。连接两者的工作包括理解业务、选择表示、构造实现，以及解释**凭什么相信这个实现达成了原意**。
 
-我们用 [CoD](../docs/Glossary.md#project-and-tools) 的一次方、二次方和三次方为三个阶段命名。上标标记研究目标的递进，与语言版本、类型层级及编译趟数无关。
+[CoD](../docs/Glossary.md#project-and-tools) 要打通从业务意图到原生执行的双向路径。CoD¹、CoD² 和 CoD³ 标记实现[同一个目标的三个阶段](Manifesto.md#cod-stages)。每个阶段都建立在前一阶段的成果之上。上标与语言版本、类型层级及编译趟数无关。
 
-| 阶段 | 要回答的问题 | 交付给下一步的东西 |
+| 阶段 | 要回答的问题 | 这一阶段的成果 |
 | --- | --- | --- |
 | **CoD¹ · 当前的 CoD 设计与实现** | 怎样让机器直接使用领域程序？ | 有类型、可检查的程序图，以及能解释其指令和[效应（effects）](../docs/Glossary.md#effect-symbol)的原生执行机制。 |
 | **CoD² · Comprehend on Demand，按需理解** | 怎样从业务意图得到合适的对象模型，又能解释每个关键选择？ | 形式化的业务约定、智能体构造的 CoD¹ 实现，以及可独立核验的对应关系和证明。 |
 | **CoD³ · Compile on Demand，完整的按需编译** | 当具体需求出现时，怎样把已经理解的业务逻辑编译成适合目标环境的机器码？ | 从业务约定经面向对象（OO）的实现到原生执行的完整路径，以及在条件变化时判断哪些成果仍然有效的依据。 |
 
-本文延伸[《CoD 设计纲领》](Manifesto.md#cod-manifesto)。文中专用术语可直接查阅 [CoD 词汇表](../docs/Glossary.md)。CoD¹ 包括正在建设的目标，CoD²、CoD³ 是研究方向。下文的形式记号和业务案例用于说明这些方向。语言契约见 [v0.4.0 规格](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/README.md)。
+本文延伸[《CoD 设计纲领》](Manifesto.md#cod-manifesto)。CoD¹ 是当前的建设重点，CoD² 和 CoD³ 仍处于研究阶段。下文用仓储路由和形式记号说明这条路径。术语见 [CoD 词汇表](../docs/Glossary.md)，语言契约以[各发布版所附的规格](https://github.com/e-wrks/cod-lang/releases)为准。
 
 三个阶段之间有一个刻意的张力。**CoD¹ 彻底排除[闭包（closure）](../docs/Glossary.md#closure)这一语言抽象。CoD² 把闭包放在业务创作的中心，并负责在实现中消解闭包。CoD³ 将由此得到的 CoD¹ 实现按需编译为机器码。**
 
@@ -41,7 +41,7 @@
 | 保存一项带状态的计算或工作 | 显式构造数据 receiver，按契约使用 [functor value](../docs/Glossary.md#functor-value) 或 [`action`](../docs/Glossary.md#action) | 状态由有类型的字段和边承担。调用视图[借用](../docs/Glossary.md#loan) receiver，[区域](../docs/Glossary.md#region-and-root)中的相应字段保留指向同一 owner 内 receiver 的边。 |
 | 调用时使用当前环境提供的能力 | 动态安装的[效应符号（effect symbol）](../docs/Glossary.md#effect-symbol) | 依赖受检查，调用使用当时有效的绑定，离开安装作用域时恢复。 |
 
-允许编译器选择寄存器、栈或合法的作用域内后备存储。若程序企图让一次词法访问超出其有效期，编译器不能靠装箱共享变量、保留整个栈帧或延长 owner 寿命来接受它。社区库仍然可以用对象实现高阶组合，所有保存和调用都遵守同一组规则。即使从数学上可以把某个可调用对象看作闭包，也不能据此推导出任何额外的存储权限。[无闭包的语言模型](CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [显式生命周期](GlobalVariablesDoneRight.md#explicit-lifetimes-without-closures) · [v0.4.0 可调用形式](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage)
+允许编译器选择寄存器、栈或合法的作用域内后备存储。若程序企图让一次词法访问超出其有效期，编译器不能靠装箱共享变量、保留整个栈帧或延长 owner 寿命来接受它。社区库仍然可以用对象实现高阶组合，所有保存和调用都遵守同一组规则。即使从数学上可以把某个可调用对象看作闭包，也不能据此推导出任何额外的存储权限。[无闭包的语言模型](CallableViewsAndCaptures.md#language-model-no-closure-abstraction) · [显式生命周期](GlobalVariablesDoneRight.md#explicit-lifetimes-without-closures) · [可调用形式与存储](../spec/Calls.md#callable-selection-and-storage)
 
 ### 一对花括号决定谁在返回
 
@@ -107,7 +107,7 @@ proc demo() -> UInt64 {
 3. **集成上下文 I：两边说的是同一件商品吗？** 按这张订单适用的[商品映射与包装规则](DomainLanguageDesign.md#binding-orders-to-inventory)，找出库存系统对应的存货单位（SKU）和件数。
 4. **解释 H：谁来响应预订？** 为 [`@reserve`](../docs/Glossary.md#effect-symbol) 安装[处理程序（handler）](../docs/Glossary.md#handler)。预览记录请求并按脚本回复，实盘可能要原子地检查并扣减库存。两者可以在同一进程中并存。每次执行都要明确选择，不能靠加载顺序决定是否真的扣库存。
 
-[HLVM](../docs/Glossary.md#hlvm)（High Level Virtual Machine）直接解释 DBMR 里的 DCG。领域指令可以由可调用的区域数据对象承载。兼容的执行器已经具备原生编译的调用方法和 handler。发布一张用现有指令组成的新图，执行器检查其类型连接和所需解释后即可运行。持久节点里无需保存本进程的代码地址、栈帧或这次安装的 handler。[v0.4.0 图边与重定位](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement)
+[HLVM](../docs/Glossary.md#hlvm)（High Level Virtual Machine）直接解释 DBMR 里的 DCG。领域指令可以由可调用的区域数据对象承载。兼容的执行器已经具备原生编译的调用方法和 handler。发布一张用现有指令组成的新图，执行器检查其类型连接和所需解释后即可运行。持久节点里无需保存本进程的代码地址、栈帧或这次安装的 handler。[图边与重定位](../spec/Regions.md#graph-edges-and-backing-movement)
 
 这给[代数效应（Algebraic Effects）](../docs/Glossary.md#handler)一个具体用途。业务程序决定何时请求预订、怎样根据回复继续，环境决定怎样履行请求。更换 H 可以预览同一份 P。让零售绕过 F 则要发布新版 P。至于正在等回复的订单能否换版本、断线后能否重试，要看[续延与外部操作各自的恢复协议](SymbolicDynamicScope.md#resuming-an-order)。
 
@@ -182,7 +182,7 @@ Masako Takahashi 在 [*Parallel Reductions in λ-Calculus*](https://doi.org/10.1
 
 可先让[独立检查器](#给解释规定证据边界)核验两条推导中的绑定、代入和定义版本。若要把这种方法用于 CoD²，还须证明所选平行归约与逐步改写能到达相同的项，并为新增规则重新证明上述性质。[类型层的重叠方程](TypeLevelProgramming.md#when-type-reductions-disagree)给出了一个失去合流性的反例。
 
-再用仓储案例检验这份证明的边界。若一收到零售订单就同时向 A、B 请求预订，即使 A 接受也会多发一次请求。若把 F 复制成两个节点，逐单的请求序列仍可相同，却无法通过修改一个节点统一更换备用仓。前者要核对请求的次数、顺序以及[请求时有效的绑定、失败与清理](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures)，后者要核对[区域图中边的目标身份和所属区域](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement)。平行归约用于比较推导，实际调用仍须遵守[实参的求值次序](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults)。
+再用仓储案例检验这份证明的边界。若一收到零售订单就同时向 A、B 请求预订，即使 A 接受也会多发一次请求。若把 F 复制成两个节点，逐单的请求序列仍可相同，却无法通过修改一个节点统一更换备用仓。前者要核对请求的次数、顺序以及[请求时有效的绑定、失败与清理](../spec/Calls.md#incoming-bindings-and-checked-departures)，后者要核对[区域图中边的目标身份和所属区域](../spec/Regions.md#graph-edges-and-backing-movement)。平行归约用于比较推导，实际调用仍须遵守[实参的求值次序](../spec/Calls.md#argument-binding-and-defaults)。
 
 ### 一段应当能够展开核验的回答
 

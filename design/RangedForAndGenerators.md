@@ -147,7 +147,7 @@ candidates() (id) => {
 
 Suppose the candidates are 7, 9 and 11, and 9 is the first with stock. Even if a paging helper invokes a synchronously forwarded `yield`, `return id` finishes the **particular invocation of `first_stocked` that supplied the body**. It skips 11 and the final `return 0`. At the same point, `break` would end the traversal and let the caller return 0, while `continue` would let the generator decide what to offer next.
 
-A catch cannot intercept a successful return. If the generator closes its cursor in `finally`, the caller receives 9 only after the required cleanup succeeds. An escaping cleanup failure can cancel delivery. [v0.4.0 lexical access](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#direct-lexical-access) · [Traversal cleanup](../spec/Iteration.md#effects-failures-and-cleanup) · [Choosing between two dynamically supplied exits](../docs/IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop)
+A catch cannot intercept a successful return. If the generator closes its cursor in `finally`, the caller receives 9 only after the required cleanup succeeds. An escaping cleanup failure can cancel delivery. [Direct lexical access](../spec/Calls.md#direct-lexical-access) · [Traversal cleanup](../spec/Iteration.md#effects-failures-and-cleanup) · [Choosing between two dynamically supplied exits](../docs/IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop)
 
 ### A generator declaration introduces a here parameter named yield
 

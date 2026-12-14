@@ -31,12 +31,12 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 #### Design stages
 
-The superscripts identify design goals. Language versions have separate [release numbers](https://github.com/e-wrks/cod-lang/releases).
+The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-stages): a traceable path from business intent to native execution and back. They do not count compiler passes or identify [language releases](https://github.com/e-wrks/cod-lang/releases).
 
 | Term | Scope |
 | --- | --- |
 | [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Current language and platform design, including executable typed graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-2-proofs). |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-2-proofs). |
 | [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling that verified implementation to target machine code on demand. |
 
 ### Modules and identity

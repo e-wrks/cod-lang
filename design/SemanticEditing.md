@@ -47,6 +47,6 @@ load_text(render_complete(G), pinned_dependencies) ≃ G
 
 发布前再次核对基准和冲突。检查失败或版本冲突时，保留可恢复的草稿，维持已发布版本的完整性。结构化诊断指出受影响的节点、源码范围、依赖版本及原因。获准发布后返回变更记录。请求身份可以防止重试时重复编辑，库存服务另行处理预订的幂等性。
 
-内置 DBMR [在新名字下原子发布一张完整的图](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#publishing-a-private-graph)。若路由、商品映射和库存必须一起生效，还需约定跨区域的读写可见性、联合提交和故障恢复。没有相应协议时，拒绝联合提交，或另订每个阶段都能独立成立的工作流。撤回路由修改不会撤销已经发生的预订。需要补偿时，由[业务协议](DomainLanguageDesign.md#dl-05)另行处理。
+内置 DBMR [在新名字下原子发布一张完整的图](../spec/Regions.md#publishing-a-private-graph)。若路由、商品映射和库存必须一起生效，还需约定跨区域的读写可见性、联合提交和故障恢复。没有相应协议时，拒绝联合提交，或另订每个阶段都能独立成立的工作流。撤回路由修改不会撤销已经发生的预订。需要补偿时，由[业务协议](DomainLanguageDesign.md#dl-05)另行处理。
 
 Git 可以保存稳定源码、清单和可审阅的约定。大型事实数据、执行实例和二进制映像另行存储和分发。重建派生索引或机器码时，要锁定所用定义、映射、契约和构建条件，重现已检查的语义。删除或迁移业务事实、程序、约定和人工注释需要明确授权。[跨版本迁移](../spec/Regions.md#migrating-a-dbmr-between-stable-branches) · [哪些结论可以沿用](ComprehendOnDemand.md#何时重新理解)
