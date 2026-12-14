@@ -181,11 +181,14 @@ diagnostics and discussions.
   notes with each version and summarize what that version delivers, including
   material language and documentation changes, compatibility impacts and known
   limitations where relevant.
-- Keep the primary checkout on `main`. Use Git revision queries for read-only
-  inspection and named linked worktrees for other branches. Check the primary
-  branch at handoff. Use the host's established worktree location. Reuse a
-  checkout after verifying that its previous work is preserved and has no
-  remaining need for that checkout.
+- The CoD design mainline’s main chat and side chats use this repository’s
+  local primary working tree by default to prepare and update pull requests.
+  Coordinate branch switches across chats and preserve any work in progress.
+  Check out the PR branch there, commit and push the changes, then return to
+  `main` at handoff when safe. Use Git revision queries for read-only review.
+- For a separate linked worktree, use the host's established worktree
+  location. Reuse a checkout after verifying that its previous work is
+  preserved and has no remaining need for that checkout.
 - When temporary work can outlive a chat, record its path, purpose, continuing
   owner, cleanup trigger and next review point. Arrange custody before creating
   it. On pause, leave a reachable commit or a scoped patch with its required
