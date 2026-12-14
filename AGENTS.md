@@ -64,6 +64,11 @@ delivery, tool changes and working-paper revisions. The
   or verify and finish changes that would materially affect its result. Reuse
   existing evidence and gather fresh measurements for a concrete decision,
   an acceptance requirement or a user request.
+- Use the default pointer width for routine checks. Request or run a check
+  at another width only when pointer representation can affect the result,
+  such as through layout, relocation or persisted offsets. Reuse coverage
+  already provided by the workload. Vary the affected owner's width and
+  change `--ptr-bits` only when lexical pointer width matters.
 - On handoff, identify the consuming feature and its end-to-end acceptance.
   Review the real path, including ownership, failures and cleanup where
   relevant. Recheck surprising prerequisites and changes of direction. Group
