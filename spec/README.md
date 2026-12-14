@@ -9,7 +9,7 @@ Use the specification to look up a source form, public name, signature, result o
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [String-backed brands](Storage.md#string-backed-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
-| [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, deferred execution, return state and exception ownership. |
+| [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer), deferred execution, return state and exception ownership. |
 | [Ranges, slices and synchronous iteration](Iteration.md) | Range and slice construction, generator declarations, loop receivers, feedback, nonlocal exits and cleanup. |
 | [Native C calls and handles](NativeInterop.md) | Scalar result transport, owner-relative borrowed locations through callbacks, C strings, owned and borrowed native handles. |
 | [Actors, swarms and typed channels](Concurrency.md) | Launch and completion, TLS, same-swarm ownership, channel transfer and delivery observations. |

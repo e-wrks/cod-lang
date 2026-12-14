@@ -516,7 +516,9 @@ A **result** is delivered on normal completion after required cleanup. A value r
 
 **Completion** describes how a computation finishes. **Cleanup** runs the work due as a scope exits. **`defer`** registers an action for reverse-order execution on normal or exceptional exit. Module-level registrations share a shutdown order.
 
-**Return state** is the pending result during cleanup. `if returning ()` matches a bare return or normal void fallthrough.
+**Return state** describes the completion retained during cleanup. Bare `if returning` matches an ordinary normal completion or a pending explicit tail transfer. Parenthesized `if returning ()` matches only ordinary normal completion, including void.
+
+An **explicit tail transfer** (`effect return k(args)`) prepares a call, runs the departing invocation’s cleanup and passes its return destination to the surviving call. The callee enters after the activation retires. [Transfer and stack guarantee](../spec/ResultsAndCleanup.md#explicit-tail-transfer)
 
 [Registration and execution](../spec/ResultsAndCleanup.md#deferred-registration-and-execution) · [Pending return](../spec/ResultsAndCleanup.md#inspecting-a-pending-return) · [Module shutdown](../design/ExceptionControl.md#module-level-deferred-actions)
 

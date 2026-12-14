@@ -1,6 +1,6 @@
 # Callable storage and direct lexical access
 
-Design revision: 22 · 2026-12-09 · Confirmed source contract
+Design revision 23 · 2026-12-14 · Confirmed source contract
 
 
 ## Callable value kinds
@@ -124,7 +124,7 @@ Mainline's native probe returns a lexical bridge containing a saved procedure-va
 
 ### An effect in a here callback
 
-**Control returns to the originating lexical scope.** The same source rule explains a generator reaching `yield` and a function reaching `body()` on a here formal. Each hands execution to caller-authored code with the live slots, owners and permissions of the particular activation that supplied it. Forwarding preserves that destination even through recursive calls. Forwarding itself executes no body. The functions between the invocation and the originating scope stay active, including their pending cleanup.
+**Control returns to the originating lexical scope.** The same source rule explains a generator reaching `yield` and a function reaching `body()` on a here formal. Each hands execution to caller-authored code with the live slots, owners and permissions of the particular activation that supplied it. Forwarding preserves that destination even through recursive calls. Forwarding itself executes no body. An ordinary call keeps intervening invocations and their pending cleanup active. With [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer), the transferring invocation finishes cleanup before entry. The particular supplying activation and every needed control destination must still be live.
 
 | At the handoff | Here callable supplied by `{{ ... }}` | Lexical `for` body supplied to a generator |
 | --- | --- | --- |

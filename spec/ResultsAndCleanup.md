@@ -6,6 +6,24 @@ An explicit result or an independently established compatible declaration suppli
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return. A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
+## Explicit tail transfer
+
+Write `effect return k(args)` to give a call the current invocation’s return destination after cleanup. The two keywords introduce a statement. Its operand must be a call, including a method call or the invocation of a synchronous `here` parameter. `effect return k` with a bare callable and `effect return k(x) + 1` are invalid. An ordinary `return k(x)` evaluates the call before the returning invocation’s cleanup.
+
+**Destination.** Use the same lexical destination and restrictions as an explicit return. The departing invocation owns a full scope. A grouping block adds no such boundary. A single-brace callback targets its lexical supplier and unwinds the intervening invocations under the [ordinary transfer rules](Iteration.md#effects-failures-and-cleanup). A double-braced full scope targets its own invocation. There is no local continuation after the transfer.
+
+| Phase | Required behavior |
+| --- | --- |
+| Prepare | Select and prepare the callable, receiver, explicit arguments and caller-context defaults once in [ordinary call order](Calls.md#argument-binding-and-defaults). A departure skips the remaining preparation and installs no transfer. The current handlers and cleanup obligations still apply. |
+| Leave | Retain the prepared call as the pending completion. Run the applicable finally clauses, deferred work, releases and restoration of dynamic bindings as for return. Settle replacements and failures before entry. |
+| Enter | If that transfer survives, retire the departing activation and invoke the prepared call exactly once. Definition-context defaults run on entry. The call delivers directly to the original destination. Its failures propagate through the surviving context. An exited catch cannot intercept them. |
+
+**Static checks.** Apply ordinary selection, callable-kind, initialization, access, owner and result rules. The selected call must be able to deliver the required result, including void, without resuming the departing invocation. Its established result contributes the same inference evidence as an ordinary returned call. An undetermined recursive result supplies no independent type evidence. Check [incoming bindings and checked departures](Calls.md#incoming-bindings-and-checked-departures) separately for preparation and entry.
+
+Prove that the prepared call and everything it can use survive all intervening cleanup. An independent bits argument can read a local during preparation. A loan must retain the selected target and actual owner even if cleanup moves the backing or rebinds the source slot. A forwarded `here` must keep its original supplying activation and control destinations live. Reject a reference into departing storage, a callback needing a departing lexical slot, or any other unproved dependency. Retaining a retired activation to extend a loan is forbidden.
+
+**Space guarantee.** For a chain of accepted transfers, control stack usage is bounded independently of the number of transfers. This includes adapters, result forwarding and failure propagation. No implementation may keep a suspended caller per transfer or silently substitute an ordinary recursive call. Diagnose an unsupported transfer at its source. Separate work in operands, cleanup, ordinary nested calls and explicitly stored data has its own space cost. The guarantee applies in every compilation mode.
+
 ## Scalar result reception
 
 In the tables, V() delivers an independent scalar of type T and B() delivers a borrow of a readable T. Delivery happens after the callee’s required cleanup. A value return saves bits before cleanup. A borrow saves its selected target, owner and access. The caller reads through a returned borrow after cleanup.
@@ -49,7 +67,7 @@ Unhandled failures from deferred entries join the pending queue in arrival order
 | Present | Nonempty | Propagate UnhandledDeferError with that existing body exception in readonly body_exception and the residual failures in exceptions. |
 | Absent | Nonempty | Propagate UnhandledDeferError with body_exception absent and the residual failures in exceptions. |
 | Present | Empty | Propagate the original body exception unchanged; create no aggregate. |
-| Absent | Empty | Continue the retained normal/return completion under the ordinary completion rules. |
+| Absent | Empty | Deliver the retained ordinary completion or enter the surviving explicit tail transfer. |
 
 | Event | Result state and failure handling |
 | --- | --- |
@@ -59,14 +77,18 @@ Unhandled failures from deferred entries join the pending queue in arrival order
 | A local failure is recovered within finally and that finally finishes normally | Preserve the suspended surrounding completion and its return result. |
 | Failure escapes a deferred entry | Retain the established result and append the failure to the FIFO queue. |
 | Return preparation fails | Install no replacement. Its ordinary or deferred failure path then determines cancellation or queueing as above. |
+| Successful preparation of an explicit tail transfer | Retain the prepared call as a completion with no ready result. Like a successful ordinary return, it replaces a previous pending completion, clears the ordinary body exception and preserves unrelated deferred failures. |
+
+A successful replacement return during cleanup supersedes a pending transfer. Later deferred entries inspect the new completion. A queued deferred failure alone leaves the transfer pending during the drain. Enter the target only if the transfer still stands and no failure remains at delivery. Release abandoned prepared resources exactly once. Effects already produced during preparation remain visible under the ordinary scope rules.
 
 ## Inspecting a pending return
 
-An `if returning` in an eligible deferred entry inspects its owning invocation’s retained completion. A successful explicit return can replace the retained result once its preparation succeeds. The bound value or borrow obeys its own access rules.
+An `if returning` in an eligible deferred entry inspects its owning invocation’s retained completion when the test runs. The bare form is written `if returning { … }`. During a pending [explicit tail transfer](#explicit-tail-transfer) only that form matches. Every parenthesized form fails, including `()`, even for a void continuation. There is no result yet. An escaping ordinary body exception matches neither form. Each pattern still undergoes its ordinary static checks. A bound value or borrow obeys its own access rules.
 
 | Form | Required match / binding |
 | --- | --- |
-| `if returning ()` | The owning invocation is completing normally at this point. Matches every result kind, including void, and binds no result. |
+| `if returning` | Ordinary normal completion or a pending explicit tail transfer. Binds nothing. |
+| `if returning ()` | Ordinary normal completion of any result kind, including an empty return or natural void exit. Binds nothing. |
 | `if returning (in o)` | A borrowed ref/ptr result with existing owner o; no value binding, new owner declaration or implicit borrow of an owning result. |
 | `if returning (val rtn)` | A val result, bound as an independent value under ordinary val rules. |
 | `if returning (val rtn:T)` | The val mode and type T both match; bind rtn. |

@@ -1,6 +1,6 @@
 # CoD exception control and regional cleanup
 
-Design revision: 168 · Recorded: 2026-12-05 · Status: confirmed bounded exception, lifecycle, scope, defer and return contracts; full-scope control and live lexical input contracts; current implementation availability is recorded in the source capability reference.
+Design revision 169 · 2026-12-14 · Exception, lifecycle, scope, defer and return contracts, including explicit tail transfer in the working specification.
 
 
 ## Built-in failure names and assertion responsibility
@@ -1055,7 +1055,7 @@ proc cancelled_return() -> u64 {
 
 These examples assume the named helpers/error types have their indicated contracts. Source-level throws, failing calls, checks and construction all use the same propagation boundaries; source spelling does not determine cancellation. A locally handled helper failure supplies no escaping exception to cancel its caller's return. A deferred invocation's helper failure remains a deferred failure when it escapes that entry. This selects no new nested-aggregate dispatch policy.
 
-**The unbound test.** At each eligible cleanup point, `if returning ()` asks whether this invocation is completing normally. The empty pattern binds nothing and imposes no result type. It matches natural void completion, an explicit empty return and a successfully prepared value or owning result. It is false while an ordinary exception propagates out of this invocation. A caught exception followed by normal completion matches. Reaching a cleanup point or exhausting a valued procedure’s body cannot manufacture a required result.
+**Ordinary completion.** At each eligible cleanup point, `if returning ()` asks whether this invocation has an ordinary normal completion. The empty pattern binds nothing and imposes no result type. It matches natural void completion, an explicit empty return and a successfully prepared value or owning result. It is false while an ordinary exception propagates out of this invocation. A caught exception followed by normal completion matches. Reaching a cleanup point or exhausting a valued procedure’s body cannot manufacture a required result.
 
 ```cod
 proc finish(early:bool, recover:bool) -> void throws WorkFailure {
@@ -1081,7 +1081,47 @@ Each deferred entry sees the state left by earlier cleanup. For example, on an e
 
 For a non-void control, return `7u64` with two deferred entries, one testing `if returning ()` and the other `if returning (val n:u64)`. Both match the same normal completion and only the typed pattern binds 7. With no payload, value/ref/ptr patterns have no result to bind. Binding an explicitly void value rejects. A cleanup return may still supply a required result before final delivery.
 
-**Matching and binding.** Inspect the currently retained result when the condition executes. Try branches in source order; the first matching branch runs. A failed filter leaves the result and failure channels unchanged. Type matching uses the prepared result after its ordinary return conversion, without an additional numeric conversion or assertion exception. For example, a declared u64 result established by return 7u32 has type u64 for matching. Ordinary nominal membership and retained type evidence govern other matches; no target type can be invented from null. An unsupported/unproved matching operation cannot silently pretend that the pattern was false.
+#### Cleanup before a continuation
+
+The [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) separates preparing a call from entering it. A parser can prepare its terminal callback while local inputs and effect installations are live, then let the next production run under the restored bindings. An ordinary call followed by return would keep the current bindings active throughout that call.
+
+```cod
+val symbol @mode:UInt64;
+
+proc relay(here k(snapshot:UInt64) -> UInt64, bypass:bool) -> UInt64 {
+    effect @mode <- 2:UInt64
+    defer {
+        if returning () { return 99:UInt64 }
+        else if returning {
+            if (bypass) return 42:UInt64
+        }
+    }
+    effect return k(@mode)
+}
+
+proc check(bypass:bool) -> UInt64 {
+    effect @mode <- 1:UInt64
+    return relay((snapshot) => {{ return snapshot * 10:UInt64 + @mode }}, bypass)
+}
+```
+
+The prepared argument is 2. The first test fails because the continuation has yet to produce a result. The second matches the pending transfer. In `check(false)`, cleanup restores 1 before entering `k`, so the result is 21. In `check(true)`, the deferred return replaces the transfer with 42. The continuation never runs. Any earlier registered entry that now inspects `if returning (val n)` sees 42. Changing the last statement of `relay` to `return k(@mode)` makes the callback compute 22 before cleanup, and the first test then replaces that result with 99.
+
+| Completion when the deferred test runs | Bare `if returning` | `if returning ()` | `if returning (val n)` for a compatible scalar |
+| --- | --- | --- | --- |
+| Natural void exit or empty return | Yes | Yes | No |
+| Prepared scalar value | Yes | Yes | Yes |
+| Prepared borrow | Yes | Yes | No |
+| Pending transfer, even to a void continuation | Yes | No | No |
+| Escaping ordinary body exception | No | No | No |
+
+Test the more specific patterns first when distinguishing these outcomes. A queued failure may still prevent delivery after a matching test. A deferred handler that clears that failure without replacing the transfer allows entry. An exception raised inside the continuation reaches the surviving caller after `relay` and its handlers have gone.
+
+In the example the callback belongs to the still-live `check`. Moving it into `relay` and having it read a local of `relay` would require a retired activation. Reject that dependency statically. Likewise, a local installation in `relay` alone cannot supply `@mode` for the callback. [Bindings at entry](../spec/Calls.md#incoming-bindings-and-checked-departures) · [Parser continuations](ParserCombinatorLibSupport.md#tail-transfer-between-productions)
+
+#### Matching and binding
+
+Inspect the currently retained result when the condition executes. Try branches in source order; the first matching branch runs. A failed filter leaves the result and failure channels unchanged. Type matching uses the prepared result after its ordinary return conversion, without an additional numeric conversion or assertion exception. For example, a declared u64 result established by return 7u32 has type u64 for matching. Ordinary nominal membership and retained type evidence govern other matches; no target type can be invented from null. An unsupported/unproved matching operation cannot silently pretend that the pattern was false.
 
 See [Return-state patterns](../spec/ResultsAndCleanup.md#inspecting-a-pending-return).
 
@@ -1138,7 +1178,7 @@ The [aggregate region and member array](#region-and-members-of-unhandleddefererr
 
 A return inside a deferred catch or finally targets the nearest lexical callable return destination and remaining deferred actions run. An explicit full scope has its own destination. Only deferred execution for that destination permits inspection. An explicit return can recover an ordinary body exception, and unrelated deferred failures remain in their FIFO queue. Explicit empty return and natural void completion yield the same unbound observation in the owning invocation’s deferred entries.
 
-H-363 selects the `pure` declaration keyword for the const-function form whose body does not require explicit return: the final body expression supplies its result. Its boundary preserves readonly pre-existing external state, allows private mutation and constrains nested helper calls as described in [D-19](ConstFunctionsAndTailCalls.md). Pure-function implementation and TCO remain deferred by explicit user selection. No expression-bodied pure declaration using `=>` is selected; D-10's trailing callback parameter header uses that token in a distinct position. Ordinary single-brace grouping values remain separate from callable control-flow returns, and every return retains existing result-type, owner/access, storage and cleanup requirements. The executable proc/func fixtures use explicit returns; historical native checkpoint evidence retains its recorded source scope.
+H-363 selects the `pure` declaration keyword for the const-function form whose body does not require explicit return: the final body expression supplies its result. Its boundary preserves readonly pre-existing external state, allows private mutation and constrains nested helper calls as described in [D-19](ConstFunctionsAndTailCalls.md). Pure-function implementation and implicit TCO remain deferred. The [explicit transfer statement](../spec/ResultsAndCleanup.md#explicit-tail-transfer) has its own cleanup order and stack guarantee. No expression-bodied pure declaration using `=>` is selected; D-10's trailing callback parameter header uses that token in a distinct position. Ordinary single-brace grouping values remain separate from callable control-flow returns, and every return retains existing result-type, owner/access, storage and cleanup requirements. The executable proc/func fixtures use explicit returns; historical native checkpoint evidence retains its recorded source scope.
 
 ### Implementation availability
 

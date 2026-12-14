@@ -49,7 +49,8 @@ See [callable and effect forms](../spec/Calls.md), [results and deferred cleanup
 - [Static checks for deferred execution](DeferredExecutionChecks.md)
 - [Ahead-of-time execution preparation and runtime micro-dispatch](AheadOfTimeExecutionPreparation.md)
 - [Actors and typed chan: network and cluster research](ActorChannels.md)
-- [Pure functions, knot-tying and tail calls: deferred research plan](ConstFunctionsAndTailCalls.md)
+- [Explicit tail transfer between parser productions](ParserCombinatorLibSupport.md#tail-transfer-between-productions)
+- [Pure functions, knot-tying and implicit TCO: deferred research plan](ConstFunctionsAndTailCalls.md)
 
 ## Library and research directions
 
