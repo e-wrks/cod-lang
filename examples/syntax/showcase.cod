@@ -7,31 +7,6 @@
 
 # 01 — Modules, Numbers, and Text
 
-using "string";
-using "./pricing.cod" { price_per_item, estimate_tax }
-
-val item_count:UInt64 <- 12
-val subtotal <- price_per_item() * item_count
-val tax <- estimate_tax(subtotal, 0.05:Float32)
-val total <- subtotal + tax
-ref builder = "Total: " ++ total
-ref summary = make String(builder) in report_owner
-
-unit Position
-val offset:Int64(Position) <- Position(5)
-
-## Iterator protocol example from Idiomatic CoD.
-view RuneIter[owner O] {
-    const ref source:const String in O,
-    val utf8_offset:UInt64,
-}
-
-func (const String in O).iter() -> RuneIter[O] where {const owner O} {
-    return { self -> source, 0 -> utf8_offset }
-}
-
-view actual := argument.iter()
-view expected := Rune["--run"].iter()
 
 ## Stock keys preserve the first bin spelling. Helpers are in the container design example.
 # bin.cod
@@ -68,6 +43,20 @@ audit.put("a1", 3)
 stock.put("A1":AsciiBinCode, 1)
 stock.put("B2":AsciiBinCode, 2)
 stock.put("a1":AsciiBinCode, 3)
+
+## In a separate pricing client
+using "string";
+using "./pricing.cod" { price_per_item, estimate_tax }
+
+val item_count:UInt64 <- 12
+val subtotal <- price_per_item() * item_count
+val tax <- estimate_tax(subtotal, 0.05:Float32)
+val total <- subtotal + tax
+ref builder = "Total: " ++ total
+ref summary = make String(builder) in report_owner
+
+unit Position
+val offset:Int64(Position) <- Position(5)
 
 ## Exact fractions (planned syntax).
 val deposit_share:Int64//Int32 <- 1//3
@@ -111,10 +100,15 @@ val available <- remaining_stock(inventory)
 
 # 03 — Enums, Sum Types, and Default Exports
 
+## Start of a separate dispatch module
 """Let dispatchers classify shipments and count dispatched cartons."""
 default { Priority {..}, cartons_sent }
 
-default export enum Priority:UInt8 { Standard, Urgent }
+default export enum Priority:UInt8 {
+    Standard,
+    """Dispatch before the next regular collection."""
+    Urgent,
+}
 
 func handling_order(priority:Priority) -> UInt8 {
     case priority of {
@@ -125,7 +119,10 @@ func handling_order(priority:Priority) -> UInt8 {
 
 export data Shipment
   = Queued {}
-  | Dispatched { cartons:UInt64 }
+  | """The shipment has left the warehouse.""" Dispatched {
+        """Number of cartons handed to the carrier."""
+        cartons:UInt64,
+    }
 
 """Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
 default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
@@ -134,6 +131,10 @@ default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {
         Queued -> 0
     }
 }
+
+## A triple-quoted initializer is text, not a doclet.
+ref dispatch_notice = """Keep the receipt.
+# Use the shipment number for tracking."""
 
 ref sent:Shipment = make Dispatched { cartons <- 3 }
 val carton_count <- cartons_sent(sent)
@@ -191,10 +192,15 @@ func Peak::minimum() -> UInt64 { return super::minimum() * 2 }
 type HolidayParcel <: Handling, Peak;
 type PeakWithHandling <: Peak, Handling;
 
-val base_minimum <- BaseRate::minimum()
-val handling_minimum <- Handling::minimum()
-val holiday_minimum <- HolidayParcel::minimum()
-val peak_with_handling <- PeakWithHandling::minimum()
+func HolidayParcel::before_adjustments() -> UInt64 {
+    return super(BaseRate)::minimum()
+}
+
+val base_minimum <- BaseRate::minimum()                # 100
+val handling_minimum <- Handling::minimum()            # 130
+val holiday_minimum <- HolidayParcel::minimum()        # 230
+val peak_with_handling <- PeakWithHandling::minimum()  # 260
+val unadjusted <- HolidayParcel::before_adjustments()  # 100
 
 ## A configured predicate with a call operator.
 data WeightLimit { maximum:UInt64 }
@@ -340,6 +346,26 @@ proc process_orders() {
 }
 
 
+## In a separate billing module, audit calls record the path and complete normally.
+val symbol @rate:UInt64
+
+proc offer(here compare(quoted:UInt64) -> UInt64) -> UInt64 {
+    effect @rate <- 80
+    defer {
+        if returning () { audit_result() }
+        else if returning { audit_handoff() }
+    }
+    effect return compare(@rate)
+}
+
+proc saving() -> UInt64 {
+    effect @rate <- 100
+    return offer((quoted) => {{ return @rate - quoted }})
+}
+
+val saved <- saving()  # 20: prepare 80, restore 100, then compare.
+
+
 # 09 — Native Handles
 
 export handle type PathOwner;
@@ -414,7 +440,21 @@ if (1:SheetRow not in seen) { record_missing_sheet() }
 
 # 12 — Function Composition and Owner-Bound Actions
 
-## Design preview from the shipment workflow.
+## In monad: selected fixities and the receiver that forwards the remaining arguments.
+infix left 1700 (\)
+infix right 900 (·)
+infix right 800 ($)
+
+data BoundValue[I, R..., A, X, F, owner O] {
+    action target:[I, R... -> A] throwing X from F in O,
+    saved:I,
+}
+
+const proc BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
+    return self.target(self.saved, rest...)
+}
+
+## In the shipment client
 ## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
 using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
 
@@ -442,6 +482,12 @@ action for_order:[BookingOutcome -> ReportId] from (@report_base, @print) in des
 action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outcome
 action batch = filing_batch · record \ order $ outcome
 action shelve = file <&> filing_batch <&> shelf_for_batch
+
+## In a separate approval client, the checks and label mapper share the desk owner.
+using "monad" { both, (<|>), (<&>) }
+
+action approved = both(item, customer <|> supervisor)
+action displayed = approved <&> approval_label  # A rejected item still gets a label.
 
 ## Explicit alternative for a version of filing_batch without the marker.
 data BatchOfReport {}
@@ -498,7 +544,8 @@ postpon { effect @port <- read_port() }
 postpon catch (failure:const ConfigError) { effect @port <- 8080 }
 postpon { prepare_listener(@port) }
 
-# Knowhow, independent type owners, and static Rune spellings
+
+# 14 — Knowhow, Independent Owners, and Static Rune Spellings
 # Fragments from the ordering vocabulary and its CLI client.
 default export knowhow CrossComparable[A,B] {
     default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
@@ -506,11 +553,12 @@ default export knowhow CrossComparable[A,B] {
 }
 
 default export knowhow CrossEq[A,B] {
+    """Check equality in the declared operand order."""
     default export proc cross_eq(a:const A in L, b:const B in R) -> bool
         where {const owner L, const owner R}
 }
 
-# In the CLI client
+# In the CLI client, derive equality from the selected comparison when no CrossEq applies.
 using "ordering" cross_eq
 using "./text_order.cod" CrossComparable
 using "containers" zip
@@ -529,9 +577,30 @@ func matches_argument(text:const String in S, spelling:const array[Rune] in T,
 }
 
 val is_run <- matches_argument(argument, Rune["--run"], false)
+
+
+# 15 — Lexical Records and Iteration
+
+## In the string module
+export view RuneIter[owner O] {
+    const ref source:const String in O,
+    val utf8_offset:UInt64,
+}
+
+export func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+    return { self -> source, 0 -> utf8_offset }
+}
+
+## In a client with the String view and zip selected
+view actual := argument.iter()
+view expected := Rune["--run"].iter()
+
 view letters := Rune["a界\u{1F680}"].iter()
 while (letters.has_current()) {
-    observe(letters.current())
+    {{
+        val letter <- letters.current()
+        observe(letter)
+    }}
     letters.advance()
 }
 for { val a <- first, val b <- second, val c <- third } := zip(xs, ys, zs) {

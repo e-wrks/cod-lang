@@ -24,7 +24,7 @@ update the guide and the showcase together. Look up language terms in the
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
 - [Effects Composition](#effects-composition)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop) and [bin codes](#keep-the-first-spelling-of-a-bin-code)
-- [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries), including [exits from nested event loops](#let-a-nested-input-handler-finish-the-right-loop)
+- [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries), including [cleanup before a call](#choose-whether-cleanup-precedes-the-next-call) and [exits from nested event loops](#let-a-nested-input-handler-finish-the-right-loop)
 - [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols), including [the iterator protocol](#use-the-iterator-protocol-to-compare-two-inputs)
 - [Make module boundaries express intent](#make-module-boundaries-express-intent), including [single-file and multi-file namespaces](#choose-the-public-interface-for-the-workflow)
 - [Give domain values a display vocabulary](#give-domain-values-a-display-vocabulary)
@@ -645,6 +645,18 @@ The base minimum is 100 cents. Handling alone gives 130. For a holiday parcel, `
 
 Write `super::minimum()` when the next policy in the selected tariff should contribute. Write `BaseRate::minimum()` when the business rule explicitly calls for the unadjusted base. A generic checkout with T constrained by BaseRate can ask for `T::minimum()` before it has an order. If the price depends on a particular parcel’s weight, ask that parcel for its quote with `parcel.quote()`.
 
+Suppose the holiday receipt must also show the unadjusted amount. Inside the tariff, use
+`super(BaseRate)::minimum()` to start a fresh lookup at that specific ancestor:
+
+```cod
+func HolidayParcel::before_adjustments() -> UInt64 {
+    return super(BaseRate)::minimum()
+}
+```
+
+`HolidayParcel::before_adjustments()` gives 100, not 230. Unlike a direct `BaseRate::minimum()`
+call, the named `super` form requires `BaseRate` to be a strict ancestor of the declaring type.
+
 [Type-qualified methods](../spec/Calls.md#type-qualified-methods) · [C3 lookup](../spec/Calls.md#c3-for-type-qualified-calls) · [Syntax showcase](../examples/syntax/showcase.cod)
 
 ### Put type and value specializations in one method group
@@ -1236,13 +1248,65 @@ action shelve = shipment <&> filing_batch <&> shelf_for_batch
 
 These fragments assume the named receivers are bound in the desk or their `own` forwarding placement there is established. The same precedence explains `f \ x + y` and `f $ x + y`. The first binds `x` before `+`, while the second binds the sum. Constructing the receivers requires storage and can fail. The receivers’ declared incoming effects are needed when they run. [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Standard precedence](../spec/Source.md#standard-operator-vocabulary) [Archive receiver example](#retain-an-archive-policy-in-its-owner)
 
+The `monad` author establishes that grouping once, in the module defining these families:
+
+```cod
+infix left 1700 (\)
+infix right 900 (·)
+infix right 800 ($)
+```
+
+The shipping desk selects those operators with `using`. It inherits their ranks and directions;
+adding an overload cannot change how the expression groups.
+[User-defined infix fixity](../spec/Source.md#user-defined-infix-fixity)
+
+### Forward the inputs still needed at filing time
+
+After binding the order, the filing receiver must still accept the outcome. A library author
+can preserve the remaining formal contracts with a pack instead of collecting the arguments
+in an array. Here is the by-value case from `monad`:
+
+```cod
+data BoundValue[I, R..., A, X, F, owner O] {
+    action target:[I, R... -> A] throwing X from F in O,
+    saved:I,
+}
+
+const proc BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
+    return self.target(self.saved, rest...)
+}
+```
+
+For `record $ order`, `R` contains just `BookingOutcome`. Calling `for_order(outcome)` forwards
+`order` and `outcome` in that order. For `for_order $ outcome`, the new pack is empty:
+`file()` supplies no further arguments. A borrowed input in a longer pack keeps its access and
+owner requirements. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) ·
+[Binding factories](../spec/libraries/Monad.md#an-ordinary-residual-receiver)
+
 ### Read it with Haskell experience
 
 Haskell calls `f x y` **function application by juxtaposition**. CoD’s `f \ x \ y` borrows its left grouping. Haskell’s `f . g $ x` is a useful way to read CoD’s `f · g $ x`. In CoD that expression prepares a ready action whose `()` runs `f(g(x))`. CoD’s `$` also binds more tightly than mapping, so `mapper <$> report $ outcome` maps the ready job `report $ outcome`. [Haskell application syntax](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html) · [Haskell fixities](https://www.haskell.org/onlinereport/haskell2010/haskellch9.html)
 
 The distinction shows up in `f $ g $ x`. Both languages group it as `f $ (g $ x)`. In CoD, if `g` is unary, the argument supplied to `f` is the ready action `g $ x`. That is useful when `f` schedules or stores work. If `f` needs the ordinary result of `g`, write `f · g $ x`. Similarly, `<$>` and `<&>` spell the two directions of `fmap` for ready actions. The familiar operator shapes tell you how to read the expression. The CoD action signature tells you which arguments are still needed and which invocation requires the effects. [Haskell mapping operators](https://github.com/ghc/ghc/blob/ghc-9.8.2-release/libraries/base/Data/Functor.hs#L94-L119)
 
-When updating a v0.3.0 Boolean workflow, select `both` and `(<|>)` from `monad` and write `both(item, customer <|> supervisor)`. A false item skips the approval check. A false *result being mapped* still reaches the mapper. [Migration from v0.3.0](../spec/libraries/Monad.md#migration-from-v030)
+### Decide whether a false result should skip work
+
+A rejected item needs no approval check, but the desk still needs a label for the rejection.
+Here `item`, `customer` and `supervisor` are ready Boolean actions. The unary functor value
+`approval_label` maps a Boolean to a label. All four receivers share an owner in which the desk
+can allocate.
+
+```cod
+using "monad" { both, (<|>), (<&>) }
+
+action approved = both(item, customer <|> supervisor)
+action displayed = approved <&> approval_label
+```
+
+Constructing `approved` prepares both operands. When `displayed()` runs, a false `item` skips
+both approval checks. The mapper still receives false. If the item passes, a true `customer`
+skips `supervisor`. Use `both` for the conjunction formerly written `<&>` in v0.3.0.
+[Boolean actions and mapping](../spec/libraries/Monad.md#migration-from-v030)
 
 ### Supply the current parse to a reusable grammar rule
 
@@ -1477,6 +1541,44 @@ the addition. Changing that literal to `() => {{ return waived_total }}` would c
 To name a slot, write the label after the entire literal, as in `() => { return waived_total } -> waiver`.
 The selected slot also supplies a double-brace callback’s checked-failure contract.
 [Inline here arguments](../design/SymbolicDynamicScope.md#inline-here-arguments)
+
+### Choose whether cleanup precedes the next call
+
+A billing desk wants the saving against its regular rate of 100 cents. Prepare the promotional
+quote at 80 cents, then let the comparison read the regular rate. The two audit procedures
+record which path ran and complete normally without changing the rate.
+
+```cod
+val symbol @rate:UInt64
+
+proc offer(here compare(quoted:UInt64) -> UInt64) -> UInt64 {
+    effect @rate <- 80
+    defer {
+        if returning () { audit_result() }
+        else if returning { audit_handoff() }
+    }
+    effect return compare(@rate)
+}
+
+proc saving() -> UInt64 {
+    effect @rate <- 100
+    return offer((quoted) => {{ return @rate - quoted }})
+}
+```
+
+`effect return` prepares the argument once, while `@rate` is 80. There is no result yet, so
+`if returning ()` fails and bare `if returning` records the handoff. After cleanup restores
+100, `compare` receives 80 and `saving()` returns **20**. The callback belongs to the still
+active `saving` invocation; it needs no storage from the departing `offer` invocation.
+
+With `return compare(@rate)` instead, the comparison runs under the promotional rate and
+returns **0**. Cleanup now records a result. Choose ordinary return when the call still needs
+the local bindings or storage. An explicit tail transfer requires the prepared call to survive
+cleanup. A replacement return or an outstanding cleanup failure cancels the handoff. A chain
+of accepted transfers uses bounded control stack.
+
+[CoD v0.4.0: explicit tail transfer](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#explicit-tail-transfer) ·
+[Inspecting a pending return](../spec/ResultsAndCleanup.md#inspecting-a-pending-return)
 
 ### Let a nested input handler finish the right loop
 
