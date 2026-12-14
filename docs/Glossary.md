@@ -254,7 +254,7 @@ In an owner position, **`here`** denotes the current [full lexical scope’s](#f
 
 #### Lexical record
 
-A **lexical record** (`view`) is a nominal, fixed-size group of lexical bindings. It can hold independent bits and loans from different owners. Borrowing a record preserves its slots. Delivering its components to a new record creates distinct slots and preserves the selected targets. Regional storage excludes lexical records transitively.
+A **lexical record** (`view`) is a nominal, fixed-size group of lexical variable slots. Each slot holds independent bits or a reference or pointer binding. Different components can borrow from different owners. A view formal or a [view symbol](../spec/Calls.md#borrowing-a-lexical-record) borrows the same slots. Delivering components to a new record creates distinct slots and preserves the selected targets. Regional storage excludes lexical records transitively.
 
 [Declaration and storage](../spec/Storage.md#lexical-records) · [Result delivery](../spec/ResultsAndCleanup.md#lexical-record-results) · [Iterator example](IdiomaticCoD.md#use-the-iterator-protocol-to-compare-two-inputs)
 
@@ -395,7 +395,7 @@ A **closure** pairs code with bindings from its defining environment. CoD¹ has 
 
 #### Effect symbol
 
-An **effect** is a request whose interpretation depends on the surrounding environment. An **effect symbol** (`@s`) gives a typed dynamic binding a stable identity. The contract determines whether it supplies a value, reference, resource, callable, procedure handler or [synchronous exit](#dynamically-supplied-far-exit).
+An **effect** is a request whose interpretation depends on the surrounding environment. An **effect symbol** (`@s`) gives a typed dynamic binding a stable identity. The contract determines whether it supplies a value, reference, borrowed [lexical record](#lexical-record), resource, callable, procedure handler or [synchronous exit](#dynamically-supplied-far-exit).
 
 An **installation** (`effect`) establishes a binding for a **dynamic scope**, including calls made within it. Scope exit restores the previous binding, including during unwinding. Writes through references persist.
 

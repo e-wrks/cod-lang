@@ -65,7 +65,7 @@ A repeated owner variable denotes the same actual owner at that call. Two distin
 
 ### Lexical records
 
-A `view` declaration gives a nominal type to a fixed-size group of lexical bindings. For example, a string iterator can keep the selected text and the byte offset of its next scalar together.
+A `view` declaration gives a nominal type to a fixed-size group of lexical variable slots. For example, a string iterator can keep the selected text and the byte offset of its next scalar together.
 
 ```cod
 view RuneIter[owner O] {
@@ -86,6 +86,8 @@ Declare components by unique name in a comma-separated list. The component forms
 
 **Passing and updating.** A formal `view it:RuneIter[O]` borrows the caller's writable lexical record for the invocation. A formal `view it:const RuneIter[O]` accepts readonly access. A named dotted method on a view borrows its receiver by the same rule, with a `const` receiver for readonly access. Thus `it.advance()` can update the caller's `it.utf8_offset` and a subsequent call sees the updated offset. Through a readonly record path both slot updates and writes through derived loans reject. Through a writable path the component's own qualifiers still apply. A borrowed formal or receiver cannot escape its actual record's lifetime. Generic callables can borrow a view under an independently bound type parameter subject to the same checks. [Named dotted calls](Calls.md#named-dotted-calls)
 
+A [view symbol](Calls.md#borrowing-a-lexical-record) borrows the same slots for a dynamic scope. If two paths borrow one record, an update to a bits slot or a permitted rebinding of a reference or pointer slot through either path is visible on the next read through both. A loan already extracted from the slot retains its earlier selection.
+
 **Storage and lifetime.** Each live reference or pointer binding retains its selected target or absence, its actual owner and its permitted access. Rebinding the original source variable leaves the selection intact. Access after a backing move resolves the same target through the owner's current backing. An extracted loan remains bounded by its target's lifetime and the access path that supplied it. A loan of a component *slot* is also bounded by the record's lifetime. Reject use after any required lifetime ends.
 
 The record uses fixed-size lexical slots. Its construction, reception and scope exit require no backing reservation, reuse-manager call or retirement. Registers, stack slots and direct delivery into the caller's slots are permitted. The record requires no contiguous object address. Operations performed by a component initializer or iterator method retain their own allocation and failure behavior. Whole-record `make`, placement `in O`, bits transfer and implicit copying of an existing record are unavailable. To duplicate a position, explicitly deliver new components. To share the position for a call, pass the record to a view formal.
@@ -98,9 +100,11 @@ Either a writable target input or an independently declared ref, ptr or action r
 
 | Contract for an independently established O | Admissible owner declaration | Construction through O |
 | --- | --- | --- |
-| A writable-target parameter in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority. |
+| A writable target input in O, including a qualifying view component | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority. |
 | Readonly inputs and a declared ref, ptr or action receiver result in O | `owner O` or `const owner O` | Permitted through `owner O` with caller-supplied authority, including for a readonly result. |
 | Readonly inputs and no returned target or action receiver in O | `const owner O` | Rejected. |
+
+For a view formal, view receiver or [view symbol](Calls.md#borrowing-a-lexical-record), check each owner role separately. A `ref` or `ptr` component in O qualifies when the record path and the component's target both permit writing. A fixed binding such as `const ref run:ParseSession in P` qualifies for P through a writable record. A bits slot, a readonly target or a readonly record path cannot qualify. The caller or installer must supply the requested authority in the actual owner. An `owner P` grant leaves a separate `const owner S` role nonallocating even if both roles denote the same actual owner.
 
 A typed null pointer retains its owner and target qualifier for this check. An `owner O` declaration permits allocation with caller-supplied authority. A `const owner O` declaration forbids allocation even when the caller holds that authority. Readonly access through either declaration still permits independently authorized aliases. A [short readonly instance head](Calls.md#short-and-explicit-instance-receivers) gives the unnamed receiver role the permissions of `const owner O`.
 
