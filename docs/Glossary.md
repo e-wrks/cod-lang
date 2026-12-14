@@ -6,7 +6,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 | Topic | Entries |
 | --- | --- |
-| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) |
+| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) |
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
@@ -35,9 +35,15 @@ The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-
 
 | Term | Scope |
 | --- | --- |
-| [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Current language and platform design, including executable typed graphs. |
+| [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Language and platform design for human–agent authorship, interactive review and direct execution of typed program graphs. |
 | [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-2-proofs). |
 | [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling that verified implementation to target machine code on demand. |
+
+#### Domain author
+
+In CoD’s design, the **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward, the agent creates the [program graph](#program-graph) and renders it as an interactive 2D interface. The human supplies business intent, tries cases, requests revisions and confirms the meaning of the reviewed version. Confirmation is distinct from checking a proof, authorizing publication or executing a live operation.
+
+[The till example](../design/Manifesto.md#cod-stages) · [Reviewing a warehouse route](../design/SemanticEditing.md#interactive-review)
 
 ### Modules and identity
 
@@ -162,6 +168,12 @@ An **owner root requirement** names a root needed at placement. A **root binding
 A **directed graph admitting cycles** (DCG) permits shared targets and cycles. A particular graph may be acyclic.
 
 [Shared fallback example](../design/ComprehendOnDemand.md#warehouse-routes) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+
+#### Program graph
+
+A **program graph** represents a domain program with typed instructions and their connections. For example, a warehouse instruction can point to the next instruction to try after an explicit refusal. A compatible [HLVM](#hlvm) executes the graph. Its interactive view and readable source refer to the same nodes and edges, independently of their positions on screen.
+
+[Example with a shared instruction](../design/ComprehendOnDemand.md#warehouse-routes) · [Text and graph edits](../design/SemanticEditing.md#两种编辑入口)
 
 #### Regional GADT
 

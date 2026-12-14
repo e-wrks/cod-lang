@@ -1,6 +1,8 @@
 # CoD language design
 
-The [CoD manifesto](design/Manifesto.md) sets out the project’s goal and guiding principles. The [glossary](docs/Glossary.md) defines its terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
+The [CoD manifesto](design/Manifesto.md) sets out a path from business intent to native execution and back. Starting with CoD¹, the [domain author](docs/Glossary.md#domain-author) is a human and an agent working together. The agent creates a program graph and renders it as an [interactive 2D view](design/SemanticEditing.md#interactive-review) for the human to inspect, correct and confirm.
+
+The [glossary](docs/Glossary.md) defines the terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.
 
 ## Specification and design
 

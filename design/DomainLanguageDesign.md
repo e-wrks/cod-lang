@@ -1260,16 +1260,18 @@ The route can store the identity of warehouse B, not an address or offset into t
 <a id="dl-10"></a>
 ### DL-10 — Source, diagnostics and editing
 
-**Question:** How do humans and tools author, inspect and modify the same semantics that DBMR stores and execution consumes?
+**CoD¹ design direction:** the [domain author](../docs/Glossary.md#domain-author) is the human and the agent together. The agent creates the typed program graph and renders it as an [interactive 2D interface](SemanticEditing.md#interactive-review). The human inspects examples, challenges a branch and confirms the revised behavior. The interface, source and executor must refer to the same program revision.
+
+**Question:** How can a person trace an operation on screen to its definition, change the rule with the agent and inspect the consequences before publication?
 
 - Decide surface notation after representative semantic examples exist. Existing YAML conversions are useful references, not an automatically selected language syntax.
 - Distinguish readable partial projections from complete reconstructible source. Define how identity, sharing, cycles, bindings, imports, versions, comments and provenance survive a full round trip.
-- Connect diagnostics, completion, hover, definition navigation and semantic edits to the same checked definitions. Distinguish source locations from stable semantic identity.
+- Connect interactive previews, diagnostics, completion, hover, definition navigation and semantic edits to the same checked definitions. Distinguish screen positions and source locations from stable semantic identity.
 - Specify a bounded first editing workflow, including version conflicts and failed checks. Decide what is needed for the first language milestone versus later IDE integration.
 
 The native source prototype reports selected implementation contexts alongside ambiguous method candidates and identifies the selected procedure declaration when a function demands an effectful method. These are source/checker diagnostics, not an implemented semantic-graph IDE protocol.
 
-**Decision evidence:** render and reload a shared graph with imports; make one text edit and one equivalent structural edit; retain meaning and useful diagnostics. The [warehouse editing example](SemanticEditing.md) follows one change from the reservation record through review, conflicts and publication. The current C++ clangd acceptance does not establish these future DSL capabilities.
+**Decision evidence:** render and reload a shared graph with imports. In the [warehouse example](SemanticEditing.md#interactive-review), select the shared fallback and show both routes that use it. Ask the agent to change only retail. In the revised view, try a refusal at each entry and inspect the requests without making a live reservation. Check that equivalent text and structural edits yield the same change and useful diagnostics. The current C++ clangd acceptance does not establish these future DSL capabilities.
 
 #### Definition doclets
 
@@ -1355,7 +1357,7 @@ Use the same [warehouse routes](ComprehendOnDemand.md#warehouse-routes) througho
 2. Open order and inventory regions together with an [explicit mapping](#binding-orders-to-inventory). Reject incompatible images or mappings. After reopening the route graph, both entries must still point to one fallback, yet two orders reaching it must issue separate requests.
 3. Run the same graph with a preview handler and an authorized live handler, checking each against its own contract. Reject missing capabilities. For fixed inputs and replies, compare request traces, results and failures with the reference interpretation.
 4. Have a running service select domain models for composition, check their signatures at compilation and run the resulting image. Separately run a new graph of familiar instructions on the existing executor without recompilation.
-5. [Round-trip, edit and publish](SemanticEditing.md) the shared graph and its imports. Try equivalent text and structural edits to the mapping. Preview the impact and exercise competing edits from one base. A conflict must leave published versions intact.
+5. [Round-trip, edit and publish](SemanticEditing.md) the shared graph and its imports. Try equivalent text and structural edits to the mapping. Let the human inspect the effect on an order in the revised 2D view. Exercise competing edits from one base. A conflict must leave published versions intact.
 
 For CoD² and CoD³, independently check the [translation from business rules](ComprehendOnDemand.md#先证明消解闭包保留了什么), shared identities and justified changes. Compare applicable execution paths against the business contract, not just each other. When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time and actual reuse counts when comparing specialization with direct interpretation.
 

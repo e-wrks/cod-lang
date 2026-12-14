@@ -1,11 +1,11 @@
 # CoD language design
 
-The [CoD manifesto](Manifesto.md) explains why it should be possible to go from business intent to native execution and trace a result back to the rule that justified it. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
+The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
 ## From business rules to execution
 
-- [Comprehend on Demand, Compile on Demand](ComprehendOnDemand.md) — three stages toward that goal, illustrated by a warehouse policy and an independently checkable argument for changing it.
-- [Semantic editing](SemanticEditing.md) — trace a reservation to the rule that authorized it, round-trip a shared graph through text, review a change and publish a new version.
+- [Semantic editing](SemanticEditing.md#interactive-review) — how a human and an agent work together as the [domain author](../docs/Glossary.md#domain-author) from CoD¹ onward. In the warehouse example, the agent renders the program graph as an interactive 2D view where the human can try an order, inspect its route and confirm a revision.
+- [Comprehend on Demand, Compile on Demand](ComprehendOnDemand.md) — how this collaboration extends to independently checkable reasoning in CoD² and native compilation on demand in CoD³.
 - [Two-domain validation](DomainLanguageDesign.md#checking-two-domains-together) — check the same policy across order and inventory models, handlers and execution paths.
 
 ## Language and modules
