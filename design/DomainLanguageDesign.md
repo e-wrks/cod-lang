@@ -47,7 +47,7 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
 
-The governing context is [the charter](Manifesto.md), especially §§2–8, 11–14. Repository rules require zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
+The [charter](Manifesto.md#核心原则) sets the goals. [Regional ownership](RegionalOwnership.md) requires zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
 H-96 puts coordinated language/application development in scope. Define a bounded contract for each increment and track unresolved choices in design issues. A concrete parser, type theory, transport, transaction model, concurrent collector, wire ABI, query language and code-generation dependency remain choices for their respective designs. Follow the implementing repository's rules for its toolchain, builds and tests. The scope of the first language version is open. Keep the broader GADT, kind-level and multi-domain goals in view when choosing it.
 
@@ -87,14 +87,18 @@ The sixteen topics contain confirmed local propositions and open implementation/
 
 - Preserve strict branded identity under H-125 and independent compile-time UoM identities under H-128; structural layout alone does not establish equivalence. Use the named sum constructors and [case contract](#case-expressions-and-branch-local-variables) for ordinary alternatives and advisory coverage. Recursive types, equality and admissible regional fields retain their own scopes. Keep semantic type identity separate from physical layout.
 - Distinguish ordinary ADTs from indexed GADTs. Specify the initial role of type parameters, kind checking, inference and type equivalence without silently treating the full long-term type theory as already selected.
-- Decide which ontology relations and constraints are first-class, what is explicitly asserted versus inferred, and how independently defined domain concepts can be mapped. Similar field layouts do not establish conceptual equivalence.
+- Decide which ontology relations and constraints are first-class, what is explicitly asserted versus inferred, when a missing fact means unknown rather than false, and who can authorize a mapping. Similar field layouts do not establish conceptual equivalence.
 - Explain how domain signatures can be loaded and checked without requiring every domain constructor to become a fixed host-language enum. Distinguish published definitions from parser/solver scratch state.
 
 **Current scalar discussion:** [ScalarUnitsAndIndexTypes](ScalarUnitsAndIndexTypes.md), D-11, compares newtype-style wrappers with UoM arithmetic against actual pool formulas. Arrays declare an index type; scalar operations must preserve or explicitly transform its meaning. H-128 makes UoMs independent named compile-time entities with first-class type identities, same-name distinct definitions and identity-preserving local aliases; they are not represented by symbols. H-130 supplies pure conversion methods with Julia-style argument-type dispatch; H-134 specifies fresh UoM definitions and one-shot using selections, with no UoM import. H-135–H-138 specify parameter-controlled conversion and compile-time route choice. H-131 adds parenthesized operator names such as `(+)` for readable method definitions; D-11 distinguishes pure conversion/index functions from the mixed function/procedure operation overloads specified by H-153–H-155/H-158/H-159 in D-10; unary/binary methods use argument count and types. H-132 plans compound UoMs for future physical-quantity use and defers their implementation; compound equivalence/inference does not block this increment. Index origins and literal rules remain open within the bounded interface discussion. H-126 requests analysis before selecting the mechanism.
 
 **Planned fraction compatibility:** [FixedWidthFractions](FixedWidthFractions.md), D-16, describes intrinsic fixed-width `Int64//Int32`-style bits representations independent of UoM, unreduced arithmetic, explicit same-type `canonical`, `//` construction/output and `#` line comments. The compiler reserves `//` with a diagnostic and uses `#` comments under K-401. Fraction implementation is deferred. K-401/K-402 establish the separate H-256 comment/UoM prerequisites; H-260/H-261 supplies independent unit declarations, typed quantities and lossless primitive widening. Subsequent language designs and implementations must check this plan; conflicts with accepted requirements are design obstacles for human discussion before implementing the affected choice. Exact promotion, layout, qualifier and precedence rules remain open. This does not introduce denominator units, arbitrary precision or fraction-specific ownership.
 
-**Proposal to discuss:** start from a small explicit sum/product and method core whose checked representation can express business logic and evolve toward the charter's GADT graphs. Decide the necessary indexed features from concrete programs.
+**Proposal to discuss:** start from a small explicit sum/product and method core whose checked representation can express business logic and evolve toward regional GADTs. Decide the necessary indexed features from concrete programs.
+
+In the [warehouse example](ComprehendOnDemand.md#warehouse-routes), the **ontology** defines which replies count as refusals and how products relate to stock units. **Facts** say how many units an order requests and which inventory revision was read. A **program** says which warehouse to try and what to do on acceptance, refusal or failure. All three can be typed graphs with independent identities, access rules and lifetimes.
+
+A [DCG](../docs/Glossary.md#dcg) permits two routes to share a fallback. A [regional GADT](../docs/Glossary.md#regional-gadt) can constrain which instructions connect by their input, result and effect requirements. [DBMR](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique) preserves a graph; a compatible [HLVM](../docs/Glossary.md#hlvm) interprets its instructions. None of these roles establishes that a service reports a refusal truthfully. [Constructor example](SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies) · [Kinds, types and values](TypeLevelProgramming.md#semantic-levels-and-evaluation-stages)
 
 **Decision evidence:** one domain definition, one business program with a result-dependent branch, an invalid construction that is rejected, and the exact boundary between value, type and kind representations.
 
@@ -1223,6 +1227,20 @@ DL-04's root-type compatibility identifier identifies a representation agreement
 
 **Decision evidence:** independently reload two related regions, then compact one and resolve an earlier packet's target under the chosen version policy.
 
+#### Binding orders to inventory
+
+A domain governs meaning, a region bounds storage and lifetime, and a process hosts an execution. One process can open several versions of a domain's model and facts in separate regions alongside another domain. Sharing a process supplies neither native-code isolation nor a transaction across those regions.
+
+The retailer sells a product by the box; inventory counts individual units. Both counts are integers. To fill an order across these domains:
+
+1. Select the product-to-SKU mapping and the packaging rule in force for this order. Check the types, units and conversion conditions. If the number of units per box is missing, report the gap to the authority for that rule rather than guessing.
+2. Select the reservation contract. Check what counts as a refusal, what a timeout means, and which concurrency and retry guarantees the service supplies.
+3. Check that the executor supports the required instructions and interpretations. A new route can use prepared operations. A new instruction to lock two warehouses together may require a changed vocabulary, generator and native executor before the program can run. [Execution preparation](AheadOfTimeExecutionPreparation.md#responsibilities-and-native-path)
+
+One option is a separate integration region recording the selections, their scope and provenance without rewriting either domain. Retain enough information to find each image's roots, identity, domain, semantic level, model and format versions, and dependencies. Their placement in the graph, a header, index or manifest is open.
+
+The route can store the identity of warehouse B, not an address or offset into the inventory region. Resolve the key under the selected version, mapping, type or role and permissions. A loan can survive backing movement even when a native address cannot. Resolve the target against the current backing before access. Remapping, unloading, switching versions or replacing native code must respect live dependencies. [Relationships between regions](GraphGrainedMemoryManagement.md#relationships-between-regions) · [v0.4.0 graph edges](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement)
+
 <a id="dl-09"></a>
 ### DL-09 — Compaction and backing-file publication
 
@@ -1251,7 +1269,7 @@ DL-04's root-type compatibility identifier identifies a representation agreement
 
 The native source prototype reports selected implementation contexts alongside ambiguous method candidates and identifies the selected procedure declaration when a function demands an effectful method. These are source/checker diagnostics, not an implemented semantic-graph IDE protocol.
 
-**Decision evidence:** render and reload a shared graph with imports; make one text edit and one equivalent structural edit; retain meaning and useful diagnostics. The current C++ clangd acceptance does not establish these future DSL capabilities.
+**Decision evidence:** render and reload a shared graph with imports; make one text edit and one equivalent structural edit; retain meaning and useful diagnostics. The [warehouse editing example](SemanticEditing.md) follows one change from the reservation record through review, conflicts and publication. The current C++ clangd acceptance does not establish these future DSL capabilities.
 
 #### Definition doclets
 
@@ -1325,9 +1343,21 @@ Candidate observations to agree during discussion:
 6. One business program runs under reference and optimized interpretations, with the same defined semantics and explicitly bounded numerical differences where relevant. Persisting/reloading state is a separate acceptance item if included in the milestone.
 7. A source round trip and a foreign caller exercise the same checked semantics, at the scope selected for the milestone.
 
-This first local example is a possible intermediate milestone. The charter's broader validation target includes two independent domains, explicit integration and two effects interpretations; a single-domain demonstration alone would not establish that target. Decide when to add the second domain and integration example rather than dropping them implicitly.
+This first local example is a possible intermediate milestone. A single domain cannot establish the [two-domain integration target](#checking-two-domains-together). When to introduce the second domain remains open.
 
 **Development boundary:** H-96 explicitly places joint development in scope. The paired development plan (planned steady-snn repository) proposes a small symbol/call-path core followed by one complete incoming-gather frame. Record each implemented portion's explicit decisions, value derivation, invariants, interfaces, non-goals and acceptance criteria as a qualified contract. Unrelated open topics need not all be solved first, but the selected portion's dependencies and unresolved limits must be clear. Build and test authorization remains governed by repository rules.
+
+#### Checking two domains together
+
+Use the same [warehouse routes](ComprehendOnDemand.md#warehouse-routes) throughout. These are platform design targets, not claims of compiler coverage.
+
+1. Check kinds, signatures and instruction connections. Reject invalid combinations. In the reference interpretation, distinguish acceptance, explicit refusal and service failure.
+2. Open order and inventory regions together with an [explicit mapping](#binding-orders-to-inventory). Reject incompatible images or mappings. After reopening the route graph, both entries must still point to one fallback, yet two orders reaching it must issue separate requests.
+3. Run the same graph with a preview handler and an authorized live handler, checking each against its own contract. Reject missing capabilities. For fixed inputs and replies, compare request traces, results and failures with the reference interpretation.
+4. Have a running service select domain models for composition, check their signatures at compilation and run the resulting image. Separately run a new graph of familiar instructions on the existing executor without recompilation.
+5. [Round-trip, edit and publish](SemanticEditing.md) the shared graph and its imports. Try equivalent text and structural edits to the mapping. Preview the impact and exercise competing edits from one base. A conflict must leave published versions intact.
+
+For CoD² and CoD³, independently check the [translation from business rules](ComprehendOnDemand.md#先证明消解闭包保留了什么), shared identities and justified changes. Compare applicable execution paths against the business contract, not just each other. When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time and actual reuse counts when comparing specialization with direct interpretation.
 
 <a id="dl-14"></a>
 ### DL-14 — Symbols and dynamic call paths

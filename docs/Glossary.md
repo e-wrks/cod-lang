@@ -27,7 +27,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | `ffe` (Format For Ever) | Format CoD source. |
 | `codup` | Install the toolchain and target components. |
 
-[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles)
+[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles) · [Compilation and execution targets](../design/AheadOfTimeExecutionPreparation.md)
 
 #### Design stages
 
@@ -35,9 +35,9 @@ The superscripts identify design goals. Language versions have separate [release
 
 | Term | Scope |
 | --- | --- |
-| [CoD¹](../design/ComprehendOnDemand.md#cod--让程序图本身可以执行) | Current language and platform design, including executable typed graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod--把理解工作做成可以验证的成果) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-的核心--用证明解释业务决定). |
-| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod--从已理解的业务到机器码) | Research into compiling that verified implementation to target machine code on demand. |
+| [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Current language and platform design, including executable typed graphs. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-2-proofs). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling that verified implementation to target machine code on demand. |
 
 ### Modules and identity
 
@@ -161,13 +161,13 @@ An **owner root requirement** names a root needed at placement. A **root binding
 
 A **directed graph admitting cycles** (DCG) permits shared targets and cycles. A particular graph may be acyclic.
 
-[Graph structure](../design/Manifesto.md#2-统一表示与职责分层) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+[Shared fallback example](../design/ComprehendOnDemand.md#warehouse-routes) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
 
 #### Regional GADT
 
 A **generalized algebraic data type** (GADT) can constrain the result type of each constructor. In CoD’s platform design, a **regional GADT** uses such types to describe nodes and their permitted connections in a [regional graph](#region-and-root).
 
-[Representation and typing](../design/Manifesto.md#2-统一表示与职责分层) · [Graph contents](../design/Manifesto.md#31-同一表示体系中的三类内容)
+[Graph contents and typing](../design/DomainLanguageDesign.md#dl-01) · [Domain instructions](../design/SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies)
 
 #### DBMR
 
@@ -179,7 +179,7 @@ A **disk-backed memory region** (DBMR) stores a graph in a file that can be mapp
 
 A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler).
 
-[Native execution](../design/Manifesto.md#63-原生实现与特化) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
+[Native execution](../design/ComprehendOnDemand.md#warehouse-routes) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
 
 #### DSDS
 
@@ -411,7 +411,7 @@ A **handler** supplies the implementation of an effect request. For a procedure 
 | `behave @p(args)` | Installed handler | Current |
 | `perform @p(args)` | Installed handler | Required bindings saved at installation and replayed for this call |
 
-[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/Manifesto.md#61-业务程序声明意图handler-提供解释) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
+[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/ComprehendOnDemand.md#warehouse-routes) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
 
 <a id="bottom-returning-here-symbol"></a>
 
@@ -469,7 +469,7 @@ A **supplied body** is code passed at a call site. **Direct lexical access** let
 
 A **far return** (nonlocal return) crosses calls to a lexically determined destination. It is structured control flow. Catches cannot intercept a successful return. An escaping cleanup failure can cancel delivery.
 
-[Control rules](../spec/Calls.md#direct-lexical-access) · [Feedback and exits](../spec/Iteration.md#completion-and-feedback) · [Cleanup on transfer](../spec/Iteration.md#effects-failures-and-cleanup) · [Structured control example](../design/Manifesto.md#35-用-here-把结构化控制带进库里)
+[Control rules](../spec/Calls.md#direct-lexical-access) · [Feedback and exits](../spec/Iteration.md#completion-and-feedback) · [Cleanup on transfer](../spec/Iteration.md#effects-failures-and-cleanup) · [Structured control example](../design/RangedForAndGenerators.md#returning-from-a-library-traversal)
 
 #### Full scope and return destination
 
@@ -682,7 +682,9 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 | --- | --- |
 | **Seed** | The C++ translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
 | **Booter** | The compiler written in CoD checks source, including its own. It can build a successor compiler. |
-| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools). |
+| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools), package management and interactive execution. |
+
+The seed and booter use [manually prepared project and package roots](../design/CodProjectStructureAndPkgMgmt.md#directory-layout).
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
 

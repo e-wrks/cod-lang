@@ -124,6 +124,31 @@ At each handoff retain evaluation and reception order, labels, val/ref/ptr/ownin
 
 Each borrowed generator output keeps its fixed actual owner for the traversal, including a generator-invocation owner spelled `in here`. A different owner on each callback invocation is an additional interface capability of an ordinary visitor. Calling a generator with braces cannot change its declared owner contract. A callback can also use double braces to request a local return and ordinary callback exception matching. Only the single-brace group supplies the loop control destinations above. These rules describe source behavior and do not require a stored callback, a coroutine, implicit function-value conversion or one native representation. [Fixed yield owners](#one-fixed-owner-per-borrowed-yield-component) · [Collection visits](CollectionsAndBuiltinContainers.md#observation-and-owner-scope) · [Here control destinations](CallableStorageAndHereAccess.md#break-and-continue-in-a-single-brace-here-body)
 
+### Returning from a library traversal
+
+A warehouse clerk wants the first stocked warehouse, without reserving anything. The library owns the cursor and pagination. The caller decides when the search has answered its question. Assume `proc candidates() yields UInt64` offers positive warehouse IDs and `in_stock(id)` checks availability.
+
+```cod
+proc first_stocked() -> UInt64 {
+    for val id <- candidates() {
+        if (in_stock(id)) return id
+    }
+    return 0
+}
+```
+
+Replace just the `for` with this call. The body and its return destination stay the same.
+
+```cod
+candidates() (id) => {
+    if (in_stock(id)) return id
+}
+```
+
+Suppose the candidates are 7, 9 and 11, and 9 is the first with stock. Even if a paging helper invokes a synchronously forwarded `yield`, `return id` finishes the **particular invocation of `first_stocked` that supplied the body**. It skips 11 and the final `return 0`. At the same point, `break` would end the traversal and let the caller return 0, while `continue` would let the generator decide what to offer next.
+
+A catch cannot intercept a successful return. If the generator closes its cursor in `finally`, the caller receives 9 only after the required cleanup succeeds. An escaping cleanup failure can cancel delivery. [v0.4.0 lexical access](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#direct-lexical-access) · [Traversal cleanup](../spec/Iteration.md#effects-failures-and-cleanup) · [Choosing between two dynamically supplied exits](../docs/IdiomaticCoD.md#let-a-nested-input-handler-finish-the-right-loop)
+
 ### A generator declaration introduces a here parameter named yield
 
 These are two spellings of one method. Read the examples as alternatives in the same module world.
