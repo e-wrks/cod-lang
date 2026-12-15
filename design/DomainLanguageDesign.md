@@ -45,7 +45,7 @@ H-352 assigns update/versioning behavior to the selected library's `<-` methods 
 
 ## Scope and invariants
 
-The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable source.
+The discussion joins language semantics, IPC entry execution, DBMR operations and compaction into one coherent design. It also tracks how the language relates to the charter's typed business graphs, ontology, effects, multi-region integration and readable views of program graphs.
 
 The [charter](Manifesto.md#核心原则) states the guiding principles. [Regional ownership](RegionalOwnership.md) requires zero-cost whole-region relocation, region-only allocation for regional objects, no regional copy/move semantics, and explicit region-aware references and lifetimes. A language proposal must explain how it preserves these constraints. They do not imply that object-by-object compaction is free.
 
@@ -70,7 +70,7 @@ The sixteen topics contain confirmed local propositions and open implementation/
 | [DL-07](#dl-07) | Retrieval, statistics and indexes | DL-03, DL-06, DL-08 |
 | [DL-08](#dl-08) | Identity, references, versions and domain integration | DL-01, DL-03, DL-09 |
 | [DL-09](#dl-09) | Compaction, retention and backing-file publication | DL-05, DL-06, DL-08 |
-| [DL-10](#dl-10) | Source representation, diagnostics and semantic editing | DL-01, DL-08, DL-12 |
+| [DL-10](#dl-10) | Program graphs, diagnostics and semantic editing | DL-01, DL-08, DL-12 |
 | [DL-11](#dl-11) | C/C++ and foreign-runtime interfaces | DL-02, DL-03, DL-04 |
 | [DL-12](#dl-12) | Initial implementation scope and execution strategy | DL-01, DL-02, DL-10, DL-11 |
 | [DL-13](#dl-13) | Worked examples, acceptance and development timing | All topics |
@@ -94,11 +94,11 @@ The sixteen topics contain confirmed local propositions and open implementation/
 
 **Planned fraction compatibility:** [FixedWidthFractions](FixedWidthFractions.md), D-16, describes intrinsic fixed-width `Int64//Int32`-style bits representations independent of UoM, unreduced arithmetic, explicit same-type `canonical`, `//` construction/output and `#` line comments. The compiler reserves `//` with a diagnostic and uses `#` comments under K-401. Fraction implementation is deferred. K-401/K-402 establish the separate H-256 comment/UoM prerequisites; H-260/H-261 supplies independent unit declarations, typed quantities and lossless primitive widening. Subsequent language designs and implementations must check this plan; conflicts with accepted requirements are design obstacles for human discussion before implementing the affected choice. Exact promotion, layout, qualifier and precedence rules remain open. This does not introduce denominator units, arbitrary precision or fraction-specific ownership.
 
-**Proposal to discuss:** start from a small explicit sum/product and method core whose checked representation can express business logic and evolve toward regional GADTs. Decide the necessary indexed features from concrete programs.
+**Proposal to discuss:** start from a small explicit sum/product and method core whose checked representation can carry business logic and evolve toward regional GADTs. Decide the necessary indexed features from concrete programs.
 
-In the [warehouse example](ComprehendOnDemand.md#warehouse-routes), the **ontology** defines which replies count as refusals and how products relate to stock units. **Facts** say how many units an order requests and which inventory revision was read. A **program** says which warehouse to try and what to do on acceptance, refusal or failure. All three can be typed graphs with independent identities, access rules and lifetimes.
+A domain's **ontology** defines its concepts, relationships and constraints. In order processing, a product may be sold by the box. Inventory tracks stock units. [Using both ontologies together](#binding-orders-to-inventory) requires a mapping valid for the product, packaging revision and order in question. **Facts** identify the quantity ordered and the inventory revision read. A **program** determines when to reserve stock and how to handle acceptance, refusal or failure. All three can be typed graphs with independent identities, access rules and lifetimes.
 
-A [DCG](../docs/Glossary.md#dcg) permits two routes to share a fallback. A [regional GADT](../docs/Glossary.md#regional-gadt) can constrain which instructions connect by their input, result and effect requirements. [DBMR](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique) preserves a graph; a compatible [HLVM](../docs/Glossary.md#hlvm) interprets its instructions. None of these roles establishes that a service reports a refusal truthfully. [Constructor example](SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies) · [Kinds, types and values](TypeLevelProgramming.md#semantic-levels-and-evaluation-stages)
+A [DCG](../docs/Glossary.md#dcg) lets several operations share one rule. A [regional GADT](../docs/Glossary.md#regional-gadt) can constrain which instructions connect by their input, result and effect requirements. [DBMR](GraphGrainedMemoryManagement.md#dbmr-as-a-storage-technique) preserves a graph. A compatible [HLVM](../docs/Glossary.md#hlvm) interprets its instructions. None of these roles establishes that a service reports a refusal truthfully. [Constructor example](SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies) · [Kinds, types and values](TypeLevelProgramming.md#semantic-levels-and-evaluation-stages)
 
 **Decision evidence:** one domain definition, one business program with a result-dependent branch, an invalid construction that is rejected, and the exact boundary between value, type and kind representations.
 
@@ -1121,7 +1121,7 @@ Package means the dependency/version unit; namespace means an internal grouping 
 
 - Specify receiver binding, arguments/results, dispatch, method identity/version and access to the execution context. Decide whether definitions travel with a packet, are imported, or are resolved from already loaded definitions.
 - Distinguish explicit-argument operations from ambient dynamic-context access. A database write or external operation is not excluded from a function merely because it changes external state; its required inputs and allowed intrinsic contract must be explicit. Define ordering, errors and capability binding; suspension, persistent continuations and cancellation remain separate choices.
-- Keep business decisions expressible in the typed program representation. Identify which primitives are supplied by native handlers and how two environments can interpret the same business program.
+- In CoD¹ the typed program graph must carry the complete business logic. Identify which primitives are supplied by native handlers and how two environments can interpret the same business program.
 
 **Proposal to discuss:** an illustrative `entry.apply(context) -> Result<Response, ApplyError>` contract in which explicit definitions and bindings determine method resolution. Serialized native function/member-function addresses would not provide a relocatable cross-process method identity.
 
@@ -1235,11 +1235,11 @@ The retailer sells a product by the box; inventory counts individual units. Both
 
 1. Select the product-to-SKU mapping and the packaging rule in force for this order. Check the types, units and conversion conditions. If the number of units per box is missing, report the gap to the authority for that rule rather than guessing.
 2. Select the reservation contract. Check what counts as a refusal, what a timeout means, and which concurrency and retry guarantees the service supplies.
-3. Check that the executor supports the required instructions and interpretations. A new route can use prepared operations. A new instruction to lock two warehouses together may require a changed vocabulary, generator and native executor before the program can run. [Execution preparation](AheadOfTimeExecutionPreparation.md#responsibilities-and-native-path)
+3. Check that the executor supports the required instructions and interpretations. A new order policy can use prepared operations. A new instruction to lock two warehouses together may require a changed vocabulary, generator and native executor before the program can run. [Execution preparation](AheadOfTimeExecutionPreparation.md#responsibilities-and-native-path)
 
 One option is a separate integration region recording the selections, their scope and provenance without rewriting either domain. Retain enough information to find each image's roots, identity, domain, semantic level, model and format versions, and dependencies. Their placement in the graph, a header, index or manifest is open.
 
-The route can store the identity of warehouse B, not an address or offset into the inventory region. Resolve the key under the selected version, mapping, type or role and permissions. A loan can survive backing movement even when a native address cannot. Resolve the target against the current backing before access. Remapping, unloading, switching versions or replacing native code must respect live dependencies. [Relationships between regions](GraphGrainedMemoryManagement.md#relationships-between-regions) · [Graph edges and backing movement](../spec/Regions.md#graph-edges-and-backing-movement)
+An order can store a product identity. An address or offset into the inventory region cannot serve as that identity. Resolve the key under the selected version, mapping, type or role and permissions. A loan can survive backing movement even when a native address cannot. Resolve the target against the current backing before access. Remapping, unloading, switching versions or replacing native code must respect live dependencies. [Relationships between regions](GraphGrainedMemoryManagement.md#relationships-between-regions) · [Graph edges and backing movement](../spec/Regions.md#graph-edges-and-backing-movement)
 
 <a id="dl-09"></a>
 ### DL-09 — Compaction and backing-file publication
@@ -1258,20 +1258,20 @@ The route can store the identity of warehouse B, not an address or offset into t
 **Decision evidence:** retained facts/identities and query results agree before/after rebuilding; discarded state no longer occupies the new payload; interrupted publication has the outcome promised by DL-05.
 
 <a id="dl-10"></a>
-### DL-10 — Source, diagnostics and editing
+### DL-10 — Program graphs, diagnostics and editing
 
-**CoD¹ design direction:** the [domain author](../docs/Glossary.md#domain-author) is the human and the agent together. The agent creates the typed program graph and renders it as an [interactive 2D interface](SemanticEditing.md#interactive-review). The human inspects examples, challenges a branch and confirms the revised behavior. The interface, source and executor must refer to the same program revision.
+**CoD¹ design direction.** The human and the agent work together as the [domain author](../docs/Glossary.md#domain-author). They write, maintain and run the HLVM interpreter and the programs that construct and revise its program DBMR. The interpreter source defines the meaning of the operations. The construction and editing source specifies which operations the graph uses and how they connect. The typed graph carries the complete business logic.
 
-**Question:** How can a person trace an operation on screen to its definition, change the rule with the agent and inspect the consequences before publication?
+How can a person trace an operation on screen to its definition, change a rule with the agent and inspect the consequences before publication?
 
-- Decide surface notation after representative semantic examples exist. Existing YAML conversions are useful references, not an automatically selected language syntax.
-- Distinguish readable partial projections from complete reconstructible source. Define how identity, sharing, cycles, bindings, imports, versions, comments and provenance survive a full round trip.
-- Connect interactive previews, diagnostics, completion, hover, definition navigation and semantic edits to the same checked definitions. Distinguish screen positions and source locations from stable semantic identity.
+- The agent renders the graph as an [interactive 2D interface](SemanticEditing.md#interactive-review). The human can inspect examples, challenge a branch and confirm the revised behavior. Record every graph edit in the source of the program that constructs or revises the DBMR. Run that program to produce a private candidate.
+- Export readable textual code from the graph for inspection only. It is neither compiler input nor an editing format. Preserve identity, sharing, cycles, bindings, imports, versions, comments and provenance across persistence and reload. Optional YAML conversions have a separate I/O contract.
+- Derive the changes shown in both the text and the 2D view from the [structural difference](SemanticEditing.md#structural-diff) between graph revisions. Reuse the identities of checked definitions for previews, diagnostics, completion, hover and navigation. Distinguish screen positions and source locations from those identities.
 - Specify a bounded first editing workflow, including version conflicts and failed checks. Decide what is needed for the first language milestone versus later IDE integration.
 
 The native source prototype reports selected implementation contexts alongside ambiguous method candidates and identifies the selected procedure declaration when a function demands an effectful method. These are source/checker diagnostics, not an implemented semantic-graph IDE protocol.
 
-**Decision evidence:** render and reload a shared graph with imports. In the [warehouse example](SemanticEditing.md#interactive-review), select the shared fallback and show both routes that use it. Ask the agent to change only retail. In the revised view, try a refusal at each entry and inspect the requests without making a live reservation. Check that equivalent text and structural edits yield the same change and useful diagnostics. The current C++ clangd acceptance does not establish these future DSL capabilities.
+**Decision evidence.** Persist and reopen a shared graph with imports. In the [reconciliation example](SemanticEditing.md#interactive-review), identify both users of a shared rule. Revise the editing program and run it on a private draft. Both views must show the same change to the shared target and both affected uses. Moving a card alone leaves the graph unchanged. Preview the results without writing to the live ledger. The current C++ clangd acceptance does not establish these future DSL capabilities.
 
 #### Definition doclets
 
@@ -1343,7 +1343,7 @@ Candidate observations to agree during discussion:
 4. State visibility, statistics and any selected persistence/commit outcomes match the specified model, including its explicitly selected failure cases.
 5. Rebuilding preserves retained identities, graph relationships and query results while removing the state the retention policy permits discarding.
 6. One business program runs under reference and optimized interpretations, with the same defined semantics and explicitly bounded numerical differences where relevant. Persisting/reloading state is a separate acceptance item if included in the milestone.
-7. A source round trip and a foreign caller exercise the same checked semantics, at the scope selected for the milestone.
+7. Check that saving and reopening the graph preserves the behavior a foreign caller observes within the selected milestone.
 
 This first local example is a possible intermediate milestone. A single domain cannot establish the [two-domain integration target](#checking-two-domains-together). When to introduce the second domain remains open.
 
@@ -1351,17 +1351,17 @@ This first local example is a possible intermediate milestone. A single domain c
 
 #### Checking two domains together
 
-Use the same [warehouse routes](ComprehendOnDemand.md#warehouse-routes) throughout. These are platform design targets, not claims of compiler coverage.
+Follow one order through the two independently maintained [order and inventory models](#binding-orders-to-inventory). These targets describe the platform design. Compiler coverage is tracked separately.
 
 1. Check kinds, signatures and instruction connections. Reject invalid combinations. In the reference interpretation, distinguish acceptance, explicit refusal and service failure.
-2. Open order and inventory regions together with an [explicit mapping](#binding-orders-to-inventory). Reject incompatible images or mappings. After reopening the route graph, both entries must still point to one fallback, yet two orders reaching it must issue separate requests.
-3. Run the same graph with a preview handler and an authorized live handler, checking each against its own contract. Reject missing capabilities. For fixed inputs and replies, compare request traces, results and failures with the reference interpretation.
+2. Open the two regions in one process. Select an explicit product mapping and packaging rule. Reject incompatible images or mappings. After reopening the graph, references to a shared conversion rule must still designate the same target. Separate orders retain their own inputs, state and reservation requests.
+3. Use the native HLVM to run the same graph with a preview handler and an authorized live handler. Check each against its own contract. Reject missing capabilities. Fix the inputs, relevant mappings and replies when comparing request traces, results and failures with the reference interpretation.
 4. Have a running service select domain models for composition, check their signatures at compilation and run the resulting image. Separately run a new graph of familiar instructions on the existing executor without recompilation.
-5. [Round-trip, edit and publish](SemanticEditing.md) the shared graph and its imports. Try equivalent text and structural edits to the mapping. Let the human inspect the effect on an order in the revised 2D view. Exercise competing edits from one base. A conflict must leave published versions intact.
+5. Change the mapping through the source of the DBMR editing program. [Review the resulting graph](SemanticEditing.md#structural-diff) in both the textual and 2D views. Exercise competing edits from one base. A conflict must leave published versions intact.
 
-This exercise isolates [request traces and shared identities](ComprehendOnDemand.md#先证明消解闭包保留了什么). Compare applicable execution paths against the business contract, not just each other. At an external mapping boundary, check [which relationships survived a write](ComprehendOnDemand.md#ogm-save) separately from [the cost of repeated queries](ComprehendOnDemand.md#orm-query).
+For specialized machine code, the [research goal](ComprehendOnDemand.md#verification-triggers) is to run the verification rules before every execution, including reuse. Execution requires evidence that the code meets the business specification and constraints under the current conditions. Compare each applicable path with the business contract. At an external mapping boundary, check [which relationships survived a write](ComprehendOnDemand.md#ogm-save) separately from [the cost of repeated queries](ComprehendOnDemand.md#orm-query).
 
-When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time and actual reuse counts when comparing specialization with direct interpretation.
+When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time, verification costs per run and actual reuse counts when comparing specialization with direct interpretation.
 
 <a id="dl-14"></a>
 ### DL-14 — Symbols and dynamic call paths

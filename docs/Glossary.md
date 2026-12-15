@@ -31,21 +31,23 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 #### Design stages
 
-The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-stages): a traceable path from business intent to native execution and back. They do not count compiler passes or identify [language releases](https://github.com/e-wrks/cod-lang/releases).
+The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-stages): a traceable path from business intent to native execution and back. They do not count compiler passes or identify [language releases](https://github.com/e-wrks/cod-lang/releases). The same business system, including its participants, remains in operation as the versions and number of deployed software instances evolve.
 
 | Term | Scope |
 | --- | --- |
 | [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Language and platform design for human–agent authorship, interactive review and direct execution of typed program graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-2-proofs). |
-| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling that verified implementation to target machine code on demand. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent, [explaining it with proofs](../design/ComprehendOnDemand.md#cod-2-proofs) and using the Comprehension language to express and execute [rules that trigger verification](../design/ComprehendOnDemand.md#verification-triggers). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling a verified implementation on demand. Before every run, specialized code must be shown to satisfy the business specification and constraints under the current conditions. |
 
 #### Domain author
 
-In CoD’s design, the **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward, the agent creates the [program graph](#program-graph) and renders it as an interactive 2D interface. The human supplies business intent, tries cases, requests revisions and confirms the meaning of the reviewed version. Confirmation is distinct from checking a proof, authorizing publication or executing a live operation.
+The **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward they write, maintain and run two kinds of programs. The [HLVM](#hlvm) interpreter source defines what domain operations mean. The source of the programs that build and revise the [program DBMR](#dbmr) specifies which operations to use and how to connect them.
+
+The agent renders the [program graph](#program-graph) as an interactive 2D interface. The human tries cases, requests revisions and confirms the meaning of the reviewed version. Confirmation is distinct from checking a proof, authorizing publication or executing a live operation.
 
 Using a system does not require authoring its programs. A clerk can flag a single discrepancy without knowing how the system calculated it. When the clerk and agent define how to handle future discrepancies, they are authoring a domain program together.
 
-[The till example](../design/Manifesto.md#cod-stages) · [Learning to author a rule](KnowYourJobDeeper.md#everyday-programming) · [Reviewing a warehouse route](../design/SemanticEditing.md#interactive-review)
+[The till example](../design/Manifesto.md#cod-stages) · [Learning to author a rule](KnowYourJobDeeper.md#everyday-programming) · [Reviewing a change to a shared rule](../design/SemanticEditing.md#interactive-review)
 
 ### Modules and identity
 
@@ -169,13 +171,13 @@ An **owner root requirement** names a root needed at placement. A **root binding
 
 A **directed graph admitting cycles** (DCG) permits shared targets and cycles. A particular graph may be acyclic.
 
-[Shared fallback example](../design/ComprehendOnDemand.md#warehouse-routes) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+[Shared rule](../design/SemanticEditing.md#interactive-review) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
 
 #### Program graph
 
-A **program graph** represents a domain program with typed instructions and their connections. For example, a warehouse instruction can point to the next instruction to try after an explicit refusal. A compatible [HLVM](#hlvm) executes the graph. Its interactive view and readable source refer to the same nodes and edges, independently of their positions on screen.
+In CoD¹ a typed **program graph** carries the complete business logic. A compatible [HLVM](#hlvm) executes the graph in its domain vocabulary. Both the interactive view and **readable textual code** (可阅读文本代码) are derived from the same graph revision. The exported text is read-only. All graph edits are written in the source of the programs that construct or revise the DBMR. The HLVM interpreter source defines what the instructions mean.
 
-[Example with a shared instruction](../design/ComprehendOnDemand.md#warehouse-routes) · [Text and graph edits](../design/SemanticEditing.md#两种编辑入口)
+[Program and execution](../design/ComprehendOnDemand.md#program-execution) · [Structural differences and their presentation](../design/SemanticEditing.md#structural-diff)
 
 #### Regional GADT
 
@@ -193,7 +195,7 @@ A **disk-backed memory region** (DBMR) stores a graph in a file that can be mapp
 
 A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler).
 
-[Native execution](../design/ComprehendOnDemand.md#warehouse-routes) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
+[Native execution](../design/ComprehendOnDemand.md#program-execution) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
 
 #### DSDS
 
@@ -425,7 +427,7 @@ A **handler** supplies the implementation of an effect request. For a procedure 
 | `behave @p(args)` | Installed handler | Current |
 | `perform @p(args)` | Installed handler | Required bindings saved at installation and replayed for this call |
 
-[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/ComprehendOnDemand.md#warehouse-routes) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
+[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/ComprehendOnDemand.md#program-execution) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
 
 <a id="bottom-returning-here-symbol"></a>
 

@@ -408,8 +408,8 @@ one reached through a network adapter. These are application roles. A client fol
 its job or attempt identity and a typed reply endpoint. Reusing the same physical thread or
 process for another job gives the former client no authority over that job. Each Actor has its
 own dedicated OS thread and dynamic context. A simulation or a live service can interpret the
-same typed operation. The [warehouse routes](ComprehendOnDemand.md#warehouse-routes)
-illustrate how one program serves distinct executions and environments.
+same typed operation. The [execution model](ComprehendOnDemand.md#program-execution)
+distinguishes the program, invocation state, domain mappings and handlers.
 
 The following names describe **application message families**, not selected CoD declarations or
 builtin messages. Fields are design questions made concrete for review.
