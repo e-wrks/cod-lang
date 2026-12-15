@@ -191,7 +191,7 @@ Preserve early exits, value returns and returns from a single-brace supplied cal
 lexical caller. In a func or full-scope `{{ ... }}`, also check the tail that deletion would expose:
 
 ```cod
-func set_count(ref n:UInt64 in O) where {owner O} {
+func set_count(ref n:UInt64 in O) where [owner O] {
     n <- 1:UInt64;
     return
 }

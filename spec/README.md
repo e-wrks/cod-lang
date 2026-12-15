@@ -2,6 +2,8 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+**Source change since [v0.4.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0).** In this working text, enclose every declaration's `where` list in square brackets, including a single item. Replace the two delimiters of the old list together. Keep the braces of the body and of default expressions. There is no compatibility period. See [declaration and call clauses](Calls.md#declaration-and-call-clauses), [forwarded lexical placement](Calls.md#forwarded-lexical-placement) and [type literals](Source.md#type-literals).
+
 | Chapter | What to look up |
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |

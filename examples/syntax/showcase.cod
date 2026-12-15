@@ -25,7 +25,7 @@ export const func AsciiBinCode.hash() -> UInt64 {
 }
 
 export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
-    where {const owner L, const owner R} {
+    where [const owner L, const owner R] {
     return equal_codes(a:String, b:String)
 }
 
@@ -125,7 +125,7 @@ export data Shipment
     }
 
 """Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
-default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
+default export func cartons_sent(shipment:const Shipment in O) -> UInt64 where [const owner O] {
     case shipment of {
         Dispatched { val cartons <- } -> cartons
         Queued -> 0
@@ -168,7 +168,7 @@ func PickupRate(base:UInt64, extra:UInt64, pickup:UInt64) {
 
 const func ShippingRate.@minimum_fee() -> UInt64 { self.base_fee }
 
-func (const ShippingRate in O).base_view() -> ref const UInt64 in O where {const owner O} {
+func (const ShippingRate in O).base_view() -> ref const UInt64 in O where [const owner O] {
     self.base_fee
 }
 
@@ -201,6 +201,21 @@ val handling_minimum <- Handling::minimum()            # 130
 val holiday_minimum <- HolidayParcel::minimum()        # 230
 val peak_with_handling <- PeakWithHandling::minimum()  # 260
 val unadjusted <- HolidayParcel::before_adjustments()  # 100
+
+## Keep the sample local and deliver the 230-cent holiday card to the checkout.
+data PriceCard { cents:UInt64 }
+
+func card(rate:Type[T]) -> ref PriceCard in there where [T <: BaseRate, owner there] {
+    return make PriceCard in there { cents <- T::minimum() }
+}
+
+func holiday_card() -> ref PriceCard in there where [owner there] {
+    const ref sample = card(BaseRate) where [here -> there]
+    assert sample.cents == 100
+    return card(HolidayParcel)
+}
+
+const ref offer = holiday_card()
 
 ## A configured predicate with a call operator.
 data WeightLimit { maximum:UInt64 }
@@ -295,7 +310,7 @@ func sum_indices(first:UInt64, past:UInt64) -> UInt64 {
 val sample_points:Slice <- first + 1 ..= last - 1 by stride
 val recent_values <- readings[.. last, column]
 
-func slice_step(selection:const Slice in O) -> Int64 where {const owner O} {
+func slice_step(selection:const Slice in O) -> Int64 where [const owner O] {
     case selection of {
         (.. by val step:Int64) -> step;
         _                      -> 1
@@ -401,7 +416,7 @@ ref fresh = make PageBytes(64, 0) in arena by noreuse
 ref picks = make WorkList() in (arena:CollectionStore { noreuse as reuser })
 
 ## The caller has established that the slot contains an initialized entry.
-func ready_entry(raw ref slot:Entry in O) -> ref Entry in O where {owner O} {
+func ready_entry(raw ref slot:Entry in O) -> ref Entry in O where [owner O] {
     return slot : ref Entry in O
 }
 
@@ -418,7 +433,7 @@ data HistogramFields {
     ptr examples:ReportField[ref Exemplar],
 }
 
-func snapshot(reading:const T in O) -> val T where {bits T, const owner O} {
+func snapshot(reading:const T in O) -> val T where [bits T, const owner O] {
     return reading
 }
 
@@ -496,7 +511,7 @@ const func BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
 proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
               report:const ReportRequest in O)
     -> action[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
-    where {owner O} {
+    where [owner O] {
     action book:[Quote -> BookingOutcome] from (@print) in O = limit
     action workflow = request >>= book >>= report
     return workflow
@@ -549,13 +564,13 @@ postpon { prepare_listener(@port) }
 # Fragments from the ordering vocabulary and its CLI client.
 default export knowhow CrossComparable[A,B] {
     default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 
 default export knowhow CrossEq[A,B] {
     """Check equality in the declared operand order."""
     default export proc cross_eq(a:const A in L, b:const B in R) -> bool
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 
 # In the CLI client, derive equality from the selected comparison when no CrossEq applies.
@@ -565,7 +580,7 @@ using "containers" zip
 using "string" String
 
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
-    prefix:bool) -> bool where {const owner S, const owner T} {
+    prefix:bool) -> bool where [const owner S, const owner T] {
     if (!prefix) return cross_eq(text, spelling)
 
     val matched:UInt64 <- 0
@@ -587,7 +602,7 @@ export view RuneIter[owner O] {
     val utf8_offset:UInt64,
 }
 
-export func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+export func (const String in O).iter() -> RuneIter[O] where [const owner O] {
     return { self -> source, 0 -> utf8_offset }
 }
 

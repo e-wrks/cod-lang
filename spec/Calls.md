@@ -19,9 +19,66 @@ Writing `own func` or `own proc` on any method opts its named ownerless family i
 
 A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package’s Git repository URL and stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](Regions.md#stable-receiver-identity)
 
+## Declaration and call clauses
+
+Write `where [item, …]` to declare binders and requirements. This spelling applies to functions and procedures, including methods, constructors, generators and bodyless requirements, to conditional knowhow implementations and to symbol declarations. It leaves the parameter lists of type families and knowhow heads unchanged. A clause contains at least one item. The braces following a complete declaration still delimit its body.
+
+```cod
+func hash_of(key:const K in O) -> UInt64 where [K <: Hashable, const owner O] {
+    return key.hash()
+}
+
+val h <- hash_of("A1") where [String -> K]
+```
+
+The invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
+
+| Form | Scope of the explicit arguments |
+| --- | --- |
+| `read(input) where [Expr]`, `source.read(input) where [Expr]`, `Reader::read(input) where [Expr]` | The invoked free, dotted or type-qualified operation. |
+| `rules[i](input) where [Expr]` | The invocation of the indexed result. |
+| `build() where [here -> there] (input) where [Expr]` | The first clause applies to the factory. The second applies to the returned callable. |
+| `visit(items) where [Item] (item) => { observe(item) }` | The call receiving the trailing supplier. |
+| `p <\|> q() where [T]` | Only the call to q. Write `(<\|>)(p, q) where [T]` to supply an argument to the operator. |
+
+The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
+
+**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
+
+**Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
+
+Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
+
+Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
+
+## Forwarded lexical placement
+
+A `func` or `proc` can declare `owner there` in its own `where` clause. This particular declaration introduces a placement role for a live full lexical owner. The spelling is contextual. Other owner declarations retain their ordinary meaning. Use `in there` for a target or result in that owner. The declaration must satisfy the ordinary [allocation authority rules](Storage.md#owner-qualified-construction), including a qualifying writable input or an independently declared target or action receiver result. It grants no access to the caller's local names.
+
+Bind the role once for each invocation that declares it.
+
+1. An explicit argument for this slot supplies the indicated live lexical owner. In particular `where [here -> there]` supplies the current full lexical owner. A regional owner cannot fill this lexical role.
+2. Otherwise, if the calling full scope itself declares `owner there`, pass its binding unchanged. This applies to every direct call to a declaring operation, including calls in operands and calls whose results are discarded.
+3. Otherwise supply the calling full scope's own `here`. There is no search through earlier activations.
+
+The called signature determines whether the role is present. A call to a declaration with only an ordinary `owner O` continues to use the existing inference rules, even inside a forwarding caller. When invoking through a callable contract, use the role visible in that contract. An already closed placement must still agree with its established actual owner. A single-brace group shares its surrounding scope. An unmarked helper or a fresh `{{ … }}` invocation starts a new scope. A synchronous single-brace supplier uses the placement of its lexical supplier, including when invoked through a helper. Installation of a dynamic symbol cannot change this binding.
+
+```cod
+func build() -> ref Tree in there where [owner there] {
+    const ref scratch = make Scratch in here {}
+    const ref probe = leaf() where [here -> there]
+    inspect(scratch, probe)
+    return assemble()
+}
+```
+
+If an unmarked `read` calls `build` and both `leaf` and `assemble` declare the role, `assemble` gets read's owner. Scratch and the probe use build's own owner. The override propagates through leaf's declaring callees. It ends with that call. In `pair(leaf(), leaf()) where [here -> there]` only pair receives the override. Both argument calls follow build's ordinary forwarding rule. Reject a required same-owner relationship if these placements disagree.
+
+`make T in here` always selects the current full lexical owner. Placement alone changes no lifetime. Reject a result retaining the local probe beyond build's exit. Retaining a grammar in a region still requires that region and valid edges within it. A deferred call keeps its prepared placement until execution. An [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) requires every needed owner and grant to survive retirement.
+
 ## Formal parameter packs
 
-In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `where {I, R..., A, X, F, owner O}`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
+In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `where [I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
 
 In an action signature, a final `R...` expands the bound pack into the input list. Match `[I, R... -> A]` against an independently selected action signature by taking its first input as I and binding R to its exact remaining inputs, possibly none. A niladic selection fails this pattern. An already bound pack must agree component by component. The closed signature retains each component’s mode, type, access, owner relationships and callable contract. The pack supplies no actual owner or allocation authority.
 
@@ -93,11 +150,11 @@ A module's symbol declaration gives the name its identity and contract. The tabl
 | Declaration | What it establishes |
 | --- | --- |
 | `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
-| `ref symbol @cell:UInt64 in O where {owner O}` | A required borrowed target. A writable installation permits updates to that target. |
-| `ptr symbol @limit:const UInt64 in O where {owner O}` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
-| `view symbol @parser:Parser[S,P] where {const owner S, owner P}` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
+| `ref symbol @cell:UInt64 in O where [owner O]` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr symbol @limit:const UInt64 in O where [owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `view symbol @parser:Parser[S,P] where [const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
-| `symbol @adjust:func(UInt64) -> UInt64 in O where {owner O}` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
+| `symbol @adjust:func(UInt64) -> UInt64 in O where [owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
 | `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
 | `region symbol @arena:State` | A scoped whole-region resource. |
@@ -107,7 +164,7 @@ For a procedure, both heads carry the same formal labels, types, modes, result, 
 
 On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
 
-The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where {region r:Root}` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
+The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where [region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
 
 Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
 
@@ -126,7 +183,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Borrowing a lexical record
 
-Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `where` clause. For example, `view symbol @parser:Parser[S,P] where {const owner S, owner P}` requires a single S for all source components and a single P for all session components of that `Parser`.
+Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `where` clause. For example, `view symbol @parser:Parser[S,P] where [const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
 
 **Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
 
@@ -246,7 +303,7 @@ For the selected signature, take the first implementation in the linearization. 
 | Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
 | Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
-| Explicit `ref/ptr symbol @x:T in S where {owner S}` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| Explicit `ref/ptr symbol @x:T in S where [owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | View symbol | [Borrow the lexical record's slots](#borrowing-a-lexical-record) with their declared access and owner relationships. Component writes follow ordinary lexical rules. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |

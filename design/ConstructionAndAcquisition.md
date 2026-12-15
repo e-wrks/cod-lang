@@ -13,7 +13,7 @@ R1 admits a concrete ADT as bits when its finite fixed representation recursivel
 
 Bits ADTs may occupy lexical or regional storage, including a region root. Fresh lexical bits construction belongs to the current full scope; an ordinary grouping block adds no owner. H-478 selects the same nominal pointer-bearing ADT in either domain, with same-owner fields and automatic addressing for its actual placement. Adding a reference field still invalidates dependent bits uses; lexical eligibility does not make the object an independent bits value. D-28 supplies the selected contract and H-438 owner-qualified construction, while exact layout/allocation transport and complete native coverage remain outstanding. Unsupported lexical layouts retain a diagnosed bits-only implementation fallback. No builtin graph-copy extension follows. The current compiler's product-only/scalar-bits subset is an implementation limit, not the language definition.
 
-Ordinary data construction uses `make T [in o]`. Exception construction requires an implicit handling owner under [D-17](ExceptionControl.md#exception-object-owners-and-release); intrinsic resource acquisition uses `make region`. Explicit `in o` selects the actual owner and a receiving-variable owner mismatch is a compile error. Equal root types or lifetimes do not establish owner equality. Reference binding preserves provenance and access. Independent bits materialization and explicit bits transfer remain distinct from readonly reference reception; scalar grouping projects independent bits under D-10-PARENS; scalar conditional reception follows the common result contract below. Under H-438, `where {owner o}` supplies allocation access when supported by at least one writable-target input; `where {const owner o}` forbids allocation and is required for all-readonly inputs. A callable may deliberately select const owner with writable inputs. Generic owner construction does not expose a regional root-policy reference or grant resource ownership.
+Ordinary data construction uses `make T [in o]`. Exception construction requires an implicit handling owner under [D-17](ExceptionControl.md#exception-object-owners-and-release); intrinsic resource acquisition uses `make region`. Explicit `in o` selects the actual owner and a receiving-variable owner mismatch is a compile error. Equal root types or lifetimes do not establish owner equality. Reference binding preserves provenance and access. Independent bits materialization and explicit bits transfer remain distinct from readonly reference reception; scalar grouping projects independent bits under D-10-PARENS; scalar conditional reception follows the common result contract below. Under H-438, `where [owner o]` supplies allocation access when supported by at least one writable-target input; `where [const owner o]` forbids allocation and is required for all-readonly inputs. A callable may deliberately select const owner with writable inputs. Generic owner construction does not expose a regional root-policy reference or grant resource ownership.
 
 `make const region` restricts access through the resulting region. Opening a published DBMR grants a readonly view of a validated image. Release closes that acquisition. All DBMR construction writes belong to a private builder. [DBMR modes](#dbmr-modes)
 
@@ -48,7 +48,7 @@ H-572 proposes a **structural result type**, restricted to callable results and 
 # Proposed result-type use; Node and each owner follow ordinary contracts.
 proc inspect(left:Node in A, right:Node in B)
     -> { count:u64, ref first:Node in A, ref second:Node in B }
-    where {owner A, owner B} {
+    where [owner A, owner B] {
     return { 2u64 -> count, left -> first, right -> second };
 }
 # Proposed receiving items; total, first and second already exist.
@@ -192,7 +192,7 @@ discards the result. [Owner-qualified construction](RegionalAndLexicalStorageRef
 **Preparation is distinct from delivery.** A return first prepares a candidate result, then the invocation completes its required cleanup. A later return can replace it; an applicable escaping failure can cancel/prevent delivery. Reuse D-17/D-23's completion rules and category-specific abandoned-result cleanup. A candidate can occupy caller-owned hidden storage without becoming the caller's visible receiving binding. Direct construction into final storage is an optimization only where it preserves these observations and valid outstanding borrows.
 
 ```cod
-proc inspect_value(x:u64 in O) -> u64 where {owner O} {
+proc inspect_value(x:u64 in O) -> u64 where [owner O] {
     defer { x <- 9u64; }
     return 7u64;
 }
@@ -220,7 +220,7 @@ Here ref describes the reference binding, var makes n a declared place alias of 
 ```cod
 data Node { value:u64, ptr next:Node }
 
-proc create(init ref var n:Node in O) where {owner O} {
+proc create(init ref var n:Node in O) where [owner O] {
     n = make Node in O { value <- 1u64; next = null; };
     n.value <- 2u64;
 }
@@ -236,7 +236,7 @@ The ordinary operators distinguish the places without another parameter modifier
 For ordinary target initialization, the existing reference parameter form suffices:
 
 ```cod
-proc fill(init n:Node in O) where {owner O} {
+proc fill(init n:Node in O) where [owner O] {
     n.value <- 1u64;
     n.next = null;
 }
@@ -285,7 +285,7 @@ The destination's ordinary role determines the promised write. Init does not mea
 For a pointer-slot destination, null is an initialized absence value with the already established owner:
 
 ```cod
-proc clear(init ptr var p:u64 in O) where {owner O} {
+proc clear(init ptr var p:u64 in O) where [owner O] {
     p = null;
 }
 
@@ -297,7 +297,7 @@ clear(output);  # Initializes the slot to null in arena; no target is allocated.
 This differs from a nullable borrowed target:
 
 ```cod
-proc maybe_fill(init ptr p:u64 in O) where {owner O} {
+proc maybe_fill(init ptr p:u64 in O) where [owner O] {
     if (p is not null) { p <- 0u64; } else {}
 }  # Reject: the null path completes normally without a target write.
 ```
@@ -305,7 +305,7 @@ proc maybe_fill(init ptr p:u64 in O) where {owner O} {
 Null/identity tests are permitted once the reference identity is available. An initializer can require a non-null ref, or use an ordinary failure/assertion path when no target exists; an exceptional exit owes no successful initialization. It cannot silently weaken init into an optional write. If an init reference slot is itself uninitialized, even a null test reads unavailable slot contents; initialize the slot before inspecting it. A bare reserved target identity remains usable without reading its unfinished payload.
 
 ```cod
-proc increment(init n:u64 in O) where {owner O} {
+proc increment(init n:u64 in O) where [owner O] {
     n <- n + 1u64;
 }  # Reject: reads the init payload before the promised write.
 ```
@@ -418,7 +418,7 @@ H-576 makes **cross-entry receiving write / borrowed-read overlap undefined beha
 ```cod
 proc views(a:u64 in O, b:u64 in O)
     -> { ref first:u64 in O, ref second:u64 in O }
-    where {owner O} {
+    where [owner O] {
     return { a -> first, b -> second };
 }
 val a:u64 <- 1u64;
@@ -742,7 +742,7 @@ A bare `ref a:Node` declares a binding slot. Executing `a = make Link in graph` 
 ```cod
 data Node = Link { key:u64, ref next:Node } | End {};
 
-func Link(k:u64, not init ref peer:Node in O) where {owner O} {
+func Link(k:u64, not init ref peer:Node in O) where [owner O] {
     assert k != 0u64;
     key <- k;
     next = peer
@@ -862,7 +862,7 @@ A readonly returned reference remains a reference to existing storage. `=` canno
 
 ```text
 proc watch(x:const u64 in O) -> ref const u64 in O
-    where {const owner O} { return x; }
+    where [const owner O] { return x; }
 
 ref n:u64 = 7u64;
 ref live:const u64 = watch(n);    # Retain n's target through a readonly view.
@@ -930,7 +930,7 @@ If a group fails, its incomplete bindings are not made available as successfully
 
 ```text
 data Holder { ptr saved:u64 }
-proc publish(x:u64 in r, holder:Holder in r) -> u64 where {owner r} {
+proc publish(x:u64 in r, holder:Holder in r) -> u64 where [owner r] {
     holder.saved = x;
     return 0u64;
 }
@@ -974,7 +974,7 @@ Ordinary allocation may grow private backing under the existing owner. Explicit 
 H-432 proposes a unified intrinsic with an explicit capacity argument. The current candidate shape is:
 
 ```text
-func resize(r:own region:R, new_cap:u64) -> own region:R where {R}
+func resize(r:own region:R, new_cap:u64) -> own region:R where [R]
 ```
 
 [The resize contract in D-28](RegionalAndLexicalStorageRefactor.md#explicit-resize-consumes-and-replaces-the-region) owns the replacement/lifetime boundary. The input's cleanup responsibility transfers at callee entry after argument evaluation/conversion. Success returns ownership of the resized replacement; old direct/external views do not follow it. H-431 explicitly retains ordinary cleanup if failure occurs after entry: release what the callee still owns, with no input ownership restored to the caller. Failure before entry has not transferred the input merely because a call expression began evaluating.

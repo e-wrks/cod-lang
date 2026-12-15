@@ -56,7 +56,7 @@ The declaration determines which value an installation must supply. In the follo
 
 ```cod
 func symbol @plain(x:u64)->u64;
-symbol @adjust:func(u64)->u64 in O where {owner O};
+symbol @adjust:func(u64)->u64 in O where [owner O];
 
 func identity(x:u64)->u64 { x }
 
@@ -138,7 +138,7 @@ check();
 The reference control binds two writable `u64` cells. The inner write survives scope exit in `second`. The next write reaches the restored target, `first`.
 
 ```cod
-ref symbol @cell:u64 in O where {owner O};
+ref symbol @cell:u64 in O where [owner O];
 proc check_reference() -> void {
     val first <- 10u64;
     val second <- 20u64;
@@ -218,18 +218,18 @@ view Parser[owner S, owner P] {
     const ref issue:Diagnostic in P,
 }
 
-view symbol @parser:Parser[S,P] where {const owner S, owner P}
+view symbol @parser:Parser[S,P] where [const owner S, owner P]
 here symbol @reject() -> ⊥
 
 func parser(source:const SourceBytes in S, lines:const SourceLines in S,
     ref run:ParseSession in P, issue:Diagnostic in P)
-    -> Parser[S,P] where {const owner S, const owner P} {
+    -> Parser[S,P] where [const owner S, const owner P] {
     return { source -> source, lines -> lines, run -> run, issue -> issue }
 }
 
 proc entered(limit:UInt64, source:const SourceBytes in S, lines:const SourceLines in S,
     ref run:ParseSession in P, issue:Diagnostic in P, result:InlineFrame in N)
-    -> bool where {const owner S, owner P, const owner N} {
+    -> bool where [const owner S, owner P, const owner N] {
     view p := parser(source, lines, run, issue)
     effect @parser = p
     effect @reject = () => { return false }
@@ -241,7 +241,7 @@ proc entered(limit:UInt64, source:const SourceBytes in S, lines:const SourceLine
 The function `parser` needs only the loans. The runner supplies [allocation authority](../spec/Storage.md#owner-qualified-construction) in P at installation. The binding of `run` is fixed and its target is writable. The rule can therefore request an expectation in P. A caller restricted to `const owner P` could still form the record but could not install this symbol.
 
 ```cod
-proc note(limit:UInt64, result:InlineFrame in N) -> void where {const owner N} {
+proc note(limit:UInt64, result:InlineFrame in N) -> void where [const owner N] {
     named(result.name, "note", "note name")
     val size <- decimal(limit, "note length", "note exceeds 3 bytes")
     skip_manifest_space(@parser.source, @parser.run)
@@ -250,7 +250,7 @@ proc note(limit:UInt64, result:InlineFrame in N) -> void where {const owner N} {
 }
 
 proc decimal(limit:UInt64, name:const String in L, overflow:const String in M)
-    -> UInt64 where {const owner L, const owner M} {
+    -> UInt64 where [const owner L, const owner M] {
     val value <- 0:UInt64
     if (!read_bounded_decimal_with_hint(@parser.run, @parser.source, @parser.issue,
         value, limit, name, overflow, name)) {
@@ -267,13 +267,13 @@ Here `named`, `expect` and `payload` use the same projections as `decimal` to ca
 H-561 confirms the owner-parameter source form and staged sound acceptance after H-560's cost review. A first implementation may accept common proved cases and reject unproved ones explicitly. The comparison below identifies shared work and incremental cost; it is not a claim that either reference-symbol form is implemented or that its complete proof/physical value path is qualified.
 
 ```cod
-ref symbol @current:u64 in S where {owner S};
+ref symbol @current:u64 in S where [owner S];
 
 proc bump() {
     @current <- @current + 1u64
 }
 
-proc increment(ref n:u64 in O) where {owner O} {
+proc increment(ref n:u64 in O) where [owner O] {
     effect @current = n;
     bump()
 }
@@ -296,7 +296,7 @@ The required invariants are the existing ones, applied to the selected actual ow
 - Each installation has one statically established owner association. Different calls or nested shadows may instantiate S differently; that does not authorize a single reference with an unresolved set of possible owners. Separate declarations spelling S do not acquire an owner-equality constraint. Recursive activations remain distinct unless their actual owners are proved equal; sharing resolution information by the spelling S would be incorrect.
 - Active bindings, hidden saved bindings, captured views and deferred uses must all stay within that owner's logical lifetime. Scope restoration restores the original target/owner association. Neither temporary shadowing nor copying a view erases the dependency.
 - Dereference uses the selected actual owner and locator, including the current lexical backing base when that backing can grow. Stack/register allocation, stable-address optimization and shared owner-resolution information remain available under D-28; no pointer ABI or mandatory per-reference owner allocation is selected.
-- Ref/ptr nullability, initialized-target requirements and access permissions remain unchanged. The corresponding `ptr symbol @optional:u64 in S where {owner S};` can receive `null in here` or a suitably named owner. Bare null supplies no evidence for a fresh unconstrained S; it must not acquire an owner from a previous installation or a later first non-null assignment. An independently established contextual owner may still supply ordinary null typing.
+- Ref/ptr nullability, initialized-target requirements and access permissions remain unchanged. The corresponding `ptr symbol @optional:u64 in S where [owner S];` can receive `null in here` or a suitably named owner. Bare null supplies no evidence for a fresh unconstrained S; it must not acquire an owner from a previous installation or a later first non-null assignment. An independently established contextual owner may still supply ordinary null typing.
 - Type-only inspection may use the declared reference/owner contract without reading a TLS binding; declaration alone supplies no installed actual owner. An owner binder does not grant owning access, a region root or lifetime extension. Ordinary owner-parameter permission inference still applies when a selected reference is passed to another callable. Functions remain unable to access dynamic bindings.
 - RHS preparation, failure, publication and restoration follow H-482. Saved owner information is restored on every completion path, before its own dependencies end; proof cannot repair an invalid program by reordering observable user cleanup. Target mutations and allocations performed by an RHS are not rolled back.
 
@@ -348,7 +348,7 @@ H-284/H-287 extends owner annotations to a set of symbolic object references:
 
 ```text
 symbol @o1:T1 in r, @o2:T2 in r
-  where {region r:RT};
+  where [region r:RT];
 
 effect @o1 = xxx, @o2 = yyy;
 ```
@@ -402,7 +402,7 @@ One `effect` directive can combine a bits value installation using `<-` with a b
 
 ```cod
 val symbol @level:u64;
-ref symbol @cell:u64 in S where {owner S};
+ref symbol @cell:u64 in S where [owner S];
 
 proc compare_installations() {
     val old <- 10u64;
@@ -539,7 +539,7 @@ Here a `Refrigerated` shipment carries a `cold_fee:u64` field. The public argume
 ```cod
 enum Service:u8 { Standard, Express }
 
-func surcharge(item:const Shipment in S, service:Service) -> u64 where {const owner S} of {
+func surcharge(item:const Shipment in S, service:Service) -> u64 where [const owner S] of {
     (cold:const Refrigerated in S, Express) => cold.cold_fee + 10u64;
     (cold:const Refrigerated in S, _)       => cold.cold_fee;
     (_, Express)                            => 10u64;
@@ -621,7 +621,7 @@ func stride((.. by val d:Int64)) -> Int64 { d }
 The direct pattern occupies an unnamed positional slot. Its field binders are local to the method body. A complete public header can give the whole selector an argument label, default or owner/access contract. Each arm then refines that slot under the same contract.
 
 ```cod
-func stride_code(s:const Slice in S) -> Int64 where {const owner S} of {
+func stride_code(s:const Slice in S) -> Int64 where [const owner S] of {
     ((..))                 => 0;
     ((.. by val d:Int64))  => d;
     ((.. by _))            => 2;
@@ -673,7 +673,7 @@ the author's intent. [Semicolon omission](#semicolon-omission-and-syntax-ux)
 The short installation writes the common result and owner clause once, after the symbol. Its declared procedure signature supplies the public input domain, including the nominal enum type of a member-pattern slot. Here the symbol accepts a readonly `Shipment` and returns `u64`. A `Refrigerated` shipment also has a `cold_fee:u64` field.
 
 ```cod
-effect @quote -> u64 where {const owner S} {
+effect @quote -> u64 where [const owner S] {
     (item:const Shipment in S)     => 10u64;
     (item:const Refrigerated in S) => { 10u64 + item.cold_fee }
 }
@@ -1125,7 +1125,7 @@ The installed body's `⊥` contract rules out normal feedback to the helper.
 
 ### Lexical calls and shadowing
 
-An inferred owner name in `where {owner o}` is a const lexical binding. Choose a different owner name if `o` already denotes a visible symbol. The owner’s ordinary access and allocation constraints still apply. [Owner bindings](RegionalOwnership.md#region-owners-with-root-policy-access)
+An inferred owner name in `where [owner o]` is a const lexical binding. Choose a different owner name if `o` already denotes a visible symbol. The owner’s ordinary access and allocation constraints still apply. [Owner bindings](RegionalOwnership.md#region-owners-with-root-policy-access)
 
 A [symbol identity name](#the-bare-symbol-name-at-runtime) remains visible throughout its lexical scope. Check incompatible declarations when introducing their names. Symbol reads, effect destinations, touch, direct calls, perform/behave, deferred operations and type inspection use the resolved declaration identity. A separately defined callable retains its own definition-site lookup.
 
@@ -1152,10 +1152,10 @@ Resolve overloads by the ordinary argument rules. Callable kind cannot distingui
 H-258 requires parameters and an explicit return type on a bodyless declaration; an untyped identity-only `function score;` is not supported. Generic declarations and methods use compile-time type parameters, including abstract upper bounds, and a final variadic parameter:
 
 ```text
-function score(x:T) -> i64 where T <: Metric;
-function combine(first:T, rest:T...) -> T where T;
-proc dispatch(first:T, rest:T...) -> void where T;
-function pair(x:T, y:U) -> i64 where {T, U};
+function score(x:T) -> i64 where [T <: Metric];
+function combine(first:T, rest:T...) -> T where [T];
+proc dispatch(first:T, rest:T...) -> void where [T];
+function pair(x:T, y:U) -> i64 where [T, U];
 ```
 
 A named definition can also register a [group of methods](#grouped-method-definitions-and-value-dispatch) under one public header. Type parameters are inferred from argument type evidence at a demanded call. Repeated occurrences constrain those types to agree; bounds use the caller's selected conformance information. A type parameter that cannot be inferred from inputs is diagnosed. Unique-most-specific dispatch compares signature constraints, including concrete types, bounds and repeated-variable relationships, independently of declaration order. Equally specific candidates remain ambiguous. A family may include fixed methods and one variadic implementation. Its pack length is runtime data. This bounded prototype does not supply generic ADT constructors, explicit type-argument calls or a complete higher-rank type system.
@@ -1271,7 +1271,7 @@ after preparation leaves the earlier selection intact. A write through any permi
 to the selected target is observable through every pack position that selected it.
 
 ```cod
-func update_both(items:u64 in O...) -> u64 where {owner O} {
+func update_both(items:u64 in O...) -> u64 where [owner O] {
     items[0u64] <- 12u64;
     items[1u64]
 }
@@ -1325,7 +1325,7 @@ Here sample returns u64. The call and its explicit discard execute before `tick`
 For `ptr p:Entity in O`, null matches no target type. **A successful `p isa Node` proves both that p is non-null and that its selected target is a Node.** The compiler makes both facts available wherever control flow establishes that result. With Entity and Node declared as in the assertion example below:
 
 ```cod
-func count_or_zero(ptr p:Entity in O) -> u64 where {const owner O} {
+func count_or_zero(ptr p:Entity in O) -> u64 where [const owner O] {
     if (!(p isa Node)) { return 0u64; }
     return p.count;
 }
@@ -1336,7 +1336,7 @@ A false result excludes Node for that selection. A nullable p might still be nul
 **Rebinding a ref or ptr slot invalidates the old target proof for subsequent reads of that slot.** This also applies when an intervening operation can rebind it through a declared place alias. A write to an ordinary payload field leaves the selection intact. A separately bound reference to the tested target keeps its own evidence for as long as its owner is live:
 
 ```cod
-func previous_count(ptr p:Entity in O, ptr other:Entity in O) -> u64 where {owner O} {
+func previous_count(ptr p:Entity in O, ptr other:Entity in O) -> u64 where [owner O] {
     if (p isa Node) {
         ref saved:Node in O = p;
         p = other;
@@ -1358,7 +1358,7 @@ type Entity;
 data Node <: Entity { count:u64 }
 data Edge <: Entity { weight:u64 }
 
-proc node_count(x:Entity in O) -> u64 where {owner O} {
+proc node_count(x:Entity in O) -> u64 where [owner O] {
     ref n = x:ref Node in O
     return n.count;
 }
@@ -1395,7 +1395,7 @@ Reference review: official Julia documentation and the v1.12.0 core implementati
 **Concrete-type selection (H-468/H-471).** Resolve the operation using concrete type evidence within the semantic specialization; an unconstrained type-parameter spelling does not force the assertion path. For example:
 
 ```cod
-func cast(x:T) -> UInt64 where {T} {
+func cast(x:T) -> UInt64 where [T] {
     return x : UInt64;
 }
 cast(7u32);     # Concrete UInt32 -> UInt64: lossless conversion, result 7.
@@ -1430,7 +1430,7 @@ Assertions remain semantically enforced in optimized builds. A debug-style flag 
 Successful normal continuation gains facts justified by the predicate, using the same sound flow reasoning as a true conditional branch. Initially support recognized predicates and common stable bindings rather than requiring a general theorem prover. Unknown proofs do not grant facts; the check may still run, while a later operation requiring an unproved property must follow its existing checking rules. In particular:
 
 ```cod
-proc checked_node_count(ptr p:Entity in O) -> u64 where {owner O} {
+proc checked_node_count(ptr p:Entity in O) -> u64 where [owner O] {
     assert p is not null, "node required";
     ref n = p:ref Node in O   # The preceding assertion established non-nullness.
     return n.count;
@@ -1662,7 +1662,7 @@ Request position does not move or duplicate evaluation. Explicit value expressio
 **Generic inference from defaults (H-476/H-477).** After unique overload selection, a default used by omission or explicit `-> parameter` may supply its independently established expression type to complete generic parameter inference. This is the same parameter-initialization contract in both cases:
 
 ```cod
-func seed(x:T { 0u64 }) -> T where {T} {
+func seed(x:T { 0u64 }) -> T where [T] {
     return x;
 }
 seed();          # T = u64 from the used default's established type.
@@ -2092,7 +2092,7 @@ Acceptance checks inaccessible parameter/local/loop names before execution, incl
 
 ### Clause words and lexical variable names
 
-In an owner position, `in handle` always selects the read-only [native C virtual owner](NativeInterop.md#native-c-as-a-virtual-owner). Reserve `handle` as an owner name. Diagnose an owner declaration such as `where {const owner handle}` at the declared name. A named owner role can use `where {const owner S}` and `in S`. An ordinary value parameter such as `handle:UInt64` is valid. The word `native` follows ordinary name lookup.
+In an owner position, `in handle` always selects the read-only [native C virtual owner](NativeInterop.md#native-c-as-a-virtual-owner). Reserve `handle` as an owner name. Diagnose an owner declaration such as `where [const owner handle]` at the declared name. A named owner role can use `where [const owner S]` and `in S`. An ordinary value parameter such as `handle:UInt64` is valid. The word `native` follows ordinary name lookup.
 
 `from` and `throws` are ordinary identifiers wherever a name is expected. Recognize them as clause words in the grammatical positions for a module source, an exception cause or a callable's checked-failure declaration. Name visibility does not choose the parse. An explicit `rethrow from (cause);` keeps its cause-clause meaning even when a callable or type named from is in scope. An exception type actually named from can be constructed unambiguously with `make exception from(...)`.
 
@@ -2512,14 +2512,14 @@ For example, a container of two station IDs can offer both through its call oper
 ```cod
 data Stops { first:u64, second:u64 }
 
-func (const Stops in O).(())() yields u64 where {const owner O} {
+func (const Stops in O).(())() yields u64 where [const owner O] {
     yield(self.first);
     yield(self.second);
 }
 
 # Equivalently, write this definition in place of the one above.
 func (const Stops in O).(())(here emit(id:u64) -> void)
-    -> void where {const owner O} {
+    -> void where [const owner O] {
     emit(self.first);
     emit(self.second);
 }

@@ -10,13 +10,13 @@ For an ordinary scalar type T, `-> T` returns independent evaluated bits. An exp
 An explicit `-> ref T in O` returns a non-null view of existing live storage. `-> ref const T in O` restricts target access; it does not freeze the target. `-> ptr T in O` retains the separately confirmed nullable-view contract. `-> T in O` means `-> ref T in O`, and `-> const T in O` means `-> ref const T in O`. Only bare T, without an owner or reference mode, defaults to val. A val result carries no owner restriction or association: `-> val T in O` is invalid. The storage later holding those bits still has a lifetime, which constrains references to that storage; it is not an owner attached to the independent value. Under H-439/[D-28 identity contract](RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator), a named val variable or a borrow of it supplies an existing storage target for is; an independent arithmetic or val-returning call result does not. Identity comparison allocates no temporary. Thus val n followed by ref r = n preserves n is r, whereas a separate copied val has a different target. H-440 null tests retain the pointer’s owner without reading that target.
 
 ```text
-proc value(x:u64 in o) -> u64 where {owner o} {
+proc value(x:u64 in o) -> u64 where [owner o] {
   return x;
 }
-proc increment(x:u64 in o) -> u64 where {owner o} {
+proc increment(x:u64 in o) -> u64 where [owner o] {
   return x + 1u64;
 }
-proc view(x:u64 in o) -> ref u64 in o where {owner o} {
+proc view(x:u64 in o) -> ref u64 in o where [owner o] {
   return x;
 }
 ```
@@ -86,7 +86,7 @@ Return preparation installs a new result only after evaluation and conversion su
 For a borrowed result, the corresponding private operation selects and retains the target, actual owner, access and required type evidence, without copying the target payload. Later rebinding of the source reference does not change this selected target. Writes to the target remain observable. A nullable ptr result also retains absence without a target read. The target owner must survive cleanup and subsequent caller use; a caller-side copy cannot repair an invalid escaping borrow.
 
 ```text
-proc select(a:u64 in o, b:u64 in o) -> u64 in o where {owner o} {
+proc select(a:u64 in o, b:u64 in o) -> u64 in o where [owner o] {
   ref p = a;
   defer { p = b; a <- 9u64; };
   return p;

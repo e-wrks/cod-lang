@@ -93,7 +93,7 @@ The policy procedure borrows both the manager and the item in the same O. The vo
 
 ```cod
 export type Reuse
-export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where {T, owner O}
+export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where [T, owner O]
 ```
 
 A collection binds its actual manager at construction. Rebinding the root later affects new instances. Existing instances keep using their selected manager. The intrinsic `noreuse` policy obtains fresh storage and retains no offered extent. [Examples with two managers in one region](../design/ReuseImplementationPlan.md#required-manager-shape)

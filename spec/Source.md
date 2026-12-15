@@ -18,10 +18,29 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 
 - `#` begins a line comment outside a literal. `//` is reserved for the fixed-width fraction syntax. A line break between tokens has the same grammatical role as horizontal whitespace. Inside a multiline string the line break is content.
 - Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions.
-- Brackets on a type name apply its ordered arguments, as in `array[Int64, SheetRow]`. In an expression, `adjustments[row]` is an indexed operation. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value.
+- Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
+- Use `where […]` for a declaration's binders and requirements and for an invocation's explicit generic arguments. The preceding declaration or call determines the role. A braced or unbracketed clause is invalid. [Declarations and calls](Calls.md#declaration-and-call-clauses)
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
+
+## Type literals
+
+In an operand position, a name resolving to a type T denotes the sole value of the intrinsic type `Type[T]`. A type parameter denotes its actual type after substitution. A type family must select a member, including any declared defaults. An unapplied family with required arguments is invalid. For example, `vector[UInt8]` as an operand denotes the literal for the same member as `vector[UInt8,UInt32]`. All ordinary requirements for a valid, visible type still apply. A knowhow constraint is ineligible.
+
+Resolve the name in ordinary scope before interpreting the operand. A nearer value binding keeps its meaning. A resolved type takes precedence over [expected enum member lookup](#expected-enum-members). A type annotation, a construction head, a case pattern and the qualifier in `T::m()` retain their own grammars.
+
+| Head and following brackets in an expression | Reading |
+| --- | --- |
+| Type family, e.g. `Choice[L,R]` | Apply the family. Check arity, modes and arguments as for the corresponding type. |
+| Element type, e.g. `Int64[3, -2]` | Form a typed static array, including the [Rune literal rule](#static-rune-arrays). |
+| Value, e.g. `rules[Identifier]` | Perform an indexed read. The index can itself be a type literal. |
+
+Keep the head and bracket contents available until the applicable form is known. Failure of the selected form gives an error there. Following parentheses invoke the result. In particular `parser[T](input)` on a value indexes first, even if the receiver also has a generic call operator. To supply a call argument for its type binder use `parser(input) where [T]`.
+
+`Type` in `Type[T]` denotes the intrinsic singleton family. Its member identity follows T, including the arguments and modes of a member type. A renamed selection preserves the canonical identity and its selected interpretation. Literals of distinct types remain distinct even when the types have the same representation. The literal can be bound by value, passed, returned and matched against a formal such as `Type[K]`, which provides K for ordinary inference. It has no instance payload, lends no authority over an owner mentioned in T and requires no runtime type descriptor. No conversion to or from an instance of T is implicit.
+
+Evaluating a type literal performs no construction or user call. A library can require and explicitly call [a type-qualified operation](Calls.md#type-qualified-methods) such as `K::value()`. The name `value` has no intrinsic meaning. Passing the same literal to another operation imposes only that operation's own requirements.
 
 ## Module and definition doclets
 

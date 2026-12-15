@@ -12,17 +12,17 @@ default export enum Ordering:Int8 { LT = -1, EQ = 0, GT = 1 }
 
 default export knowhow Comparable[T] {
     default export proc cmp(a:const T in L, b:const T in R) -> Ordering
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 
 default export knowhow CrossComparable[A,B] {
     default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 
 default export knowhow CrossEq[A,B] {
     default export proc cross_eq(a:const A in L, b:const B in R) -> bool
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 ```
 
@@ -49,4 +49,4 @@ The implication is specific to the `CrossComparable` and `CrossEq` identities de
 
 `CrossComparable[A,B]` describes comparison in the written direction for an ordered pair of types. A separately selected adapter can compare String with a function-traversable `R <: Iterable[Rune]` lexicographically. Compare successive Runes in scalar order. The first unequal pair decides; when all common pairs are equal, compare the remaining lengths by exhaustion. This gives `LT` for both `"--ru"` and `"--pu"` against `Rune["--run"]`. Only the former matches the start of the spelling. A reverse implementation can be published explicitly by exchanging the operands and interchanging `LT` and `GT`, preserving `EQ`. The forward block supplies only its declared direction.
 
-A generic author can write `where {A, B, CrossComparable[A,B]}` and invoke `cross_cmp(a,b)` on the two independently owned operands. Calls need a unique applicable implementation in the selected world. Selecting a renamed re-export of the adapter preserves its contract and contribution. Selecting only the vocabulary, or an unrelated family also named `cross_cmp`, leaves this particular text comparison unsatisfied. Two distinct equally applicable adapters in the same interpretation make the demand ambiguous. The current callable-kind and effect checks apply after selection. A procedure implementation can support a transaction-backed cursor in a procedural caller. The functional text adapter requires function-callable cursor operations at its actual specialization. [Knowhow constraints](../Calls.md#knowhow-constraints-and-free-operations) · [Worked module example](../../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
+A generic author can write `where [A, B, CrossComparable[A,B]]` and invoke `cross_cmp(a,b)` on the two independently owned operands. Calls need a unique applicable implementation in the selected world. Selecting a renamed re-export of the adapter preserves its contract and contribution. Selecting only the vocabulary, or an unrelated family also named `cross_cmp`, leaves this particular text comparison unsatisfied. Two distinct equally applicable adapters in the same interpretation make the demand ambiguous. The current callable-kind and effect checks apply after selection. A procedure implementation can support a transaction-backed cursor in a procedural caller. The functional text adapter requires function-callable cursor operations at its actual specialization. [Knowhow constraints](../Calls.md#knowhow-constraints-and-free-operations) · [Worked module example](../../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)

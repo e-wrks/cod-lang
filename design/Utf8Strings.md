@@ -35,7 +35,7 @@ The booter compares a borrowed `CString` argument with a `String` option spellin
 A string cursor needs two things with different lifetimes. Its fixed binding selects the text in the source owner. Its mutable offset lives with the cursor in the calling scope. In the `RuneIter` example, `String.iter` receives a readonly source and returns both components by label. A `CString` widened to `String` keeps its original owner. A procedure can update the lexical offset even when all it can do to the selected text is read it. For example, an advance method that has decoded a valid scalar can pass its width to this helper. [View declaration and owner roles](../spec/Storage.md#lexical-records) · [Labelled results and explicit duplication](../spec/ResultsAndCleanup.md#lexical-record-results)
 
 ```cod
-proc advance_offset(view it:RuneIter[O], width:UInt64) -> void where {const owner O} {
+proc advance_offset(view it:RuneIter[O], width:UInt64) -> void where [const owner O] {
     it.utf8_offset <-:+ width
 }
 ```
@@ -60,7 +60,7 @@ For example, a manifest library can intern filenames in its destination region. 
 data ManifestEntry { ref filename:const String }
 
 proc (<-)(dst:ManifestEntry in D, src:const String in S) -> void
-    where {region D:FilenamePool, const owner S} {
+    where [region D:FilenamePool, const owner S] {
     dst.filename = intern_filename(D, src);
     return;
 }
@@ -78,7 +78,7 @@ data Finding = Named { name:String } | Missing {};
 
 # An ordinary library method for installing text already owned by D.
 proc (<-)(init val var out:String in D, text:const String in D)
-    -> void where {const owner D} {
+    -> void where [const owner D] {
     out = text;
     return;
 }
@@ -102,7 +102,7 @@ For example, a general library can select the following policy for a writable en
 
 ```cod
 proc (<-)(dst:Entry in D, input:const String in S) -> void
-    where {owner D, const owner S} {
+    where [owner D, const owner S] {
     dst.name = make String(input) in D;
     return;
 }
@@ -131,13 +131,13 @@ Consider the LLVM output provider (planned `e-wrks/cod-seed`). The launcher supp
 ```cod
 # NativeLLVM.cod
 proc "C" llvm_emit_object(handle session:LLVMSession in L, output:const CString in P)
-    -> u8 where {owner L, const owner P};
+    -> u8 where [owner L, const owner P];
 
-proc emit_default(handle session:LLVMSession in L) -> u8 where {owner L} {
+proc emit_default(handle session:LLVMSession in L) -> u8 where [owner L] {
     return llvm_emit_object(session, "构建/结果.o");
 }
 proc emit_to(handle session:LLVMSession in L, path:const String in P)
-    -> u8 where {owner L, const owner P} {
+    -> u8 where [owner L, const owner P] {
     return llvm_emit_object(session, path:CString);
 }
 ```

@@ -121,7 +121,7 @@ proc local_views() -> void {
   }};
 }
 
-proc external_view(x:u64 in O) -> void where {owner O} {
+proc external_view(x:u64 in O) -> void where [owner O] {
   ptr p:u64 in O = null,  # Owner specified by the receiving declaration.
   ptr q:u64 = null in O,  # The literal supplies that same owner.
 }
@@ -166,7 +166,7 @@ Verify initialized reference targets, rejected nullable sources for required ref
 
 ### Nullable call boundaries and cyclic construction
 
-H-317 confirms RO-Q3: explicit ptr parameters and results forward nullable views without reading their targets. For example, `function find(table:Table in O, key:i64) -> ptr Node in O where {owner O};`. An explicit `ptr node:Node in O` parameter may test node is null without a target dereference; actual target access requires checked NPE unless the compiler proves non-nullness. Ref and default object results promise non-null targets. Forwarded views retain an explicit, live external owner even when null. Null does not erase lifetime, same-owner or access checks; this is separate from optional owned-region carriers.
+H-317 confirms RO-Q3: explicit ptr parameters and results forward nullable views without reading their targets. For example, `function find(table:Table in O, key:i64) -> ptr Node in O where [owner O];`. An explicit `ptr node:Node in O` parameter may test node is null without a target dereference; actual target access requires checked NPE unless the compiler proves non-nullness. Ref and default object results promise non-null targets. Forwarded views retain an explicit, live external owner even when null. Null does not erase lifetime, same-owner or access checks; this is separate from optional owned-region carriers.
 
 A nullable edge can close a cycle by rebinding to a ready target. A finite cycle of required refs can instead reserve both destinations in one group and pass each identity through a `not init ref` parameter during construction. Readability depends on completion of the required fields and targets. [In-place construction and failure cases](ConstructionAndAcquisition.md#in-place-construction-in-a-ref-group). The evaluation and ownership rules for pure knot-tying remain a [deferred design topic](ConstFunctionsAndTailCalls.md#knot-tying-as-a-pure-design-goal).
 
@@ -198,7 +198,7 @@ The same requirement follows a view through calls, returns, aliases and referenc
 
 ```text
 proc same_owner(a:u64 in O, b:u64 in O, first:bool)
-  -> u64 in O where {owner O} {
+  -> u64 in O where [owner O] {
   return if (first) { a } else { b };
 }
 
@@ -236,7 +236,7 @@ The two regions may both have the same root type. Type identity does not establi
 
 H-482 adds `ref/ptr symbol @name:T in @region_symbol`, including scalar T. Its effect installs a borrowed target with one actual owner selected from that region symbol at installation. This association survives later owner-symbol shadows and reference capture/restoration while the original owning region effect lives. Each new installation may select a different actual owner; any ordinary reference derived from an installed reference retains its selected owner rather than following future TLS rebinding. Null ptr effects retain owner context, and ref requires established non-nullness. Reads/writes retain target access and initialization obligations. Shared-owner symbol groups impose their separate equality constraint; naming one owner selector does not silently create such a group. Owner-resolution metadata and captures grant neither cleanup authority nor extra lifetime. D-10 specifies publication order, accepted consequences and rejection cases.
 
-H-277–H-281 distinguishes ordinary initialization-fixed `ptr` owners from symbolic bindings. Independent bits payloads reside directly in TLS and require `effect @bits <- rhs`. Explicit ref/ptr symbolic bindings borrow bits or object targets. H-561 adds `ref/ptr symbol @name:T in S where {owner S}`: each installation establishes S from the RHS's one proved actual owner, including lexical and ordinary regional owners without a prior owning-region symbol. Existing region-selector/group forms keep their additional constraints. Rebinding changes the selected TLS reference, not a stored graph edge or ownership responsibility. Active, hidden saved and captured references must all remain within their actual owner lifetimes. [Symbolic storage](SymbolicDynamicScope.md#owner-parameter-reference-symbols-and-implementation-cost) owns acceptance; unproved relationships reject, and exact proof/native mechanisms remain separate.
+H-277–H-281 distinguishes ordinary initialization-fixed `ptr` owners from symbolic bindings. Independent bits payloads reside directly in TLS and require `effect @bits <- rhs`. Explicit ref/ptr symbolic bindings borrow bits or object targets. H-561 adds `ref/ptr symbol @name:T in S where [owner S]`: each installation establishes S from the RHS's one proved actual owner, including lexical and ordinary regional owners without a prior owning-region symbol. Existing region-selector/group forms keep their additional constraints. Rebinding changes the selected TLS reference, not a stored graph edge or ownership responsibility. Active, hidden saved and captured references must all remain within their actual owner lifetimes. [Symbolic storage](SymbolicDynamicScope.md#owner-parameter-reference-symbols-and-implementation-cost) owns acceptance; unproved relationships reject, and exact proof/native mechanisms remain separate.
 
 ### Default parameters target callee-local storage
 
@@ -253,20 +253,20 @@ H-273 confirms the owner-generic spelling required by H-271. H-317 gives an expl
 ```text
 # Both external targets must have the same owner instance.
 function combine(dst:i64 in O, src:i64 in O)
-  -> void where {owner O};
+  -> void where [owner O];
 
 # Independent owner variables: equal or different instances are permitted.
 function copy_bits(dst:i64 in D, src:const i64 in S)
-  -> void where {owner D, const owner S};
+  -> void where [owner D, const owner S];
 
 # A returned view retains the external owner; the bool parameter is local.
 function choose(a:Node in O, b:Node in O, second:bool)
-  -> Node in O where {owner O};
+  -> Node in O where [owner O];
 ```
 
 For example, `a:Node in O` and `ref a:Node in O` are equivalent parameters. An explicit external ptr accepts absence. Likewise, `second:bool` and `ptr second:bool` both target a callee-local copy. This applies to function and procedure signatures, including signature-only declarations. These forms are confirmed source syntax. The prototype accepts both regional and lexical storage for generic owner constraints.
 
-`in O` associates a parameter or borrowed result with an owner variable. `where {owner O}` and `where {const owner O}` introduce a fixed lexical owner binding in the callable body, alongside but distinct from type parameters. The binding is inferred per invocation and cannot be rebound. Introducing the owner binder fails if `O` already names a visible symbol identity. The fixed binding identity is distinct from the allocation-access qualifier: owner O permits allocation and const owner O forbids it under H-438. Neither extends a lifetime or grants intrinsic cleanup responsibility. H-437 shares necessary runtime owner information; no particular descriptor or ABI is mandatory. One O constrains all of its occurrences to one actual owner; distinct variables D and S do not assert inequality. A caller need not pass an owner-ID value: the compiler checks the arguments' tracked provenance. O is neither a type identity, a TLS symbol, nor a requirement for RTTI. The same source method can be specialized for different owner instances without erasing their distinction within a call.
+`in O` associates a parameter or borrowed result with an owner variable. `where [owner O]` and `where [const owner O]` introduce a fixed lexical owner binding in the callable body, alongside but distinct from type parameters. The binding is inferred per invocation and cannot be rebound. Introducing the owner binder fails if `O` already names a visible symbol identity. The fixed binding identity is distinct from the allocation-access qualifier: owner O permits allocation and const owner O forbids it under H-438. Neither extends a lifetime or grants intrinsic cleanup responsibility. H-437 shares necessary runtime owner information; no particular descriptor or ABI is mandatory. One O constrains all of its occurrences to one actual owner; distinct variables D and S do not assert inequality. A caller need not pass an owner-ID value: the compiler checks the arguments' tracked provenance. O is neither a type identity, a TLS symbol, nor a requirement for RTTI. The same source method can be specialized for different owner instances without erasing their distinction within a call.
 
 An annotation describes the referent's owner, not where the callee happens to store its pointer metadata. This permits deep forwarding and same-owner graph operations while preserving the original lifetime. Borrowed results must name an owner that survives the call; returning a view into default callee-local bits is invalid. A separate owner parameter can also represent an external lexical scope, so the mechanism is not limited to regions. A borrowed pointer's owner annotation never grants whole-region ownership or extraction rights.
 
@@ -275,18 +275,18 @@ An annotation describes the referent's owner, not where the callee happens to st
 For an ordinary formal, `x:T in O` means `ref x:T in O`. Both spellings bind the same non-null, initialized target under the same actual owner. They have one callable signature in declarations, definitions, callable types, forwarding and overload checking. Spelling both versions cannot introduce a second method. A target-qualified `x:const T in O` requires only readonly target access. A leading `const` restricts the local binding. Explicit `ptr x:T in O` can receive a null selection under its established owner. Presence alone does not rank overloads.
 
 ```cod
-proc increment(n:u64 in O) -> void where {owner O} {
+proc increment(n:u64 in O) -> void where [owner O] {
     n <- n + 1u64;
     return;
 }
 
-proc maybe_increment(ptr p:u64 in O) -> void where {owner O} {
+proc maybe_increment(ptr p:u64 in O) -> void where [owner O] {
     if (p is not null) { increment(p); }
     return;
 }
 
 proc require_increment(ptr p:u64 in O) -> void
-    throws NullPointerException where {owner O} {
+    throws NullPointerException where [owner O] {
     increment(not null p);
     return;
 }
@@ -301,12 +301,12 @@ The prefix covers the supplied reference expression up to its argument boundary,
 Once prepared, the reference denotes its selected target even if a later argument rebinds the source slot. The target's actual owner must remain live and its locator resolvable through the call. A later ownership operation that invalidates that borrow rejects. Narrowing supplies only presence. Prove access, actual-owner compatibility and ordinary readable-target initialization independently. A selected reference grants neither a caller binding slot nor release responsibility. Dedicated `init`, `var`, handle and owner-free value forms retain their own contracts.
 
 ```cod
-func first_value(x:const u64 in O, tag:u64) -> u64 where {const owner O} {
+func first_value(x:const u64 in O, tag:u64) -> u64 where [const owner O] {
     return x;
 }
 
 proc observe(ptr p:u64 in O, other:u64 in O) -> u64
-    throws NullPointerException where {owner O} {
+    throws NullPointerException where [owner O] {
     return first_value(not null p, {{ p = other; return 0u64; }});
 }
 ```
@@ -321,7 +321,7 @@ A failed selection skips later arguments and callee entry. Earlier effects stand
 
 Owner qualifiers govern allocation in lexical and regional storage. A
 writable-target parameter or an independently established result returning a
-target or action receiver in O permits `where {owner O}`. The call must
+target or action receiver in O permits `where [owner O]`. The call must
 identify the actual owner and supply allocation authority for it. A callable
 may choose `const owner O` even with writable targets or a result in O.
 That role retains ordinary target access and forbids construction in O.
@@ -349,7 +349,7 @@ The `region r:NodeStore` binder requires an intrinsic structural region. A [nomi
 type PoolPolicy;
 region NodeStore { ref pool:PoolPolicy }
 func extend(node:Node in r) -> ref Node in r
-    where {region r:NodeStore} {
+    where [region r:NodeStore] {
     return allocate_neighbour(r, r.pool, node);
 }
 ```
@@ -366,9 +366,9 @@ Acceptance for the region-specific binder must use a root-policy method that all
 
 ### Structural roots on general owners
 
-A structural schema in `owner O:CollectionStore` qualifies either a structural region with matching roots or a full lexical scope that directly declares matching bindings. The schema selects by name, binding mode, required access and type, including established nominal conformance. For `ref reuser:Reuse`, a constructed manager must have the same actual owner as the container. A placement view can also supply intrinsic `noreuse` directly. A concrete manager may satisfy the declared `Reuse` interface. A nominal opaque region supplies no structural evidence. The existing `where {region r:CollectionStore}` continues to admit structural regions only.
+A structural schema in `owner O:CollectionStore` qualifies either a structural region with matching roots or a full lexical scope that directly declares matching bindings. The schema selects by name, binding mode, required access and type, including established nominal conformance. For `ref reuser:Reuse`, a constructed manager must have the same actual owner as the container. A placement view can also supply intrinsic `noreuse` directly. A concrete manager may satisfy the declared `Reuse` interface. A nominal opaque region supplies no structural evidence. The existing `where [region r:CollectionStore]` continues to admit structural regions only.
 
-A [family head](DomainLanguageDesign.md#element-modes-and-placement-in-a-family-head) can bind the placement owner by this rule. A callable can name the same requirement in `where {owner O:CollectionStore}` for an input in `O`. A managed collection retains its selected manager in a fixed reference field. Its methods read `self.reuser`, and a free helper reads the field of the collection it operates on. A shared owner parameter still identifies the storage owner of every argument constrained to it. The ordinary owner and target access checks still apply, including allocation restrictions through a const owner.
+A [family head](DomainLanguageDesign.md#element-modes-and-placement-in-a-family-head) can bind the placement owner by this rule. A callable can name the same requirement in `where [owner O:CollectionStore]` for an input in `O`. A managed collection retains its selected manager in a fixed reference field. Its methods read `self.reuser`, and a free helper reads the field of the collection it operates on. A shared owner parameter still identifies the storage owner of every argument constrained to it. The ordinary owner and target access checks still apply, including allocation restrictions through a const owner.
 
 For example, let a full scope directly declare `ref reuser:Reuse` selecting its own manager, then place a vector there. Ordinary grouping preserves that placement owner. Placing another vector in a fresh inner full scope requires that inner owner to qualify independently. Merely seeing the outer name or declaring a local ref to the outer manager supplies no such evidence. An inner caller operating on the already placed outer vector uses the manager selected for that vector at construction.
 
@@ -410,7 +410,7 @@ The recorded association is a semantic obligation. Known selections can reuse ex
 
 ### Shared owner constraints across symbolic references
 
-H-284 proposes `symbol @o1:T1 in r, @o2:T2 in r where {region r:RT};`, applying actual-region identity and root constraints to symbolic object bindings. This reuses owner relations without imposing ordinary ptr's permanently fixed target owner: a whole group may be shadowed into another suitable live region. The object references still require backing by a region symbol, and inferring r grants no ownership or new ambient region binding. [D-10](SymbolicDynamicScope.md#shared-region-symbol-declarations) records H-285's left-to-right RHS evaluation followed by joint installation, preservation of the effective same-owner relation, and H-286's rejection of incompatible partial replay. Explicit `touch @o2` includes the companion in the procedure's capture dependencies without accessing its object contents or extending its region lifetime. Existing region owner parameters and ordinary whole-region transfer rules are unchanged.
+H-284 proposes `symbol @o1:T1 in r, @o2:T2 in r where [region r:RT];`, applying actual-region identity and root constraints to symbolic object bindings. This reuses owner relations without imposing ordinary ptr's permanently fixed target owner: a whole group may be shadowed into another suitable live region. The object references still require backing by a region symbol, and inferring r grants no ownership or new ambient region binding. [D-10](SymbolicDynamicScope.md#shared-region-symbol-declarations) records H-285's left-to-right RHS evaluation followed by joint installation, preservation of the effective same-owner relation, and H-286's rejection of incompatible partial replay. Explicit `touch @o2` includes the companion in the procedure's capture dependencies without accessing its object contents or extending its region lifetime. Existing region owner parameters and ordinary whole-region transfer rules are unchanged.
 
 ### Region as a declaration keyword throughout the language
 
@@ -422,7 +422,7 @@ The declaration shape covers locals, explicit parameters, results and symbolic p
 
 | Role | Declaration form | Meaning and remaining boundary |
 | --- | --- | --- |
-| Inferred owner and actual region reference | `where {region r:NodeStore}` | Confirmed by H-275; infer r from arguments marked `in r`, check its root constraint and provide borrowed access. |
+| Inferred owner and actual region reference | `where [region r:NodeStore]` | Confirmed by H-275; infer r from arguments marked `in r`, check its root constraint and provide borrowed access. |
 | Explicit borrowed region parameter | `function edit(region r:NodeStore, node:Node in r) -> void` | The caller supplies r explicitly; the node must belong to that same instance. This also serves calls with no interior argument from which to infer a region. |
 | Borrowed local region binding | `region view:Pool = existing_region;` | No ownership acquisition; retain the actual region and its lifetime dependency. |
 | Owning local region binding | `own region packet:Packet <- make region(bytes -> capacity_hint) { sequence <- initial };` | The holder has the single transfer or release obligation under E4/E5. |
@@ -453,7 +453,7 @@ Acceptance should demonstrate same-owner local rebinding and rejection across ow
 
 ### Pointer and initialization obligations
 
-H-438 owner-qualifier checking and construction access remain to be integrated; the native evidence here does not establish that new contract. Ordinary `ptr` bindings retain target storage independently of a loaded numeric value. Local scalar/quantity/bool targets lower to LLVM storage places; default bits parameters receive independent callee-local targets. `where {owner O}` accepts a region or lexical owner, while `where {region r:Root}` accepts only a qualifying region and exposes its borrowed reference. Non-bits parameters require an explicit external owner. A parameter with target-qualified const remains read-only after rebinding within that owner. Leading parameter const instead prevents rebinding that local slot. Signature-only result-owner promises are checked against the selected method's actual returned storage.
+H-438 owner-qualifier checking and construction access remain to be integrated; the native evidence here does not establish that new contract. Ordinary `ptr` bindings retain target storage independently of a loaded numeric value. Local scalar/quantity/bool targets lower to LLVM storage places; default bits parameters receive independent callee-local targets. `where [owner O]` accepts a region or lexical owner, while `where [region r:Root]` accepts only a qualifying region and exposes its borrowed reference. Non-bits parameters require an explicit external owner. A parameter with target-qualified const remains read-only after rebinding within that owner. Leading parameter const instead prevents rebinding that local slot. Signature-only result-owner promises are checked against the selected method's actual returned storage.
 
 Local construction and initialization must preserve the following storage contract. A plain alias initializer retains its source target, owner and permissions. Bits `<-` writes the target; ordinary-pointer `=` rebinds within its fixed owner. Both associate rightward; builtin `=` preserves the destination access and `<-` yields a read-only target view. A fresh ordinary const bits result is copied; an explicitly owner-qualified result remains a view. A group block's result is discarded. Initializer names resolve before the new declaration enters scope, and each runtime RHS is evaluated once.
 
@@ -792,7 +792,7 @@ The public declarations in `"cod/lang"` give the policy both borrowed arguments 
 
 ```cod
 export type Reuse
-export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where {T, owner O}
+export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void where [T, owner O]
 ```
 
 The manager and item must belong to the same actual owner. The item’s defining module specializes `T` on its nominal type. The header omits `throws`, giving it the empty [checked-exception ceiling](ExceptionControl.md#checked-exception-ceiling-of-a-method-family). A policy may call a helper that declares a checked failure if it handles that failure within the method. An overload declaring `throws` or letting a checked exception escape rejects. An unchecked failure such as `OutOfMemoryError` can escape after a child offer.
@@ -1114,7 +1114,7 @@ H-196 requires the whole-region wrapper to remain intrinsic. The `region r:Root`
 For editing, a procedure can accept an existing object reference without owning the region:
 
 ```text
-proc set_sequence(packet:Packet in O, value:const u64) -> void where {owner O} {
+proc set_sequence(packet:Packet in O, value:const u64) -> void where [owner O] {
   packet.sequence <- value;
   return;
 }
@@ -1407,7 +1407,7 @@ Parenthesized `(<=>)` and `(<->)` are overloadable compiler operation names, wit
 Inside an overload, [`default (operator)(arguments...)`](SymbolicDynamicScope.md#delegating-to-the-preceding-operator-family) selects the applicable implementation in the preceding family view. For a reference assignment whose predecessor selects the checked builtin:
 
 ```cod
-func (=)(lhs:Int64 in O, rhs:Int64 in O) -> Int64 in O where {owner O} {
+func (=)(lhs:Int64 in O, rhs:Int64 in O) -> Int64 in O where [owner O] {
     default (=)(lhs, rhs)
     lhs
 }
@@ -1439,12 +1439,12 @@ H-293 requires the assignment-overload destination to declare an external owner.
 
 ```text
 function (=)(lhs:T in O, rhs:const T in O)
-  -> const T in O where {T, owner O};
+  -> const T in O where [T, owner O];
 ```
 
 A procedure overload has the same owner obligation. A root-constrained regional destination may use the existing region binder instead. The declared owner must resolve to the actual caller-selected destination and survive the call; a formal owner name alone is not proof. For reference assignment, source and destination must satisfy the fixed-owner rule. Copying an argument into callee-local storage cannot satisfy an external-owner destination contract.
 
-The destination of reference assignment is the selected binding/reference field being rebound. It is not permission to overwrite the object formerly reached through that binding. Owner/provenance and destination access are compiler facts; this requirement introduces no public pointer-to-pointer wrapper, runtime owner argument or binding-cell API. Its acceptance must demonstrate a caller-visible rebind and diagnose a missing external owner with a suggested `in O` / `where {owner O}` declaration.
+The destination of reference assignment is the selected binding/reference field being rebound. It is not permission to overwrite the object formerly reached through that binding. Owner/provenance and destination access are compiler facts; this requirement introduces no public pointer-to-pointer wrapper, runtime owner argument or binding-cell API. Its acceptance must demonstrate a caller-visible rebind and diagnose a missing external owner with a suggested `in O` / `where [owner O]` declaration.
 
 The following are semantic probes for the target design, not runnable prototype source. They assume the relevant storage remains live and any subsequent write has independently valid permission.
 
