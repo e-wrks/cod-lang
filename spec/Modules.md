@@ -75,7 +75,7 @@ To use another module’s user-defined operator in infix notation, the consumer 
 
 Independent operator declarations in different modules have distinct identities. Either selection verb can rename an operator. A selected symbolic alias carries the family’s declared fixity, including through a re-export. Reject an explicit selection that would bind two distinct operator identities to one local spelling, even if the spelling is unused, the fixities agree or the method signatures are disjoint. Identify both origins. Selecting the operators under distinct local spellings admits both. The ordinary rule for repeated paths to the same identity with an equivalent interpretation applies. [Visibility and family identity](#visibility-and-family-identity) · [Infix grouping](Source.md#user-defined-infix-fixity)
 
-Selecting `cod/operators` makes only its selected builtin definitions available. Its documentation comments reserve no names in the consumer. Select `($)`, `(\)` or a mapping family from `monad` or an explicit re-export. Each carries its defining fixity. [Standard vocabulary](Source.md#standard-operator-vocabulary)
+Selecting `cod/operators` makes only the selected entries available, including the `Eq` head when requested. Its documentation comments reserve no names in the consumer. Select `($)`, `(\)` or a mapping family from `monad` or an explicit re-export. Each carries its defining fixity. [Standard vocabulary](Source.md#standard-operator-vocabulary)
 
 ## Entry and lifetime
 
@@ -118,7 +118,7 @@ For names admitted to ordinary source fallback, explicit local declarations and 
 
 Publishing a local type binding carries its completed abstract parent list with its public [type-qualified methods](Calls.md#type-qualified-methods). A downstream selection receives this list as one input. A [publication-only re-export](../design/ModuleWorlds.md#publication-only-re-export) forwards the chosen source view without adding to the forwarding module’s local list. Renaming the type changes the qualifier spelling. A bare free call still requires its own binding.
 
-For a [hash collection](libraries/Collections.md#selecting-key-operations), the key's selected public type view supplies the nominal hash member. The ordinary equality family has its own selection. For example, `using "./bin.cod" { AsciiBinCode, (==) }` selects both contributions for a new stock dictionary. A consumer receiving the existing dictionary uses its established key operations even if the consumer does not select that free family for its own source.
+For a [hash collection](libraries/Collections.md#selecting-key-operations), `using "./bin.cod" { AsciiBinCode, Eq }` selects the key's public view with its hash member and the enriched equality head for construction. A consumer of an existing dictionary uses its established operations even without those selections. A client that also compares the codes directly can select `(==)` separately.
 
 ### Brand visibility
 
@@ -126,7 +126,7 @@ For a [nominal brand](Storage.md#nominal-and-opaque-brands) `type B =: T`, deriv
 
 Publishing B carries its derived public conformances and members. A consumer can select that view of B without separately naming T. Additional behavior on T must be visible for the corresponding use in the receiving world. A standard constraint that carries a builtin implementation can supply its derived implementation for B at that demand. For example, selecting `str` suffices for rendering a nominal String brand. Selecting a constrained hash helper alone supplies no direct `.hash()` member for either type. An unselected adapter contributes nothing.
 
-Derivation introduces no free name. A [knowhow operation](#selecting-knowhow-implementations) follows the visibility of its own family at a bare call. Other free methods on T supply no derived overloads, even when a dotted call could find them on T. In particular, selecting a String brand alone cannot select a key author's `(==)` or turn the String equality overload into equality for the brand. [Derived signatures](Calls.md#methods-of-a-nominal-brand)
+Derivation introduces no free name. A [knowhow operation](#selecting-knowhow-implementations) follows the visibility of its own family at a bare call. Other free methods on T supply no derived overloads, even when a dotted call could find them on T. For example, the standard `Eq[String]` can supply `Eq[B]` through that head. Selecting B alone does not select the key author's override. For the case-folded key, select the enriched `Eq` head at construction and its `(==)` operation separately for a direct call. [Derived signatures](Calls.md#methods-of-a-nominal-brand)
 
 ### A type in the receiving module world
 
@@ -183,7 +183,11 @@ private import contributes nothing to an unrelated client.
 
 A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated free family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.
 
-For [derived equality](libraries/Ordering.md#cross-type-equality), a client can select the
+For [same-type equality](libraries/Ordering.md#same-type-equality), an import of `Eq` from `cod/operators` authorizes the `(==)` implementation inside the block. Export the enriched head for generic clients and the operator for direct calls. An ordinary standalone overload remains callable under its own selection. Selecting only that overload cannot discharge an `Eq[T]` constraint.
+
+A selected `Comparable` head can supply the comparison for derived `Eq` without bringing the name `cmp` into scope. A direct comparison through `(==)` needs the operator family. Selecting only `cmp` provides no comparison head for derivation.
+
+For [cross-type equality](libraries/Ordering.md#cross-type-equality), a client can select the
 text adapter's `CrossComparable` head and the free operation `cross_eq` from `ordering`.
 The head supplies the comparison without introducing the bare name `cross_cmp`. Selecting
 only the adapter's `cross_cmp` allows a direct comparison but supplies no comparison head

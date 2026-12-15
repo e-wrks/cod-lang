@@ -1432,7 +1432,8 @@ packing slip. Lowercasing the stored key would lose the capital A.
 
 Choose a [nominal brand](../spec/Storage.md#nominal-and-opaque-brands) so the packing slip can
 use String's ordinary display. Select the public String view from `containers/interfaces` to
-derive `Hashable`. Supply a hash for the stock comparison in place of the inherited String hash.
+derive `Hashable`. Override the exact spelling comparison inherited from `Eq[String]` and
+replace the inherited hash with one that folds the same letters.
 The [two helpers](../design/CollectionsAndBuiltinContainers.md#one-spelling-two-key-types) fold
 ASCII A–Z identically and process the entire text, including any bytes after a zero. The equality
 operator compares the folded sequences. The hash member must give equal sequences the same result.
@@ -1444,7 +1445,7 @@ Using an inconsistent pair in a hash collection has [undefined behavior](../spec
 default {}
 
 using "containers/interfaces" String
-import "cod/operators" (==)
+import "cod/operators" Eq
 using "./ascii_keys.cod" { equal_codes, code_hash }
 
 export type AsciiBinCode =: String
@@ -1453,19 +1454,22 @@ export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
 }
 
-export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
-    where [const owner L, const owner R] {
-    return equal_codes(a:String, b:String)
+export knowhow Eq[AsciiBinCode] {
+    export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
+        where [const owner L, const owner R] {
+        return equal_codes(a:String, b:String)
+    }
 }
 ```
 
-Select the brand with its nominal conformance and select its equality family when constructing
-`stock`. Both dictionaries live in the writable region `bins`. They use `noreuse` because the
-warehouse discards the whole region after this import.
+Select the brand for its hash member and the enriched `Eq` head for its equality. This client
+only asks the dictionary to compare keys. A client that writes `a == b` or `a != b` directly
+can also select `(==)` from `bin.cod`. Both dictionaries live in the writable region `bins`.
+They use `noreuse` because the warehouse discards the whole region after this import.
 
 ```cod
 using "containers" { KeyedStore, dict }
-using "./bin.cod" { AsciiBinCode, (==) }
+using "./bin.cod" { AsciiBinCode, Eq }
 using "string" { str, (++) }
 
 const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
@@ -1492,6 +1496,11 @@ The inherited `DisplayRenderable` member gives `spelling` the text `"A1"`. The g
 procedure builds `"A1!"` in `label`. A function can use `(code:String) ++ "!"` to select
 the String function overload. A free function taking String still needs `code:String`.
 [Rendering and concatenation](../spec/libraries/String.md#building-and-rendering)
+
+A key without a selected `Eq` implementation can use a function `cmp` from `Comparable` to answer
+the same equality question. Select that head at construction and keep the hash consistent
+with `EQ`. The scanner needs only equality, so it supplies `Eq` directly without inventing
+an order for bins. [Same-type equality](../spec/libraries/Ordering.md#same-type-equality)
 
 For a runtime String `scan`, use `stock.lookup(scan:AsciiBinCode)`. The conversion borrows the
 scanner’s text. Inserting a new bin retains its original spelling in the stock owner, so the

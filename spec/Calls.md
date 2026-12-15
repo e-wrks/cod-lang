@@ -354,7 +354,7 @@ An implementation module imports the existing head and writes `knowhow Head[type
 
 At a constrained call, substitute the actual types and resolve the implementation in the selected module interpretation. Check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
 
-The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. The standard [cross-type equality](libraries/Ordering.md#cross-type-equality) contract specifies when a selected comparison can also discharge an equality requirement. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering contracts](libraries/Ordering.md).
+The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. A selected comparison can discharge the corresponding equality requirement under the standard [same-type](libraries/Ordering.md#same-type-equality) and [cross-type](libraries/Ordering.md#cross-type-equality) rules. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering contracts](libraries/Ordering.md).
 
 ### Deriving knowhow for a nominal brand
 
@@ -362,6 +362,7 @@ For `type B =: T`, derive from the visible implementation block as a unit. Resol
 
 | Visible implementation for T = `String` | Derived head | Consequence |
 | --- | --- | --- |
+| `Eq[String]` | `Eq[B]` | Both operands of `(==)` borrow B. A visible `Eq[B]` written for the brand takes precedence. |
 | `Comparable[String]` | `Comparable[B]` | Both parameters of `cmp` borrow B. Its result stays `Ordering`. |
 | `CrossEq[String,String]` | `CrossEq[B,B]` | This block supplies neither mixed direction nor equality between distinct brands. |
 | `CrossComparable[String,R] where [R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | The second operand can still be any R that satisfies the constraint. |

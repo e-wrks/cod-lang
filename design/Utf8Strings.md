@@ -1,6 +1,6 @@
 # UTF-8 strings and C string arguments
 
-Design revision 10 · 2026-12-08 · Qualified for UTF-8 text, owner-bound ADT fields and the first synchronous native argument profile.
+Design revision 11 · 2026-12-15 · Qualified for UTF-8 text, owner-bound ADT fields and the first synchronous native argument profile.
 
 
 ## Source text
@@ -27,6 +27,25 @@ val text <- """first
 With an LF in the source this yields the same bytes as `"first\n  second"`. Preserve physical LF or CRLF as written, including a line break immediately after the opening delimiter or before the closing delimiter. Spaces and tabs are content even on the closing delimiter’s line. The ordinary text escapes and UTF-8 validation apply. A backslash followed by a physical newline is an invalid escape. Within the literal, `#`, `//`, braces and semicolons are text. An unterminated delimiter or malformed escape gives a located error in the original source revision.
 
 The value uses the same immutable backing, byte length, owner and `CString` admission rules as ordinary text. The module path and foreign linkage productions keep their own quoted token forms. Either production may span whitespace between its tokens. A formatter may preserve a multiline literal verbatim or use an equivalent escaped spelling that yields identical bytes.
+
+## Comparing Runes
+
+A CLI flag comparison can stop at the first unequal pair of Runes. The [natural order](../spec/libraries/Ordering.md#natural-and-cross-type-order) compares the two [Unicode scalar values](../spec/Storage.md#rune-scalar-values). The implementation in the ordering library can use ordinary integer operations.
+
+```cod
+default export knowhow Comparable[Rune] {
+    default export func cmp(a:const Rune in L, b:const Rune in R) -> Ordering
+        where [const owner L, const owner R] {
+        val x <- a:UInt32
+        val y <- b:UInt32
+        if (x < y) return LT;
+        if (x == y) return EQ;
+        return GT
+    }
+}
+```
+
+This gives `LT` for `"\0":Rune` against `"界":Rune`, `EQ` for `"🚀":Rune` against `"\u{1F680}":Rune` and `GT` for `"🚀":Rune` against `"界":Rune`. Try operands from different owners. Integer equality lets the same comparison supply [`Eq[Rune]`](../spec/libraries/Ordering.md#same-type-equality) without calling back into that derived operation. A private less-than primitive would duplicate comparison support and leave ordinary callers without a way to obtain the scalar.
 
 ## Two independent text cursors
 

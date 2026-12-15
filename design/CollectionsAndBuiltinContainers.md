@@ -2,7 +2,7 @@
 
 <a id="collections-and-builtin-containers"></a>
 
-Design revision 68 · 2026-12-15 · Source design draft
+Design revision 69 · 2026-12-15 · Source design draft
 
 
 ## First edition scope
@@ -219,9 +219,44 @@ The fulfillment catalog demonstrates ordered occurrences, membership and tallyin
 
 The [Hashable](../spec/libraries/Collections.md#hashable-keys) member `key.hash()` returns `UInt64` on every target. A hash-based collection may use fewer bits for its bucket index or cached fingerprint. Colliding hashes require key equality to distinguish entries. The width decision leaves the hash algorithm and any cross-version persistence guarantee to their own contracts.
 
+### Equality from a comparison
+
+A scanner has already selected a natural order for its labels. A duplicate check only needs to know whether two labels match. Requiring it to accept a comparator would exclude clients that have equality alone. The helper can ask for [`Eq[T]`](../spec/libraries/Ordering.md#same-type-equality) and use the caller's choice.
+
+```cod
+using "cod/operators" { Eq, (==) }
+
+export func different(a:const T in L, b:const T in R) -> bool
+    where [T, Eq[T], const owner L, const owner R] {
+    return a != b
+}
+```
+
+With only a function implementation of `Comparable[Label]` available, `different` is false for `EQ` and true for `LT` or `GT`. Supply operands from separate owners. Observe each operand once in written order, then one comparison. If the comparison departs, keep the previous result. With an explicit equality that agrees on the answer, only equality should run. A procedure-only equality must fail at this function demand even if a function comparison is available.
+
+The comparison needs an independent way to decide `EQ`. For example, a shipment label whose identity is its numeric code can compare those codes. The integer equality used here has its own implementation.
+
+```cod
+import "ordering" Comparable
+using "ordering" Ordering {..}
+
+export data Label { code:UInt32 }
+
+export knowhow Comparable[Label] {
+    export func cmp(a:const Label in L, b:const Label in R) -> Ordering
+        where [const owner L, const owner R] {
+        if (a.code < b.code) return LT;
+        if (a.code == b.code) return EQ;
+        return GT
+    }
+}
+```
+
+Select the published `Comparable` head and pass labels with codes 2 and 3, 3 and 3, then 4 and 3 to `different`. Expect true, false and true. Calling `a == b` inside this `cmp` would depend on the very equality being derived. The [key contract](../spec/libraries/Collections.md#selecting-key-operations) separately requires a compatible hash when using Label in a hash index.
+
 ## Interned map keys and iteration
 
-The bundled `dict[K,V]` interns each distinct key in its own storage. The key type supplies equality across actual owners and an owner-independent `.hash()` returning `UInt64`. Equal keys must have equal hashes. An optional ordering operation on `K` is independent of lookup and iteration.
+The bundled `dict[K,V]` interns each distinct key in its own storage. Construction selects `Eq[K]` across actual owners and an owner-independent `.hash()` returning `UInt64`. Equal keys must have equal hashes. When a comparison supplies equality, a probe tests only for `EQ`. The comparison never changes iteration order.
 
 A successful first insertion stores the supplied key payload and appends an entry. Pure bits keys use ordinary bits transfer. For a key containing references, the applicable graph transfer constructs the stored key and its required data under the dictionary’s owner. Lookup and update can probe with a temporary key from another owner. Once insertion succeeds, ending the input loan or changing the caller’s original data leaves the stored key intact. A failed key transfer publishes no new entry or iteration position. [Bits and graph transfer](CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
 
@@ -231,13 +266,13 @@ For the packing slip, let sheet keys compare by spelling. Both occurrences of `"
 
 The [bin-code example](#one-spelling-two-key-types) shows how to keep the original spelling even when the collection treats two spellings as equal.
 
-For `type SheetRow =: UInt32` with inherited `Hashable` and an applicable row equality, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+For `type SheetRow =: UInt32` with inherited `Hashable` and `Eq[SheetRow]`, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
 
 ### One spelling, two key types
 
 The [warehouse scanner](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code) feeds an exact audit dictionary and a stock dictionary that ignores ASCII letter case. Both receive the original scan. A transparent synonym of String would give both keys the same identity. A separate hash function could change the bucket while leaving the equality test unchanged. A record with a spelling field could express the domain but would require a separate object and a transfer rule for its field. A [nominal brand](../spec/Storage.md#string-backed-brands) lets the scanner lend one immutable String under either interpretation. No new backing is needed to probe.
 
-The packing slip uses the original spelling. `type AsciiBinCode =: String` lets `str(key)` keep that spelling without a second renderer. An opaque brand would require the author to supply rendering or project `key:String`. The selected String view also provides `Hashable`. Its byte-sensitive hash can distinguish spellings that the stock dictionary must merge. Replace it on the brand and select the matching free `(==)` when building the index. Test a consistent pair and a deliberate collision. A [key law violation](../spec/libraries/Collections.md#selecting-key-operations) has no prescribed lookup result.
+The packing slip uses the original spelling. `type AsciiBinCode =: String` lets `str(key)` keep that spelling without a second renderer. An opaque brand would require the author to supply rendering or project `key:String`. The selected String view also provides `Hashable`. Its byte-sensitive hash can distinguish spellings that the stock dictionary must merge. Replace it on the brand and supply `Eq[AsciiBinCode]` with the same folding policy. Exact `Eq[String]` remains available for the audit dictionary. Select the enriched `Eq` head when building the index. Test a consistent pair and a deliberate collision. A [key law violation](../spec/libraries/Collections.md#selecting-key-operations) has no prescribed lookup result.
 
 The application owns the folding rule. Here are the two helpers used in `bin.cod`, written against the [bootstrap text storage operations](../spec/BuiltinModules.md#choosing-standard-receiver-members). They treat bytes outside ASCII A–Z literally. Thus `"A\0X"` matches `"a\0x"` and differs from `"a\0y"`. The two spellings `"Ä"` and `"ä"` remain distinct. A product needing Unicode case folding would have to specify its own folding and normalization policy.
 
