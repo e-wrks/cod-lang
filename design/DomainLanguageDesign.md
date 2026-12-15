@@ -1359,7 +1359,9 @@ Use the same [warehouse routes](ComprehendOnDemand.md#warehouse-routes) througho
 4. Have a running service select domain models for composition, check their signatures at compilation and run the resulting image. Separately run a new graph of familiar instructions on the existing executor without recompilation.
 5. [Round-trip, edit and publish](SemanticEditing.md) the shared graph and its imports. Try equivalent text and structural edits to the mapping. Let the human inspect the effect on an order in the revised 2D view. Exercise competing edits from one base. A conflict must leave published versions intact.
 
-For CoD² and CoD³, independently check the [translation from business rules](ComprehendOnDemand.md#先证明消解闭包保留了什么), shared identities and justified changes. Compare applicable execution paths against the business contract, not just each other. When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time and actual reuse counts when comparing specialization with direct interpretation.
+This exercise isolates [request traces and shared identities](ComprehendOnDemand.md#先证明消解闭包保留了什么). Compare applicable execution paths against the business contract, not just each other. At an external mapping boundary, check [which relationships survived a write](ComprehendOnDemand.md#ogm-save) separately from [the cost of repeated queries](ComprehendOnDemand.md#orm-query).
+
+When evaluating cost, distinguish loading and validation, cold and warm queries, cross-domain binding, native dispatch, local rendering, incremental checking, publication and recovery. Include generation and compilation time and actual reuse counts when comparing specialization with direct interpretation.
 
 <a id="dl-14"></a>
 ### DL-14 — Symbols and dynamic call paths
