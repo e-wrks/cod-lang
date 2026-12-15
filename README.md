@@ -2,6 +2,8 @@
 
 The [CoD manifesto](design/Manifesto.md) sets out a path from business intent to native execution and back. From CoD¹ onward, a human and an agent work together as the [domain author](docs/Glossary.md#domain-author). They write, maintain and run the programs that interpret domain operations and build or revise the graph that connects them. The typed [program graph](docs/Glossary.md#program-graph) carries the complete business logic. The agent renders it as an [interactive 2D view](design/SemanticEditing.md#interactive-review) for review.
 
+CoD aims to let any number of domains work together while each develops its own [database solutions](docs/Glossary.md#dsds). People and agents can build and maintain [shared ontology databases](design/DomainLanguageDesign.md#shared-ontology-databases-across-domains) to make clear which objects, relationships and facts they mean. Read-only [DBMRs](docs/Glossary.md#dbmr) let local programs traverse and query the published graphs directly.
+
 [Know Your Job Deeper](docs/KnowYourJobDeeper.md) follows a clerk learning to use a fictional reconciliation tool. A computer specialist and a Citizen Developer teach each other how to tell a repeated notification from a second payment. As their experience becomes part of the tool, the next clerk has less to learn on the first shift.
 
 The [glossary](docs/Glossary.md) defines the terms and the [guide to writing CoD](docs/IdiomaticCoD.md) shows them in use.

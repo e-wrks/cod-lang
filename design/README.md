@@ -7,7 +7,8 @@ The [CoD manifesto](Manifesto.md) makes the case for a traceable path from busin
 - [Semantic editing](SemanticEditing.md#interactive-review) — how a human and an agent maintain a shared rule. The differences shown in an interactive 2D view and in read-only textual code come from the same [changes to the graph](SemanticEditing.md#structural-diff).
 - [Mapping layers in practice](ComprehendOnDemand.md#ogm-save) — how a Spring Data Neo4j save could drop existing relationships, and why [EF Core’s translation of one kind of query](ComprehendOnDemand.md#orm-query) had opposite costs on different workloads.
 - [Comprehend on Demand, Compile on Demand](ComprehendOnDemand.md) — how CoD² could express and execute [rules for triggering verification](ComprehendOnDemand.md#verification-triggers) and how CoD³ could use them before running specialized code.
-- [Two-domain validation](DomainLanguageDesign.md#checking-two-domains-together) — check the same policy across order and inventory models, handlers and execution paths.
+- [Shared ontology databases](DomainLanguageDesign.md#shared-ontology-databases-across-domains) — how any number of domains agree on what to share, retain their own responsibilities and query published graphs locally.
+- [Checking two domains together](DomainLanguageDesign.md#checking-two-domains-together) — a first integration test using order and inventory models, handlers and execution paths.
 
 ## Language and modules
 

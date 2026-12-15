@@ -34,7 +34,7 @@ The following table summarizes the scope of the working design. Use the publishe
 | Goal | Confirmed direction | Discussion coverage |
 | --- | --- | --- |
 | G-01 | Use a memory region (`mem_region` in the discussion) as an IPC packet. Its header includes the total binary length. After complete reception, invoke a designated member method on the packet's entry object to apply it. | DL-02, DL-04, DL-05 |
-| G-02 | Use DBMR as the local ontology database, supporting business retrieval, statistics and CRUD. Ordinary operations do not reclaim space; periodically rebuild its payload and backing file for compaction. | DL-06–DL-09 |
+| G-02 | Use DBMR as the local ontology database, supporting business retrieval, statistics and CRUD. Ordinary operations do not reclaim space; periodically rebuild its payload and backing file for compaction. | DL-06–DL-09, [shared read-only revisions](#shared-ontology-databases-across-domains) |
 | G-03 | Give the domain language explicit ADT semantics, including sum/product types, method invocation and memory management. | DL-01–DL-03 |
 | G-04 | Provide C/C++ compatibility interfaces for interoperability with other language runtimes. | DL-11 |
 | G-05 | Advance language and SNN design, implementation and validation together, using simulator requirements to choose useful initial language features. | H-96; DL-12–DL-16 |
@@ -1227,6 +1227,30 @@ DL-04's root-type compatibility identifier identifies a representation agreement
 
 **Decision evidence:** independently reload two related regions, then compact one and resolve an earlier packet's target under the chosen version policy.
 
+#### Shared ontology databases across domains
+
+CoD aims to support collaboration across any number of domains. Each can develop its own language and [domain-specific database solutions (DSDS)](../docs/Glossary.md#dsds). For each business question, people and agents need to agree on which objects they mean, which relations and facts they share, and who can make each judgment. The mappings, their scope and the evidence for them are themselves knowledge that participants can maintain and reuse.
+
+Consider an extension of the [facsimile catalog](https://github.com/e-wrks/cod-effects/blob/9cee318fc34a4e24ab77d4dc59debf4d20761803/papers/AlgebraicEffectsIsAllYouNeed.md#shared-ontology-packages-and-dbmr-databases). **Can we sell and ship a complete printed copy of edition E42 to this customer today?** The catalog identifies the work, the edition and its ordered sheet occurrences. In [catalog revision 17](CollectionsAndBuiltinContainers.md#first-interface-review-the-fulfillment-catalog), E42 calls for A, F, B, F. A physical copy has its own identity. Both occurrences of F must be present in that copy.
+
+| Domain | What it needs to identify | Judgment it contributes |
+| --- | --- | --- |
+| Editorial | The edition, catalog revision and proofs for the required sheets | Which proofs are approved for this edition? |
+| Printing | The approved proofs and the print run that produced this copy | Did the run use those proofs? |
+| Fulfillment | The copy, its contents and the order | Is the copy complete and available for this order? |
+| Sales | The product code on the order and the offer in effect at purchase | Which edition and format did we promise? |
+| Distribution rights | The edition, format, destination and date of sale | Does the applicable grant cover this sale? |
+
+The boundary depends on the question. A packing check needs the ordered occurrences and the copy. For this sale, the offer must connect the ordered product to the printed edition covered by the grant, and the copy must come from a run using the approved proofs. A grant for a digital edition alone would leave the sale of this printed copy unresolved. A cataloger can correct a sheet attribution without gaining authority to approve a proof or release an order.
+
+**Build and maintain the shared knowledge.** An [ontology](../docs/Glossary.md#ontology) package can define a small vocabulary. An ontology database can use it to record billions of occurrences, relationships, aliases and assertions with their provenance. People and agents can correct the catalog, check the [published indexes](https://github.com/e-wrks/dsds/blob/29ef6ffdb15c6e23a9559c6db7903fd909c97d24/papers/DSDS.md#publish-the-access-paths-with-the-data) against the underlying facts, and [publish a new graph](../spec/Regions.md#publishing-a-private-graph). Each domain can adopt revision 18 on its own schedule. A reader using revision 17 can finish against that revision. Orders, reservations and approvals continue to change in their own databases under their own update rules.
+
+**Use the published structure locally.** A local instance can [open and validate](../spec/Regions.md#dbmr-acquisition-modes) the selected read-only DBMR. Each opening has its own [owner](../docs/Glossary.md#owner). Where the typed interface exposes the graph, a program can follow the original edges directly. To find editions in which F occurs twice, a reader can traverse each edition's occurrences and count matches, even if the publisher supplied no query or reverse index for that question. With a reverse index it can start from F and group occurrences by edition. Both paths must preserve multiplicity.
+
+Several independently published databases can contribute to one answer. Record the domain keys and revisions used, acquire read access to each graph and resolve each key within its own opening. [Direct edges stay within a region](GraphGrainedMemoryManagement.md#relationships-between-regions). Suppose a print run cites the second F at position 3 (counting from zero) in revision 17. Revision 18 moves that occurrence to the front. Resolve the reference against revision 17 or establish the correspondence before using revision 18. Sharing the vocabulary alone leaves the revision, and therefore the answer to a positional lookup, undetermined.
+
+The goal is low overhead when using very large data sources locally. Direct traversal avoids rebuilding the graph for each reader, converting each record or making a remote call for each step. Measure opening and validation separately from repeated queries. Report the working set, storage I/O and number of occurrences visited for each access path. A scan still pays for the data it visits.
+
 #### Binding orders to inventory
 
 A domain governs meaning, a region bounds storage and lifetime, and a process hosts an execution. One process can open several versions of a domain's model and facts in separate regions alongside another domain. Sharing a process supplies neither native-code isolation nor a transaction across those regions.
@@ -1345,7 +1369,7 @@ Candidate observations to agree during discussion:
 6. One business program runs under reference and optimized interpretations, with the same defined semantics and explicitly bounded numerical differences where relevant. Persisting/reloading state is a separate acceptance item if included in the milestone.
 7. Check that saving and reopening the graph preserves the behavior a foreign caller observes within the selected milestone.
 
-This first local example is a possible intermediate milestone. A single domain cannot establish the [two-domain integration target](#checking-two-domains-together). When to introduce the second domain remains open.
+This first local example is a possible intermediate milestone. [Checking two domains together](#checking-two-domains-together) is the smallest test of integration. The wider goal is to [combine knowledge across as many domains as the business question requires](#shared-ontology-databases-across-domains). When to introduce the second domain remains open.
 
 **Development boundary:** H-96 explicitly places joint development in scope. The paired development plan (planned steady-snn repository) proposes a small symbol/call-path core followed by one complete incoming-gather frame. Record each implemented portion's explicit decisions, value derivation, invariants, interfaces, non-goals and acceptance criteria as a qualified contract. Unrelated open topics need not all be solved first, but the selected portion's dependencies and unresolved limits must be clear. Build and test authorization remains governed by repository rules.
 

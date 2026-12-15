@@ -6,7 +6,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 | Topic | Entries |
 | --- | --- |
-| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) |
+| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
@@ -202,6 +202,12 @@ A **high-level virtual machine** (HLVM) interprets a program graph using the ope
 **Domain-Specific Database Solutions** (DSDS) use domain types, access paths and operations under an explicit storage and consistency contract.
 
 [Access paths](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#publish-the-access-paths-with-the-data) · [Execution](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#send-a-dml-program-to-the-records-it-changes) · [Consistency](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#give-each-observation-a-consistency-contract)
+
+#### Ontology
+
+An **ontology** defines concepts, relationships and constraints in a domain. An **ontology database** can use a small vocabulary to describe a vast collection of identifiable objects, facts and assertions, including their sources and conditions of validity. It can also record how concepts in independently maintained domains correspond and when each mapping applies.
+
+Domains can publish shared knowledge in read-only [DBMRs](#dbmr). Each local instance can select a revision and traverse the published graph alongside its own [domain-specific database](#dsds). [Sharing an ontology across domains](../design/DomainLanguageDesign.md#shared-ontology-databases-across-domains)
 
 #### Relocation
 
