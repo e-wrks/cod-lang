@@ -22,7 +22,7 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | `std:exceptions`, `std:io` | [Standard exception identities, classification and output](BuiltinModules.md#standard-exceptions-and-output) |
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
-| `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) |
+| `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) and [same-type equality with Eq](libraries/Ordering.md#same-type-equality) |
 | `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
 | `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |

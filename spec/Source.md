@@ -102,7 +102,8 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | --- | --- |
 | `+`, `-`, `*`, `/`, `%` | Each has an ordinary overload family. Prefix, infix and explicitly named calls prepare reached operands once in written order. |
 | `&&` or `and`, `\|\|` or `or` | Fixed short-circuit Boolean control. The left operand determines whether the right runs and the branch facts there. |
-| `==` | Ordinary equality family. A key author can import `(==)` from `cod/operators` and publish a method for the nominal key type. [Hash collection selection](libraries/Collections.md#selecting-key-operations) |
+| `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
+| `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |

@@ -2,7 +2,7 @@
 
 <a id="collections-and-builtin-containers"></a>
 
-Design revision 67 · 2026-12-10 · Source design draft
+Design revision 68 · 2026-12-15 · Source design draft
 
 
 ## First edition scope
@@ -219,9 +219,44 @@ The fulfillment catalog demonstrates ordered occurrences, membership and tallyin
 
 The [Hashable](../spec/libraries/Collections.md#hashable-keys) member `key.hash()` returns `UInt64` on every target. A hash-based collection may use fewer bits for its bucket index or cached fingerprint. Colliding hashes require key equality to distinguish entries. The width decision leaves the hash algorithm and any cross-version persistence guarantee to their own contracts.
 
+### Equality from a comparison
+
+A scanner has already selected a natural order for its labels. A duplicate check only needs to know whether two labels match. Requiring it to accept a comparator would exclude clients that have equality alone. The helper can ask for [`Eq[T]`](../spec/libraries/Ordering.md#same-type-equality) and use the caller's choice.
+
+```cod
+using "cod/operators" { Eq, (==) }
+
+export func different(a:const T in L, b:const T in R) -> bool
+    where [T, Eq[T], const owner L, const owner R] {
+    return a != b
+}
+```
+
+With only a function implementation of `Comparable[Label]` available, `different` is false for `EQ` and true for `LT` or `GT`. Supply operands from separate owners. Observe each operand once in written order, then one comparison. If the comparison departs, keep the previous result. With an explicit equality that agrees on the answer, only equality should run. A procedure-only equality must fail at this function demand even if a function comparison is available.
+
+The comparison needs an independent way to decide `EQ`. For example, a shipment label whose identity is its numeric code can compare those codes. The integer equality used here has its own implementation.
+
+```cod
+import "ordering" Comparable
+using "ordering" Ordering {..}
+
+export data Label { code:UInt32 }
+
+export knowhow Comparable[Label] {
+    export func cmp(a:const Label in L, b:const Label in R) -> Ordering
+        where [const owner L, const owner R] {
+        if (a.code < b.code) return LT;
+        if (a.code == b.code) return EQ;
+        return GT
+    }
+}
+```
+
+Select the published `Comparable` head and pass labels with codes 2 and 3, 3 and 3, then 4 and 3 to `different`. Expect true, false and true. Calling `a == b` inside this `cmp` would depend on the very equality being derived. The [key contract](../spec/libraries/Collections.md#selecting-key-operations) separately requires a compatible hash when using Label in a hash index.
+
 ## Interned map keys and iteration
 
-The bundled `dict[K,V]` interns each distinct key in its own storage. The key type supplies equality across actual owners and an owner-independent `.hash()` returning `UInt64`. Equal keys must have equal hashes. An optional ordering operation on `K` is independent of lookup and iteration.
+The bundled `dict[K,V]` interns each distinct key in its own storage. Construction selects `Eq[K]` across actual owners and an owner-independent `.hash()` returning `UInt64`. Equal keys must have equal hashes. When a comparison supplies equality, a probe tests only for `EQ`. The comparison never changes iteration order.
 
 A successful first insertion stores the supplied key payload and appends an entry. Pure bits keys use ordinary bits transfer. For a key containing references, the applicable graph transfer constructs the stored key and its required data under the dictionary’s owner. Lookup and update can probe with a temporary key from another owner. Once insertion succeeds, ending the input loan or changing the caller’s original data leaves the stored key intact. A failed key transfer publishes no new entry or iteration position. [Bits and graph transfer](CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
 

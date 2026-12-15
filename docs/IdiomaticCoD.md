@@ -1441,7 +1441,7 @@ operator compares the folded sequences. The hash member must give equal sequence
 default {}
 
 using "containers/interfaces" Hashable
-import "cod/operators" (==)
+import "cod/operators" Eq
 using "./ascii_keys.cod" { equal_codes, code_hash }
 
 export data AsciiBinCode =: String
@@ -1451,19 +1451,22 @@ export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
 }
 
-export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
-    where [const owner L, const owner R] {
-    return equal_codes(a:String, b:String)
+export knowhow Eq[AsciiBinCode] {
+    export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
+        where [const owner L, const owner R] {
+        return equal_codes(a:String, b:String)
+    }
 }
 ```
 
-Select the brand with its nominal conformance and select its equality family when constructing
-`stock`. Both dictionaries live in the writable region `bins`. They use `noreuse` because the
-warehouse discards the whole region after this import.
+Select the brand for its hash member and the enriched `Eq` head for its equality. This client
+only asks the dictionary to compare keys. A client that writes `a == b` or `a != b` directly
+can also select `(==)` from `bin.cod`. Both dictionaries live in the writable region `bins`.
+They use `noreuse` because the warehouse discards the whole region after this import.
 
 ```cod
 using "containers" { KeyedStore, dict }
-using "./bin.cod" { AsciiBinCode, (==) }
+using "./bin.cod" { AsciiBinCode, Eq }
 
 const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
 const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
@@ -1480,6 +1483,11 @@ stock.put("a1":AsciiBinCode, 3)
 Now `audit.len()` is 3. Visiting `stock` gives `"A1" → 3` followed by `"B2" → 2`. Remove the first
 entry and reinsert `"a1"` to put that spelling last. A visitor can read the original label with
 `key:String` even when the value slot is writable.
+
+A key with an existing function implementation of `Comparable` can use `cmp` to answer
+the same equality question. Select that head at construction and keep the hash consistent
+with `EQ`. The scanner needs only equality, so it supplies `Eq` directly without inventing
+an order for bins. [Same-type equality](../spec/libraries/Ordering.md#same-type-equality)
 
 For a runtime String `scan`, use `stock.lookup(scan:AsciiBinCode)`. The conversion borrows the
 scanner’s text. Inserting a new bin retains its original spelling in the stock owner, so the
