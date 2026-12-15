@@ -2,7 +2,7 @@
 
 Design revision: 43 · Recorded: 2026-12-09 America/Los_Angeles · Status: AOT execution-preparation behavior and native-coverage contract; bounded experimental evidence; permanent mechanisms retain their separate review scopes.
 
-The ordinary `cod` driver uses the fast path to compile and run a program. The seed uses that path to build and keep `cod-booter`. The production `cfe` (Compile for Ever) command can spend more compile time improving the machine code and saves the executable for later use. Compiler modes and release milestones (planned `e-wrks/cod-seed`)
+The ordinary `cod` command compiles for the host and runs the program immediately, leaving no user executable. The seed builds and keeps `cod-booter`. The seed, booter and first `cod` release target Go-like compilation speed and moderate runtime performance. The production `cfe` (Compile for Ever) command spends more compile time on optimized host or cross builds and saves the executable for later use. It is planned as experimental in the first release and supported in 2.0. [Compiler modes and release targets](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe)
 
 During AOT compilation, CoD checks the required behavior and prepares native implementations, semantic method selectors and local micro-dispatch paths. Proven call-site facts can resolve selections, demand or reuse specializations and permit direct-call emission. Preparing selection code does not execute that selection or the source program’s runtime effects. At runtime, execution follows the prepared code and performs remaining selections using actual runtime evidence.
 
@@ -69,7 +69,7 @@ The callable view constrains parameter target access as specified by [the runtim
 | User-written runtime call | Program execution | Follows the emitted call path, executes any remaining prepared method/implementation selector, invokes the selected native body and executes its prepared local selections as encountered. It creates/registers no methods or specializations. |
 | Runtime effect installation/capture | Program execution | Changes or retains complete bindings/values, not semantic method or specialization registration. |
 
-These distinctions identify both who initiates work and when it occurs. A source call expression can be inspected during compilation and later execute at runtime; those are different activities. Here AOT denotes preparation during compilation of the selected artifact, before that artifact’s execution. The distinction does not collapse the charter’s separate semantic levels or stage-relative computation model into one process-wide stage.
+These distinctions identify both who initiates work and when it occurs. A source call expression can be inspected during compilation and later execute at runtime; those are different activities. Here AOT denotes preparation during compilation of the selected artifact, before that artifact’s execution. A running service can initiate compilation of another artifact. [Semantic levels and evaluation stages](TypeLevelProgramming.md#semantic-levels-and-evaluation-stages)
 
 ## Local micro-dispatch points
 
@@ -164,7 +164,7 @@ Runtime recursion calls existing native bodies. Native coverage concerns shared 
 
 ### Design authority for generic and recursive coverage
 
-D-26, semantic revision 22 within D-21r27, retains the H-407-confirmed behavioral/native-coverage contract and value path under C-89/C-90/P-371/P-372/P-374/P-375. P-373/P-376 records dependencies only. H-400–H-402/H-404–H-406 fixes the input, failure and diagnostic boundaries; H-409/H-410 fixes the hierarchy and preparation/execution distinction. continues the previous r21 requirements here under H-559's documentation cleanup direction. Charter §§2/3.1–3.3/4.3/5.3/6.3/8/12 preserves inspectable identities and finite prepared execution without mandatory tuple cloning. The acceptance table below and exclusions govern this scope; no permanent solver, carrier/ABI, runtime compilation or new language feature is selected. D-16 and all independently qualified dependencies remain unchanged. Current source support is recorded separately; neither consolidation nor historical tests establish an unsupported path.
+D-26, semantic revision 22 within D-21r27, retains the H-407-confirmed behavioral/native-coverage contract and value path under C-89/C-90/P-371/P-372/P-374/P-375. P-373/P-376 records dependencies only. H-400–H-402/H-404–H-406 fixes the input, failure and diagnostic boundaries; H-409/H-410 fixes the hierarchy and preparation/execution distinction. This continues the r21 requirements under H-559. Preserve [inspectable identities](DomainLanguageDesign.md#dl-08) and [finite prepared execution](#responsibilities-and-native-path) without mandatory tuple cloning. The acceptance table below and exclusions govern this scope; no permanent solver, carrier/ABI, runtime compilation or new language feature is selected. D-16 and all independently qualified dependencies remain unchanged. Current source support is recorded separately; neither consolidation nor historical tests establish an unsupported path.
 
 ### Type interpretation and generic contracts
 

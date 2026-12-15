@@ -6,7 +6,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 | Topic | Entries |
 | --- | --- |
-| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) |
+| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
@@ -27,17 +27,27 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | `ffe` (Format For Ever) | Format CoD source. |
 | `codup` | Install the toolchain and target components. |
 
-[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles)
+[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles) · [Compilation and execution targets](../design/AheadOfTimeExecutionPreparation.md)
 
 #### Design stages
 
-The superscripts identify design goals. Language versions have separate [release numbers](https://github.com/e-wrks/cod-lang/releases).
+The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-stages): a traceable path from business intent to native execution and back. They do not count compiler passes or identify [language releases](https://github.com/e-wrks/cod-lang/releases). The same business system, including its participants, remains in operation as the versions and number of deployed software instances evolve.
 
 | Term | Scope |
 | --- | --- |
-| [CoD¹](../design/ComprehendOnDemand.md#cod--让程序图本身可以执行) | Current language and platform design, including executable typed graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod--把理解工作做成可以验证的成果) | Research into deriving an implementation from formal intent and [explaining its correctness with proofs](../design/ComprehendOnDemand.md#cod-的核心--用证明解释业务决定). |
-| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod--从已理解的业务到机器码) | Research into compiling that verified implementation to target machine code on demand. |
+| [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Language and platform design for human–agent authorship, interactive review and direct execution of typed program graphs. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent, [explaining it with proofs](../design/ComprehendOnDemand.md#cod-2-proofs) and using the Comprehension language to express and execute [rules that trigger verification](../design/ComprehendOnDemand.md#verification-triggers). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling a verified implementation on demand. Before every run, specialized code must be shown to satisfy the business specification and constraints under the current conditions. |
+
+#### Domain author
+
+The **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward they write, maintain and run two kinds of programs. The [HLVM](#hlvm) interpreter source defines what domain operations mean. The source of the programs that build and revise the [program DBMR](#dbmr) specifies which operations to use and how to connect them.
+
+The agent renders the [program graph](#program-graph) as an interactive 2D interface. The human tries cases, requests revisions and confirms the meaning of the reviewed version. Confirmation is distinct from checking a proof, authorizing publication or executing a live operation.
+
+Using a system does not require authoring its programs. A clerk can flag a single discrepancy without knowing how the system calculated it. When the clerk and agent define how to handle future discrepancies, they are authoring a domain program together.
+
+[The till example](../design/Manifesto.md#cod-stages) · [Learning to author a rule](KnowYourJobDeeper.md#everyday-programming) · [Reviewing a change to a shared rule](../design/SemanticEditing.md#interactive-review)
 
 ### Modules and identity
 
@@ -167,13 +177,19 @@ An **owner root requirement** names a root needed at placement. A **root binding
 
 A **directed graph admitting cycles** (DCG) permits shared targets and cycles. A particular graph may be acyclic.
 
-[Graph structure](../design/Manifesto.md#2-统一表示与职责分层) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+[Shared rule](../design/SemanticEditing.md#interactive-review) · [Stored edges](../spec/Regions.md#graph-edges-and-backing-movement)
+
+#### Program graph
+
+In CoD¹ a typed **program graph** carries the complete business logic. A compatible [HLVM](#hlvm) executes the graph in its domain vocabulary. Both the interactive view and **readable textual code** (可阅读文本代码) are derived from the same graph revision. The exported text is read-only. All graph edits are written in the source of the programs that construct or revise the DBMR. The HLVM interpreter source defines what the instructions mean.
+
+[Program and execution](../design/ComprehendOnDemand.md#program-execution) · [Structural differences and their presentation](../design/SemanticEditing.md#structural-diff)
 
 #### Regional GADT
 
 A **generalized algebraic data type** (GADT) can constrain the result type of each constructor. In CoD’s platform design, a **regional GADT** uses such types to describe nodes and their permitted connections in a [regional graph](#region-and-root).
 
-[Representation and typing](../design/Manifesto.md#2-统一表示与职责分层) · [Graph contents](../design/Manifesto.md#31-同一表示体系中的三类内容)
+[Graph contents and typing](../design/DomainLanguageDesign.md#dl-01) · [Domain instructions](../design/SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies)
 
 #### DBMR
 
@@ -185,13 +201,19 @@ A **disk-backed memory region** (DBMR) stores a graph in a file that can be mapp
 
 A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler).
 
-[Native execution](../design/Manifesto.md#63-原生实现与特化) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
+[Native execution](../design/ComprehendOnDemand.md#program-execution) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
 
 #### DSDS
 
 **Domain-Specific Database Solutions** (DSDS) use domain types, access paths and operations under an explicit storage and consistency contract.
 
 [Access paths](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#publish-the-access-paths-with-the-data) · [Execution](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#send-a-dml-program-to-the-records-it-changes) · [Consistency](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md#give-each-observation-a-consistency-contract)
+
+#### Ontology
+
+An **ontology** defines concepts, relationships and constraints in a domain. An **ontology database** can use a small vocabulary to describe a vast collection of identifiable objects, facts and assertions, including their sources and conditions of validity. It can also record how concepts in independently maintained domains correspond and when each mapping applies.
+
+Domains can publish shared knowledge in read-only [DBMRs](#dbmr). Each local instance can select a revision and traverse the published graph alongside its own [domain-specific database](#dsds). [Sharing an ontology across domains](../design/DomainLanguageDesign.md#shared-ontology-databases-across-domains)
 
 #### Relocation
 
@@ -423,7 +445,7 @@ A **handler** supplies the implementation of an effect request. For a procedure 
 | `behave @p(args)` | Installed handler | Current |
 | `perform @p(args)` | Installed handler | Required bindings saved at installation and replayed for this call |
 
-[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/Manifesto.md#61-业务程序声明意图handler-提供解释) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
+[Procedure calls](../spec/Calls.md#procedure-call-forms) · [Capture and replay](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) · [Algebraic effects](../design/ComprehendOnDemand.md#program-execution) · [Worked comparison](IdiomaticCoD.md#choose-which-dynamic-context-an-operation-should-observe)
 
 <a id="bottom-returning-here-symbol"></a>
 
@@ -481,7 +503,7 @@ A **supplied body** is code passed at a call site. **Direct lexical access** let
 
 A **far return** (nonlocal return) crosses calls to a lexically determined destination. It is structured control flow. Catches cannot intercept a successful return. An escaping cleanup failure can cancel delivery.
 
-[Control rules](../spec/Calls.md#direct-lexical-access) · [Feedback and exits](../spec/Iteration.md#completion-and-feedback) · [Cleanup on transfer](../spec/Iteration.md#effects-failures-and-cleanup) · [Structured control example](../design/Manifesto.md#35-用-here-把结构化控制带进库里)
+[Control rules](../spec/Calls.md#direct-lexical-access) · [Feedback and exits](../spec/Iteration.md#completion-and-feedback) · [Cleanup on transfer](../spec/Iteration.md#effects-failures-and-cleanup) · [Structured control example](../design/RangedForAndGenerators.md#returning-from-a-library-traversal)
 
 #### Full scope and return destination
 
@@ -694,7 +716,9 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 | --- | --- |
 | **Seed** | The C++ translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
 | **Booter** | The compiler written in CoD checks source, including its own. It can build a successor compiler. |
-| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools). |
+| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools), package management and interactive execution. |
+
+The seed and booter use [manually prepared project and package roots](../design/CodProjectStructureAndPkgMgmt.md#directory-layout).
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
 

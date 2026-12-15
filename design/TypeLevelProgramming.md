@@ -1,7 +1,27 @@
 # Type-level programming in CoD
 
-During on-demand compilation, a type-level program can work with types already known in an ordinary module and contribute to the module world being formed. For example, given a container type, a receiving module can use its element type for a field. The service executes the composed program image after compilation. [Service and compilation stages](Manifesto.md#52-阶段不是进程的唯一全局属性)
+During on-demand compilation, a type-level program can work with types already known in an ordinary module and contribute to the module world being formed. For example, given a container type, a receiving module can use its element type for a field.
 
+## Semantic levels and evaluation stages
+
+A running service can select order and inventory models and ask the compiler to compose them. That choice happens at service runtime. Type evaluation and signature checking happen **before the resulting image runs**. Another request may supply only a [new route in an existing vocabulary](SymbolicDynamicScope.md#typed-dbmr-programs-and-domain-vocabularies). A compatible interpreter can check and run that graph without compiling a new image. A stage is relative to the computation, not a property of the whole process.
+
+A separate question is **what the computation operates on**. In this illustrative notation, the kind of `Prog` constrains its arguments. Applying it to the effect requirements `OrderFx` and result type `Receipt` forms a type. The checkout program is a value of that type.
+
+```text
+Prog     : EffectRow -> Type -> Type
+OrderFx  : EffectRow
+Receipt  : Type
+checkout : Prog OrderFx Receipt
+```
+
+The platform design allows regions to hold representations of kinds, types and values. A compiler can compute ordinary values, and a running program can use retained type and kind information under its contract. A metaprogram can inspect a type description as a value without changing the formation rules of the type it describes. The notation does not select an effect-row syntax, a limit on semantic levels or rules for self-classification. The scope of indexed GADTs, kind inference, dependent types and universes remains [open](DomainLanguageDesign.md#dl-01).
+
+### Checking proposed definitions
+
+Metaprograms working on regional graphs could construct types, try mappings between domain signatures and translate a selected program to a lower-level representation. Acceptance needs independent rules for formation and equivalence: replacing an effect handler cannot make two types equal.
+
+Keep tentative bindings in the solver’s workspace. Publish the checked definitions, versions, mappings and effect contracts needed to interpret the result, together with the premises used by any proof. An unresolved obligation stays visible as such. A change to what counts as a declined reservation needs a new definition revision. It can invalidate a proof even when the route graph is byte-for-byte unchanged. [Rechecking a business decision](ComprehendOnDemand.md#何时重新理解)
 
 ## Selecting ordinary statements with an option
 
@@ -38,7 +58,7 @@ Under either option setting, the bootstrap vector checks its logical length. Wit
 
 ## Type evaluation engine
 
-Before the engine runs, ordinary module checking and analysis have already formed a **directed graph admitting cycles (DCG)**. The graph includes type definitions processed so far and serves as the environment for type-level evaluation. The production **type evaluation engine** executes the CoD functors against that environment. For example, with the `elem` mapping below, evaluating `'elem deque[UInt64]'` yields the existing type `UInt64`. Results can contribute to ordinary module worlds and thereby to the final fused world. [DCG and HLVM terminology](../docs/Glossary.md#regions-and-graphs) · [Trusted checking](Manifesto.md#54-元程序与可信检查核心)
+Before the engine runs, ordinary module checking and analysis have already formed a **directed graph admitting cycles (DCG)**. The graph includes type definitions processed so far and serves as the environment for type-level evaluation. The production **type evaluation engine** executes the CoD functors against that environment. For example, with the `elem` mapping below, evaluating `'elem deque[UInt64]'` yields the existing type `UInt64`. Results can contribute to ordinary module worlds and thereby to the final fused world. [DCG and HLVM terminology](../docs/Glossary.md#regions-and-graphs) · [Checking proposed definitions](#checking-proposed-definitions)
 
 A CoD functor value keeps its bound receiver’s actual owner and checked access. A `here` callable used during evaluation follows its ordinary synchronous lifetime. The quoted source determines expression grouping. How parsed forms are grouped into functors, shared and invoked belongs to the production design. Callable granularity · [Here callables](CallableViewsAndCaptures.md#forms-of-here-callable) · [Functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
 
@@ -96,4 +116,4 @@ Compare two policies when a template needs a fallback. Rejecting overlaps makes 
 
 For a pure fragment in a fixed module world, investigate [Takahashi’s confluence proof](ComprehendOnDemand.md#哪些改写可以交换次序). Jun Inoue and Walid Taha adapt the method to staging in [*Reasoning About Multi-Stage Programs*, Lemma 10](https://repository.rice.edu/server/api/core/bitstreams/d93c34b1-f247-4ebd-9251-a19639e6786f/content#page=7). Their work also shows why equations involving free variables need fresh justification across stages.
 
-For CoD, check that a rewrite preserves the binding of each free name in a selected block and introduces no ordinary call demand from an omitted block. The [v0.3.0 option guard and projection rules](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Modules.md#compile-time-selection-of-ordinary-statements) remain in force. Both overlap policies are research alternatives.
+For CoD, check that a rewrite preserves the binding of each free name in a selected block and introduces no ordinary call demand from an omitted block. The [option guard and projection rules](../spec/Modules.md#compile-time-selection-of-ordinary-statements) remain in force. Both overlap policies are research alternatives.
