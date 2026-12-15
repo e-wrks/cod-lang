@@ -42,7 +42,7 @@ export data Shipment
   | Dispatched { cartons:UInt64 }
 
 """Returns zero for a queued [Shipment](Shipment) and its carton count after dispatch."""
-export func cartons_sent(shipment:const Shipment in O) -> UInt64 where {const owner O} {
+export func cartons_sent(shipment:const Shipment in O) -> UInt64 where [const owner O] {
     case shipment of {
         Dispatched { val cartons <- } -> cartons
         Queued -> 0
@@ -253,7 +253,7 @@ A stock reservation changes existing storage. Express that capability directly i
 It needs neither authority to allocate in the stock's owner nor access to dynamic context.
 
 ```cod
-func take_one(stock:UInt64 in O) -> bool where {const owner O} {
+func take_one(stock:UInt64 in O) -> bool where [const owner O] {
     if (stock == 0) return false
     stock <-:- 1
     true
@@ -271,7 +271,7 @@ parameters:
 
 ```cod
 func same_count(left:const UInt64 in L, right:const UInt64 in R) -> bool
-    where {const owner L, const owner R} {
+    where [const owner L, const owner R] {
     left == right
 }
 ```
@@ -345,12 +345,12 @@ A scalar result without an owner, such as `-> UInt64`, supplies independent bits
 according to what the caller is meant to retain.
 
 ```cod
-func read_count(count:const UInt64 in O) -> UInt64 where {const owner O} {
+func read_count(count:const UInt64 in O) -> UInt64 where [const owner O] {
     count
 }
 
 func count_view(count:const UInt64 in O) -> ref const UInt64 in O
-    where {const owner O} {
+    where [const owner O] {
     count
 }
 ```
@@ -659,6 +659,32 @@ call, the named `super` form requires `BaseRate` to be a strict ancestor of the 
 
 [Type-qualified methods](../spec/Calls.md#type-qualified-methods) · [C3 lookup](../spec/Calls.md#c3-for-type-qualified-calls) · [Syntax showcase](../examples/syntax/showcase.cod)
 
+### Give a price card to the caller
+
+The checkout wants a card it can keep after the holiday calculation finishes. Pass the tariff as a type literal. Let the calculator call the published operation and build the card in its caller's scope.
+
+```cod
+data PriceCard { cents:UInt64 }
+
+func card(rate:Type[T]) -> ref PriceCard in there where [T <: BaseRate, owner there] {
+    return make PriceCard in there { cents <- T::minimum() }
+}
+
+func holiday_card() -> ref PriceCard in there where [owner there] {
+    const ref sample = card(BaseRate) where [here -> there]
+    assert sample.cents == 100
+    return card(HolidayParcel)
+}
+
+const ref offer = holiday_card()
+```
+
+The sample stays in `holiday_card` because the call explicitly selects `here`. The final call forwards the checkout's owner. The checkout can still read `offer.cents`, which is 230. Returning the sample instead would let a reference outlive its target.
+
+The argument `HolidayParcel` supplies T. The code that calculates the price is the explicit `T::minimum()` call. A different library could take the same literal simply to look up a tariff name.
+
+[Type literals](../spec/Source.md#type-literals) · [Call arguments](../spec/Calls.md#declaration-and-call-clauses) · [Lexical placement](../spec/Calls.md#forwarded-lexical-placement)
+
 ### Put type and value specializations in one method group
 
 A carrier publishes a surcharge for any `ShippingRate` and `Priority`, using the rate types above
@@ -667,7 +693,7 @@ flat charge of 10. Express the two rules and their intersection in one `func` de
 
 ```cod
 func surcharge(rate:const ShippingRate in S, priority:Priority) -> UInt64
-    where {const owner S} of {
+    where [const owner S] of {
     (parcel:const ParcelRate in S, Urgent) => parcel.handling + 10;
     (parcel:const ParcelRate in S, _) => parcel.handling;
     (_, Urgent) => 10;
@@ -739,7 +765,7 @@ func StockCard.reserve(units:UInt64) -> bool {
     true
 }
 
-func (const StockCard in O).held_units() -> ref const UInt64 in O where {const owner O} {
+func (const StockCard in O).held_units() -> ref const UInt64 in O where [const owner O] {
     self.reserved
 }
 
@@ -788,7 +814,7 @@ use its initialized receiver. Write the short head when the interface only needs
 access. To expose a borrow from the same object, name its owner in the head and in the result:
 
 ```cod
-func (const WeightLimit in O).(())() -> ref const UInt64 in O where {const owner O} {
+func (const WeightLimit in O).(())() -> ref const UInt64 in O where [const owner O] {
     self.maximum
 }
 ref maximum:const UInt64 = limit()
@@ -812,7 +838,7 @@ For a Haskell reader, CoD's **knowhow declaration** plays the role of the *class
 ```cod
 default export knowhow CrossComparable[A,B] {
     default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
-        where {const owner L, const owner R}
+        where [const owner L, const owner R]
 }
 ```
 
@@ -829,9 +855,9 @@ using "ordering" { Ordering {..}, cmp }
 using "containers" Iterable
 using "string" String
 
-export knowhow CrossComparable[String,R] where {R <: Iterable[Rune]} {
+export knowhow CrossComparable[String,R] where [R <: Iterable[Rune]] {
     export func cross_cmp(text:const String in S, runes:const R in T) -> Ordering
-        where {const owner S, const owner T} {
+        where [const owner S, const owner T] {
         view left := text.iter()
         view right := runes.iter()
         val order <- EQ
@@ -863,7 +889,7 @@ default {}
 using "ordering"
 
 export func compare_pair(a:const A in L, b:const B in R) -> Ordering
-    where {A, B, CrossComparable[A,B], const owner L, const owner R} {
+    where [A, B, CrossComparable[A,B], const owner L, const owner R] {
     return cross_cmp(a, b)
 }
 ```
@@ -898,7 +924,7 @@ export data ManifestSeal { serial:UInt64 }
 
 export knowhow CrossEq[ScannedSeal,ManifestSeal] {
     export func cross_eq(scan:const ScannedSeal in S, expected:const ManifestSeal in M) -> bool
-        where {const owner S, const owner M} {
+        where [const owner S, const owner M] {
         return scan.serial == expected.serial
     }
 }
@@ -914,7 +940,7 @@ default {}
 using "ordering" { CrossEq, cross_eq }
 
 export func matches(a:const A in L, b:const B in R) -> bool
-    where {A, B, CrossEq[A,B], const owner L, const owner R} {
+    where [A, B, CrossEq[A,B], const owner L, const owner R] {
     return cross_eq(a, b)
 }
 ```
@@ -959,7 +985,7 @@ using "string" String
 using "./text_order.cod" cross_cmp
 
 func matches_argument(text:const String in S, spelling:const array[Rune] in T,
-    prefix:bool) -> bool where {const owner S, const owner T} {
+    prefix:bool) -> bool where [const owner S, const owner T] {
     if (!prefix) { return cross_cmp(text, spelling) == EQ }
 
     val matched <- 0:UInt64
@@ -1161,7 +1187,7 @@ A vocabulary organized as a list of typed contracts can write `export symbol @qu
 Either publishes a family to which a tariff module can contribute methods.
 
 For a rate supplied as data, use `val symbol @rate:UInt64` to save its value at installation.
-Use `ref symbol @rate:UInt64 in O where {owner O}` when billing should observe later edits
+Use `ref symbol @rate:UInt64 in O where [owner O]` when billing should observe later edits
 to the selected cell. A nullable `ptr symbol` suits a spending cap: an absent cap permits
 spending, while a cap of zero permits none. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
@@ -1330,7 +1356,7 @@ When a missing stock entry means the item is unavailable, return that ordinary b
 Reusing `take_one` above, a nullable wrapper can handle absence before requesting a required borrow:
 
 ```cod
-func take_if_present(ptr stock:UInt64 in O) -> bool where {const owner O} {
+func take_if_present(ptr stock:UInt64 in O) -> bool where [const owner O] {
     if (stock is null) return false
     take_one(stock)
 }
@@ -1346,7 +1372,7 @@ When absence is a failure that the caller must handle, make that checked selecti
 using "std:exceptions" NullPointerException
 
 func take_required(ptr stock:UInt64 in O) -> bool
-    throws NullPointerException where {const owner O} {
+    throws NullPointerException where [const owner O] {
     take_one(not null stock)
 }
 ```
@@ -1426,7 +1452,7 @@ export const func AsciiBinCode.hash() -> UInt64 {
 }
 
 export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
-    where {const owner L, const owner R} {
+    where [const owner L, const owner R] {
     return equal_codes(a:String, b:String)
 }
 ```
@@ -1807,7 +1833,7 @@ export view RuneIter[owner O] {
     val offset:UInt64,
 }
 
-export func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+export func (const String in O).iter() -> RuneIter[O] where [const owner O] {
     return { self -> source, 0:UInt64 -> offset }
 }
 

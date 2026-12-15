@@ -42,11 +42,11 @@ Re-exporting an existing declaration under another path preserves its defining i
 A map, set, series, deque or vector exposes its logical count as an independent `UInt64` through `.len()`. The bodyless procedure declaration on the interface admits either callable kind. For example, in the vocabulary and dictionary modules respectively:
 
 ```cod
-export const proc map[K,V].len() -> UInt64 where {K,V};
+export const proc map[K,V].len() -> UInt64 where [K,V];
 ```
 
 ```cod
-export const func dict[K,V].len() -> UInt64 where {K,V} {
+export const func dict[K,V].len() -> UInt64 where [K,V] {
     return index_length(self.index)
 }
 ```
@@ -159,7 +159,7 @@ The standard `Hashable` constraint carries the three builtin implementations for
 ```cod
 using "containers/interfaces" Hashable
 
-export func hash_of(key:const K in O) -> UInt64 where {K <: Hashable, const owner O} {
+export func hash_of(key:const K in O) -> UInt64 where [K <: Hashable, const owner O] {
     return key.hash()
 }
 ```

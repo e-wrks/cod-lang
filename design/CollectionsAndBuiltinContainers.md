@@ -193,7 +193,7 @@ The field declaration is `raw ref entries:StringEntries`. The named array remain
 
 ```cod
 export func string_span(table:const StringTable in G, id:StringId, span:StringSpan in S)
-    -> bool where {const owner G, owner S} {
+    -> bool where [const owner G, owner S] {
     if ((id:UInt64) >= table.count) return false
     ref entry = table.entries[id] : ref const StringEntry in G
     span.first <- entry.first
@@ -250,7 +250,7 @@ func fold_ascii(byte:UInt8) -> UInt64 {
 }
 
 export func equal_codes(a:const String in L, b:const String in R) -> bool
-    where {const owner L, const owner R} {
+    where [const owner L, const owner R] {
     val size <- utf8_size(a)
     if (size != utf8_size(b)) return false;
     for (i in 0:UInt64 .. size) {
@@ -259,7 +259,7 @@ export func equal_codes(a:const String in L, b:const String in R) -> bool
     return true
 }
 
-export func code_hash(key:const String in S) -> UInt64 where {const owner S} {
+export func code_hash(key:const String in S) -> UInt64 where [const owner S] {
     val h <- 0:UInt64
     for (i in 0:UInt64 .. utf8_size(key)) {
         h <- (h * 131 + fold_ascii(utf8_byte(key, i)) + 1) % 72057594037927936:UInt64
@@ -405,7 +405,7 @@ For each bracket operation, ordinary indexing first considers applicable fixed m
 
 Within each group, family priority precedes comparison of refinements across levels. For example, a free method that explicitly names `Dense` and the exact index type still yields to an applicable `Matrix` default. Within a level use the established applicability and unique-most-specific rules, including nominal conformance, access, units and typed patterns. The same inherited definition reached twice counts once. If two unrelated abstractions offer equally good defaults for the same arguments, a call reaching those defaults is ambiguous even if the free family has an exact match. A concrete implementation for that shape can resolve it.
 
-Suppose `Dense` declares conformance to `Matrix` and supplies a two-index value transfer method. `Matrix` supplies a one-index default that translates a linear index into a row and column and calls the two-index operation. A library can also author methods in an unprefixed family, for example with the head `func ([]<-)(m:Dense in O, value:Int64, i:Int64) -> void where {const owner O}`. It can define a local free callable or explicitly import a free family to extend it. This declaration contributes to that free family. An OO head such as `func Dense.([]<-)(…)` contributes to the receiver family under its own extension grant. The free family follows ordinary aliases, shadowing and visibility in the selected world. Another package’s private or unselected family is outside lookup.
+Suppose `Dense` declares conformance to `Matrix` and supplies a two-index value transfer method. `Matrix` supplies a one-index default that translates a linear index into a row and column and calls the two-index operation. A library can also author methods in an unprefixed family, for example with the head `func ([]<-)(m:Dense in O, value:Int64, i:Int64) -> void where [const owner O]`. It can define a local free callable or explicitly import a free family to extend it. This declaration contributes to that free family. An OO head such as `func Dense.([]<-)(…)` contributes to the receiver family under its own extension grant. The free family follows ordinary aliases, shadowing and visibility in the selected world. Another package’s private or unselected family is outside lookup.
 
 | Write to an actual `Dense`, also when passed as `Matrix` | Selected implementation |
 | --- | --- |

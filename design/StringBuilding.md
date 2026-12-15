@@ -35,7 +35,7 @@ The standard general display method can receive its two prepared operands as `le
 - An independent scalar result, including a literal, an arithmetic result or a [parenthesized scalar](SymbolicDynamicScope.md#parenthesized-value-expressions-and-operator-idioms), supplies its bits at preparation time. Materialize them under the caller’s current full lexical owner as for a fresh local ref. The compiler can keep the bits in a register when observable behavior permits. Other types retain their existing storage and construction rules. The initialized, readable target and its owner must cover each use, including across evaluation of the second operand.
 
 ```cod
-proc set9(n:u64 in O) -> u64 where {owner O} {
+proc set9(n:u64 in O) -> u64 where [owner O] {
     n <- 9u64;
     return 7u64;
 }
@@ -46,7 +46,7 @@ n <- 1u64;
 ref snapshot = (n) ++ set9(n);    # "17": (n) reads 1 before set9.
 ```
 
-The checker considers this preparation only for the bundled general display method, identified by its defining method identity in the selected module interpretation. It checks applicability without evaluating either operand and ranks candidates by ordinary specificity. A renamed selection carries the same contract. A more-specific application method receives its operands under its own signature. For example, a plain `proc use(x:const T in A) where {T, const owner A}` still requires an existing target for x. The use-site result-owner capability alone grants no input adaptation. The private adapter may share lowering with ordinary ref initialization. A public parameter modifier or general automatic materialization at borrow calls would require a separate language decision.
+The checker considers this preparation only for the bundled general display method, identified by its defining method identity in the selected module interpretation. It checks applicability without evaluating either operand and ranks candidates by ordinary specificity. A renamed selection carries the same contract. A more-specific application method receives its operands under its own signature. For example, a plain `proc use(x:const T in A) where [T, const owner A]` still requires an existing target for x. The use-site result-owner capability alone grants no input adaptation. The private adapter may share lowering with ordinary ref initialization. A public parameter modifier or general automatic materialization at borrow calls would require a separate language decision.
 
 Verify the two results above, literal/literal and product/literal pairs, a later rebind of the source slot, rejection of an unproved nullable input, and cleanup if the second operand fails. Exercise the same method through a renamed selection and an ordinary competing overload through its own parameter modes. Prepared input borrows and the completed builder retain their independently proved owners.
 
@@ -57,7 +57,7 @@ The public output protocol is `Utf8StreamOut`. The module exports one borrowed s
 ```cod
 # string/__modu__.cod
 export type Utf8StreamOut;
-export ref symbol @sout:Utf8StreamOut in O where {owner O};
+export ref symbol @sout:Utf8StreamOut in O where [owner O];
 ```
 
 A caller can select `var @sout` alongside `emit` in a single `using` list and install a destination with `effect @sout = writer`. Direct procedural helpers can call `emit(piece)` at any depth. Every reachable lookup requires a live installation. Each binding borrows its own actual owner. A nested installation restores the preceding target and owner on normal and exceptional exit. The stream owner retains responsibility for flush and close.
@@ -68,13 +68,13 @@ For example, a compiler can render an object manifest to a file or use identical
 
 ```cod
 proc emit_object(dir:const String in D, file:const String in F)
-    where {const owner D, const owner F} {
+    where [const owner D, const owner F] {
     emit(dir ++ "/" ++ file ++ "\n");
     return;
 }
 
 proc render_manifest(list:const ObjectList in L)
-    where {const owner L} {
+    where [const owner L] {
     emit("objects\n");
     for ref item = objects(list) { emit_object(item.dir, item.file); }
     return;

@@ -249,7 +249,7 @@ func diagnostic(id:u64) -> exception :SaveError {
     return make exception SaveError { job_id <- id; };
 }
 
-proc inspect(ref x:const SaveError in O) where {const owner O} { report(x.job_id); }
+proc inspect(ref x:const SaveError in O) where [const owner O] { report(x.job_id); }
 
 proc submit(id:u64) {
     exception d:SaveError <- diagnostic(id);
@@ -361,7 +361,7 @@ Only a fresh cause-less exception construction can carry this clause. `throw e;`
 
 ### Exception object owners and release
 
-Every exception object, including an intrinsic failure with only scalar diagnostic fields, has one statically identifiable owner. A normal result returning the object declares that relationship, as in `-> ref SaveError in ex where {owner ex}`. A bare `-> SaveError` cannot expose an independent bits value. A propagated failure keeps its object and owner through cleanup and matching. An ordinary caller variable that holds a reference has its own lexical storage. Its lifetime does not determine the lifetime of every other reference to the object.
+Every exception object, including an intrinsic failure with only scalar diagnostic fields, has one statically identifiable owner. A normal result returning the object declares that relationship, as in `-> ref SaveError in ex where [owner ex]`. A bare `-> SaveError` cannot expose an independent bits value. A propagated failure keeps its object and owner through cleanup and matching. An ordinary caller variable that holds a reference has its own lexical storage. Its lifetime does not determine the lifetime of every other reference to the object.
 
 Program state stored in the exception must be established in its owner. A numeric status field can receive bits. When the diagnostic needs a graph from a request region, the program explicitly transfers the required graph into exception-owned storage before releasing the request region. A field assignment that merely saves a reference back into the request cannot accomplish this. Construction with a cause creates the new exception in the actual owner of the selected cause, after applying the catch-local tip selection. This includes bare rethrow, named translation and explicit `from`. The link retains the original cause object and trace. Reject a contradictory owner requirement. Application fields imported from another owner must satisfy their ordinary transfer and placement rules. Never transfer or duplicate the cause to satisfy the rule. Owner equality alone grants no user allocation or write permission. Owner evidence needed by an initializer must be available when it executes; preserve the specified evaluation order and single evaluation of an explicit cause expression.
 
@@ -375,7 +375,7 @@ An `in ex` on a reference declaration or borrowed result describes the selected 
 
 An explicit graph transfer can bring application state from a region or lexical scope into the exception owner and can export selected state to another eligible owner. The destination receives a graph valid under its own layout and owner constraints. Check and reconstruct the relevant reference edges according to the selected transfer, including shared or cyclic structure when that transfer supports it. An inbound transfer followed by release of the source and an outbound transfer followed by release of the exception scope must both leave the transferred payload usable. Merely binding a field to a source target records the original dependency. Plain propagation retains the existing exception and its provenance.
 
-**The caught holder names the owner.** In `catch (e:T)` the pending failure hands e its release obligation. In `ref v:T in e = e` and `make RetryPlan in e`, the same name identifies the live owner. Each match can receive a different actual owner. Catch selection uses source order and the nominal [wrapper matching rule](#wrapper-aware-catch-matching). It has no test against a previously named owner. If a helper or result requires a particular O, ordinary owner checking must establish that relationship at the use. A generic [`where {owner O}` constraint](RegionalOwnership.md#confirmed-owner-syntax) names an actual owner and authorizes the applicable operations. Release responsibility comes from holding or receiving an owning resource. Payloads may enter or leave the exception region under the [transfer rules](ConstructionAndAcquisition.md#storage-eligibility-and-payload-transfer). The matched target and incoming tip share the owner even when they select different objects.
+**The caught holder names the owner.** In `catch (e:T)` the pending failure hands e its release obligation. In `ref v:T in e = e` and `make RetryPlan in e`, the same name identifies the live owner. Each match can receive a different actual owner. Catch selection uses source order and the nominal [wrapper matching rule](#wrapper-aware-catch-matching). It has no test against a previously named owner. If a helper or result requires a particular O, ordinary owner checking must establish that relationship at the use. A generic [`where [owner O]` constraint](RegionalOwnership.md#confirmed-owner-syntax) names an actual owner and authorizes the applicable operations. Release responsibility comes from holding or receiving an owning resource. Payloads may enter or leave the exception region under the [transfer rules](ConstructionAndAcquisition.md#storage-eligibility-and-payload-transfer). The matched target and incoming tip share the owner even when they select different objects.
 
 ### Exception owners across callable boundaries
 
@@ -392,7 +392,7 @@ Each cause chain has a common owner. Independent failures have no implicit owner
 A catch can name the actual handling owner. Constructing a wrapper in that owner creates no second cleanup obligation. For example, a caller can lend its owned failure to an inspection helper, then hand the same failure to a relay:
 
 ```cod
-proc inspect(ref w:const SomeException in O) where {const owner O} {
+proc inspect(ref w:const SomeException in O) where [const owner O] {
     report(w.code);
 }
 
@@ -439,7 +439,7 @@ A catch header binds a name with an optional target annotation. `catch (e:T)` re
 
 To lend the caught value, bind a local ref in e or pass e to an ordinary ref parameter. A local ref, parameter or result borrows under its lifetime proof. A consuming parameter or owning result can take the holder. On an ordinary handler exit, release the owner exactly once if e still holds it. The readonly virtual `.tip` and the readonly cause link keep their own access rules irrespective of the target annotation.
 
-**Handoff on propagation.** A fresh constructing throw supplies the initial cleanup responsibility. A relay whose parameter is `exception e:T` already has that responsibility and can forward it with `throw e;`. A relay with only `ref w:T in O` cannot supply an owning catch by throwing w. Writable target access and `where {owner O}` for allocation do not let it take its caller’s holder. Within a catch, the established rules for `throw;` and catch-local identity selection still select the incoming tip; forwarding requires the pending or caught whole-scope responsibility to remain available. Selecting the same object or owner after handing the holder away cannot recover that responsibility.
+**Handoff on propagation.** A fresh constructing throw supplies the initial cleanup responsibility. A relay whose parameter is `exception e:T` already has that responsibility and can forward it with `throw e;`. A relay with only `ref w:T in O` cannot supply an owning catch by throwing w. Writable target access and `where [owner O]` for allocation do not let it take its caller’s holder. Within a catch, the established rules for `throw;` and catch-local identity selection still select the incoming tip; forwarding requires the pending or caught whole-scope responsibility to remain available. Selecting the same object or owner after handing the holder away cannot recover that responsibility.
 
 A compiler-managed alternative for the bounded factory example is a caller cleanup slot associated with the reference result. Local throw/catch would use the slot only when needed, the caller would release it on discard or exit, and forwarding the only live result would forward the cleanup obligation. This avoids a new source spelling while retaining a real owner internally. Independently stored views and deferred entries still need a covering holder for their admitted uses. Any runtime bookkeeping used to establish that coverage must preserve a single release obligation per actual owner. Static elision or this slot alone supplies no general release proof. Same-owner cause links require no per-link reference counting.
 
@@ -737,7 +737,7 @@ H-313 accepts checked NPE: every potentially null dereference must be covered by
 ```text
 using "std:exceptions" NullPointerException;
 function following(n:Node in O) -> const i64
-  throws NullPointerException where {owner O} { n.next.count }
+  throws NullPointerException where [owner O] { n.next.count }
 try { following(node) } catch (e : const NullPointerException) { 0 }
 ```
 

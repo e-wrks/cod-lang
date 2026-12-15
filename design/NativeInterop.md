@@ -164,7 +164,7 @@ For production acceptance, run the two suspended C frames in the table above. Ch
 An ordinary C-linked operation can declare an independent `bool` result. The path provider (planned `e-wrks/cod-seed`) tests whether the selected owner holds a canonical path. In `path_key` (planned `e-wrks/cod-seed`), an unprepared owner follows the existing checked failure path.
 
 ```cod
-func "C" path_ready(handle prepared:PathOwner in P) -> bool where {const owner P};
+func "C" path_ready(handle prepared:PathOwner in P) -> bool where [const owner P];
 
 # Inside path_key
 if (!path_ready(prepared)) {
@@ -205,7 +205,7 @@ See [Native handle declarations and ownership](../spec/NativeInterop.md#native-h
 handle type LLVMSession;
 handle type ModuleView in LLVMSession;
 func "C" ModuleView(val index:u64);
-func "C" inspect_module(handle view:ModuleView in O) where {const owner O};
+func "C" inspect_module(handle view:ModuleView in O) where [const owner O];
 
 # Inside a caller with a live binding declared as own handle session:LLVMSession:
 inspect_module(make handle ModuleView(0u64) in session);
@@ -278,7 +278,7 @@ The seed and booter migration replaces fieldless `data "C"` declarations in both
 
 ```cod
 proc forward(handle input:ModuleView in O) -> handle ModuleView in O
-    where {const owner O} {
+    where [const owner O] {
     handle view:ModuleView in O = input;
     return view;
 }

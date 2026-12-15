@@ -10,6 +10,8 @@ A value-producing join uses the unique least common admissible result under the 
 
 Write `effect return k(args)` to give a call the current invocation’s return destination after cleanup. The two keywords introduce a statement. Its operand must be a call, including a method call or the invocation of a synchronous `here` parameter. `effect return k` with a bare callable and `effect return k(x) + 1` are invalid. An ordinary `return k(x)` evaluates the call before the returning invocation’s cleanup.
 
+A [call clause](Calls.md#declaration-and-call-clauses) is part of the invocation. Check the actual owner needed at entry, including any [forwarded placement](Calls.md#forwarded-lexical-placement). For example, `effect return assemble()` can forward a surviving outer owner. Reject `effect return assemble() where [here -> there]` when that owner retires before entry.
+
 **Destination.** Use the same lexical destination and restrictions as an explicit return. The departing invocation owns a full scope. A grouping block adds no such boundary. A single-brace callback targets its lexical supplier and unwinds the intervening invocations under the [ordinary transfer rules](Iteration.md#effects-failures-and-cleanup). A double-braced full scope targets its own invocation. There is no local continuation after the transfer.
 
 | Phase | Required behavior |
@@ -45,6 +47,8 @@ In the tables, V() delivers an independent scalar of type T and B() delivers a b
 A fresh materialized target belongs to the receiving declaration’s enclosing lexical owner. A later rebind needs an existing target in the same fixed owner. Nullable pointer reception preserves null without a read. A target read requires presence, initialization and sufficient access. A bits transfer produces an independent value. A receiving declaration cannot repair an escaping borrow.
 
 ## Deferred registration and execution
+
+For a deferred invocation, fix its generic arguments and placement at registration with the call. The selected owner must live through the deferred use. A call written inside a deferred block follows the ordinary placement rules when the block runs.
 
 | Form | Registration | Scope exit |
 | --- | --- | --- |
@@ -136,7 +140,7 @@ A wrapper may forward a fresh compatible result with `return producer()`. All re
 To obtain an independent cursor from an existing one, the author can supply an ordinary method such as `fork`.
 
 ```cod
-const func RuneIter[O].fork() -> RuneIter[O] where {const owner O} {
+const func RuneIter[O].fork() -> RuneIter[O] where [const owner O] {
     return { self.source -> source, self.utf8_offset -> utf8_offset }
 }
 ```

@@ -73,14 +73,14 @@ view RuneIter[owner O] {
     val utf8_offset:UInt64,
 }
 
-func (const String in O).iter() -> RuneIter[O] where {const owner O} {
+func (const String in O).iter() -> RuneIter[O] where [const owner O] {
     return { self -> source, 0:UInt64 -> utf8_offset }
 }
 ```
 
 Declare components by unique name in a comma-separated list. The component forms are `val name:T` for a fixed-size bits payload and `ref name:T in O` or `ptr name:T in O` for a lexical target binding. Ordinary binding and target qualifiers apply. In the example the first `const` fixes the selection of `source`, the second permits only reading the text, and `utf8_offset` remains writable. A nullable binding preserves its owner and access even when absent.
 
-**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] where {const owner O}` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
+**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] where [const owner O]` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
 
 **Named reception.** Write `view it := producer()` to introduce a fresh lexical record from an independently established nominal view result. The optional annotation in `view it:RuneIter[O] := producer()` checks the complete type and owner bindings. Evaluate the producer once, with the new name outside its scope. Publish the name only after successful result delivery. A structural result with matching labels, or a distinct view declaration with the same components, cannot initialize this binding implicitly. [Labelled delivery and forwarding](ResultsAndCleanup.md#lexical-record-results)
 
@@ -95,6 +95,8 @@ The record uses fixed-size lexical slots. Its construction, reception and scope 
 A region cannot store a lexical record or a loan of its slots. The restriction also excludes persisting the record in a DBMR or transporting it inside a region sent over a channel. Apply the restriction through fields, sum arms, array cells and concrete generic members, including a wrapper around a wrapper. It holds even if every source loan points into that same region or a particular arm is inactive. A separately extracted referent may be bound into an ordinary regional field when the field's own owner, access and lifetime checks succeed. [Stored fields](#stored-fields) · [Iterator examples](../design/Utf8Strings.md#two-independent-text-cursors)
 
 ### Owner-qualified construction
+
+`make T in here` selects the current full lexical owner. In an operation declaring [`owner there`](Calls.md#forwarded-lexical-placement), `make T in there` selects that invocation's bound lexical owner. Both are explicit placements. Check each against any independently required owner. A caller-scope result with a contract that already specifies the immediate caller continues to use that scope unless the signature explicitly declares the forwarding role.
 
 Either a writable target input or an independently declared ref, ptr or action receiver result can support an allocation-capable owner declaration. The caller must supply authority in that actual owner. An owner appearing only in an action’s future invocation signature supplies no placement for the receiver itself.
 

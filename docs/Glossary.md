@@ -101,6 +101,12 @@ The defining family and the ordered canonical arguments determine member identit
 
 [Values and member types](../spec/Storage.md#values-and-member-types) · [Type families and member types](../design/DomainLanguageDesign.md#type-families-and-member-types)
 
+#### Type literal
+
+A **type literal** supplies the identity of a type as an ordinary operand. `CopyReference` in `rule_name(CopyReference)` supplies the single value of `Type[CopyReference]`. An instance of `CopyReference` would be a different argument.
+
+[Type literals](../spec/Source.md#type-literals) · [Type-qualified methods](../spec/Calls.md#type-qualified-methods)
+
 #### Type family specialization
 
 A **specialization** supplies fields, constructors or methods for a narrower pattern of family arguments. A pattern can constrain element modes or a callable kind.
@@ -237,6 +243,12 @@ In an owner position, **`here`** denotes the current [full lexical scope’s](#f
 | `yields ref T in here` | Borrow from the [generator invocation](#generator-invocation-owner). |
 
 [Owner-directed construction](../design/ConstructionAndAcquisition.md#owner-directed-construction) · [Null and owner identity](../design/RegionalOwnership.md#null-literals-tests-and-statically-established-owners) · [Structural views](../design/RegionalOwnership.md#owner-root-binding-at-placement)
+
+#### `owner there`
+
+An operation declaring **`owner there`** receives a lexical owner for placement. An unmarked caller supplies its current full lexical owner. A caller declaring the same role forwards its binding. `where [here -> there]` on a call selects the caller's current owner for that invocation.
+
+[Forwarded lexical placement](../spec/Calls.md#forwarded-lexical-placement) · [Allocation authority](../spec/Storage.md#owner-qualified-construction)
 
 <a id="lexical-graph-width"></a>
 

@@ -37,7 +37,7 @@ proc (const ExprRule in G).(())(
     here eok(value:const Expr in N, state:const ParseState in P, hints:const Hints in P) -> void,
     here eerr(error:const ParseError in P, state:const ParseState in P) -> void,
     session:ParseSession in P, out:AstArena in N
-) -> void where {const owner G, owner P, owner N}
+) -> void where [const owner G, owner P, owner N]
 ```
 
 The explicit session and output formals exhibit the actual owner evidence. The runner can install the input, session operations and grammar environment as typed dynamic effects for named productions. Such a call uses the current run's bindings. A writable AST allocator must still have authority for the same actual `N` as the success payload. A callback's lexical activation is a further, separately bounded lifetime. An output node wanted after the call needs a live output owner. Owner evidence in a callback and its ordinary inputs (planned `e-wrks/cod-seed`) · [Invocation and dynamic bindings](CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
@@ -127,6 +127,29 @@ A concrete ADT may declare an effectful `.(())`, receive fresh callbacks for eac
 | Save two arbitrary third-party rule implementations in one reusable `Choice(A)` | Compare compiler specialization with an owner-relative data reference carrying checked invocation-protocol evidence. The two receiver types may differ, both must produce `A`. A lexical callable view or a previous `here` cannot serve as a regional field. Include a `map(Name → Expr)` node to expose the hidden intermediate type, and a second library-defined result type to test extensibility. |
 
 Constructing `p <|> q` can allocate a grammar node while evaluating neither parser on input. The builder needs writable authority for the actual `G` of both children. A dynamically selected builder for another grammar must fail that test. The retained value cannot refer to an operator-local temporary. The booter compiles the operator declarations required by the grammar builder. The parser library supplies ordered-choice semantics for its rule operands. Bootstrap acceptance does not depend on user-defined fixity or migration of the booter grammar. The documented frontend probes still identify missing OO receiver and ordinary `here` execution paths. [Callable field placement](CallableViewsAndCaptures.md#callable-views-have-lexical-storage) · [Existing builder authority example](ProducersAndTransformers.md#a-regional-functor-returned-by-an-overload) · Frontend evidence (planned `e-wrks/cod-seed`) · [Bootstrap and production split](../docs/DesignTopics.md#production-parser-combinators)
+
+### Declarative composition with type literals
+
+**Authoring experiment.** The [next pcl comparison](https://github.com/e-wrks/cod-effects/issues/10) starts with an edit to the manifest grammar. Add `copy dispatch from notice` beside `frame dispatch = notice`. Both produce the same reference node. Keep the two productions distinct from the AST type. A configured callable object can carry a limit or delimiter, while a rule with no configuration can be named directly.
+
+```cod
+Note <|> InlineFrame <|> FrameReference <|> CopyReference <|> Route
+```
+
+One library implementation to test uses [type literals](../spec/Source.md#type-literals) and ordinary generic substitution. In this sketch `Rule[A]` promises a common semantic result and `Choice[L,R]` names the composite rule. Establish the unique A from the selected rule declarations. The library would need authority to extend the selected operator family.
+
+```cod
+func (<|>)(left:Type[L], right:Type[R]) -> Type[Choice[L,R]]
+    where [L <: Rule[A], R <: Rule[A], A] {
+    return Choice[L,R]
+}
+```
+
+Each result can be an operand of the next combination. This needs no evaluation of an infix expression in a type position. The consuming library can invoke an explicit [type-qualified method](../spec/Calls.md#type-qualified-methods) such as `T::parse()` or use a factory convention such as `T::value()`. Neither spelling is required by CoD. Compare with mixed combinations where one or both operands are configured receivers. A stored receiver, a lexical functor value or action, and a completed AST have separate storage contracts.
+
+Test the parser overload alongside [monad](../spec/libraries/Monad.md)'s Boolean operations. A successful parser producing false still succeeds. Only empty failure admits the next alternative. Keep checkpoint restoration, commitment, hints and recovery in the library. Use [forwarded placement](../spec/Calls.md#forwarded-lexical-placement) for lexical factories, an explicit grammar owner for retained nodes and fresh per-run state. Bind a borrowed view or a rejection handler only for its live extent. Use terminal transfer only after proving that every continuation input survives cleanup.
+
+Compare the complete production and its edit with Megaparsec, including the support for mapping, a dependent payload length, a named recursive rule and reordered alternatives. Count supporting declarations, retained storage and specialization costs. Exercise a mismatched result, reentry, failure and two runs with independent output owners. These parser spellings are candidates for evaluation. The [public parser contract](../spec/libraries/Parser.md) remains separate.
 
 ### Lexical composition or an independently owned plan?
 
