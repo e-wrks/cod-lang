@@ -120,6 +120,14 @@ Publishing a local type binding carries its completed abstract parent list with 
 
 For a [hash collection](libraries/Collections.md#selecting-key-operations), the key's selected public type view supplies the nominal hash member. The ordinary equality family has its own selection. For example, `using "./bin.cod" { AsciiBinCode, (==) }` selects both contributions for a new stock dictionary. A consumer receiving the existing dictionary uses its established key operations even if the consumer does not select that free family for its own source.
 
+### Brand visibility
+
+For a [nominal brand](Storage.md#nominal-and-opaque-brands) `type B =: T`, derive from the behavior available on T in the selected interpretation. A visible `T <: A` gives `B <: A` with the same abstract parent identity and applied arguments. Preserve the backing view's parent order when combining contributions to B. T itself does not enter B's parent list. Use the ordinary rules for aliases, re-exports, extension authority and competing contributions. Repeated paths to the same derivation coalesce.
+
+Publishing B carries its derived public conformances and members. A consumer can select that view of B without separately naming T. Additional behavior on T must be visible for the corresponding use in the receiving world. A standard constraint that carries a builtin implementation can supply its derived implementation for B at that demand. For example, selecting `str` suffices for rendering a nominal String brand. Selecting a constrained hash helper alone supplies no direct `.hash()` member for either type. An unselected adapter contributes nothing.
+
+Derivation introduces no free name. A [knowhow operation](#selecting-knowhow-implementations) follows the visibility of its own family at a bare call. Other free methods on T supply no derived overloads, even when a dotted call could find them on T. In particular, selecting a String brand alone cannot select a key author's `(==)` or turn the String equality overload into equality for the brand. [Derived signatures](Calls.md#methods-of-a-nominal-brand)
+
 ### A type in the receiving module world
 
 The receiving [module world](../docs/Glossary.md#module-world-and-tls-world) keeps one effective definition per type identity. All aliases of that identity see the same local contributions. Extending an imported type or callable family leaves its source publication and independent importers unchanged. [Example and implementation options](../design/ModuleWorlds.md#extending-a-type-in-the-receiving-world)

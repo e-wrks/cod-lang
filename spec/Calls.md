@@ -223,6 +223,23 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
+### Methods of a nominal brand
+
+For `type B =: T`, use the [selected behavior of T](Modules.md#brand-visibility) to determine which overloads B derives. Each distinct overload keeps its family identity. Determine the signature at B as follows.
+
+| Source | Signature on B |
+| --- | --- |
+| An implementation of an abstract requirement | Use the requirement under the inherited conformance, with B as the concrete receiver or qualifier. Keep fixed types in the requirement. |
+| An independent instance method, including an accessor, indexing member or call operator | Replace the receiver T with B. Keep the explicit parameters and results. |
+| An independent type-qualified method | Change `T::m` to `B::m`. Keep the explicit parameters and results. |
+| An operation supplied by a knowhow implementation | Instantiate the [operation requirement](#deriving-knowhow-for-a-nominal-brand) with the derived head arguments. |
+
+Use ordinary overload selection. For the same signature, a visible implementation explicitly supplied for B takes precedence over a derived implementation. An ambiguity, invalid access, unsatisfied effect or failure in a selected implementation cannot trigger a retry on T. A dotted call that finds a free helper on T alone contributes no member to B. Construction and [intrinsic numeric operations](Storage.md#numeric-brands) retain their own rules.
+
+A derived call reuses the original implementation in its definition environment. At the call boundary use the backing representation for the corresponding branded positions. Retain the implementation's actual callable kind even under a `proc` ceiling. Preserve parameter modes, owners, access, lifetimes, incoming bindings and departures. Evaluate each operand once. This adaptation is local to that call. It cannot reinterpret a container of B as a container of T. If the original body cannot serve the derived contract under these rules, the demand fails.
+
+For example, the body of `UInt64.hash()` can return `self`. When `Row` is a nominal brand of `UInt64`, the reused body still receives its UInt64 representation. The [Hashable requirement](libraries/Collections.md#hashable-keys) fixes the result at `UInt64`. Likewise, `String.emitStr()` can pass its receiver to a private helper accepting String. That helper retains its original signature and binding.
+
 ### Short and explicit instance receivers
 
 On a short instance head write `const func` or `const proc` for readonly receiver access. Any permitted [publication prefix](Modules.md#publication-prefixes-and-module-defaults) comes first, as in `export const proc Price.emitStr()`. Without `const` the short head requires writable access. Reject `const` between the callable kind and the receiver type. The [v0.3.0 short order](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/Calls.md#member-selection-and-receiver-access) has no compatibility period.
@@ -338,3 +355,15 @@ An implementation module imports the existing head and writes `knowhow Head[type
 At a constrained call, substitute the actual types and resolve the implementation in the selected module interpretation. Check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
 
 The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. The standard [cross-type equality](libraries/Ordering.md#cross-type-equality) contract specifies when a selected comparison can also discharge an equality requirement. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering contracts](libraries/Ordering.md).
+
+### Deriving knowhow for a nominal brand
+
+For `type B =: T`, derive from the visible implementation block as a unit. Resolve synonyms in the head, then replace **all** explicit arguments denoting T with B in one step. Keep the other arguments, type binders and conditions. Match explicit positions before inferring generic arguments. An implementation which only mentions T in its body supplies no new candidate.
+
+| Visible implementation for T = `String` | Derived head | Consequence |
+| --- | --- | --- |
+| `Comparable[String]` | `Comparable[B]` | Both parameters of `cmp` borrow B. Its result stays `Ordering`. |
+| `CrossEq[String,String]` | `CrossEq[B,B]` | This block supplies neither mixed direction nor equality between distinct brands. |
+| `CrossComparable[String,R] where [R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | The second operand can still be any R that satisfies the constraint. |
+
+Instantiate every operation's declared requirement with that head. The selected implementation supplies its actual kind and body under the [same call rules](#methods-of-a-nominal-brand). Prefer an explicit implementation for the same brand head over its derived counterpart. Ordinary conditional applicability, specificity and ambiguity rules continue to apply. [Separate selection of the head and operation](Modules.md#selecting-knowhow-implementations) still governs constrained and bare calls. In particular, a `CrossEq` implementation supplies `cross_eq` and leaves the ordinary `(==)` family independent.

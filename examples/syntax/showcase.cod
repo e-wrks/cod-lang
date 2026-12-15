@@ -13,12 +13,11 @@
 """Give inventory importers a case-insensitive key for ASCII bin codes."""
 default {}
 
-using "containers/interfaces" Hashable
+using "containers/interfaces" String
 import "cod/operators" (==)
 using "./ascii_keys.cod" { equal_codes, code_hash }
 
-export data AsciiBinCode =: String
-data AsciiBinCode <: Hashable;
+export type AsciiBinCode =: String
 
 export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
@@ -32,6 +31,7 @@ export func (==)(a:const AsciiBinCode in L, b:const AsciiBinCode in R) -> bool
 ## Client of bin.cod
 using "containers" { KeyedStore, dict }
 using "./bin.cod" { AsciiBinCode, (==) }
+using "string" { str, (++) }
 
 const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
 const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
@@ -40,9 +40,13 @@ audit.put("A1", 1)
 audit.put("B2", 2)
 audit.put("a1", 3)
 
-stock.put("A1":AsciiBinCode, 1)
+const ref code = "A1":AsciiBinCode
+stock.put(code, 1)
 stock.put("B2":AsciiBinCode, 2)
 stock.put("a1":AsciiBinCode, 3)
+
+const ref spelling = str(code)
+const ref label = code ++ "!"
 
 ## In a separate pricing client
 using "string";

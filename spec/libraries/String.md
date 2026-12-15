@@ -4,7 +4,7 @@
 
 Builtin `String` is immutable, length-delimited UTF-8. It admits U+0000. Equality compares the complete text, including bytes after an interior zero, and preserves differences between distinct Unicode sequences. A literal borrows immutable text from the image’s static owner. A runtime borrow retains its actual backing owner. A `name:String` field is a required, non-null selection of immutable text in the containing object’s actual owner. A region-backed representation must survive relocation. [Source text](../Source.md#numeric-inference-and-text-literals) · [Direct String fields](../Storage.md#stored-fields)
 
-A [String-backed opaque brand](../Storage.md#string-backed-opaque-brands) preserves the complete spelling and its owner. To obtain independent immutable text, `make String(input) in D` constructs the full sequence in the destination owner D. This requires allocation authority in D. The input loan remains usable for its own lifetime. Resolve a same-owner input across any backing movement during construction. A failure publishes no partial result.
+Either kind of [String-backed brand](../Storage.md#string-backed-brands) preserves the complete spelling and its owner. To obtain independent immutable text, `make String(input) in D` constructs the full sequence in the destination owner D. This requires allocation authority in D. The input loan remains usable for its own lifetime. Resolve a same-owner input across any backing movement during construction. A failure publishes no partial result.
 
 ```cod
 # key is an AsciiBinCode in the scanner owner. D owns the destination field.
@@ -64,6 +64,8 @@ The standard library supplies the following nominal conformances and their concr
 Selecting the collector suffices. For example, `using "string" repr` makes `repr(7:UInt64)` an ordinary constrained call. The relation `UInt64 <: DiagnosticRenderable` satisfies its constraint and the concrete `UInt64.emitRepr` member writes the decimal digits to the collector’s builder.
 
 Decimal rendering uses ASCII digits independently of locale. Both `repr(7:UInt64)` and `str(7:UInt64)` deliver the one-character text `7`. String display writes every original byte, including an interior zero. Diagnostic rendering surrounds the contents with double quotes. Escape double quote, backslash, LF, CR, tab and U+0000 as `\"`, `\\`, `\n`, `\r`, `\t` and `\0`. Use `\u{HEX}` with minimal uppercase digits for other C0 and U+007F–U+009F controls. Preserve other scalars. For a String containing a quote and a newline, the six output bytes of `repr` are `22 5C 22 5C 6E 22` in hex. A `CString` can use the String implementations through ordinary widening.
+
+A [nominal brand](../Storage.md#nominal-and-opaque-brands) of String derives the selected rendering conformances and members. For `type Bin =: String`, `str("A1":Bin)` gives `"A1"` with the standard renderer. The existing general `++` procedure can concatenate a Bin with `"!"` through `DisplayRenderable`. Its result is a `StringBuilder`. The four function overloads keep their original operand types. In a function, `(key:String) ++ "!"` explicitly selects the spelling for the String overload. An opaque brand needs its own rendering conformance and member to use the general procedure.
 
 ### Publishing and migrating a renderer
 

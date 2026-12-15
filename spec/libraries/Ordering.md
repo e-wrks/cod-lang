@@ -28,6 +28,8 @@ default export knowhow CrossEq[A,B] {
 
 The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The free families `cmp`, `cross_cmp` and `cross_eq` have distinct identities, even when the operand types coincide. A call needs an implementation in the selected interpretation.
 
+The [nominal brand rules](../Calls.md#deriving-knowhow-for-a-nominal-brand) apply to implementations of all three heads. A derived `Comparable[B]` supplies `cmp` for B. Its ordering must still agree with the selected key equality when used in a [sorted collection](Collections.md#keys-and-traversal-order).
+
 ## Cross-type equality
 
 `CrossEq[A,B]` asks whether a value of `A` and a value of `B` match under the selected relation. Each operand is a readonly loan. The actual owners may coincide or differ. An implementation can answer equality alone. For example, a scanned seal can match the seal on a manifest without either type defining an order.

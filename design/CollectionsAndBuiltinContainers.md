@@ -2,7 +2,7 @@
 
 <a id="collections-and-builtin-containers"></a>
 
-Design revision 67 · 2026-12-10 · Source design draft
+Design revision 68 · 2026-12-15 · Source design draft
 
 
 ## First edition scope
@@ -231,11 +231,13 @@ For the packing slip, let sheet keys compare by spelling. Both occurrences of `"
 
 The [bin-code example](#one-spelling-two-key-types) shows how to keep the original spelling even when the collection treats two spellings as equal.
 
-For a numeric brand `SheetRow` with declared `Hashable` conformance, a hash member and row equality, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+For `type SheetRow =: UInt32` with inherited `Hashable` and an applicable row equality, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
 
 ### One spelling, two key types
 
-The [warehouse scanner](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code) feeds an exact audit dictionary and a stock dictionary that ignores ASCII letter case. Both receive the original scan. A transparent synonym of String would give both keys the same identity. A separate hash function could change the bucket while leaving the equality test unchanged. A record with a spelling field could express the domain but would require a separate object and a transfer rule for its field. An [opaque brand](../spec/Storage.md#string-backed-opaque-brands) lets the scanner lend one immutable String under either interpretation. No new backing is needed to probe.
+The [warehouse scanner](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code) feeds an exact audit dictionary and a stock dictionary that ignores ASCII letter case. Both receive the original scan. A transparent synonym of String would give both keys the same identity. A separate hash function could change the bucket while leaving the equality test unchanged. A record with a spelling field could express the domain but would require a separate object and a transfer rule for its field. A [nominal brand](../spec/Storage.md#string-backed-brands) lets the scanner lend one immutable String under either interpretation. No new backing is needed to probe.
+
+The packing slip uses the original spelling. `type AsciiBinCode =: String` lets `str(key)` keep that spelling without a second renderer. An opaque brand would require the author to supply rendering or project `key:String`. The selected String view also provides `Hashable`. Its byte-sensitive hash can distinguish spellings that the stock dictionary must merge. Replace it on the brand and select the matching free `(==)` when building the index. Test a consistent pair and a deliberate collision. A [key law violation](../spec/libraries/Collections.md#selecting-key-operations) has no prescribed lookup result.
 
 The application owns the folding rule. Here are the two helpers used in `bin.cod`, written against the [bootstrap text storage operations](../spec/BuiltinModules.md#choosing-standard-receiver-members). They treat bytes outside ASCII A–Z literally. Thus `"A\0X"` matches `"a\0x"` and differs from `"a\0y"`. The two spellings `"Ä"` and `"ä"` remain distinct. A product needing Unicode case folding would have to specify its own folding and normalization policy.
 
