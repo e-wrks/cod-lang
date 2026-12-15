@@ -120,6 +120,14 @@ Publishing a local type binding carries its completed abstract parent list with 
 
 For a [hash collection](libraries/Collections.md#selecting-key-operations), `using "./bin.cod" { AsciiBinCode, Eq }` selects the key's public view with its hash member and the enriched equality head for construction. A consumer of an existing dictionary uses its established operations even without those selections. A client that also compares the codes directly can select `(==)` separately.
 
+### Brand visibility
+
+For a [nominal brand](Storage.md#nominal-and-opaque-brands) `type B =: T`, derive from the behavior available on T in the selected interpretation. A visible `T <: A` gives `B <: A` with the same abstract parent identity and applied arguments. Preserve the backing view's parent order when combining contributions to B. T itself does not enter B's parent list. Use the ordinary rules for aliases, re-exports, extension authority and competing contributions. Repeated paths to the same derivation coalesce.
+
+Publishing B carries its derived public conformances and members. A consumer can select that view of B without separately naming T. Additional behavior on T must be visible for the corresponding use in the receiving world. A standard constraint that carries a builtin implementation can supply its derived implementation for B at that demand. For example, selecting `str` suffices for rendering a nominal String brand. Selecting a constrained hash helper alone supplies no direct `.hash()` member for either type. An unselected adapter contributes nothing.
+
+Derivation introduces no free name. A [knowhow operation](#selecting-knowhow-implementations) follows the visibility of its own family at a bare call. Other free methods on T supply no derived overloads, even when a dotted call could find them on T. For example, the standard `Eq[String]` can supply `Eq[B]` through that head. Selecting B alone does not select the key author's override. For the case-folded key, select the enriched `Eq` head at construction and its `(==)` operation separately for a direct call. [Derived signatures](Calls.md#methods-of-a-nominal-brand)
+
 ### A type in the receiving module world
 
 The receiving [module world](../docs/Glossary.md#module-world-and-tls-world) keeps one effective definition per type identity. All aliases of that identity see the same local contributions. Extending an imported type or callable family leaves its source publication and independent importers unchanged. [Example and implementation options](../design/ModuleWorlds.md#extending-a-type-in-the-receiving-world)

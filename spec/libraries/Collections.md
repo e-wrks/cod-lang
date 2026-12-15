@@ -130,11 +130,14 @@ An exception batch owns each retained exception. Non-consuming visitation lends 
 `containers/interfaces` defines the nominal abstract type and its one required member. `containers` re-exports the same declaration.
 
 ```cod
+"""Key equality must be an equivalence relation. Equal keys must hash alike across
+owners. Both results must be stable for unchanged keys while indexed. Violating
+these laws in a hash collection has undefined behavior."""
 export type Hashable;
 export const func Hashable.hash() -> UInt64;
 ```
 
-A hash is an independent `UInt64` on every target. The method reads its receiver under the receiver's actual owner. It requires no allocation authority, incoming symbol or checked exception. A procedure, an unrelated free `hash` reached by dotted fallback, or a same-spelled method without nominal conformance cannot discharge `K <: Hashable`. Migrate [v0.3.0](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations) calls from `hash(k)` to `k.hash()`. A key author declares conformance and publishes the method on the type view. [Named capabilities](../Storage.md#named-library-capabilities)
+A hash is an independent `UInt64` on every target. The method reads its receiver under the receiver's actual owner. It requires no allocation authority, incoming symbol or checked exception. A procedure, an unrelated free `hash` reached by dotted fallback, or a same-spelled method without nominal conformance cannot discharge `K <: Hashable`. Migrate [v0.3.0](https://github.com/e-wrks/cod-lang/blob/v0.3.0/spec/libraries/Collections.md#collection-operations) calls from `hash(k)` to `k.hash()`. A key type can derive conformance and the member through a [nominal brand](../Storage.md#nominal-and-opaque-brands) or publish them explicitly. [Named capabilities](../Storage.md#named-library-capabilities)
 
 `containers/interfaces` declares the three builtin conformances and publishes the corresponding type views. Each has a public readonly function member. This excerpt shows one possible implementation for `UInt64`.
 
@@ -164,7 +167,7 @@ export func hash_of(key:const K in O) -> UInt64 where [K <: Hashable, const owne
 }
 ```
 
-String equality covers the full original sequence, including bytes after an interior zero. Integer keys use their ordinary value equality. A [String-backed brand](../Storage.md#string-backed-opaque-brands) supplies its own conformance and operations. An adapter adding a conformance and member to a foreign type needs the ordinary extension permission. Publish the resulting type view and select the applicable equality constraint separately.
+String equality covers the full original sequence, including bytes after an interior zero. Integer keys use their ordinary value equality. A [nominal String brand](../Storage.md#string-backed-brands) derives the selected Hashable conformance and can supply its own `.hash()` in place of the inherited implementation. The standard `Eq[String]` also supplies equality for this brand unless a visible implementation for the brand takes precedence. An opaque brand must supply both its hash capability and evidence for `Eq` independently. An adapter adding a conformance and member to a foreign type needs the ordinary extension permission. Publish the resulting type view and select the applicable equality constraint separately.
 
 ### Selecting key operations
 
@@ -181,13 +184,15 @@ Resolve the hash member and equality implementation in the constructing client's
 
 Equality must be an equivalence relation. Equal keys must have equal hashes across owners. Rebinding a source slot or moving its backing leaves an already selected key unchanged. A hash match still requires equality. Both results must remain stable for unchanged keys while the index is in use. A cross-type relation alone supplies neither required operation.
 
+The program author is responsible for equivalence, equal hashes for equal keys and stability for unchanged keys. Using a hash collection with operations that violate these laws has **undefined behavior**. No static proof, runtime check or diagnostic of these laws is required. Distinct keys may share a hash. If equality folds ASCII case, `"A1"` and `"a1"` must hash alike. Replace an inherited hash that distinguishes these keys. [Consistent implementations](../../design/CollectionsAndBuiltinContainers.md#one-spelling-two-key-types)
+
 To migrate a [v0.4.0 key](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Collections.md#selecting-key-operations), import `Eq` from `cod/operators` and publish the key's `(==)` method inside `export knowhow Eq[Key]`. Select the enriched `Eq` head at construction. Select its operator separately for direct comparisons. Alternatively, select the applicable `Comparable` head for derived equality. [Stock key example](../../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code) · [Family visibility](../Modules.md#selecting-knowhow-implementations)
 
 Keep the pair selected at construction, including the original comparison for derived equality. Use it for lookup, membership, update, removal and rebuilding the index. Forwarding the collection through a generic call, an abstract map or set view, or a separately compiled module preserves its selection. A helper that compares keys through `Eq[K]` must receive the stored selection. A different local overload cannot redirect a probe. Equivalent re-exports preserve the original choice. Reject a binding that would require substituting an incompatible pair. This rule requires no particular runtime representation. The hash algorithm and its stability across versions are unspecified. A saved index still requires a [compatible interpretation](../Regions.md#same-branch-direct-tags-in-the-booter) before use. An implementation cannot probe buckets computed with an incompatible hash.
 
 ### Retaining a key
 
-A probe borrows its input. Insertion of a new member additionally requires an applicable way to retain `K` under the collection's owner. Use bits transfer for bits keys and the applicable destination construction or graph transfer for keys with references. For String and its opaque brands preserve the entire original spelling in the destination owner, including the brand identity. A probe from another owner can use `stock.lookup(text:AsciiBinCode)` without constructing a second copy of the text.
+A probe borrows its input. Insertion of a new member additionally requires an applicable way to retain `K` under the collection's owner. Use bits transfer for bits keys and the applicable destination construction or graph transfer for keys with references. For String and both kinds of String-backed brand, preserve the entire original spelling in the destination owner, including the brand identity. A probe from another owner can use `stock.lookup(text:AsciiBinCode)` without constructing a second copy of the text.
 
 Prepare any retained key, value, storage and growth before publishing a new entry. On failure propagate the departure and preserve the previous entries and order. Pair acquisition and eligible retirement with the collection's selected manager. Updating an equal key retains the original key and position. In a hash set an equal addition returns false. [Bin code example](../../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
 

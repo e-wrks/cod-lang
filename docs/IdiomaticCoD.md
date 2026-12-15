@@ -154,7 +154,7 @@ A direct `row:DispatchRow` is rejected. Where two tables deliberately share numb
 explicit `(row:UInt32):DispatchRow` preserves the ordinal. If their order differs, look up the
 corresponding row. A correct brand still leaves each lookup's bounds and occupancy to check.
 Use a transparent synonym such as `type Count = UInt32` when a new name should keep the original
-type identity. [Numeric and opaque brands](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+type identity. [Nominal and opaque brands](../design/ScalarUnitsAndIndexTypes.md#nominal-and-opaque-brands)
 
 ### ASCII members in a byte scanner
 
@@ -1430,22 +1430,25 @@ A scanner reads `"A1"`, `"B2"`, then `"a1"`. The audit dictionary records each d
 The stock dictionary treats ASCII upper and lower case alike and prints the first spelling on the
 packing slip. Lowercasing the stored key would lose the capital A.
 
-Give stock keys their own [opaque brand](../spec/Storage.md#string-backed-opaque-brands).
+Choose a [nominal brand](../spec/Storage.md#nominal-and-opaque-brands) so the packing slip can
+use String's ordinary display. Select the public String view from `containers/interfaces` to
+derive `Hashable`. Override the exact spelling comparison inherited from `Eq[String]` and
+replace the inherited hash with one that folds the same letters.
 The [two helpers](../design/CollectionsAndBuiltinContainers.md#one-spelling-two-key-types) fold
 ASCII A–Z identically and process the entire text, including any bytes after a zero. The equality
 operator compares the folded sequences. The hash member must give equal sequences the same result.
+Using an inconsistent pair in a hash collection has [undefined behavior](../spec/libraries/Collections.md#selecting-key-operations).
 
 ```cod
 # bin.cod
 """Give inventory importers a case-insensitive key for ASCII bin codes."""
 default {}
 
-using "containers/interfaces" Hashable
+using "containers/interfaces" String
 import "cod/operators" Eq
 using "./ascii_keys.cod" { equal_codes, code_hash }
 
-export data AsciiBinCode =: String
-data AsciiBinCode <: Hashable;
+export type AsciiBinCode =: String
 
 export const func AsciiBinCode.hash() -> UInt64 {
     return code_hash(self:String)
@@ -1467,6 +1470,7 @@ They use `noreuse` because the warehouse discards the whole region after this im
 ```cod
 using "containers" { KeyedStore, dict }
 using "./bin.cod" { AsciiBinCode, Eq }
+using "string" { str, (++) }
 
 const ref audit = make dict[String,UInt64]() in (bins:KeyedStore { noreuse as reuser })
 const ref stock = make dict[AsciiBinCode,UInt64]() in (bins:KeyedStore { noreuse as reuser })
@@ -1475,16 +1479,25 @@ audit.put("A1", 1)
 audit.put("B2", 2)
 audit.put("a1", 3)
 
-stock.put("A1":AsciiBinCode, 1)
+const ref code = "A1":AsciiBinCode
+stock.put(code, 1)
 stock.put("B2":AsciiBinCode, 2)
 stock.put("a1":AsciiBinCode, 3)
+
+const ref spelling = str(code)
+const ref label = code ++ "!"
 ```
 
 Now `audit.len()` is 3. Visiting `stock` gives `"A1" → 3` followed by `"B2" → 2`. Remove the first
 entry and reinsert `"a1"` to put that spelling last. A visitor can read the original label with
 `key:String` even when the value slot is writable.
 
-A key with an existing function implementation of `Comparable` can use `cmp` to answer
+The inherited `DisplayRenderable` member gives `spelling` the text `"A1"`. The general `++`
+procedure builds `"A1!"` in `label`. A function can use `(code:String) ++ "!"` to select
+the String function overload. A free function taking String still needs `code:String`.
+[Rendering and concatenation](../spec/libraries/String.md#building-and-rendering)
+
+A key without a selected `Eq` implementation can use a function `cmp` from `Comparable` to answer
 the same equality question. Select that head at construction and keep the hash consistent
 with `EQ`. The scanner needs only equality, so it supplies `Eq` directly without inventing
 an order for bins. [Same-type equality](../spec/libraries/Ordering.md#same-type-equality)
@@ -1493,6 +1506,10 @@ For a runtime String `scan`, use `stock.lookup(scan:AsciiBinCode)`. The conversi
 scanner’s text. Inserting a new bin retains its original spelling in the stock owner, so the
 scanner can release its input afterwards. Use `String` directly when spelling determines identity.
 [Hashable keys and selection](../spec/libraries/Collections.md#hashable-keys)
+
+For a label whose display should be redacted by default, choose `data SecretText =: String`.
+This opaque brand gives the author control over which renderers to provide. Code holding
+the label can still read its original spelling through an explicit conversion.
 
 ## Choose control and cleanup boundaries
 

@@ -45,7 +45,7 @@ The two readonly loans have independent owners, which can coincide. A `proc` req
 
 Resolve `Eq[T]` in the selected interpretation.
 
-1. Select an applicable explicit implementation by the [knowhow rules](../Calls.md#knowhow-constraints-and-free-operations). An ambiguity or failed check on the selection is an error.
+1. Select an applicable implementation by the [knowhow rules](../Calls.md#knowhow-constraints-and-free-operations). Include [implementations derived for a nominal brand](../Calls.md#deriving-knowhow-for-a-nominal-brand). For the same head, a visible implementation written for the brand takes precedence over one inherited from its backing. For example, `Eq[AsciiBinCode]` can replace the exact spelling comparison from `Eq[String]`. An ambiguity or failed check on the selection is an error.
 2. Only in the absence of an applicable implementation, use the selected `Comparable[T]`. Require a unique comparison. Prepare the operands once in written order and call that `cmp` once. Return true exactly for the `EQ` member of `Ordering`. Propagate any departure without producing a Boolean or trying another method.
 
 For a direct same-type `a == b`, first resolve the applicable overloads of the selected `cod/operators` family. Use the comparison rule only if none applies. An ambiguous choice, a failed check or a departure never triggers derivation.
@@ -75,6 +75,8 @@ Resolve a direct `cross_eq(a,b)` or a constraint `CrossEq[A,B]` for the ordered 
 The derived operation preserves the comparison's callable kind, owner requirements and effects. A `func` caller can use a function comparison. A procedure comparison requires a context that admits procedure calls.
 
 A generic body can discharge a `CrossEq[A,B]` requirement from its own `CrossComparable[A,B]` constraint. Use the comparison already selected for that constraint. If the body has a resolved `CrossEq[A,B]` constraint, use and forward that choice, including the particular comparison when derived. Nested calls do not search again for the implementation. A bare `cross_eq` call still needs the free family in the body's definition world. [Selecting the head and operation](../Modules.md#selecting-knowhow-implementations)
+
+A nominal brand can inherit either cross-type head by the same substitution rules. For example, `CrossEq[String,String]` supplies `CrossEq[B,B]` and leaves mixed pairs independent.
 
 The cross-type implication is specific to the `CrossComparable` and `CrossEq` identities declared by `ordering`. The [same-type rule](#same-type-equality), hashing and the [key laws](Collections.md#keys-and-traversal-order) remain independent. Explicit equality for the same relation must agree with the comparison's `EQ` result. This is an obligation on the author. An equality call runs only the chosen operation.
 

@@ -12,7 +12,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
 | Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
-| Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
+| Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
 | Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Compiler terminology](#design-and-implementation-context) |
 
 ### Project and tools
@@ -131,7 +131,7 @@ A **method family** groups callable methods under one identity. Its visible meth
 
 #### Nominal conformance
 
-An **abstract type** names an interface. A **concrete data type** supplies a representation. **Nominal conformance** (`T <: I`) is a declared relationship visible in the selected type view. A matching method alone can satisfy a direct call. The constraint also requires the declared relationship.
+An **abstract type** names an interface. A **concrete data type** supplies a representation. **Nominal conformance** (`T <: I`) is a declared relationship visible in the selected type view. A nominal brand derives visible conformances from its backing. A matching method alone can satisfy a direct call. The constraint also requires the declared relationship.
 
 An **adapter** can publish conformance and implementing members for an existing type under the applicable extension permissions.
 
@@ -572,20 +572,25 @@ In `pick(1)`, the **untyped literal** participates in [dispatch](#from-a-name-to
 
 [Dispatch before literal typing](../design/NumericLiterals.md#dispatch-before-literal-typing) · [Literal rules](../spec/Source.md#numeric-inference-and-text-literals)
 
-#### Numeric brands, opaque brands and synonyms
+<a id="numeric-brands-opaque-brands-and-synonyms"></a>
+
+#### Nominal brands, opaque brands and synonyms
+
+Both `=:` forms give a domain its own type identity. The **backing** supplies its representation. The choice of declaration determines what behavior comes with it.
 
 | Declaration | Meaning |
 | --- | --- |
 | `type Count = UInt64` | A transparent **synonym** gives the same type another name. |
-| `type Row =: UInt64` | A **numeric brand** has its own identity. Inherited arithmetic that produces `UInt64` under the backing rules returns `Row`. A wider numeric result requires explicit conversion. |
-| `data RowKey =: UInt64` | An **opaque brand** has its own identity. The backing grants neither arithmetic nor numeric literal matching. The author can define operators. |
-| `data Key =: String` | A **String-backed opaque brand** gives immutable text a distinct identity. Explicit conversion in either direction preserves the text, owner and lifetime. |
+| `type Bin =: String` | A **nominal brand** derives visible conformances, type-owned methods and knowhow implementations. Ordinary free overloads on String stay specific to their declared operands. |
+| `type Row =: UInt64` | A **numeric brand** is a nominal brand of an intrinsic numeric type. Inherited arithmetic that produces `UInt64` under the backing rules returns `Row`. A wider numeric result requires explicit conversion. |
+| `data RowKey =: UInt64` | An **opaque brand** derives no behavior. The author chooses its operations. Numeric backing alone grants neither arithmetic nor literal matching. |
+| `data Key =: String` | A String-backed opaque brand has no inherited renderer. Both kinds of String brand preserve the original text, owner and lifetime on explicit conversion. |
 
-[Brand boundaries](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands) · [String-backed opaque brands](../spec/Storage.md#string-backed-opaque-brands) · [Index example](IdiomaticCoD.md#give-row-numbers-a-domain)
+[Brand declarations](../spec/Storage.md#nominal-and-opaque-brands) · [Derived signatures](../spec/Calls.md#methods-of-a-nominal-brand) · [Index example](IdiomaticCoD.md#give-row-numbers-a-domain)
 
 #### Hashable
 
-**`Hashable`** is a nominal interface requiring a readonly `.hash()` function returning `UInt64`. Hash collections also require function-callable [`Eq[K]`](../spec/libraries/Ordering.md#same-type-equality). Equal keys must hash alike across owners. Distinct keys can share a hash.
+**`Hashable`** is a nominal interface requiring a readonly `.hash()` function returning `UInt64`. Hash collections also require function-callable [`Eq[K]`](../spec/libraries/Ordering.md#same-type-equality). Equal keys must hash alike across owners. Distinct keys can share a hash. Violating the [key laws](../spec/libraries/Collections.md#selecting-key-operations) in a hash collection has undefined behavior.
 
 [Hashable keys](../spec/libraries/Collections.md#hashable-keys) · [Equality and key retention](IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
 

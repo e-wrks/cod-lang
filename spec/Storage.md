@@ -68,7 +68,7 @@ A repeated owner variable denotes the same actual owner at that call. Two distin
 | `count:UInt64`, `val count:UInt64` | The containing instance stores the bits directly. The payload has its own initialization and write permissions. |
 | `ref shared:UInt64` | Required binding to a target in the same actual owner. Reading the target also requires its payload to be initialized. |
 | `ptr next:Node` | Nullable binding under the same owner. Dereference requires a presence proof or an admitted checked null path. |
-| `name:String`, `code:B` for a [String-backed opaque brand](#string-backed-opaque-brands) | Required same-owner immutable text with the declared type. See [immutable text](libraries/String.md#immutable-text). |
+| `name:String`, `code:B` for a [String-backed brand](#string-backed-brands) | Required same-owner immutable text with the declared type. See [immutable text](libraries/String.md#immutable-text). |
 | Typed `action` or receiver-bound `func` field | Same-owner receiver edge and checked callable interpretation. See [callable selection and storage](Calls.md#callable-selection-and-storage). |
 
 ### Lexical records
@@ -149,14 +149,35 @@ A named unit has a compile-time identity independent of a numeric representation
 
 An exact unit match needs no conversion. Where the parameter admits conversion, prefer a direct applicable conversion, then the declared connected itinerary, then a compile-time search for a unique path. If several routes remain, report the selected route and its alternatives. A compiler option may promote this warning to an error. Conversion and its ordinary numeric effects complete before the next argument. General compound-unit algebra and the fixed-width fraction representation have separate design work.
 
-## String-backed opaque brands
+## Nominal and opaque brands
+
+Both `=:` forms declare a fresh concrete type B with the representation of T. T must resolve to an intrinsic numeric type or the builtin immutable `String`, possibly through a transparent synonym. Each declaration creates its own identity. A brand preserves the backing's storage, access, lifetime and placement rules.
+
+| Declaration | Identity | Behavior supplied by T |
+| --- | --- | --- |
+| `type B = T` | A transparent synonym denotes T itself. | Use T directly. |
+| `type B =: T` | A **nominal brand** distinct from T. | Derive visible abstract conformances, type-owned methods and knowhow implementations. Numeric backings also supply the arithmetic below. |
+| `data B =: T` | An **opaque brand** distinct from T. | None. The author can declare conformances, members and operations explicitly. |
+
+A brand introduces neither a subtype relation to T nor a storage parent. Passing B to a parameter of type T requires an explicit conversion. Two brands with the same backing remain distinct in overload selection, type literals and type family applications. To change domains explicitly, go through the backing, as in `(row:UInt32):DispatchRow`. An ordinary free overload on T supplies no overload on B. See [brand methods](Calls.md#methods-of-a-nominal-brand), [knowhow implementations](Calls.md#deriving-knowhow-for-a-nominal-brand) and [visibility](Modules.md#brand-visibility).
+
+### Numeric brands
+
+A **numeric brand** is a nominal brand with an intrinsic numeric backing. For an already typed operand, conversion between either kind of brand and its exact numeric backing preserves the bits. A numeric brand also admits [explicit numeric conversions](#numeric-conversions) through its representation. A numeral requires its explicit numeric brand, such as `7:SheetRow`. Opaque brands have no numeric literal matching.
+
+For intrinsic arithmetic and comparisons involving one numeric brand and otherwise eligible operands, apply the numeric promotion rules to the representations. A numeric result at the backing type carries the brand and follows the backing's overflow rules. A wider numeric result requires explicit conversion. A comparison returns `bool`. Two distinct brands require an applicable declared operation. The result rule for arithmetic leaves member and knowhow signatures intact. For `type Row =: UInt64`, `row + row` gives a Row and the [Hashable](libraries/Collections.md#hashable-keys) member `row.hash()` gives a UInt64.
+
+<a id="string-backed-opaque-brands"></a>
+
+### String-backed brands
 
 ```cod
-data CaseInsensitiveString =: String
+type CaseInsensitiveString =: String
+data SecretText =: String
 type BinKey = CaseInsensitiveString
 ```
 
-The `data` declaration creates a distinct nominal type with the storage and lifetime rules of immutable `String`. The backing name must resolve to the builtin `String` identity, possibly through a transparent synonym. `BinKey` above is a synonym for the brand. A second `data` declaration creates a different type even with identical backing. The numeric form `type B =: String` is invalid. This form does not extend branding to arbitrary records, mutable builders or the `CString` refinement.
+Both brands borrow immutable text. `BinKey` denotes the same brand as `CaseInsensitiveString`. The nominal brand can reuse String's visible rendering and traversal capabilities. The author of `SecretText` chooses its capabilities explicitly. The brand name supplies no case policy or check on the spelling. Mutable builders and the `CString` refinement are ineligible backings.
 
 Given a String-backed brand `B` and an initialized String selection `text`, `text:B` lends that target under the nominal type `B`. Given a key of this type, `key:String` lends its original String. Evaluate the operand once. Both conversions preserve the selected target, actual owner, access and lifetime. They allocate no backing, copy no bytes and perform no validation or normalization. A nullable source needs the ordinary presence proof. Rebinding the source slot leaves a completed selection intact. A live selection follows backing movement and cannot escape its owner. In particular, `(text:B):String is text` holds for an unchanged selection.
 
@@ -164,7 +185,7 @@ Require the explicit conversion in either direction. Overload selection, paramet
 
 The brand is non-bits. Ordinary reference and result loans retain the source owner. A `val` bits transfer or a loan outliving that owner is invalid. A field `code:B` is a required immutable text selection of type B under the same owner rule as `name:String`, including in an active sum alternative. Install a ready same-owner selection with `=`. The conversion supplies no writable place, allocation authority or transfer method. To retain the spelling independently, first construct text in the destination under its own allocation authority, then apply the brand there. [Text construction](libraries/String.md#immutable-text) · [Transfer and binding](#payload-transfer-and-place-selection)
 
-A brand can declare its own operators, members and nominal conformances. Its backing alone supplies none of String's equality, ordering, hashing, traversal or rendering behavior. The application defines the relation, including any treatment of case. [Hashable keys](libraries/Collections.md#hashable-keys) · [Worked example](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
+A nominal String brand can derive [`Eq[B]`](libraries/Ordering.md#same-type-equality) from `Eq[String]`. A visible implementation for B can override that equality, for example to fold ASCII case. An opaque brand derives neither equality nor hashing. The key author must ensure that the selected hash agrees, including when the nominal brand inherits that hash. [Hashable keys](libraries/Collections.md#hashable-keys) · [Worked example](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code)
 
 ## Payload transfer and place selection
 
@@ -180,7 +201,7 @@ A declared place alias denotes an existing slot, with its access and lifetime. T
 
 ## Nominal declarations and construction
 
-An abstract type can inherit from several abstract parents. A concrete data type conforms through an explicit nominal declaration. Matching fields or methods alone confer no such relation. Type aliases preserve the original identity. A demanded call requires a visible compatible implementation. In a defining head such as `type C <: A, B;` or `data D <: A, B { ... }`, the comma-separated parents publish the author’s precedence for [type-qualified methods](Calls.md#c3-for-type-qualified-calls). A product with both kinds of parent writes `data D extends P <: A, B { ... }`. Only P contributes embedded storage. Combine visible conformances in the [receiving module world](Modules.md#a-type-in-the-receiving-module-world) before resolving type-qualified methods.
+An abstract type can inherit from several abstract parents. A concrete data type can declare conformance explicitly. A [nominal brand](#nominal-and-opaque-brands) can also derive conformance from its backing. Matching fields or methods alone confer no such relation. Type aliases preserve the original identity. A demanded call requires a visible compatible implementation. In a defining head such as `type C <: A, B;` or `data D <: A, B { ... }`, the comma-separated parents publish the author’s precedence for [type-qualified methods](Calls.md#c3-for-type-qualified-calls). A product with both kinds of parent writes `data D extends P <: A, B { ... }`. Only P contributes embedded storage. Combine visible conformances in the [receiving module world](Modules.md#a-type-in-the-receiving-module-world) before resolving type-qualified methods.
 
 | Declaration role | Contract |
 | --- | --- |
@@ -211,7 +232,7 @@ The head-only declaration `data D <: A;` adds conformance to the abstract type A
 
 The library defining a standard capability can name a builtin type directly in this declaration and in its member definitions. For example, `data UInt64 <: Hashable;` refers to the builtin integer type. The library publishes the relation and its public members with `export UInt64;`. Selecting that [type view](Modules.md#visibility-and-family-identity) leaves other libraries’ views of the same builtin independently selectable. [Hashable keys](libraries/Collections.md#hashable-keys)
 
-A generic call constrained by the capability needs a visible nominal conformance. It can be declared by the type author, inherited through a declared relation, or contributed by an authorized adapter in the selected world. On each demanded path check the actual member implementation against its contract. An unused operation requires no eager implementation check. An ordinary direct call to a same-spelled member may succeed even when using the value at the abstract constraint rejects. A dotted call reaching a free fallback cannot satisfy the member obligation.
+A generic call constrained by the capability needs a visible nominal conformance. It can be declared by the type author, inherited through a declared relation, derived for a nominal brand, or contributed by an authorized adapter in the selected world. On each demanded path check the actual member implementation against its contract. An unused operation requires no eager implementation check. An ordinary direct call to a same-spelled member may succeed even when using the value at the abstract constraint rejects. A dotted call reaching a free fallback cannot satisfy the member obligation.
 
 Builtin types can implement a bundled capability under their existing identities. Their bits or storage representation, owner, access and lifetime keep their original meaning. For example, the standard `UInt64` implementations participate in generic rendering with an ordinary scalar argument. The public protocols and their members belong to the library that consumes them. Use `cod/lang` for canonical identities on which language intrinsics depend, such as `Reuse` and `@reuse` in placement and retirement. [Receiver selection](Calls.md#named-dotted-calls) · [Rendering](libraries/String.md#building-and-rendering) · [Storage reuse](BuiltinModules.md#intrinsic-storage-reuse)
 

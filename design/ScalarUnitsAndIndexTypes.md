@@ -1,6 +1,6 @@
 # Scalar units, strict brands and array index domains
 
-Discussion revision: 51 · Recorded: 2026-12-04 · Status: alternatives under discussion.
+Discussion revision: 52 · Recorded: 2026-12-15 · Status: alternatives under discussion.
 
 
 ## Initial increment and compound-UoM roadmap
@@ -83,7 +83,9 @@ The requirements have three distinct parts:
 
 A solution to one part does not automatically solve the other two.
 
-### Numeric and opaque brands
+<a id="numeric-and-opaque-brands"></a>
+
+### Nominal and opaque brands
 
 ```cod
 type AstRow =: UInt64
@@ -92,9 +94,13 @@ data Opaque64 =: UInt64
 type RawRow = UInt64
 ```
 
-Each `=:` declaration introduces a distinct nominal type. The `type` form declares a numeric type with the specified backing representation. The `data` form declares an opaque type. Its backing grants no numeric literal matching or inherited arithmetic. An author can define operations for the opaque type explicitly. The ordinary synonym `RawRow` denotes `UInt64`.
+`AstRow` and `ExportRow` are numeric brands, the [nominal brands](../spec/Storage.md#nominal-and-opaque-brands) of an intrinsic numeric type. Both can use ordinal arithmetic while keeping AST and export rows distinct. The author of `Opaque64` chooses its operations explicitly. The synonym `RawRow` denotes UInt64.
 
-The [String-backed opaque brand](../spec/Storage.md#string-backed-opaque-brands) uses the same `data` head for a different storage case. In `data AsciiBinCode =: String`, the programmer chooses how to compare bin codes. A conversion preserves the immutable text loan. There is no numeric representation to extract or widen. [Two key types for a scanner](CollectionsAndBuiltinContainers.md#one-spelling-two-key-types)
+The same distinction applies to immutable text. In `type AsciiBinCode =: String` the programmer can keep display and traversal while supplying case-insensitive equality and a matching hash. In `data SecretText =: String` even display needs an explicit choice. Conversion to either brand preserves the immutable text loan. [Two key types for a scanner](CollectionsAndBuiltinContainers.md#one-spelling-two-key-types)
+
+**Where the signature comes from.** For `type Row =: UInt64`, subtraction of two rows returns Row while `row.hash()` returns UInt64. Replacing every occurrence of UInt64 would break the Hashable requirement. Rechecking a renderer after replacing every use of its receiver would also require new overloads of private helpers. The [derived method](../spec/Calls.md#methods-of-a-nominal-brand) keeps the declared contract and the body's original bindings. For instance, a String renderer can keep calling a private `write_display(String)` while an unrelated `open(path:String)` still requires an explicit conversion.
+
+A [knowhow implementation](../spec/Calls.md#deriving-knowhow-for-a-nominal-brand) has explicit type positions for the same purpose. In `CrossEq[String,String]` both positions change together. Deriving the mixed pairs as well would make a domain comparable with arbitrary raw text without an author choosing that relation. The [text comparison adapter](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types) deliberately gives its second operand a separate type parameter, so a derived comparison still admits a Rune array.
 
 **Explicit scalar conversion.** Given `site:AstRow` and `raw:UInt64`, `site:UInt64` extracts the backing value and `raw:AstRow` gives that value the AST row identity. Conversion to or from the exact backing type preserves every bit. For a different builtin numeric type, use the ordinary [scalar conversion](#explicit-scalar-numeric-conversions) between the representations. A direct `site:ExportRow` is a static error, even though both domains use `UInt64`. To deliberately reuse the ordinal, write `(site:UInt64):ExportRow`. A transparent synonym of `UInt64` also denotes the builtin type.
 
