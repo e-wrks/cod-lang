@@ -92,7 +92,7 @@ An ordinary double-quoted String literal accepts UTF-8 characters and the escape
 
 For a [String-backed opaque brand](Storage.md#string-backed-opaque-brands) B, `"A1":B` applies the explicit conversion to the decoded String literal in its static owner. Empty text and interior zero are valid. The literal alone supplies no implicit brand, even under an expected B. The same conversion applies to a runtime String with its own actual owner.
 
-A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
+A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. An explicit [conversion to UInt32](Storage.md#rune-scalar-values) extracts the scalar value of a Rune. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
 
 ## Symbolic tokens and operations
 
@@ -102,7 +102,8 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | --- | --- |
 | `+`, `-`, `*`, `/`, `%` | Each has an ordinary overload family. Prefix, infix and explicitly named calls prepare reached operands once in written order. |
 | `&&` or `and`, `\|\|` or `or` | Fixed short-circuit Boolean control. The left operand determines whether the right runs and the branch facts there. |
-| `==` | Ordinary equality family. A key author can import `(==)` from `cod/operators` and publish a method for the nominal key type. [Hash collection selection](libraries/Collections.md#selecting-key-operations) |
+| `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
+| `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |

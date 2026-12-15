@@ -40,6 +40,14 @@ Implicit numeric widening requires every source value to be exactly representabl
 
 A quantity retains its unit during representation widening. A mutable reference target cannot be widened. Exact applicable methods take precedence, followed by a unique most-specific applicable signature. For an explicit conversion of a typed value to an integer, require a finite integral value within range or raise `InexactError`. Explicit conversion to a floating type rounds the mathematical value directly to that type. A written numeral is covered by [literal typing](Source.md#numeric-inference-and-text-literals).
 
+## Rune scalar values
+
+For an operand `r` of type `Rune`, `r:UInt32` returns its Unicode scalar value as an independent `UInt32`. Evaluate the operand once. Reading through a valid readonly loan gives the same result as reading a value. Transparent type synonyms denote the same conversion. All Rune values fit exactly, so the conversion itself cannot fail.
+
+For example, `("\0":Rune):UInt32` is 0, `("界":Rune):UInt32` is 30028 and `("🚀":Rune):UInt32` is 128640. [Rune literals](Source.md#numeric-inference-and-text-literals) denote decoded scalars regardless of their UTF-8 width.
+
+This conversion is explicit and one-way. `Rune` has no numeric promotion rank. Passing a Rune to a `UInt32` parameter requires the conversion. Mixed numeric arithmetic, an intrinsic `<` on two Runes and an integer-to-Rune conversion do not follow from this rule. [Rune comparison](libraries/Ordering.md#natural-and-cross-type-order)
+
 ## Binding, access and placement
 
 A `ref` must bind a target. A `ptr` can be null and retains its declared owner and access when null. A binding qualifier governs rebinding, and a target qualifier governs writing through the selection.
