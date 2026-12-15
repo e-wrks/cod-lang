@@ -92,7 +92,7 @@ An ordinary double-quoted String literal accepts UTF-8 characters and the escape
 
 For a [String-backed opaque brand](Storage.md#string-backed-opaque-brands) B, `"A1":B` applies the explicit conversion to the decoded String literal in its static owner. Empty text and interior zero are valid. The literal alone supplies no implicit brand, even under an expected B. The same conversion applies to a runtime String with its own actual owner.
 
-A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
+A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. An explicit [conversion to UInt32](Storage.md#rune-scalar-values) extracts the scalar value of a Rune. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
 
 ## Symbolic tokens and operations
 

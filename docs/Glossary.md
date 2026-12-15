@@ -597,7 +597,7 @@ A **unit of measure** (UoM) names what a scalar quantity measures at compile tim
 
 #### `Rune`
 
-A **`Rune`** represents one Unicode scalar. `"界":Rune` is valid. `"ab":Rune` contains two scalars and is rejected. `Rune["a界"]` is a readonly static array of two scalars.
+A **`Rune`** represents one Unicode scalar. `"界":Rune` is valid. `"ab":Rune` contains two scalars and is rejected. `Rune["a界"]` is a readonly static array of two scalars. For a Rune `r`, [`r:UInt32`](../spec/Storage.md#rune-scalar-values) gives its scalar value.
 
 [Literal typing](../spec/Source.md#numeric-inference-and-text-literals) · [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [ASCII byte names](../spec/libraries/String.md#byte-oriented-ascii-names)
 
