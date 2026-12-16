@@ -23,7 +23,7 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 ### Proposed capability contracts for actions
 
-**Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
+**Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
 
 Each action binding has an invocation contract and a [capability](../docs/Glossary.md#capability) contract. The first governs the actual call, including input and result modes, checked departures, incoming symbols, access and owner. The second establishes how the action may participate in operations and what the next caller can rely on. Check them on the same selection.
 

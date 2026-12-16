@@ -14,7 +14,7 @@ Let each leaf print its number. Give 10 and 20 the normal result false, and 30 t
 
 The [previous private compiler](https://github.com/e-wrks/cod-seed/tree/6407c8df13a7f5865aae3c48698dd7e82afb3cb2/workloads/level-3/action-capabilities) got these traces with six specialized binds, two named helpers and a 179-line closed library. Its `Gate` and `Reading` were abstract markers for the two behaviors. The [generic head](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Monad.cod) stopped at an action requirement. The native trial did not establish that the public operator carries its own result guarantee.
 
-The earlier [`on P` and `from F` proposal](https://github.com/e-wrks/cod-lang/blob/161eac0/design/ActionReceiverConstraints.md) is a pinned control. Compare it with `with M` on an action and an optional `with (…)` on a knowhow **implementation**. Keep released inputs and installed tools available. These sketches describe the experiment, including forms the booter cannot yet check.
+The earlier [`on P` and `from F` proposal](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) is a pinned control. Compare it with `with M` on an action and an optional `with (…)` on a knowhow **implementation**. Keep released inputs and installed tools available. These sketches describe the experiment, including forms the booter cannot yet check.
 
 ## One representation, several method bodies
 
@@ -45,7 +45,7 @@ data Price <: DiagnosticRenderable {
 
 Check both renderings of 4200, then exchange the two method bodies. Verify a mismatched explicit receiver fails. Keep the implicit member public through the exported type. A private view stays private. A method body extending a foreign type needs the ordinary permission on that type. Select its published view through an alias and repeat the same calls.
 
-For a shared implementation, suppose `Counted` requires `size` and `is_empty`, and `Measured` also requires the same `size` contract.
+Start with the [two independent size requirements](DomainLanguageDesign.md#one-implementation-for-two-abstract-families) and add an `is_empty` requirement to Counted. Change only the way the concrete methods are grouped.
 
 ```cod
 export data Tray { used:UInt64 }
@@ -61,7 +61,7 @@ data Tray <: Counted {
 }
 ```
 
-The concrete syntax tree records three contributions. The completed type graph has one field, two ordered abstract parents and two ordinary method definitions. It needs no semantic record pairing each method with its enclosing abstract type. Test both constrained consumers and the ordinary call. An implementation can serve both requirements only where the actual contracts agree. Change a required result, add a duplicate body and withhold one contribution independently. Check conflict detection at composition and missing obligations on demand. A split body alone is no reason to reject.
+The concrete syntax tree records three contributions. The completed type graph has one field, two ordered abstract parents and two ordinary method definitions. It needs no semantic record pairing each method with its enclosing abstract type. Move the size definition to the Measured body, leaving the first Counted body empty. The [same three calls](DomainLanguageDesign.md#one-implementation-for-two-abstract-families) must still reach `Tray.size` and return 41 for a tray with 41 items. Change a required result, add a duplicate body and withhold one contribution independently. Check conflict detection at composition and missing obligations on demand. A split body alone is no reason to reject.
 
 Keep abstract parent order for type-qualified dispatch. Repeat an early parent after another parent and check there is one position for the early parent. Recheck the two cooperative orders and the contradictory list with its source notes. The same ordering rule cannot choose between incompatible interpretations of `Dual`. Diagnose the conflict at an unqualified action binding, even if unused. Permit [explicit adapters](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Adapt.cod) for the two uses of the same objects. [Storage rules](../spec/Storage.md#proposed-data-bodies-and-method-bodies) · [Module order](../spec/Modules.md#method-bodies-in-the-action-experiment)
 
