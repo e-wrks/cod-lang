@@ -366,6 +366,21 @@ At a constrained call, substitute the actual types and resolve the requirement i
 
 The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering declarations](libraries/Ordering.md#relations-between-the-four-heads).
 
+### Proposed specificity for declared knowhow constraints
+
+**Experiment [#73](https://github.com/e-wrks/cod-lang/issues/73), pending review.** The [duplicate positional signature rule](#argument-binding-and-defaults) above continues to apply outside this experiment.
+
+Try admitting two fixed methods of the same family with identical positional input patterns, no defaults and different sets of declared knowhow requirements. Align type and owner binders by position, preserving repeated occurrences, nominal bounds, modes, access and owner relationships. Require the same input pattern in all these respects. No difference in a label, result, incoming symbol, callable kind or body suffices to admit a duplicate. Keep the existing rejection of overlapping positional signatures from omitted defaults.
+
+Compare the sets as follows for such methods and for ordinary conditional implementation blocks with the same implemented head pattern.
+
+1. Form each set from the positive knowhow applications in the declaration. Identify each by its original head and ordered type arguments in terms of the aligned binders. Expand synonyms and type family defaults, preserve brands and apply only reductions forced by the declared pattern. Count repeated requirements once. Coalesce repeated paths to the same declaration. Reject duplicate fixed methods with the same resulting set. Distinct ordinary implementation blocks with identical patterns and sets remain tied if they both apply.
+2. Resolve applicability in the [selected module interpretation](Modules.md#selecting-knowhow-implementations) with the actual substitutions and forwarded evidence. A definitely absent prerequisite removes a candidate. Keep an undecided demand pending until the necessary arguments are fixed. An ambiguous, circular or invalid proof required for selection is an error. A compiler limitation cannot establish absence.
+3. Preserve ordinary family priority and ordinary specificity. Within an otherwise identical pattern, prefer a candidate whose declared set strictly contains the other's. Require one best applicable candidate. Report incomparable best candidates at the demand. This comparison cannot settle crossed operand preferences. Equal actual arguments may share a proof without changing the ordering of the declared sets.
+4. Apply the [ordinary relation rules](#knowhow-relations) at each demand. A fallback derivation can satisfy a requirement. Its prerequisites add no rank. Preserve the selected implementation and operation identities through generic forwarding. Check the selected callable's result, effects and body as usual. A failed check or departure never makes another candidate eligible.
+
+The [selection examples](../design/CapabilitySelection.md) compare other orderings and test what a public combinator must promise to support repeated use.
+
 ### Knowhow relations
 
 The author of any knowhow head can declare how to satisfy a demand for that head using another head. Write the demand on the left. The following declarations belong to a [library that defines `SealMatch`, `SameSeal` and `HasSerial`](../docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library). Two scans of one type use the same operation as a direct request for `SameSeal`. If an implementation of `SameSeal` is missing, the library can compare serial numbers.

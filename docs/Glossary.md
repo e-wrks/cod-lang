@@ -419,6 +419,12 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
 
+#### Closed under composition
+
+A class of operations is **closed under composition** with a given combinator if combining any compatible members produces another member of that class. For example, if choosing between two parsers of T produces a parser of T, the result can participate on either side of another choice. Whether regrouping preserves all observations is a separate property, **associativity**. The term [closure](#closure) used for captured bindings has a different meaning.
+
+[Parser choice experiment](../design/CapabilitySelection.md#what-can-the-next-call-rely-on)
+
 #### Forwarding receiver
 
 A **forwarding receiver** is a data object whose call operator forwards to a selected named callable. Writing `own` on any method of an eligible named ownerless family lets a bare name construct such a receiver when its contract, placement and authority are established.

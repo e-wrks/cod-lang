@@ -1,0 +1,110 @@
+# Selecting composition by declared capabilities
+
+**Design experiment** · [Question #73](https://github.com/e-wrks/cod-lang/issues/73) · [Proposed selection rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) · [Receiver experiment #72](https://github.com/e-wrks/cod-lang/pull/72)
+
+## What can the next call rely on?
+
+An author extracts two fragments of a grammar and combines them.
+
+```cod
+action left = p <|> q
+action right = q <|> r
+action rule = left <|> right
+```
+
+The author wants to know just one signature, written here as mathematical shorthand.
+
+```text
+(<|>)    Parser[T] → Parser[T] → Parser[T]
+```
+
+Fix a common semantic result T and compatible input, run and grammar ownership. A successful construction must produce another parser of T with both children's required supplies and possible departures accounted for. In particular, the third line must work with the **results** of the first two. This is [closure under composition](../docs/Glossary.md#closed-under-composition). It permits different receiver types on the two sides. It does not require currying, a shared object layout or a promise that every parser succeeds.
+
+On `ab`, p tries `ab` followed by `!` and rewinds on failure, q expects `m`, and r expects `a` followed by `r`. Give every choice its own checkpoint and diagnostic merge on invocation.
+
+| Expression | Leaf visits | Final cursor | Expected token and byte |
+| --- | ---: | ---: | --- |
+| `(p <\|> q) <\|> r` | 3 | 1 | `r` at 1 |
+| `p <\|> (q <\|> r)` | 3 | 1 | `!` at 2 |
+| `left <\|> right` as above | 4 | 1 | `r` at 1 |
+
+Preserve each row after naming its subexpressions. Regrouping changes the diagnostic, so associativity under these observations fails. A compiler cannot flatten the tree on the strength of closure alone.
+
+The [receiver trial](https://github.com/e-wrks/cod-seed/blob/c339295/workloads/level-3/action-receivers/README.md#what-authors-still-pay) used four concrete factories for two receiver types. Adding a mapped operand required another pairing to keep those four. The trial worked with a local `choose` family. The next test requires **one imported operation** that accepts a new receiver without the application writing another overload for each sibling.
+
+## Which inputs justify a specialization?
+
+First isolate overload selection without actions. A scanner checks a seal against a manifest. In one client the two types have a seal-specific equality implementation. A second client also selects an ordering under an alias. Both call `route(reader.scan, ledger.seal)`.
+
+```cod
+using "./Equality.cod" CrossEq
+using "ordering" CrossComparable
+
+export func route(a:const A in L, b:const B in R) -> UInt64
+    where [A, B, CrossEq[A,B], const owner L, const owner R] {
+    return 1:UInt64
+}
+
+export func route(a:const A in L, b:const B in R) -> UInt64
+    where [A, B, CrossEq[A,B], CrossComparable[A,B], const owner L, const owner R] {
+    return 3:UInt64
+}
+```
+
+The constant bodies expose which method ran without demanding an operation in the body. E denotes this library's `CrossEq[A,B]`, C denotes `CrossComparable[A,B]` and D denotes `CrossComparable[B,A]`. The [seal equality head](https://github.com/e-wrks/cod-seed/blob/61a41fc/workloads/level-2/knowhow/seals/Equality.cod) is independent of the ordering library's equality derivation.
+
+| Visible evidence | Methods offered | Proposed selection | What it tests |
+| --- | --- | --- | --- |
+| E | E, EC | E | C is absent. |
+| E, C | E, EC | EC | Eligibility alone leaves a tie. |
+| E, C | E, C | Ambiguous | Both apply and neither contains the other. |
+| E, C | E, C, EC | EC | The joint method dominates both. |
+| E, C, D | E, CD | Ambiguous | A larger set can be incomparable. |
+
+The [22-case driver](https://github.com/e-wrks/cod-effects/blob/a1e4a3d/papers/examples/CapabilitySelection.sh) separates the observed baseline from these predictions. Run the same comparisons on conditional implementations of a single head, with real forwarded operations as well as markers. Change import order, reverse the declarations and hide one implementation behind a private import. A second head with the same spelling must remain unrelated. A missing prerequisite and competing best implementations need distinct diagnostics.
+
+### Why compare declared sets?
+
+The [v0.4.0 rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) rejects identical positional signatures. The experiment permits a narrow exception for distinct declared constraints. It can express a general method with no requirements, a method requiring E, and a method requiring both E and C. An unrelated C method needs an explicit joint case if both specializations should coexist without ambiguity.
+
+* **Eligibility alone** keeps evidence out of specificity. Authors must split the family or arrange disjoint cases to choose EC over E.
+* **Counting** chooses CD over E without establishing seal equality. Counting solver steps would also make selection depend on how an implementation was obtained.
+* **Declared set inclusion** handles EC versus E with a local comparison of signatures. It deliberately leaves E versus CD unresolved.
+* **Logical implication** might compare more sets, but needs a stable account of conditional implementations, ordinary overrides and changing interpretations. Compare a real extra selection it enables before adding that search.
+
+Under the [working relations](../spec/Calls.md#knowhow-relations), `SealMatch[T,T]` always reduces to `SameSeal[T]` in the worked example. Requiring both adds no strength. With independent binders A and B, the pattern does not force that reduction. Requiring both `SealMatch[A,B]` and `SameSeal[A]` adds a requirement to the declaration even if a particular caller gives A and B the same type. If `SameSeal[T]` derives from `HasSerial[T]`, a direct implementation of `SameSeal[T]` may still exist without `HasSerial[T]`. Keep the derivation available for eligibility. Do not insert its proof steps into either declared set.
+
+As a control, vary a written label, an unused default, the result destination, a symbol set or the order of proofs without changing the inputs. None can establish a stricter capability set. Preserve ordinary preference for a more specific operand and ordinary ambiguity for crossed preferences. A selected body that fails an effect check cannot fall back to another method.
+
+## What does Parser[T] stand for?
+
+Test three public contracts with the same leaves, operator, mapper and consumer. The following are candidate interfaces. `on` uses the [experimental action spelling](https://github.com/e-wrks/cod-lang/blob/c69719e/design/ActionReceiverConstraints.md). The action's invocation already establishes T. The compiler must learn both receiver guarantees from the inputs or their published contracts, without looking at the destination of the choice.
+
+| Design | Required evidence for L and R | How a result participates again | Decisive test |
+| --- | --- | --- | --- |
+| Nominal | `L <: Parser[T]` and `R <: Parser[T]` with required named members | A concrete choice or mapper publishes conformance. Try an action result promising `on Parser[T]`. | Hide two possible implementations behind the same public bound. Show how the next invocation reaches the required operations. |
+| Knowhow | `Parses[L,T]` and `Parses[R,T]` supply the parser operations | Publish a concrete receiver and a conditional implementation for that choice when its children qualify. Repeat for mapping. | Admit an independently authored receiver through an adapter without a new parent. Determine which receiver details must cross the public boundary. |
+| Both | A nominal `Parser[T]` promises the operations. A conditional implementation supplies `Parses[P,T]` for each `P <: Parser[T]`. | The same free family can use the bridge for a public nominal result and direct evidence for an external receiver. | Give one receiver both routes. Test duplicate paths, a deliberate override and incomparable implementations. Require one coherent selection. |
+
+For example, in the knowhow design the parser library could require a free operation to run one parser under observation. An implementation must let the library distinguish rejection from a normal result, even when that result is false. In the nominal design the equivalent obligation could be a named member. In the combined design the free operation could delegate to that member. Exercise the operation through a generic consumer in each case, including a rejection after consuming input. A marker alone would test selection but leave the parser protocol unchecked.
+
+A `knowhow` application is a constraint. It supplies no storage type or implicit receiver. The [named capability rule](../spec/Storage.md#named-library-capabilities) applies to standard named OO protocols. In the second design, describe precisely which obligations are free operations. Flag any need to replace a required named protocol as a separate design question.
+
+For each design try a producer that returns either of two parser implementations based on input. Hide the concrete choice from an independently compiled consumer. A promise of invocation alone allows the consumer to call it. Record whether the consumer can also prove the parser capability. If a representation must be exposed, include its full public type and the changes needed to add a new leaf. A nominal promise still needs a way to call its operations with the available evidence.
+
+### Where the operation lives
+
+Keep the defining `monad` `(<|>)` family and fixity. Try it as a required free operation of `Alternative[L,R,T]` with one conditional implementation in `pcl` requiring both parser proofs. Select and re-export the head and the bare operation under their [independent publication rules](../spec/Modules.md#selecting-knowhow-implementations). Check a generic relay using only the required signature. A private return type that happens to have a parser implementation cannot strengthen the published result.
+
+Compare a common factory returning a concrete `Choice` whose invocation uses the selected policy. Keep any parser-specific dependency in `pcl`. Show how `monad` can declare its result without depending on that library. Account for the two field contracts, actual grammar owner, incoming symbols and departures omitted from the schematic `Choice` name. Try replacing a leaf with a mapped result of a different semantic type U, first against a parser of U, then against a parser of T. A successful map should permit further choice at U alone when T and U differ.
+
+There is a risk in applying the new order to [ordinary Boolean choice](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families). A Boolean-specific operand pattern can already beat a method generic in T. First compare methods with aligned patterns, then test that overlap explicitly. Compare positive predicate evidence with a general Boolean fallback. Test a predicate paired with a parser and an opaque callable result. A lost parser guarantee should be diagnosed. Silently retrying on a successful false changes the meaning of the program. If preserving existing Boolean programs and hiding a receiver conflict, report the smallest example and which public promise would resolve it.
+
+## What would establish the result?
+
+* Keep one operator import in the application. Exercise inline, named and signature-checked results, a renamed public factory, an ordinary relay and a call through the knowhow requirement. Add a separately authored parser and a mapper. Count any application changes outside the grammar itself.
+* With the same invocation signature and `@print`, a false predicate visits 10 then 20. A parser succeeding with false visits only 10. Check all four parser outcomes, both groupings, recovered hints, independent runs and a real exception. Keep the mapper's 2, 0 and 4 observations and the ordinary shipment results.
+* Prepare both operands once in source order. A failed second preparation or refused reservation must leave no published choice. Rebind a source field and move the backing. An existing choice retains the original selection, and a fresh read uses the replacement. Reject expiry or insufficient authority.
+* Preserve declaration and execution evidence independently. Record visible signatures, adapters, requirement proofs, retained type descriptions and specialization counts. Compare the costs of adding another leaf and hiding a receiver across all three designs. Keep negative and unsupported cases with their original call sites.
+
+These trials decide whether the general selection rule helps and which parser guarantee is sufficient. They leave adoption of syntax, the public library surface and the [parser authoring assessment](https://github.com/e-wrks/cod-effects/issues/10) for review.
