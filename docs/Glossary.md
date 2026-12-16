@@ -139,6 +139,16 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 [Named library capabilities](../spec/Storage.md#named-library-capabilities) · [Publishing an adapter](../spec/libraries/String.md#publishing-and-migrating-a-renderer)
 
+#### Capability
+
+**Proposed CoD term.** A **capability** is a guarantee that specified operations are available for one or more participating types in their declared roles and selected [module world](#module-world-and-tls-world). It includes what a caller may rely on about the results of those operations. A nominal protocol can require named members. A [knowhow](#knowhow) can require free operations relating several types.
+
+For example, `CrossComparable[A,B]` can establish comparison in that order alone. Parser choice promises that choosing between two parsers of T produces another parser of T. Two Boolean invocation signatures alone cannot distinguish parser choice from predicate choice.
+
+**Evidence** establishes a capability for a particular use. A capability by itself grants no [allocation authority](#owner), changes no target access and supplies no dynamic binding.
+
+[Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
+
 #### `knowhow`
 
 A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).

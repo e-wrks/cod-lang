@@ -2,6 +2,59 @@
 
 **Exploration** · [Language question #71](https://github.com/e-wrks/cod-lang/issues/71) · [Candidate rules](../spec/Calls.md#proposed-receiver-constraints-on-callable-views) · [Research comparison](https://github.com/e-wrks/cod-effects/issues/27)
 
+## What the second operator needs
+
+The [OsOP paper](https://github.com/e-wrks/cod-effects/blob/cc70b98/papers/OsOP.md) proposes an additional requirement on each `action` binding. Compare the [stronger contract](../spec/Calls.md#proposed-capability-contracts-for-actions) with the receiver-only controls below. For ordinary actions, start with the [existing shipment](https://github.com/e-wrks/cod-effects/blob/cc70b98/applications/monad/shipping.cod).
+
+```cod
+action book:[Quote -> BookingOutcome] from (@print) in O = limit
+action workflow = request >>= book >>= report
+```
+
+The first application accepts a computation and a continuation. The second can already use their result as its computation. Try a `Monad` knowhow in `monad` with precisely that guarantee on its required `(>>=)`. Call through the requirement from an independent module. Preserve the existing workflow and the separate `filing_for_quote` client whose continuation returns a further action that needs an explicit `join`. A library can share the ordinary body when it preserves the observations. Test an empty right failure following a consumed left success before giving a parser the same implementation.
+
+Choice presents the same question twice. Supply false, false and true with markers 10, 20 and 30. Keep owner, invocation and incoming contracts fixed.
+
+```cod
+action first = p <|> q
+action done = first <|> r
+```
+
+| Presentation at the leaves | Guarantee on first and done | Required result and visits |
+| --- | --- | --- |
+| Predicate | Predicate | true after 10, 20, 30 |
+| Parser of Boolean | Parser of Boolean | false after 10 |
+| Mixed, with no conversion | No common interpretation | Diagnose the incompatible operands |
+
+The [previous prototypes](https://github.com/e-wrks/cod-effects/issues/27#issuecomment-7763312822) lost the predicate guarantee at the second call. A fallback for every Boolean action retried a successful parse. A [smaller model](https://github.com/e-wrks/cod-effects/blob/cc70b98/papers/examples/OsOP.hs) retains the policy in its result and runs both chains. Those are Haskell observations. The [private CoD trial](https://github.com/e-wrks/cod-seed/tree/b27eb80/workloads/level-3/capability-selection) still stops on generic action requirements and multi-premise implementation blocks. Use the actual imported family, its fixity and its required operation to distinguish an implementation limit from a source design problem.
+
+### Let the receiver vary
+
+```cod
+action selected = select_rule(config)
+action held = selected <|> fallback
+selected = another_rule()
+action fresh = selected <|> fallback
+```
+
+Assume a rebindable holder and same-owner receivers. Let the producer return either of two private parser types. Both satisfy its one parser promise. The old pair keeps the first receiver across the rebind and growth. The second pair observes the replacement. Changing just one return or the replacement to a predicate should fail there, before any invocation. Run the same comparison through a typed action field. Also test the case where no later choice occurs. A later use cannot decide retroactively what the binding promised.
+
+Compare three ways to present the result. Keep the same grammar in each consumer.
+
+1. **Named guarantee.** Try `on Parser[T]` as an abstract receiver bound. Require the actual named operations. Compare a direct member with a conditional knowhow implementation delegating to it.
+2. **Free operations.** Forward an input receiver P with `Parses[P,T]`. For a producer choosing a fresh hidden receiver, compare a public wrapper against publishing a guarantee that there exists a P with `Parses[P,T]`. The producer chooses P on each delivery. A consumer can use the promised operations but cannot assume that two deliveries have the same concrete type. Keep this as a semantic comparison before choosing syntax or a storage representation.
+3. **Combined.** Add an independent external implementation to the nominal bridge. Select a deliberate override, then introduce an unresolved overlap. The latter must diagnose. Preserve the original operation through a renamed re-export and a separately compiled consumer.
+
+A receiver supporting two incompatible interpretations is a useful control. Wrap the same receiver explicitly as a parser or as a predicate. Both bindings may invoke the same code. Their choice behavior must follow the declared presentation. A use of that receiver without a unique presentation should identify the ambiguity at the binding. These are library contracts. An action can support both sequencing and choice without assigning a single exclusive category to the object.
+
+For example, try a concrete library result parameterized by the selected policy and the normal result, with the other contracts omitted here. Compare `Action[ParserPolicy,T]` and `Action[PredicatePolicy,bool]` with the full `Choice[L,R,…]` below. A repeated choice would then depend on the policy promised by the previous result without requiring the client to know L or R. Demonstrate how to store the child edges and select the callable interpretations before claiming this works in CoD. The policy is fixed at construction. Its operations may still dispatch on the actual receiver using evidence preserved through storage.
+
+### Where inference pays for itself
+
+Compare declaring each predicate explicitly with a library convention covering existing ordinary Boolean actions. Keep an independently authored predicate caller unchanged in the second variant. A parser whose guarantee was lost at a signature boundary must never silently enter the predicate implementation. Try a mapper from Boolean to integer, a predicate-producing mapper and `pure(7:UInt64)` in a client that adds a parser library import. Record which contracts survive, which unit is selected and whether an extra declaration was necessary. Blindly copying every input capability to a result would make a mapped integer a predicate.
+
+Count changes to application declarations, library adapters, public result types and prepared operations separately. Keep the original two-pair test, rejection and cleanup, owner refusal, grouping diagnostics, independent runs and a real checked departure. Compare the cost of receiver evidence at the binding with a call whose selection is statically known. Keep unsupported cases distinct from missing evidence.
+
 ## Can I name the right operand?
 
 On input `ab`, p attempts `ab` followed by `!` and rewinds on failure. q expects `m`. r expects `a` followed by `r`. The author wants to extract a subrule without changing its diagnostic.
@@ -33,12 +86,12 @@ The receiver and result type need not determine each other. A numeric reader and
 
 ## A boundary that exposes just enough
 
-Here is a candidate forwarding signature. `Parser[P]` stands for a library knowhow with an operation required by a parser consumer. The input binds P. The output promises to keep that receiver type. The code uses experimental syntax.
+Here is a candidate forwarding signature. `Parses[P,A]` stands for a library knowhow with an operation required by a parser consumer. The input binds P. The output promises to keep that receiver type. The code uses experimental syntax.
 
 ```cod
 proc forward(action read:[-> A] on P throwing X from F in G)
     -> action[-> A] on P throwing X from F in G
-    where [P, A, X, F, const owner G, Parser[P]] {
+    where [P, A, X, F, const owner G, Parses[P,A]] {
     return read
 }
 ```
@@ -47,14 +100,14 @@ Returning an existing loan requires its owner to survive. A factory allocating a
 
 | Published receiver guarantee | Consequence for a consumer |
 | --- | --- |
-| Signature only | `read()` is available. A consumer needing `Parser[P]` cannot assume it from a signature. |
+| Signature only in the receiver-only control | `read()` is available. A consumer needing `Parses[P,A]` cannot assume it from a signature. |
 | `on Choice[Q,R]` | A client can use the visible implementation for that concrete application. Changing the representation can break clients. |
 | `on P` with P established by an input | Reuse the caller's actual type and forwarded constraint. A new, unbound result-only P would leave inference unresolved. |
-| `on Rule[A]` with a nominal abstract type | Hide the representation. To use a knowhow, prove it for the admitted receivers, for example through a visible conditional implementation for every conforming type. The nominal relation alone supplies no unrelated operation. |
+| `on Parser[A]` with a nominal abstract type | Hide the representation. To use a knowhow, prove it for the admitted receivers, for example through a visible conditional implementation for every conforming type. The nominal relation alone supplies no unrelated operation. |
 
 Try the last approach before adding a way to publish an unnamed receiver with a list of constraints. Decide whether that additional form is warranted if a public factory needs to hide its representation, cannot require a nominal parent and still needs to guarantee an outside knowhow. Test a producer that can choose two different receivers at run time. A caller must not depend on the optimizer seeing which one it chose.
 
-For a mutable field, check the guarantee at every write. A signature-only field may hold a parser today and a predicate tomorrow. A reader can always use its declared call. A parser-specific operation needs coverage of the possibilities at that read. Capturing the first selection into a composed receiver, replacing the original field and moving the backing must leave the composition pointed at the first selection. A second composition from a fresh read observes the replacement.
+In the receiver-only control, a signature-only field may hold a parser today and a predicate tomorrow. A reader can always use its declared call. A parser-specific operation needs coverage of the possibilities at that read. Under the stronger proposal a field promising parser choice must reject the predicate write even if both calls return the same bits.
 
 ## Where selection should happen
 
