@@ -78,7 +78,19 @@ As a control, vary a written label, an unused default, the result destination, a
 
 ## What does Parser[T] stand for?
 
-Test three public contracts with the same leaves, operator, mapper and consumer. The following are candidate interfaces. `on` uses the [experimental action spelling](https://github.com/e-wrks/cod-lang/blob/c69719e/design/ActionReceiverConstraints.md). The action's invocation already establishes T. The compiler must learn both receiver guarantees from the inputs or their published contracts, without looking at the destination of the choice.
+### Selection with a single computation family
+
+The [next action trial](https://github.com/e-wrks/cod-lang/blob/533a251/design/ActionReceiverConstraints.md) changes what the operands promise. In `action[-> A] with M`, M may stay fixed when a bind changes the concrete receiver and the normal result. Test `Monad[M]` with method-level A and B. Try `Parser[M] where [Monad[M], Alternative[M]]`. A consumer given Parser can use its prerequisites. An available pair of prerequisites cannot prove Parser in reverse.
+
+This gives a useful new discriminator. Consider otherwise identical methods requiring respectively `Parser[M]` and `Monad[M]`. The literal declared sets are incomparable. Closing each set under mandatory head prerequisites would favor Parser. Compare both results explicitly. Keep fallback derivation separate. A direct implementation can satisfy the left head without the derivation's prerequisite. Record any case that needs a stronger ordering before changing the [candidate rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints).
+
+For a fixed implementation, omitting its symbol list infers the environment. Writing the correct list checks the same implementation. Neither form changes overload rank. Adding a local installation cannot change the selected operation. A missing supply after selection must diagnose. Check the pre-2.0 union across the visible family, including an overload that will not run.
+
+In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecomment-7768411382), moving one abstract parent to the inline definition changed choice behavior. Test [separate method bodies](https://github.com/e-wrks/cod-lang/blob/533a251/spec/Storage.md#proposed-data-bodies-and-method-bodies) in both orders. Preserve C3 order for type-qualified calls independently of capability selection.
+
+### Earlier receiver comparisons
+
+The table records the [receiver-only design](https://github.com/e-wrks/cod-lang/blob/161eac0/design/ActionReceiverConstraints.md) and its provisional `on` spelling. In these controls T is the semantic result, and L and R denote the two receivers. The new design uses M for the computation family, moving T to the operation. The [three host prototypes](https://github.com/e-wrks/cod-effects/issues/27#issuecomment-7763312822) preserve the distinctions in this table. Their host representations supply no native CoD lifetime proof.
 
 | Design | Required evidence for L and R | How a result participates again | Decisive test |
 | --- | --- | --- | --- |
@@ -94,7 +106,7 @@ For each design try a producer that returns either of two parser implementations
 
 ### Where the operation lives
 
-Keep the defining `monad` `(<|>)` family and fixity. Try it as a required free operation of `Alternative[L,R,T]` with one conditional implementation in `pcl` requiring both parser proofs. Select and re-export the head and the bare operation under their [independent publication rules](../spec/Modules.md#selecting-knowhow-implementations). Check a generic relay using only the required signature. A private return type that happens to have a parser implementation cannot strengthen the published result.
+Keep the defining `monad` `(<|>)` family and fixity. Compare the earlier requirement on `Alternative[L,R,T]` with the [single-parameter trial](https://github.com/e-wrks/cod-lang/blob/533a251/spec/libraries/Monad.md#proposed-capabilities-for-composition). The latter checks the two actions at the same M and T while permitting different receiver types. Select and re-export the head and the bare operation under their [independent publication rules](../spec/Modules.md#selecting-knowhow-implementations). Check a generic relay using only the required signature. A private return type that happens to have a parser implementation cannot strengthen the published result.
 
 Compare a common factory returning a concrete `Choice` whose invocation uses the selected policy. Keep any parser-specific dependency in `pcl`. Show how `monad` can declare its result without depending on that library. Account for the two field contracts, actual grammar owner, incoming symbols and departures omitted from the schematic `Choice` name. Try replacing a leaf with a mapped result of a different semantic type U, first against a parser of U, then against a parser of T. A successful map should permit further choice at U alone when T and U differ.
 
