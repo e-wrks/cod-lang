@@ -19,6 +19,29 @@ Writing `own func` or `own proc` on any method opts its named ownerless family i
 
 A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package’s Git repository URL and stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](Regions.md#stable-receiver-identity)
 
+### Proposed receiver constraints on callable views
+
+**Design candidate for [#71](https://github.com/e-wrks/cod-lang/issues/71).** The spelling `on` and the rules in this subsection are under review. [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) remains the released contract. See the [worked choice and alternatives](../design/ActionReceiverConstraints.md).
+
+Keep two facts about a receiver-bound callable. Its **invocation contract** specifies the call the holder may make, including kind, access, argument and result modes, checked departures, incoming symbols and owner. Its **receiver type** participates in the ordinary selection of operations *on* the callable. The former alone cannot establish the latter. In particular, in `action[-> A] in G`, A describes the normal result of invocation.
+
+| Proposed form | Check |
+| --- | --- |
+| `action pair = q <\|> r` | Infer the invocation contract and preserve the receiver supplied by the initializer. |
+| `action pair:[-> A] from F in G = make_pair()` | Check the stated contract. Preserve the receiver information that the selected result supplies. |
+| `action pair on Choice[Q,R] = make_pair()` | Check the receiver against the stated type. Infer the invocation contract for this local. |
+| `action pair:[-> A] on P throwing X from F in G` | Check both contracts. The same form applies to a local with initializer, a parameter and a typed field. |
+| `-> action[-> A] on P throwing X from F in G` | Check every normal delivery. Publish the receiver guarantee with the result. |
+| `mapper:func(A)->B on P throwing X in G` | Require a functor value on P with a compatible function call operator. |
+
+Use contextual `on` once after the invocation signature, before `throwing`, `from` and the callable owner. A short initialized action local can omit its entire signature before `on`. The operand of `on` is a type expression. A receiver-bound `func` uses the same suffix with its own existing contract in parameters, fields, results and explicit local types. Reject it on an ownerless function value or a `here` parameter. A name spelled `on` elsewhere remains an ordinary name.
+
+1. **Establish the selection.** Apply the existing callable selection and placement rules, including expected signatures for eligible named forwarding receivers. A declared signature checks the selection and governs later invocation. A receiver annotation adds a proof obligation. It never constructs a receiver, selects an overload by its return type, changes the selected call operator or reopens a closed signature.
+2. **Match the receiver.** A concrete type requires that canonical receiver type. An abstract type requires the corresponding nominal conformance in the selected interpretation. An input type parameter in this position binds the actual receiver type using ordinary generic matching. Repeated uses of the same parameter require the same type. An output occurrence must already be determined by the callable's binders. A knowhow application belongs in `where`. [Type identity](Source.md#type-literals) · [Knowhow selection](#knowhow-constraints-and-free-operations)
+3. **Compose.** Keep the selected receiver and its call interpretation with each prepared operand. Check the requested operation for the admitted actual receivers, including joint constraints on multiple operands. Preserve each resolved knowhow through forwarding. An invocation annotation alone supplies no constraint on the receiver. Keep existing distinctions based on the presented callable kind, including the [two composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition).
+4. **Cross a boundary.** Use the published result or storage contract to establish what a client can demand. A callable-only interface suffices for invocation. A client requiring more must have independent proof. Reject a missing or ambiguous proof at that use. A private factory body or a speculative specialization cannot strengthen a public contract. Inside a body, preserve known receiver facts through local bindings and account for every possible reaching assignment.
+5. **Retain and replace.** Check each initialization, permitted rebind and return against both stated requirements. A read observes the current selection. Later rebinding cannot redirect a prepared operand or an already initialized field. Apply the ordinary same-owner, access, lifetime and allocation rules. `on` confers no authority, extends no loan and introduces no new form of regional storage. [Stored fields](Storage.md#stored-fields)
+
 ## Declaration and call clauses
 
 Write `where [item, …]` to declare binders and requirements. This spelling applies to functions and procedures, including methods, constructors, generators and bodyless requirements, to conditional knowhow implementations and to symbol declarations. It leaves the parameter lists of type families and knowhow heads unchanged. A clause contains at least one item. The braces following a complete declaration still delimit its body.
