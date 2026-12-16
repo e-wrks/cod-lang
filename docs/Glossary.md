@@ -141,6 +141,8 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
 
+A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **reduction** (`reduces to`) redirects matching demands before choosing an implementation. A **derivation** (`derives from`) provides a fallback body under a prerequisite. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
+
 [Contracts](../spec/Calls.md#knowhow-constraints-and-free-operations) · [Implementation selection](../spec/Modules.md#selecting-knowhow-implementations) · [Comparison example](IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
 
 #### Bottom type
@@ -614,9 +616,9 @@ A **`Rune`** represents one Unicode scalar. `"界":Rune` is valid. `"ab":Rune` c
 
 #### Ordering
 
-**`Ordering`** names three comparison results, `LT`, `EQ` and `GT`. `Comparable[T]` requires `cmp` for like types. `CrossComparable[A,B]` independently requires `cross_cmp` for a pair of types.
+**`Ordering`** names three comparison results, `LT`, `EQ` and `GT`. `Comparable[T]` requires `cmp` for like types. `CrossComparable[A,B]` uses `cross_cmp` for an ordered pair and reduces to `Comparable[T]` when both types are T.
 
-**`Eq[T]`** is the knowhow for same-type equality through `(==)`. **`CrossEq[A,B]`** uses `cross_eq` for an ordered pair. When explicit equality is absent, the corresponding comparison can supply it by testing for `EQ`. [Equality selection](../spec/libraries/Ordering.md#same-type-equality)
+**`Eq[T]`** is the knowhow for same-type equality through `(==)`. **`CrossEq[A,B]`** uses `cross_eq` for an ordered pair and reduces to `Eq[T]` when both types are T. In the absence of an applicable ordinary equality implementation, the corresponding comparison can supply it by testing for `EQ`. [Ordering relations](../spec/libraries/Ordering.md#relations-between-the-four-heads)
 
 [Public declarations](../spec/libraries/Ordering.md#public-module) · [Comparison rules](../spec/libraries/Ordering.md#natural-and-cross-type-order)
 

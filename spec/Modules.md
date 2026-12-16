@@ -192,3 +192,13 @@ text adapter's `CrossComparable` head and the free operation `cross_eq` from `or
 The head supplies the comparison without introducing the bare name `cross_cmp`. Selecting
 only the adapter's `cross_cmp` allows a direct comparison but supplies no comparison head
 for the derivation. The same distinction holds through a re-export.
+
+### Publishing knowhow relations
+
+Declare [`reduces to` and `derives from`](Calls.md#knowhow-relations) in the module that declares the left head. Resolve both heads there. A relation forms part of that contract and has no independent publication prefix, selector or default entry. The same holds for mappings and bodies inside it. A module importing a head can still contribute ordinary implementations. It cannot add, replace or remove the head's relations.
+
+Every selection of the head or of a required operation carries the corresponding rules, including through aliases and re-exports. Repeated paths to one rule coalesce. Bind mappings by the requirement identities of the two heads. Resolve the free names in a derivation body in the defining module, selecting the required operation families there as usual.
+
+For a bare call the caller needs the left operation. For a constraint the client needs the head through the ordinary selection or forwarding rules. Resolve the right requirement in the same selected interpretation as the demand, using its canonical identity. A rule grants neither a bare name on the right nor access to any private implementation. Selecting only a free operation on the right cannot satisfy its head. A caller can supply a selected head under an alias without importing its bare operations.
+
+For example, `cross_eq` from `ordering` can use a selected `Eq[Code]` on two values of Code. The caller need not select `(==)`. Conversely, a standalone `(==)` overload alone cannot supply the required `Eq[Code]`. The four [ordering rules](libraries/Ordering.md#relations-between-the-four-heads) are ordinary library declarations.

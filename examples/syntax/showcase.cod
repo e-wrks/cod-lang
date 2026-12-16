@@ -579,7 +579,30 @@ default export knowhow CrossEq[A,B] {
         where [const owner L, const owner R]
 }
 
-# In the CLI client, derive equality from the selected comparison when no CrossEq applies.
+# Each relation is declared alongside its left head in the library.
+knowhow CrossComparable[T,T] reduces to Comparable[T] where [T] {
+    cross_cmp = cmp
+}
+
+knowhow CrossEq[T,T] reduces to Eq[T] where [T] {
+    cross_eq = (==)
+}
+
+knowhow Eq[T] derives from Comparable[T] where [T] {
+    proc (==)(a:const T in L, b:const T in R) -> bool
+        where [const owner L, const owner R] {
+        return cmp(a,b) == EQ
+    }
+}
+
+knowhow CrossEq[A,B] derives from CrossComparable[A,B] where [A,B] {
+    proc cross_eq(a:const A in L, b:const B in R) -> bool
+        where [const owner L, const owner R] {
+        return cross_cmp(a,b) == EQ
+    }
+}
+
+# In the CLI client, use the fallback for String and a Rune array.
 using "ordering" cross_eq
 using "./text_order.cod" CrossComparable
 using "containers" zip
