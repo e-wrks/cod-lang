@@ -24,6 +24,8 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
 
+After the closing bracket of a knowhow head, `reduces to` and `derives from` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
+
 ## Type literals
 
 In an operand position, a name resolving to a type T denotes the sole value of the intrinsic type `Type[T]`. A type parameter denotes its actual type after substitution. A type family must select a member, including any declared defaults. An unapplied family with required arguments is invalid. For example, `vector[UInt8]` as an operand denotes the literal for the same member as `vector[UInt8,UInt32]`. All ordinary requirements for a valid, visible type still apply. A knowhow constraint is ineligible.

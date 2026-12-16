@@ -954,6 +954,56 @@ val accepted <- matches(scan, expected)
 
 A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the free operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
 
+### One matcher for both cases
+
+Keep `matching.cod` unchanged. An audit that compares two stored spellings can use the same helper that compared a scan to the manifest.
+
+```cod
+using "./matching.cod" matches
+using "cod/operators" Eq
+
+val equal <- matches("A1", "A1")
+val distinct <- !matches("A1", "a1")
+```
+
+Both results are true. The library declares that `CrossEq[T,T]` [reduces to `Eq[T]`](../spec/libraries/Ordering.md#relations-between-the-four-heads). The helper's `cross_eq` uses exact String equality here. In a separate client select [`AsciiBinCode` and its enriched `Eq`](#keep-the-first-spelling-of-a-bin-code) and pass `"A1":AsciiBinCode` and `"a1":AsciiBinCode`. The same helper now finds a match. No test of the types appears in the helper.
+
+### Declare a relation in your own library
+
+Suppose a scanner vendor wants to recognize two scans by serial number by default. Another scanner model carries a plant code as well. Its author needs to be able to supply a more discriminating implementation. Declare the two policies alongside the heads they govern.
+
+```cod
+"""Match seals using the identity chosen for each scanner model."""
+default {}
+
+export knowhow HasSerial[T] {
+    export proc serial(scan:const T in S) -> UInt64 where [const owner S]
+}
+
+export knowhow SameSeal[T] {
+    export proc same_seal(a:const T in L, b:const T in R) -> bool
+        where [const owner L, const owner R]
+}
+
+export knowhow SealMatch[A,B] {
+    export proc accepts(a:const A in L, b:const B in R) -> bool
+        where [const owner L, const owner R]
+}
+
+knowhow SealMatch[T,T] reduces to SameSeal[T] where [T] {
+    accepts = same_seal
+}
+
+knowhow SameSeal[T] derives from HasSerial[T] where [T] {
+    proc same_seal(a:const T in L, b:const T in R) -> bool
+        where [const owner L, const owner R] {
+        return serial(a) == serial(b)
+    }
+}
+```
+
+For two scans of one type, `accepts` always uses `SameSeal`. With only the selected `HasSerial` implementation, two serials of 17 match. Supply a `SameSeal` implementation that checks both plant and serial, and 17 from two plants no longer matches. That call skips the fallback body entirely. For a scan and a distinct manifest type, supply `SealMatch[Scan,Manifest]` directly. [Knowhow relations](../spec/Calls.md#knowhow-relations) · [What a selection carries](../spec/Modules.md#publishing-knowhow-relations)
+
 ### Use a comparison to answer an equality question
 
 The same `matches` helper can check a command-line flag. In a separate client, select the text adapter’s `CrossComparable` head. This makes its comparison available to the helper. Select the free `cross_eq` operation as well if the client calls it directly.
