@@ -213,6 +213,51 @@ Two calls on the same object illustrate the distinction. Given a `Child` with it
 
 For indexing, keep **family priority** separate from **specificity within a family**. A fixed free two-index value transfer can specialize an operation for which the concrete receiver provides a variadic implementation. An explicit pack expansion admits only variadic methods. Two equally good, unrelated abstract defaults give an ambiguity even when a free method could handle the call. A runtime failure from the selected method propagates at that call. For each family the call can select, the pre-2.0 checker adds its outstanding effects to the caller’s requirements after accounting for local installations. It diagnoses missing supply when checking the compiled entry. A lower family that cannot win adds no obligation. Ahead-of-time compilation covers the possible selections in the chosen module interpretation and can emit a direct call when the actual type is known. [Indexing examples and evaluation order](CollectionsAndBuiltinContainers.md#receiver-families-for-indexing) · [Family-wide effects](SymbolicDynamicScope.md#family-wide-effect-requirements-before-20) · [AOT coverage](AheadOfTimeExecutionPreparation.md#actual-type-dispatch-and-wpo-coverage)
 
+#### One implementation for two abstract families
+
+Two independent clients need the size of a tray. Each names its own abstraction.
+
+```cod
+type Counted;
+type Measured;
+const proc Counted.size() -> UInt64;
+const proc Measured.size() -> UInt64;
+
+data Tray <: Counted { used:UInt64 }
+data Tray <: Measured;
+const func Tray.size() -> UInt64 { return self.used }
+
+func count(x:const T in O) -> UInt64 where [T <: Counted, const owner O] {
+    return x.size()
+}
+func measure(x:const T in O) -> UInt64 where [T <: Measured, const owner O] {
+    return x.size()
+}
+```
+
+Given a tray t with 41 items, `count(t)`, `measure(t)` and `t.size()` all return 41. There are three [family identities](../spec/Modules.md#visibility-and-family-identity). The two requirements permit a function implementation. The same `Tray.size` serves both. Moving Measured to the defining head and Counted to the separate declaration leaves the calls unchanged. Removing the Measured relation makes `measure(t)` invalid even though `t.size()` still works.
+
+The [shipping desk](#how-receiver-dispatch-works) illustrates the second choice. Suppose Quoter and Estimator both require `quote(parcel:Parcel) -> UInt64` and ShippingDesk conforms to both. Through either view of the same desk, a Crate selects `ShippingDesk.quote(Crate)` and costs 15. A Letter selects the other overload and costs 2. A compiler that knows the desk type can still have to distinguish the parcels at runtime.
+
+Now give two unrelated abstract parents their own implementations.
+
+```cod
+type A;
+type B;
+const func A.score() -> UInt64 { return 10:UInt64 }
+const func B.score() -> UInt64 { return 20:UInt64 }
+data Desk <: A, B { code:UInt64 }
+```
+
+| Change to this example | Ordinary `d.score()` for a Desk with code 41, including through either parent |
+| --- | --- |
+| Keep both defaults, in either parent order | Ambiguous on demand |
+| Replace B's body with a bodyless requirement | A supplies 10 |
+| Make B extend A and give Desk just B as its direct parent | B supplies 20 |
+| Keep both defaults and add `const func Desk.score() -> UInt64 { return self.code }` | Desk supplies 41 |
+
+An abstract annotation checks what the client may ask of the object. Using it to pick a default would let a change of annotation alter the answer. The [instance rule](../spec/Calls.md#named-instance-dispatch) leaves that decision to specificity or an explicit concrete implementation. [Type-qualified calls](../spec/Calls.md#type-qualified-methods) have their own starting type and order.
+
 #### When a dotted call uses a free callable
 
 Suppose `Grid`’s defining module publishes a free `quote(Grid)` returning 9. A client selects `Grid`. If the receiver has no applicable OO member or abstract default, `g.quote()` returns **9**. For the bare call `quote(g)`, the client must also have a binding for `quote`. Selecting only a free `quote(Int64)` leaves that bare call ill-typed and the dotted call still returns **9**. If the client instead selects an applicable free `quote(Grid)` returning 5, both calls return **5**. If the receiver now supplies an applicable member returning 2, the dotted call returns **2** and the free call still returns **5**. [Named dotted calls](../spec/Calls.md#named-dotted-calls)
