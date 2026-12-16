@@ -127,6 +127,8 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 
 A **method family** groups callable methods under one identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
 
+For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance dispatch](../spec/Calls.md#named-instance-dispatch)
+
 [Family identity](../spec/Modules.md#visibility-and-family-identity) · [Callable selection](../spec/Calls.md#callable-selection-and-storage)
 
 #### Nominal conformance
@@ -340,7 +342,7 @@ A **reuse manager** implements `Reuse`. The `.spare` operation offers storage to
 
 A **receiver** is the object on which a member is invoked. In `x.m(a)`, `x` is the receiver and `a` an explicit argument. In an instance method, `self` denotes the receiver. A **call operator** lets an object be invoked as `x(a)`.
 
-**OO dispatch** considers members visible on the selected receiver view. **Multiple dispatch** can use the types of the receiver and other arguments to choose a method. For a named dotted call, applicable OO members take priority over free families.
+**OO dispatch** uses the actual receiver type to find the implementation family in the selected view. **Multiple dispatch** can use the types of the receiver and other arguments to choose an overload. For a named dotted call, applicable OO members take priority over free families.
 
 [Member selection](../spec/Calls.md#member-selection-and-receiver-access) · [Dotted lookup and fallback](../spec/Calls.md#named-dotted-calls) · [Call operators](IdiomaticCoD.md#choose-a-field-read-a-named-action-or-a-call-operator)
 

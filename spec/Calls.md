@@ -223,6 +223,16 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
+### Named instance dispatch
+
+For an ordinary `x.m(args)` through an abstract type A, check the operation promised by A and the receiver's [nominal conformance](Storage.md#nominal-declarations-and-construction). Keep the [identity of each requirement](Modules.md#visibility-and-family-identity). A bodyless declaration imposes an obligation and supplies no executable candidate.
+
+1. **Receiver.** Use the actual concrete type D of the prepared receiver to find the visible implementation family `D.m` in the call's selected interpretation. Include eligible inherited implementations under the ordinary storage inheritance and [brand](#methods-of-a-nominal-brand) rules. Changing only the abstract view cannot choose a different implementation for the same admitted call.
+2. **Overload.** Use the actual receiver and prepared arguments to select the unique most-specific applicable method. Apply the [member priorities](#member-selection-and-receiver-access) above, trying fixed methods before variadic methods. Within each group try concrete implementations before applicable abstract defaults. If defaults compete, apply ordinary specificity, including the declaring receiver types. Count the same inherited body once. For otherwise identical signatures a strict descendant's default wins over its ancestor's. Equally applicable defaults on unrelated parents are ambiguous. Neither written parent order nor [C3](#c3-for-type-qualified-calls) breaks a tie.
+3. **Contract.** Check the winner against every applicable requirement in the selected view. One method can satisfy several distinct families. Preserve parameter modes, access, owners, result, callable kind, checked departures and [family-wide incoming requirements](#incoming-bindings-and-checked-departures). A conflict, ambiguity or failed check is an error. A free helper cannot discharge a required member.
+
+These steps specify the result of selection. The compiler may resolve either choice ahead of time. At runtime use the actual evidence for any remaining choice without evaluating the receiver or arguments again. [Worked examples](../design/DomainLanguageDesign.md#one-implementation-for-two-abstract-families)
+
 ### Methods of a nominal brand
 
 For `type B =: T`, use the [selected behavior of T](Modules.md#brand-visibility) to determine which overloads B derives. Each distinct overload keeps its family identity. Determine the signature at B as follows.
@@ -272,7 +282,7 @@ The production compiler warns by default when a named dotted call can reach a fr
 
 Resolve `n.score(args)` in the selected module interpretation. Evaluate the receiver once. Use the following order.
 
-1. Try the named OO member families visible on the receiver and applicable abstract defaults in the member priority order above.
+1. Try the [named instance methods](#named-instance-dispatch) visible on the receiver and applicable abstract defaults in the member priority order above.
 2. If no OO method applies, try the free family at the written spelling in the caller’s local declarations or explicit selections. Pass the prepared receiver as the first actual, followed by the written arguments.
 3. If that family is absent or has no applicable overload for those arguments, try the public free family at that spelling in the nominal receiver type’s defining module, under the receiver’s selected interpretation. A public alias there can select a re-export. A private helper cannot supply this tier. Re-exporting or renaming the receiver type preserves its defining module. Other modules that happen to export the type, define an argument type or appear in the dependency graph do not supply candidates.
 
