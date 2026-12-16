@@ -18,7 +18,7 @@ The author wants to know just one signature, written here as mathematical shorth
 (<|>)    Parser[T] → Parser[T] → Parser[T]
 ```
 
-Fix a common semantic result T and compatible input, run and grammar ownership. A successful construction must produce another parser of T with both children's required supplies and possible departures accounted for. In particular, the third line must work with the **results** of the first two. This is [closure under composition](../docs/Glossary.md#closed-under-composition). It permits different receiver types on the two sides. It does not require currying, a shared object layout or a promise that every parser succeeds.
+Here T denotes a result type. In the [trial syntax](#selection-with-a-single-computation-family) the constraint `Parser[M]` names the computation family and T belongs to the action signature. Fix a common semantic result T and compatible input, run and grammar ownership. A successful construction must produce another parser of T with both children's required supplies and possible departures accounted for. In particular, the third line must work with the **results** of the first two. This is [closure under composition](../docs/Glossary.md#closed-under-composition). It permits different receiver types on the two sides. It does not require currying, a shared object layout or a promise that every parser succeeds.
 
 On `ab`, p tries `ab` followed by `!` and rewinds on failure, q expects `m`, and r expects `a` followed by `r`. Give every choice its own checkpoint and diagnostic merge on invocation.
 
@@ -80,13 +80,28 @@ As a control, vary a written label, an unused default, the result destination, a
 
 ### Selection with a single computation family
 
-The [next action trial](https://github.com/e-wrks/cod-lang/blob/ea14d43/design/ActionReceiverConstraints.md) changes what the operands promise. In `action[-> A] with M`, M may stay fixed when a bind changes the concrete receiver and the normal result. Test `Monad[M]` with method-level A and B. Try `Parser[M] where [Monad[M], Alternative[M]]`. A consumer given Parser can use its prerequisites. An available pair of prerequisites cannot prove Parser in reverse.
+The [next action trial](https://github.com/e-wrks/cod-lang/blob/311679a/design/ActionReceiverConstraints.md) changes what the operands promise. In `action[-> A] with M`, M may stay fixed when a bind changes the concrete receiver and the normal result. Test `Monad[M]` with method-level A and B. Try `Parser[M] where [Monad[M], Alternative[M]]`. A consumer given Parser can use its prerequisites. An available pair of prerequisites cannot prove Parser in reverse.
 
-This gives a useful new discriminator. Consider otherwise identical methods requiring respectively `Parser[M]` and `Monad[M]`. The literal declared sets are incomparable. Closing each set under mandatory head prerequisites would favor Parser. Compare both results explicitly. Keep fallback derivation separate. A direct implementation can satisfy the left head without the derivation's prerequisite. Record any case that needs a stronger ordering before changing the [candidate rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints).
+Use transitive **mandatory head prerequisites** in the next native trial. Compare the following two methods under the preceding Parser declaration. The operation names are markers in the [ranking control](https://github.com/e-wrks/cod-seed/tree/e7ba8814/workloads/level-3/action-contracts/rank).
+
+```cod
+export proc inspect(a:const M in G, b:const M in R) -> UInt64
+    where [M, Monad[M], const owner G, const owner R] {
+    return ordinary(a,b)
+}
+export proc inspect(a:const M in G, b:const M in R) -> UInt64
+    where [M, Parser[M], const owner G, const owner R] {
+    return retry(a,b)
+}
+```
+
+The first set contains only Monad. The second contains Parser, Monad and Alternative at the same M. The second wins with Parser evidence. With only Monad and Alternative, only the first applies. Writing the implied Monad beside Parser must make no difference. Test a further prerequisite through two paths, an alias and a different type argument. Reject a cycle or an incoherent proof. A condition needed by one implementation, such as a fallback through HasSerial, adds no rank.
+
+The [earlier comparison](https://github.com/e-wrks/cod-seed/blob/e7ba8814/workloads/level-3/action-contracts/README.md#environment-and-ranking) left the literal sets ambiguous in both orders. With prerequisites expanded, a Policy holding 41 produced 71 or 42 as `@trace` changed from 30 to 1. Missing supply failed. Without Parser both rules gave 41. Python supplied the requirement sets and CoD selected the method. Require the native compiler to derive the same sets from the imported declarations in this round.
 
 For a fixed implementation, omitting its symbol list infers the environment. Writing the correct list checks the same implementation. Neither form changes overload rank. Adding a local installation cannot change the selected operation. A missing supply after selection must diagnose. Check the pre-2.0 union across the visible family, including an overload that will not run.
 
-In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecomment-7768411382), moving one abstract parent to the inline definition changed choice behavior. Test [separate method bodies](https://github.com/e-wrks/cod-lang/blob/ea14d43/spec/Storage.md#proposed-data-bodies-and-method-bodies) in both orders. Under [named instance dispatch](../spec/Calls.md#named-instance-dispatch), two requirements can already use a single concrete family. This leaves a separate question for a free operator such as `(<|>)`. Which capability does the action promise? Neither the enclosing method body nor the C3 order for type-qualified calls answers it.
+In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecomment-7768411382), moving one abstract parent to the inline definition changed choice behavior. Test [separate method bodies](https://github.com/e-wrks/cod-lang/blob/311679a/spec/Storage.md#proposed-data-bodies-and-method-bodies) in both orders. Under [named instance dispatch](../spec/Calls.md#named-instance-dispatch), two requirements can already use a single concrete family. This leaves a separate question for a free operator such as `(<|>)`. Which capability does the action promise? Neither the enclosing method body nor the C3 order for type-qualified calls answers it.
 
 ### Earlier receiver comparisons
 
@@ -106,16 +121,16 @@ For each design try a producer that returns either of two parser implementations
 
 ### Where the operation lives
 
-Keep the defining `monad` `(<|>)` family and fixity. Compare the earlier requirement on `Alternative[L,R,T]` with the [single-parameter trial](https://github.com/e-wrks/cod-lang/blob/ea14d43/spec/libraries/Monad.md#proposed-capabilities-for-composition). The latter checks the two actions at the same M and T while permitting different receiver types. Select and re-export the head and the bare operation under their [independent publication rules](../spec/Modules.md#selecting-knowhow-implementations). Check a generic relay using only the required signature. A private return type that happens to have a parser implementation cannot strengthen the published result.
+Keep the defining `monad` `(<|>)` family and fixity. Compare the earlier requirement on `Alternative[L,R,T]` with the [single-parameter trial](https://github.com/e-wrks/cod-lang/blob/311679a/spec/libraries/Monad.md#proposed-capabilities-for-composition). The latter checks the two actions at the same M and T while permitting different receiver types. Select and re-export the head and the bare operation under their [independent publication rules](../spec/Modules.md#selecting-knowhow-implementations). Check a generic relay using only the required signature. A private return type that happens to have a parser implementation cannot strengthen the published result.
 
 Compare a common factory returning a concrete `Choice` whose invocation uses the selected policy. Keep any parser-specific dependency in `pcl`. Show how `monad` can declare its result without depending on that library. Account for the two field contracts, actual grammar owner, incoming symbols and departures omitted from the schematic `Choice` name. Try replacing a leaf with a mapped result of a different semantic type U, first against a parser of U, then against a parser of T. A successful map should permit further choice at U alone when T and U differ.
 
-There is a risk in applying the new order to [ordinary Boolean choice](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families). A Boolean-specific operand pattern can already beat a method generic in T. First compare methods with aligned patterns, then test that overlap explicitly. Compare positive predicate evidence with a general Boolean fallback. Test a predicate paired with a parser and an opaque callable result. A lost parser guarantee should be diagnosed. Silently retrying on a successful false changes the meaning of the program. If preserving existing Boolean programs and hiding a receiver conflict, report the smallest example and which public promise would resolve it.
+A Boolean-specific pattern could already outrank a generic one before comparing constraints. Preserve [released Boolean choice](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) as a comparison. In the [new trial](https://github.com/e-wrks/cod-lang/blob/311679a/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), ordinary Boolean retry uses `either(p, q)`. Only Alternative supplies `(<|>)`. A parser accepting false stops. Loss of its evidence must diagnose at a subsequent choice.
 
 ## What would establish the result?
 
 * Keep one operator import in the application. Exercise inline, named and signature-checked results, a renamed public factory, an ordinary relay and a call through the knowhow requirement. Add a separately authored parser and a mapper. Count any application changes outside the grammar itself.
-* With the same invocation signature and `@print`, a false predicate visits 10 then 20. A parser succeeding with false visits only 10. Check all four parser outcomes, both groupings, recovered hints, independent runs and a real exception. Keep the mapper's 2, 0 and 4 observations and the ordinary shipment results.
+* With the same invocation signature and `@print`, `either` visits 10 then 20 on a false first answer. A parser succeeding with false visits only 10. Check all four parser outcomes, both groupings, recovered hints, independent runs and a real exception. Keep the mapper's 2, 0 and 4 observations and the ordinary shipment results.
 * Prepare both operands once in source order. A failed second preparation or refused reservation must leave no published choice. Rebind a source field and move the backing. An existing choice retains the original selection, and a fresh read uses the replacement. Reject expiry or insufficient authority.
 * Preserve declaration and execution evidence independently. Record visible signatures, adapters, requirement proofs, retained type descriptions and specialization counts. Compare the costs of adding another leaf and hiding a receiver across all three designs. Keep negative and unsupported cases with their original call sites.
 
