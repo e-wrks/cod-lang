@@ -158,7 +158,7 @@ infix left 500 (>>=)
 | 200 | `!>`, `<!`, `$>`, `<$` | One source and one consumer can attach to the same middle. [Pipeline endpoints](../design/ProducersAndTransformers.md#processor-composition-and-source-attachment) |
 | 300 | `\|>`, `<\|` | Forward groups left and reverse groups right. Parenthesize mixed directions. |
 | 500 | `>>=`, `<&>` | Left. `p >>= k <&> f` maps the result of the bind. |
-| 600 | `<\|>` | Left. Deferred Boolean disjunction. |
+| 600 | `<\|>` | Left. Deferred Boolean disjunction in v0.4.0. The [action trial](libraries/Monad.md#choice-and-sequencing-in-the-trial) keeps this fixity for Alternative. |
 | 700 | `<$>` | Left. Mapper first. |
 | 800 | `$` | Right. Bind the next formal to a value. |
 | 900 | `·` | Right. Compose unary stages. |

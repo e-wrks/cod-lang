@@ -15,6 +15,8 @@ Select these composition and construction families by name from `monad`. Their f
 | `pure` | `pure[val A]` saves independent bits. `pure[ref A]` retains the target and returns a borrow with its permitted access on each invocation. |
 | `join` | Invoke the selecting action, then invoke the selected same-owner action. A departure from the selecting action skips the second invocation. |
 
+The following table gives the [released Boolean operations](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families). The [private trial](#choice-and-sequencing-in-the-trial) spells Boolean disjunction `either(p, q)`.
+
 | Boolean action | Behavior when invoked with no arguments |
 | --- | --- |
 | `both(p, q)` | Call p. On false return false, otherwise invoke q and return its result. |
@@ -48,11 +50,19 @@ The single head parameter M identifies the computation family. A and B belong to
 
 Supply the ordinary sequencing implementation in `monad`. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
 
-Keep a single `(<|>)` operation identity and defining fixity. Test the generic `Alternative[M]` above with a [parser prerequisite](../Calls.md#head-prerequisites-and-implementation-environments). Its implementation in `pcl` accepts successful false and retries only on a recoverable rejection. A mapped parser of U can choose again at U. Preserve the two groupings' diagnostics.
+### Choice and sequencing in the trial
 
-Ordinary predicate choice retries on false. Its result can choose again at Boolean. Sequencing through an integer intermediate must not supply predicate choice at integer. The unrestricted `Alternative[M]` above would overpromise for such a family. Compare an operation-level restriction on result types with a Boolean overload of the same family. Do not use a blanket Boolean fallback. The representation of this restriction is open.
+Keep one `(<|>)` family in `monad` with its [existing fixity](../Source.md#standard-operator-vocabulary). In the trial it requires `Alternative[M]`. For each A in the operation's declared domain, both ready operands and the resulting action have the same M and A. A is chosen afresh at each application. No additional result constraint is allowed. A caller with [`Parser[M]`](../Calls.md#head-prerequisites-and-implementation-environments) can use choice before and after mapping Boolean to integer. Combining different A or different M requires an explicit conversion.
 
-[The generic helper, commitment controls and compatibility tests](../../design/ActionReceiverConstraints.md#the-single-parameter-test)
+The `pcl` implementation invokes the left parser first. An empty failure permits the right parser at the choice's entry state. A success, including false, or a committed failure finishes the choice. Preserve grouping, hints, diagnostic merging, recovery and checked departures. `attempt` can make a consumed failure recoverable before choice observes it.
+
+In the private library replace Boolean `p <|> q` with `either(p, q)`, an ordinary peer of `both`. Keep the same preparation, ownership, invocation and failure behavior as the released Boolean disjunction. Change `both(item, customer <|> supervisor)` to `both(item, either(customer, supervisor))`. Select `either` explicitly. A Boolean result supplies no evidence for `Alternative`. Do not keep a Boolean fallback overload or add a `Predicate` head.
+
+Test `*>` and `<*` as ordinary parser combinators. Run the first parser before the second and enter the second only after success. Return the right value for `*>` and the left for `<*` after both succeed. Preserve commitment, hints, placement and cleanup. Use explicit grouping for mixed expressions. Keep mapping and `pure` as library operations. This experiment requires only `(<|>)` on Alternative. A local empty failure can disable a grammar branch if needed. General applicative application, an `Applicative` hierarchy and a generic `empty` factory are deferred.
+
+Test [explicit argument binding](#binding-one-argument) with `size >>= take \ limit`. The residual accepts the future size. Preserve its family and invocation requirements through the bind where the target has that contract. Binding alone supplies no parser evidence. No automatic currying is required.
+
+[The generic helper](../../design/ActionReceiverConstraints.md#the-single-parameter-test) · [Declarative grammar and acceptance](../../design/ActionReceiverConstraints.md#one-grammar-across-the-library-boundary)
 
 ## Binding one argument
 

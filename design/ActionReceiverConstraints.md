@@ -10,9 +10,9 @@ action held = twice(first, unit, unit)
 action done = held <|> r
 ```
 
-Let each leaf print its number. Give 10 and 20 the normal result false, and 30 the result true. Use the same grammar owner, call shape and incoming symbols throughout. Under predicate choice expect true after 10, 20, 30. Under parser choice the first leaf accepts false, so expect false after 10. A type-correct choice can still make a wrong call. Check both the operation that remains available and what it actually does. [Effectful Lambda](https://github.com/e-wrks/cod-effects/blob/2e54efc/papers/EffectfulLambda.md#one-action-two-questions) · [OsOP](https://github.com/e-wrks/cod-effects/blob/ffc03b6/papers/OsOP.md#when-the-right-type-makes-the-wrong-call)
+Let each leaf print its number. Give 10 and 20 the normal result false, and 30 the result true. With parser choice, expect false after 10. For ordinary Boolean actions use `either(either(p, q), r)` and expect true after 10, 20, 30. Insert the same generic `twice` between the two calls to `either` and compare. A call through `(<|>)` with only an ordinary Boolean signature must fail. The [previous receiver trial](https://github.com/e-wrks/cod-seed/tree/6407c8df/workloads/level-3/action-capabilities) used the same spelling for both behaviors. Retain it as a compatibility control.
 
-The [previous private compiler](https://github.com/e-wrks/cod-seed/tree/6407c8df13a7f5865aae3c48698dd7e82afb3cb2/workloads/level-3/action-capabilities) got these traces with six specialized binds, two named helpers and a 179-line closed library. Its `Gate` and `Reading` were abstract markers for the two behaviors. The [generic head](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Monad.cod) stopped at an action requirement. The native trial did not establish that the public operator carries its own result guarantee.
+The [next baseline](https://github.com/e-wrks/cod-seed/tree/e7ba8814/workloads/level-3/action-contracts) reached one public name through two Boolean workers. Replacing the two direct binds in the result-changing case with `twice(x, to_number, to_bit)` failed. Expanding the workers made the relay grow from 18 to 34 lines. The [generic requirement](https://github.com/e-wrks/cod-seed/blob/e7ba8814/workloads/level-3/action-contracts/native/Monad.cod) stops at 4:12. Count a native success only when the imported requirement itself supplies the evidence for both calls.
 
 The earlier [`on P` and `from F` proposal](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) is a pinned control. Compare it with `with M` on an action and an optional `with (…)` on a knowhow **implementation**. Keep released inputs and installed tools available. These sketches describe the experiment, including forms the booter cannot yet check.
 
@@ -63,7 +63,7 @@ data Tray <: Counted {
 
 The concrete syntax tree records three contributions. The completed type graph has one field, two ordered abstract parents and two ordinary method definitions. It needs no semantic record pairing each method with its enclosing abstract type. Move the size definition to the Measured body, leaving the first Counted body empty. The [same three calls](DomainLanguageDesign.md#one-implementation-for-two-abstract-families) must still reach `Tray.size` and return 41 for a tray with 41 items. Change a required result, add a duplicate body and withhold one contribution independently. Check conflict detection at composition and missing obligations on demand. A split body alone is no reason to reject.
 
-Keep abstract parent order for type-qualified dispatch. Repeat an early parent after another parent and check there is one position for the early parent. Recheck the two cooperative orders and the contradictory list with its source notes. The same ordering rule cannot choose between incompatible interpretations of `Dual`. Diagnose the conflict at an unqualified action binding, even if unused. Permit [explicit adapters](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Adapt.cod) for the two uses of the same objects. [Storage rules](../spec/Storage.md#proposed-data-bodies-and-method-bodies) · [Module order](../spec/Modules.md#method-bodies-in-the-action-experiment)
+Keep abstract parent order for type-qualified dispatch. Repeat an early parent after another parent and check there is one position for the early parent. Recheck the two cooperative orders and the contradictory list with its source notes. The same ordering rule cannot choose between incompatible interpretations of `Dual`. When both presentations claim incompatible behavior for the same operation, diagnose the conflict at an unqualified action binding, even if unused. Keep the older two-marker example as a control. A second abstract parent alone cannot establish an overlap. In [Local](https://github.com/e-wrks/cod-seed/blob/e7ba8814/workloads/level-3/action-contracts/native/Local.cod), add a valid `P.size` and then the independent Counted relation. The private patch rejects the latter in either order. Require the original action to work under both orders. Permit [explicit adapters](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Adapt.cod) for the two uses of the same objects. [Storage rules](../spec/Storage.md#proposed-data-bodies-and-method-bodies) · [Module order](../spec/Modules.md#method-bodies-in-the-action-experiment)
 
 ## The single-parameter test
 
@@ -81,9 +81,26 @@ export proc twice(action x:[-> A] with M throwing X in G,
 }
 ```
 
-The helper imports no parser vocabulary. Its caller can still use a separately established choice operation at C. Test Boolean to integer to Boolean, then stop at integer. Integer parser choice can return 0 or 7 depending on order. The intermediate from two predicates can still sequence but lacks integer predicate choice. Test a mixed pair in both orders, a missing implementation, a receiver presenting incompatible meanings and a changed result annotation. Neither incoming symbols nor the expected result select a policy.
+The helper imports no parser vocabulary. Its caller can still use a separately established choice operation at C. Test Boolean to integer to Boolean, then stop at integer. Integer parser choice can return 0 or 7 depending on order. An ordinary integer intermediate can still sequence. It has no implicit choice. A return to Boolean permits an explicit `either` again. Test a mixed pair in both orders, a missing implementation, a receiver presenting incompatible meanings and a changed result annotation. Neither incoming symbols nor the expected result select a policy.
 
 A single type parameter can serve as an index when the action syntax supplies the separate result position. Compare that design with needing to quantify over a type constructor. The [Haskell helper](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/host/Twice.hs) can do the latter. Its `pure` lifts a value. The earlier native `Unit` returns a scalar. Preserve this distinction and check the [shipment](https://github.com/e-wrks/cod-effects/blob/ffc03b6/applications/monad/shipping.cod), including the borrowed intermediate and explicit `join`. The ordinary library unit should not change identity after a parser import.
+
+## One grammar across the library boundary
+
+Use an independently compiled `monad`, a parser library and an application. Require one generic helper above and one imported choice family. Compare the [manifest](https://github.com/e-wrks/cod-seed/tree/f4a54cc/workloads/level-3/declarative) and its copy and reorder edits with Megaparsec 9.8.3. The target fragments assume initialized rule operands. Keep the grammar's AST result type independent of its parser receivers.
+
+```cod
+action declaration =
+    Note <|> InlineFrame <|> FrameReference <|> CopyReference <|> Route
+
+action frame_name = keyword("frame") *> identifier("frame name")
+action inline_name = attempt(frame_name <* lexeme(byte(91:UInt8)))
+action payload = size >>= take \ limit
+```
+
+The [installed control](https://github.com/e-wrks/cod-effects/blob/06e4698/papers/examples/BoundPayload.cod) binds a byte limit during construction and reads a decimal when invoked. Both installed stages gave offsets 3, 3 and 2 for `2xx`, short `3xx` and `1xx`. A successful decimal is a fixture precondition. The real production must reject malformed lengths without entering the dependent reader. Preserve the separator policy, the zero-length case, a required payload byte, the exact commitment point and recovery into the next declaration.
+
+Make the library own choice, sequencing, the live parser context and rejection boundaries. Compare whole productions, edits, supporting code and diagnostics. Check that an independently authored parser mapping retains choice at the new result. Keep manual expansion, the procedural grammar and specialized workers as controls. Record a minimal failure when a real caller needs more language support. [Authoring review](https://github.com/e-wrks/cod-effects/issues/10)
 
 ## Who supplies the environment?
 
@@ -120,13 +137,13 @@ Ordinary procedure bodies already infer the symbols they use. Exercise two visib
 
 Compare an inferred factory result and a written `action[-> bool] with Parser[TextParser] in G`. Across independent normal paths, hide two different parser receivers behind one public promise. Exchange one return for a predicate. Both the explicit and the inferred form must reject inconsistent delivery at the producer even with no client. Verify compatible assignments and a bad replacement of an unread typed action field. A prepared pair must keep the previous receiver after a field replacement and backing move. A fresh read uses the new selection. Use a local rebind as an independent test.
 
-Try the same external receiver through a named protocol, a free implementation and a bridge. Check imported and renamed operations, the original fixity, repeated use and an incoherent overlap. Measure the costs of the public contract, adapters, retained evidence, generated operations and application edits. Preserve failure and cleanup if a later operand departs or allocation is refused. The goal is one real imported operator and one generic helper across the two policies, with no consumer enumeration of pairs.
+Try the same external receiver through a named protocol, a free implementation and a bridge. Check imported and renamed operations, the original fixity, repeated use and an incoherent overlap. Measure the costs of the public contract, adapters, retained evidence, generated operations and application edits. Preserve failure and cleanup if a later operand departs or allocation is refused. Use one imported bind and one generic helper for both computation families. Do not enumerate receiver pairs in the consumer.
 
 The [paired reference](https://github.com/e-wrks/cod-effects/blob/2e54efc/papers/examples/CommittedBind.hs) records entry offsets. On `ab`, consume `a` then miss `r`. Expect failure at 1 with (10,0), (20,1). An unconditional retry can give the same failure and cursor with an extra (30,1). Wrapping the entire left in attempt permits (30,0) and success at 1. Keep `ar`, `bb`, the two grouping diagnostics, independent runs and hints. [Losing model](https://github.com/e-wrks/cod-effects/blob/ffc03b6/papers/OsOP.md#when-the-right-type-makes-the-wrong-call)
 
 ### Decisions to revisit after the trial
 
-* Can an existing ordinary Boolean declaration establish predicate behavior without treating an erased parser as a predicate? Compare the source edits required by an explicit adapter.
+* What is the cost of moving Boolean choice to `either`? Reproduce the 31 shipment observations, including the borrowed intermediate and explicit `join` after the import and call edit.
 * Does a conservative written symbol list permit intentional extra requirements? Keep the missing-symbol test independent.
 * Which public spelling can hide the concrete receiver while retaining the same family through storage, forwarding and a result change? Record the smallest caller that needs more than a family index.
 * Which behavior can the ordinary bind share? Require the exact observations above before concluding that a separate parser implementation is necessary.
