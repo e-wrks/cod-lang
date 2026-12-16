@@ -1,6 +1,6 @@
 # Function values, here callables and declared place aliases
 
-Design revision: 141 · Recorded: 2026-12-09 · Status: scoped callable contract; implementation boundaries recorded separately.
+Design revision 142 · 2026-12-16 · Scoped callable contract with implementation boundaries recorded separately.
 
 
 ## Language model: no closure abstraction
@@ -11,7 +11,7 @@ Compiler implementations must preserve source-visible distinctions: independent 
 
 ## Callable views have lexical storage
 
-Function-value and functor-value holders have lexical storage (H-563). A functor value’s receiver may live in a region. Its callable holder follows the lexical storage rule. The compiler can use registers, stack slots or lexical backing. Even an entry address that fits in one word cannot be placed in a regional field or array.
+Function-value and functor-value holders have lexical storage (H-563). A functor value’s receiver may live in a region. Its lexical holder may use a native entry address in a register or stack slot outside the graph. If the holder occupies a node in the lexical backing, the [same tag rule](../spec/Regions.md#executable-identity-in-graph-nodes) applies as in a regional graph.
 
 A regional aggregate or array cannot evade this boundary by embedding a callable-view value directly, through another compound value or through a generic instantiation. Same-owner field references cannot make a lexical callable target regional. Storage eligibility is a type/owner contract, not a special permission inferred because one runtime value is null or has no captures. H-565/H-566 reviews whether callable-bearing ADTs should be admitted specifically in lexical storage; this does not reopen the regional prohibition or automatically qualify such aggregate fields.
 
@@ -54,6 +54,8 @@ proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
 ```
 
 Prepare the written mapper and source operands once, left to right. The source might be an action already held by the caller, a workflow factory call, or a policy call selecting between two actions. The factory requires allocation authority in their shared actual owner. A failed reservation leaves the result unpublished and skips field initialization. The receiver binds the prepared operands. Its later call preserves their checked departures, result mode, access, owner and outstanding incoming requirements. A source failure skips mapping. An action-valued mapper result is delivered to the caller.
+
+The `mapper` parameter can carry a native entry address in a register. At `mapper = mapper`, the factory binds the selected receiver by a same-owner edge. Any executable identity stored in the field uses a tag, whether O is a lexical scope or a region. Calling `self.mapper` can resolve the tag to an entry address in the executing image.
 
 In the archive, `mapper <$> policy(quote)` selects a filing action during operand preparation. Each later call runs that selection under the live invocation bindings. A report that still takes a booking outcome uses `mapper · report`. The resulting procedure calls `report(outcome)` and maps the returned ID. A unary source fails the monad mapping factory’s source check. `mapper <$> shipment(request, limit, report)` constructs the shipment during operand preparation and runs it only when the resulting receiver is called. Both forms can retain distinct archive policies for report 171080 and reach shelves 17 and 99 across lexical holder expiry and relocation of the desk. [Composition layouts](SymbolicDynamicScope.md#function-composition) · [Monad operation families](../spec/libraries/Monad.md#operation-families)
 
@@ -241,7 +243,7 @@ The static view establishes parameter access and passing modes, results, declare
 
 A lexical function holder can be passed independently, returned to a caller destination, or replaced by `<-`. Preparing a callee or argument fixes the selected value before later arguments can replace its source holder. An explicitly borrowed holder observes updates under its ordinary access contract. Keep destination selection, readiness, cleanup on failure, exceptional exits and selected method evidence intact. A ptr to a holder retains ordinary nullable-target checks. The `is` operator compares designated storage under D-28. Equal machine entries do not establish equal holder identity.
 
-For a statically selected single method a native entry address can suffice. A compiler-generated entry may dispatch among methods or adapt the known signature. A direct call can eliminate the handle altogether. Here calls require access to the right activation across recursion, backing growth, repeated use and synchronous forwarding. [Implementation latitude and acceptance](CallableStorageAndHereAccess.md#what-an-invocation-needs)
+For a statically selected single method a native entry address can suffice in a register or stack slot outside the graph. A compiler-generated entry may dispatch among methods or adapt the known signature. A direct call can eliminate the handle altogether. Here calls require access to the right activation across recursion, backing growth, repeated use and synchronous forwarding. [Implementation latitude and acceptance](CallableStorageAndHereAccess.md#what-an-invocation-needs)
 
 ## Definition mentions and runtime view construction
 

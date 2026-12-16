@@ -16,6 +16,14 @@ Explicit resize is a consuming replacement operation. Check borrow and ownership
 | Normal result selected, but required cleanup fails | The selected owning result is abandoned and released exactly once. | None. |
 | Successful completion including required cleanup | Old input has been replaced/retired under resize's contract. | Caller receives exactly one owning result. |
 
+## Executable identity in graph nodes
+
+A [DCG](../docs/Glossary.md#dcg) node owned by a lexical scope or a region may identify executable behavior only by tag. The executing image resolves the tag. The node must never store machine code, a function pointer, an entry-table address or a process-local pointer to dispatch evidence for that purpose. Receiver edges and ordinary data keep their own representations.
+
+A lexical variable in a register or stack slot outside the graph may retain a native entry address for its valid lifetime. If that variable supplies a [callable field](Calls.md#callable-selection-and-storage) in a graph node, the field must encode any stored executable identity by tag. Reading the field may resolve the tag to a native entry again.
+
+Selections saved in a DBMR also require [stable identity across compatible executable images](#stable-receiver-identity).
+
 ## DBMR acquisition modes
 
 An intrinsic disk-backed memory region (DBMR) publishes immutable versions. The positional path form is `make const region(path, width -> ptr_bits)`. The receiving declaration supplies the expected root schema independently of the file. Evaluate path then width once before opening. The caller must supply the correct width. A width mismatch violates the caller’s precondition and has undefined behavior. At the correct width validate format, bounds, layout, root type and required references before granting access. Validation and mapping must use the same opened file object. A failed open disposes of partial acquisition.
