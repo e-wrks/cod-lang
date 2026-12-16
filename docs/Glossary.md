@@ -147,6 +147,8 @@ For example, `CrossComparable[A,B]` can establish comparison in that order alone
 
 **Evidence** establishes a capability for a particular use. A capability by itself grants no [allocation authority](#owner), changes no target access and supplies no dynamic binding.
 
+In the proposed `action[-> A] with M in G`, M identifies a **computation family** whose operations apply at the admitted normal result types. A names the result of this invocation. G names the receiver's actual owner. Distinct receiver types can implement the same family. A helper can change A while preserving M. An implementation's `with (@s, …)` states the dynamic environment required at invocation. Omitting the list requests inference. The symbol list does not select M.
+
 [Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
 
 #### `knowhow`

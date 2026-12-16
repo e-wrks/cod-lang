@@ -26,13 +26,33 @@ At construction, prepare written operands once in source order. Thus `g · f` pr
 
 ## Proposed capabilities for composition
 
-**Experiment under [#71](https://github.com/e-wrks/cod-lang/issues/71).** Keep the preceding [operation families](#operation-families) as the baseline. Test the following library design with [capability contracts for actions](../Calls.md#proposed-capability-contracts-for-actions).
+**Trial [#71](https://github.com/e-wrks/cod-lang/issues/71).** Compare the [released operators](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) with a library using [action capabilities](../Calls.md#proposed-capability-contracts-for-actions). The sketches show independent value results. Borrowed intermediates retain their access and actual owner.
 
-* Let `monad` define a `Monad` knowhow with `(>>=)` as a required free operation and supply the basic implementation for ordinary actions. A ready action supplies the computation. A compatible unary action supplies the continuation. The result is a ready action with the ordinary sequencing guarantee. Preserve both intermediate modes, preparation order, checked departures and incoming requirements. An action delivered by the continuation remains a result until invoked, including via `join`. Keep the ordinary unit `pure` and check how a library selects a different unit when no operand establishes its family.
-* Keep `(<|>)` as one operation with the original family identity and fixity. Try it as a requirement of `Alternative`. The library supplies predicate choice. The parser library supplies its own implementation for two parsers of the same normal result T, with independent receivers. Both operations prepare their operands once. Predicate choice retries on a normal false and produces another predicate. Parser choice accepts a successful false and produces another parser of T. Retry only on the parser protocol's recoverable failure.
-* Ordinary sequencing alone establishes no interpretation of Boolean choice. Preserve the existing predicate chain as a compatibility control. Diagnose a mixed pair lacking an explicit interpretation. A mapped parser of U must support another choice at U, even if its source parsed T. Do not infer parser behavior merely from the mapper returning U.
+```cod
+export knowhow Monad[M] {
+    export proc (>>=)(action x:[-> A] with M throwing X in G,
+                      action k:[A -> B] with M throwing Y in G)
+        -> action[-> B] with M throwing X | Y in G
+        where [A, B, X, Y, owner G]
+}
 
-Compare the public requirement with its concrete factory, including a relay that sees only the requirement. The experiment leaves the heads' exact parameter lists and the source-level defaults open. [Public result and compatibility cases](../../design/ActionReceiverConstraints.md#what-the-second-operator-needs)
+export knowhow Alternative[M] {
+    export proc (<|>)(action x:[-> A] with M throwing X in G,
+                      action y:[-> A] with M throwing Y in G)
+        -> action[-> A] with M throwing X | Y in G
+        where [A, X, Y, owner G]
+}
+```
+
+The single head parameter M identifies the computation family. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
+
+Supply the ordinary sequencing implementation in `monad`. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
+
+Keep a single `(<|>)` operation identity and defining fixity. Test the generic `Alternative[M]` above with a [parser prerequisite](../Calls.md#head-prerequisites-and-implementation-environments). Its implementation in `pcl` accepts successful false and retries only on a recoverable rejection. A mapped parser of U can choose again at U. Preserve the two groupings' diagnostics.
+
+Ordinary predicate choice retries on false. Its result can choose again at Boolean. Sequencing through an integer intermediate must not supply predicate choice at integer. The unrestricted `Alternative[M]` above would overpromise for such a family. Compare an operation-level restriction on result types with a Boolean overload of the same family. Do not use a blanket Boolean fallback. The representation of this restriction is open.
+
+[The generic helper, commitment controls and compatibility tests](../../design/ActionReceiverConstraints.md#the-single-parameter-test)
 
 ## Binding one argument
 

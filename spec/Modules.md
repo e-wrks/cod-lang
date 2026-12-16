@@ -148,6 +148,12 @@ Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yiel
 
 Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
+#### Method bodies in the action experiment
+
+For the [split declaration trial](Storage.md#proposed-data-bodies-and-method-bodies), a concrete data body contributes no abstract parent list. Take the parent declarations from method bodies at their written positions with the same selection, precedence and [C3](Calls.md#c3-for-type-qualified-calls) rules. A repeated contribution for the same canonical parent adds methods without moving that parent or adding another occurrence. Keep original locations for diagnostics. The written order of independent parents can govern cooperative calls. It never resolves an ambiguous action capability.
+
+Assemble all authorized contributions in the receiving type view before checking requirements. In particular, importing an enriched view through a second alias cannot create a second method. The ordinary distinction between `import` and `using` still controls extension permission. A method published with its type introduces no free callable. [Action experiment](Calls.md#proposed-capability-contracts-for-actions)
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)

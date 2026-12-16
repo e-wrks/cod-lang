@@ -224,6 +224,16 @@ An abstract type can inherit from several abstract parents. A concrete data type
 
 A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.
 
+### Proposed data bodies and method bodies
+
+**Trial for [#71](https://github.com/e-wrks/cod-lang/issues/71).** The preceding declarations and [v0.4.0 examples](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Storage.md#nominal-declarations-and-construction) are the comparison. Use a data body without `<:` to define the representation of D. Keep any `extends` storage parent there. Use separate `data D <: A { … }` method bodies to declare abstract parents and supply conforming overloads. A method body cannot add storage. The existing head-only relation is the empty contribution control.
+
+Conforming overloads must be written inside a method body. Several bodies may contribute to the same relation. No one body must implement all its requirements. Within a body a short instance method may omit the enclosing receiver name, including the dot. Preserve the [ordinary receiver rules](Calls.md#short-and-explicit-instance-receivers) for access, owner roles and fixed `self`. Accept an explicit receiver when it agrees with the enclosing receiver. An explicit long receiver can still name an owner role. Omitted `export` follows the publication of the enclosing contribution through the type view. Accept an agreeing explicit mark. No shorthand exposes a private type view or grants foreign extension rights.
+
+Preserve the written grouping and source sites in the concrete syntax tree. In the type [DCG](../docs/Glossary.md#dcg), retain the ordered abstract parent identities and the accumulated method families independently. No abstract parent belongs to the representation definition by privilege. No method acquires a distinct identity from its enclosing conformance. Check each demanded requirement against the completed visible methods of the concrete type. One compatible method can satisfy more than one abstract requirement. Check the full signature and family identity at each demand. Distinct conflicting definitions still diagnose. Preserve [receiving-world order](Modules.md#a-type-in-the-receiving-module-world) separately from overload selection.
+
+[Split, shared and conflicting method examples](../design/ActionReceiverConstraints.md#one-representation-several-method-bodies)
+
 ### Named library capabilities
 
 A standard API that accepts independently authored types for a named capability declares a nominal abstract type and its required named OO members. The library publishes the access, result, allowed callable kind and effects for each operation. Concrete types may also publish members serving only their own callers.
