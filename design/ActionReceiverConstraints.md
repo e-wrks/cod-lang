@@ -116,7 +116,7 @@ Here both [roots](#replacing-a-reader-before-the-first-call) belong to red. The 
 
 **Tradeoff.** The [label-only comparison for multiple binders](https://github.com/e-wrks/cod-lang/blob/00a86a70215c0b000d4412530a77717a910a2b26/design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply) lets pick infer its result despite the two orders. It rejects even `[n2]`. Keeping a [shared prefix](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7807359445) would require carrying which positions are usable through relays and fields. Requiring one order at the producer costs a result annotation when the orders differ and gives every caller ordinary positional and labeled forms. Choosing the first return or the first occurrence in Context would expose an incidental order.
 
-The [private trial](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) tests the earlier rule. Retain its positional rejections for comparison. The eight explicit reader calls inspected in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already used labels. The agreed factory rule and diagnostics still need compiler trials.
+The [private trial](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) tests the earlier rule. Retain its positional rejections for comparison. The eight explicit reader calls inspected in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already used labels. Later comparisons covered [named factory results](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7810946796) and [fixed roles and forwarded diagnostics](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7817973291) within their private profiles. A general structural relay still needs verification.
 
 ## Forwarding the invocation contract
 
@@ -132,7 +132,19 @@ export proc keep(action x:[P... -> A ∀[W...]] with M throwing X in G)
 }
 ```
 
-For parse, W declares S, P and N. The helper's P pack contains one view formal. Its name is local to the helper and unrelated to the reader's scratch owner P. A is the fresh Parsed result using roles one and three. Each call of keep fixes this structure. Only a call of the returned action supplies actual owners. Compare explicit declarations with inferring the kinds from the same occurrences. A relay through a local action and a second imported helper must preserve the same public call labels, positions and result relationships.
+For parse, W declares S, P and N. The helper's P pack contains one view formal. Its name is local to the helper and unrelated to the reader's scratch owner P. A is the fresh Parsed result using roles one and three. Each call of keep fixes this structure. Only a call of the returned action supplies actual invocation owners.
+
+```cod
+action saved = keep(keep(parse))
+view first := saved(one)
+view second := saved(two) where [n2 -> N, s2 -> S, p2 -> P]
+```
+
+Use the [two sessions](#one-grammar-fresh-owners-on-each-call) above. Repeat the second call separately with `where [s2, p2, n2]`. Both relays infer their actual parameters. Preserve the order S, P, N and the dependencies of `Parsed[S,N]` after each relay. When the client requires the original signature, keep the same input map and supply a reader publishing `Parsed[N,S]` instead. Reject that binding even if the first session uses a single store. A generic keep may forward the swapped signature faithfully. It cannot repair it for the client.
+
+Also relay a niladic reader with no invocation parameters. Both packs are empty. A result owner [opened on each success](https://github.com/e-wrks/cod-lang/blob/58f9f70376008e571b7d6e6b83daba9cbdc81c38/design/ParameterUnification.md#choosing-a-reader-once) must stay inside that result. A fixed owner opened at action reception stays fixed. Neither adds a generic argument to the niladic call.
+
+**Review boundary.** Spell the parameter kinds once in keep. The caller repeats no application types and writes no new arguments. Eliding kinds at the declaration would save part of one line. Revisit if a real relay needs repeated declarations away from the helper or cannot express a valid contract. Keep that convenience separate from proving the role correspondence.
 
 ### Replacing a reader before the first call
 
