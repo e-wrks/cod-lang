@@ -105,7 +105,7 @@ In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecommen
 
 ### Which operation must the image execute?
 
-The [private compiler](https://github.com/e-wrks/cod-seed/tree/28ee9ae/workloads/level-3/fused-action-evidence#one-prepared-program) checks evidence from every participant. The next [invocation trial](https://github.com/e-wrks/cod-lang/blob/91efb1e/design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution) tests how this decision reaches execution. Use a pair of typed slots prepared under two legal promises in one fused program. Each slot selects the same hidden receiver and invocation entry. Hold the argument values fixed and give each demand one promised input and one plain input. Reverse their positions separately.
+The [private compiler](https://github.com/e-wrks/cod-seed/tree/28ee9ae/workloads/level-3/fused-action-evidence#one-prepared-program) checked evidence from every participant. The [invocation trial at 67d54f2](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-implementation-runs) exercised two public promises on the same hidden receiver in one fused program. The original slots all selected locator 48 and invocation tag 1. Reversing the operands gave the following results.
 
 | Operation demanded | First preference promised on x | Second preference promised on y |
 | --- | ---: | ---: |
@@ -113,9 +113,13 @@ The [private compiler](https://github.com/e-wrks/cod-seed/tree/28ee9ae/workloads
 | Compose that selection with plain 43 | 17 | 43 |
 | Put plain 43 first | 43 | 17 |
 
-Check the selected operation through `keep`, reentry, a move and a compatible replacement. A single demand combining incompatible promises must fail in both orders. A concrete family-only boundary can deliberately expose less. It must preserve the invocation. Supplying an operation through the selected interpretation after that boundary is a fresh demand. No operation name or dynamic binding is introduced implicitly.
+After forwarding and movement, a saved call still returned 17 and a fresh read of the replacement returned 31. Swapping just the two preference bodies in the [provider](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/prepare.sh#L11-L19) reversed both composition rows and left the invocation row unchanged. A demand combining incompatible promises failed in both orders. An explicit family-only boundary retained invocation and lost the stronger operation evidence. Supplying an operation through the receiving interpretation after that boundary is a fresh demand.
 
-Compare direct calls for known evidence and an image-resolved tag where a runtime distinction remains. Require agreement with the checked choice, including failures. Charging a lookup per use, sharing a table and specializing a helper have different costs. Keep any native entry or table pointer outside the [graph nodes](https://github.com/e-wrks/cod-lang/blob/2361ac9/spec/Regions.md#executable-identity-in-graph-nodes). If the public guarantee already fixes each call, report that fact before adding storage.
+The checked promise fixed the operation at each demand. The [native run](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/observations.txt) retained invocation dispatch without an extra operation lookup. The [separate C model](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/table.c) prices two representations if a distinction survives to runtime. [Durable](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/Durable.cod#L16) stopped at construction at 16:24. Revisit additional storage when a caller must recover both distinct promises after reload. Preserve [graph identity rules](https://github.com/e-wrks/cod-lang/blob/2361ac9/spec/Regions.md#executable-identity-in-graph-nodes).
+
+### When actual owners coincide
+
+In the [ordinary loan comparison](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md#a-repeated-owner-in-an-ordinary-function), a candidate repeating L cannot accept loans from different stores. Try that candidate first and last. A sibling declaring independent L and R should still accept them if otherwise eligible. Give both arguments the same actual. Each pattern can now match in isolation. Whether the two declarations can coexist and how ordinary specificity treats them are separate questions. The [proposed comparison](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) ranks knowhow requirements only on aligned patterns. It gives no preference here. Track the distinction in [#77](https://github.com/e-wrks/cod-lang/issues/77).
 
 ### Earlier receiver comparisons
 
