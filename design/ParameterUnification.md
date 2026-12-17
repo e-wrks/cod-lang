@@ -194,6 +194,8 @@ The [installed checked booter](https://github.com/e-wrks/cod-seed/commit/1259b0c
 
 ## A reader with fresh owners
 
+In the proposed signatures below, `Parsing` is a [declared cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters) with the permitted incoming symbols for the reader. The assertion `with Parsing` introduces no parameter and supplies no operation by itself. A reader's cap, its receiver owner and the owner of each delivered tree are independent. Earlier executable inputs retain their historical declarations.
+
 In the [private reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Forward.cod) the bound receiver lives in g before either parsing session exists.
 
 ```cod
@@ -460,7 +462,7 @@ Both input promises must establish the same O. With that proof the [shared patte
 
 ### Union at choice
 
-For the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), try one owner set for both readonly producers. Keep the receiver owner G fixed when constructing the composite.
+For the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), try one owner set for both readonly producers. Read the signature as a requirement inside `Alternative[cap M]`. The enclosing head binds M. The method still has just T and G as explicit slots. Keep the receiver owner G fixed when constructing the composite.
 
 ```cod
 ∃[owner set S] proc (<|>)(
@@ -494,13 +496,13 @@ If both readers guarantee X, the union proves that every successful result belon
 
 For a with exact X and ab with bound `(X,Y)`, both `a <|> ab` and `ab <|> a` collect X and Y. Requiring equal bounds would reject both. Taking the first bound and checking the other for inclusion [changes applicability on reversal](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7812996936). Merely finding some upper bound would also admit X, Y and Z, losing a valid forwarding guarantee. [Collecting the least bound](../spec/Calls.md#collecting-producer-bounds) avoids all three problems.
 
-**Why keep independent sets?** Compare [sequencing](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial) on the same readers. Both must succeed, but only the second supplies the result of `*>`. Here is the readonly-loan case with the same capability.
+**Why keep independent sets?** Compare [sequencing](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial) on the same readers. Both must succeed, but only the second supplies the result of `*>`. Here is the readonly-loan case at the already declared Parsing cap.
 
 ```cod
 ∃[owner set S, owner set U] proc (*>)(
-    action lhs:[-> [const owner L within S] ref const T in L] with M in G,
-    action rhs:[-> [const owner R within U] ref const T in R] with M in G)
-    -> action[-> [const owner N within U] ref const T in N] with M in G
+    action lhs:[-> [const owner L within S] ref const T in L] with Parsing in G,
+    action rhs:[-> [const owner R within U] ref const T in R] with Parsing in G)
+    -> action[-> [const owner N within U] ref const T in N] with Parsing in G
     ∀[T, owner G]
 ```
 

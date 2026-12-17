@@ -94,6 +94,8 @@ The binder determines the reading of `rest:R...`. When the generic declaration b
 
 ### Forms and matching
 
+In the following reader, `with Parsing` asserts an existing [cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). It introduces no owner or call slot.
+
 Declare one or more sets before `proc` or `func`. The optional `∃` marks the existential qualification of the operation. Both spellings have the same meaning. [Source forms and formatting](Source.md#delimiters-and-literals)
 
 ```cod

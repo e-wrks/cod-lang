@@ -56,7 +56,7 @@ Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefi
 
 Under the [owner set proposal](Calls.md#owner-set-parameters), a result can use a bound established by the enclosing operation. For example, `∃[owner set S] proc parse` collects S from its reader. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
 
-When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
+In the proposed [`Alternative[cap M]` head](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#proposed-capabilities-for-composition), M is already bound. When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
 
 Each existential binder for an actual owner scopes only over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
@@ -66,7 +66,7 @@ For a declared bound, check [membership or inclusion](Calls.md#membership-and-in
 
 ### Opening an owner on a returned reader
 
-**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Preserve the producer's existential scope through reception, storage and forwarding. With the proposed [action signatures](https://github.com/e-wrks/cod-lang/pull/72), the two placements establish different facts.
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Preserve the producer's existential scope through reception, storage and forwarding. Let Parsing be a [declared cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). The two placements establish different facts.
 
 | Published result | When the producer supplies H |
 | --- | --- |
