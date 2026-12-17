@@ -2,6 +2,8 @@
 
 **Design experiment** · [Question #73](https://github.com/e-wrks/cod-lang/issues/73) · [Proposed selection rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) · [Receiver experiment #72](https://github.com/e-wrks/cod-lang/pull/72)
 
+The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs.
+
 ## What can the next call rely on?
 
 An author extracts two fragments of a grammar and combines them.
@@ -41,12 +43,12 @@ using "./Equality.cod" CrossEq
 using "ordering" CrossComparable
 
 export func route(a:const A in L, b:const B in R) -> UInt64
-    where [A, B, CrossEq[A,B], const owner L, const owner R] {
+    ∀[A, B, CrossEq[A,B], const owner L, const owner R] {
     return 1:UInt64
 }
 
 export func route(a:const A in L, b:const B in R) -> UInt64
-    where [A, B, CrossEq[A,B], CrossComparable[A,B], const owner L, const owner R] {
+    ∀[A, B, CrossEq[A,B], CrossComparable[A,B], const owner L, const owner R] {
     return 3:UInt64
 }
 ```
@@ -100,17 +102,17 @@ With HasSerial alone, counting the fallback's prerequisite as part of the first 
 
 ### Selection with a single computation family
 
-The [next action trial](https://github.com/e-wrks/cod-lang/blob/91efb1e/design/ActionReceiverConstraints.md) changes what the operands promise. In `action[-> A] with M`, M may stay fixed when a bind changes the concrete receiver and the normal result. Test `Monad[M]` with method-level A and B. Try `Parser[M] where [Monad[M], Alternative[M]]`. A consumer given Parser can use its prerequisites. An available pair of prerequisites cannot prove Parser in reverse.
+The [next action trial](https://github.com/e-wrks/cod-lang/blob/91efb1e/design/ActionReceiverConstraints.md) changes what the operands promise. In `action[-> A] with M`, M may stay fixed when a bind changes the concrete receiver and the normal result. Test `Monad[M]` with method-level A and B. Try `Parser[M] ∀[Monad[M], Alternative[M]]`. A consumer given Parser can use its prerequisites. An available pair of prerequisites cannot prove Parser in reverse.
 
 Use transitive **mandatory head prerequisites** in the native comparison. Compare the following two methods under the preceding Parser declaration. The operation names are markers in the [ranking control](https://github.com/e-wrks/cod-seed/tree/e7ba8814/workloads/level-3/action-contracts/rank).
 
 ```cod
 export proc inspect(a:const M in G, b:const M in R) -> UInt64
-    where [M, Monad[M], const owner G, const owner R] {
+    ∀[M, Monad[M], const owner G, const owner R] {
     return ordinary(a,b)
 }
 export proc inspect(a:const M in G, b:const M in R) -> UInt64
-    where [M, Parser[M], const owner G, const owner R] {
+    ∀[M, Parser[M], const owner G, const owner R] {
     return retry(a,b)
 }
 ```
