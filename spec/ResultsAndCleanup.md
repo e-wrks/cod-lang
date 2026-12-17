@@ -62,7 +62,7 @@ Each existential binder for an actual owner scopes only over the following resul
 
 Keep the owner, target and access together through forwarding, backing movement and cleanup. Publish them only on successful delivery. The prefix transfers no ownership, grants no allocation authority and cannot preserve a loan into departing storage. It introduces no implicit common owner for ordinary reference joins.
 
-For a declared bound, check [membership or inclusion](Calls.md#membership-and-inclusion) on every normal delivery. Check a repeated N across components as a separate equality obligation on that delivery. Two components with the same bound may have different owners. Even when a producer can deliver a narrower bound, a client can rely only on the published result and independently established facts.
+For a declared bound, check [membership or inclusion](Calls.md#membership-and-inclusion) on every normal delivery. Check a repeated N across components as a separate equality obligation on that delivery. Two components with the same bound may have different owners. Even when a producer can deliver a narrower bound, a client can rely only on the published result and independently established facts. Forwarding one result preserves its promised equalities. Combining [components of two separate results](../design/ParameterUnification.md#which-two-trees-share-an-owner) requires proof for the new combination.
 
 ### Opening an owner on a returned reader
 

@@ -514,6 +514,71 @@ For a with exact X and ab with bound `(X,Y)`, both `a <|> ab` and `ab <|> a` col
 
 Reusing S for both inputs and the result of `*>` would needlessly lose the guarantee that the tree belongs to Z. A consumer receiving it in Z distinguishes the two signatures. The two-set spelling of choice can still use `within (S | U)`. It gives the same bound as collecting one S. These are alternative declarations for comparison. Collection gives no preference in [overload selection](https://github.com/e-wrks/cod-lang/issues/73).
 
+### Which two trees share an owner?
+
+A parser returns the first and last tree of a match. Its client uses [sameAtom](#when-an-owner-name-is-already-in-scope) on the two trees. Use the [Roots view](#when-the-result-chooses-its-owner) with two readonly loans. A hit selects both trees from the cache in X. A miss selects both from the new parse in Y. First isolate successful delivery with a flag. Keep both owners fixed and live.
+
+```cod
+proc readPair(hit:bool, view cached:Roots[X,X], view fresh:Roots[Y,Y])
+    -> [const owner N within (X,Y)] Roots[N,N]
+    ∀[const owner X, const owner Y] {
+    if (hit) {
+        return { cached.before -> before, cached.after -> after }
+    }
+    return { fresh.before -> before, fresh.after -> after }
+}
+```
+
+The [repeated N](../spec/ResultsAndCleanup.md#declaring-the-result) relates the two components of one result. An ordinary wrapper can forward that result with `return readPair(hit, cached, fresh)`. A second invocation makes a fresh selection.
+
+```cod
+view a := readPair(first, cached, fresh)
+view b := readPair(second, cached, fresh)
+val x <- sameAtom(a.before, a.after)
+val y <- sameAtom(b.before, b.after)
+```
+
+Give the two distinct cached trees atoms 41 and 41, and the fresh trees 43 and 41. A hit followed by a miss gives true then false. Change only the first comparison to `sameAtom(a.before, b.after)`. Reject at the call without a proof of sharing. Both atoms can be 41 in different owners. Reversing the two calls must preserve each pair's own relationship.
+
+The same distinction matters at a **producer**. A wrapper combining the beginning of the first match with the end of the second can promise independent owners.
+
+```cod
+proc span(first:bool, second:bool, view cached:Roots[X,X], view fresh:Roots[Y,Y])
+    -> [const owner L within (X,Y), const owner R within (X,Y)] Roots[L,R]
+    ∀[const owner X, const owner Y] {
+    view a := readPair(first, cached, fresh)
+    view b := readPair(second, cached, fresh)
+    return { a.before -> before, b.after -> after }
+}
+```
+
+Change only the result of span to the repeated N of readPair. Reject the second component even with no caller. Changing `b.after` to `a.after` repairs the proof. Both calls still take place. Conversely, publishing the independent result on readPair loses the client's proof even with the original body. The [crossed producer](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7810904306) can meet that same weaker promise.
+
+For a client that requires **both** sharing and equal atoms, expose the two actual owners through the view formal. This client returns false for the hit followed by a miss even though both selected atoms are 41.
+
+```cod
+proc equalIfShared(view pair:Roots[U,V]) -> bool ∀[const owner U, const owner V] {
+    if (U is not V) { return false }
+    return sameAtom(pair.before, pair.after)
+}
+```
+
+### Writing the common result at choice
+
+For the [niladic choice comparison](https://github.com/e-wrks/cod-lang/blob/7040b37e1d2980fdef06c1729053a685fd92dfc7/spec/libraries/Monad.md#invocation-contracts-under-composition), let cache and parse be ready actions returning `Roots[X,X]` and `Roots[Y,Y]`. Give them the same declared Parsing cap, available Alternative evidence, receiver owner g and compatible exits. Assume the usual construction grant. Use two explicit result annotations with the same [structural result](https://github.com/e-wrks/cod-lang/blob/7040b37e1d2980fdef06c1729053a685fd92dfc7/spec/Calls.md#structural-parameters-for-an-invocation).
+
+```cod
+action left:[-> [const owner N within (X,Y)] Roots[N,N]] with Parsing in g = cache
+action right:[-> [const owner N within (X,Y)] Roots[N,N]] with Parsing in g = parse
+action read = left <|> right
+view pair := read()
+val equal <- sameAtom(pair.before, pair.after)
+```
+
+Each leaf can meet the written contract because it supplies both targets from one owner. No leaf runs during construction. A successful call opens N once for both components. Keep exact X if both leaves already promise `Roots[X,X]`. If one already publishes the shared bound, only the other exact leaf needs widening. With both already sharing the bound no adaptation is needed. An independent result from span cannot be strengthened this way without additional proof.
+
+This tests an explicit common result. [Direct collection](../spec/Calls.md#collecting-producer-bounds) on a single readonly loan alone cannot establish a relationship inside a view. Revisit automatic inference across components if repeated annotations become costly or a valid caller cannot state the shared promise.
+
 ## Authority, reception and lifetime
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.
