@@ -115,6 +115,14 @@ Both actuals in `route(left, right)` have type Scan. For **applicability**, redu
 
 Repeat through a rename of the same family and in both declaration orders. An implementation that compares the substituted proof sets would collapse four distinct declarations on the first call. A declaration check that always keeps the written heads distinct would miss the duplicate in the last row. Keep this experiment separate from [varying input owner equalities](#when-actual-owners-coincide).
 
+### What must a reused proof establish?
+
+Change only the scanner library. Remove the fallback and declare `SameSeal[T] ∀[HasSerial[T]]`. Keep the diagonal reduction of `SealMatch[T,T]` and the ordinary plant-aware SameSeal implementation. Omit HasSerial for Scan. The first [private comparison](https://github.com/e-wrks/cod-seed/tree/4a9b25ca1c9ba88c5998b8dcccbbf80ed037fa75/workloads/level-3/constraint-specificity) let method 1 return 10 and emitted a provider. The SameSeal implementation alone could not justify this call.
+
+Under the [applicability rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints), require HasSerial even if the body returns a constant or a previous demand found the same implementation. Restore it and method 1 alone gives 10. Alongside method 1, give method 3 just one additional requirement, `HasSerial[A]`. On two scans, both methods now need that proof. Method 3 still wins and gives 30. Only its declaration requires HasSerial for arbitrary A and B. A distinct Manifest can use a direct binary match without reducing and without imposing that prerequisite on method 1.
+
+The [corrected private booter](https://github.com/e-wrks/cod-seed/tree/9fb548494c1df4e1586af7ec5d8c6326daafd556/workloads/level-3/constraint-specificity#mandatory-evidence-after-reduction) rejected the missing evidence with a later independent diagnostic and no provider. The [coverage and limits](https://github.com/e-wrks/cod-seed/tree/9fb548494c1df4e1586af7ec5d8c6326daafd556/workloads/level-3/constraint-specificity#coverage-and-costs) concern ordinary type parameters. The trial used the historical fallback spelling. It did not verify cap parameters or general selection of an operation when two applications of the same head are in scope.
+
 ### Does the fallback change rank?
 
 The [scanner library](https://github.com/e-wrks/cod-lang/blob/ae9b61ecb8939acba95f95d553457a84fd7d4e83/docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library) declares `SameSeal[T] defaults via HasSerial[T]`. Compare two proposed `inspect` methods taking the same two scans of T under identical input contracts. One requires only SameSeal and returns 1. The other requires only HasSerial and returns 2.
