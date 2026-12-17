@@ -157,6 +157,11 @@ diagnostics and discussions.
 - When the existing vocabulary cannot express a distinction the design needs,
   raise it with the user as soon as it appears. Give a concrete example and
   propose a glossary entry or revision for discussion before adopting the term.
+- In [generic calls and implementations](docs/Glossary.md#generic-calls-and-implementations),
+  identify the judgment and which parameters may be solved. Use a caller
+  and a counterexample to explain a disputed distinction. Keep [binder correspondence](docs/Glossary.md#binders-and-equations)
+  distinct from renaming. Distinguish mandatory constraint reduction from
+  a fallback implementation and both from overload ranking.
 - Call `data deque[T]` a **type family**, `deque[UInt64]` a **member type**
   or **concrete member type**, and an object of that type an **instance**.
   [Type families](design/DomainLanguageDesign.md#type-families-and-member-types)

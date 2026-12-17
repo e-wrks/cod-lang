@@ -197,7 +197,7 @@ for the derivation. The same distinction holds through a re-export.
 
 ### Publishing knowhow relations
 
-Declare [`reduces to` and `derives from`](Calls.md#knowhow-relations) in the module that declares the left head. Resolve both heads there. A relation forms part of that contract and has no independent publication prefix, selector or default entry. The same holds for mappings and bodies inside it. A module importing a head can still contribute ordinary implementations. It cannot add, replace or remove the head's relations.
+Declare [`reduces to` and `defaults via`](Calls.md#knowhow-relations) in the module that declares the left head. Resolve both heads there. A relation forms part of that contract and has no independent publication prefix, selector or default entry. The same holds for mappings and bodies inside it. A module importing a head can still contribute ordinary implementations. It cannot add, replace or remove the head's relations.
 
 Every selection of the head or of a required operation carries the corresponding rules, including through aliases and re-exports. Repeated paths to one rule coalesce. Bind mappings by the requirement identities of the two heads. Resolve the free names in a derivation body in the defining module, selecting the required operation families there as usual.
 
