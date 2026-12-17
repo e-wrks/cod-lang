@@ -187,6 +187,8 @@ An **actual owner** is the particular scope, region or other owning resource tha
 
 **Proposed terminology.** In `-> [const owner N within (X,Y)] ref const Tree in N`, N is an **existential owner binder**. A successful return establishes one actual owner for N. The **owner set** consists of the possible actual owners denoted by X and Y. The **owner set bound** `within (X,Y)` requires the selected owner to belong to that set. Two calls with the same bound can deliver loans from different owners.
 
+A **virtual owner** introduced on reception names the selected actual owner even when the caller knows only its bound. Its identity stays fixed for the lifetime of that binding. A test such as `N1 is N2` can establish that two bindings denote the same actual owner on a particular path.
+
 [Result contract](../spec/ResultsAndCleanup.md#bounded-existential-owners) · [Owner identity tests](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
 
 #### Structural and nominal regions

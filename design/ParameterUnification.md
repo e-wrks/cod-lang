@@ -299,14 +299,24 @@ proc compare(first:bool, second:bool, view pair:Roots[X,Y]) -> bool
 
 Inside the branch, the proof permits both the binding of c under the established N1 and a direct call of `sameAtom(a, b)`. Equivalently, end with `return N1 is N2 && sameAtom(a, b)`, or return false early on `N1 is not N2`. Before the test, `sameAtom(a, a)` is admissible. The two independent calls alone give no proof of the [repeated owner](../spec/Storage.md#binding-access-and-placement) for `sameAtom(a, b)`.
 
-Now stop after the two declarations and replace `in N2` with `in N1` on the second. Let X be red, Y be blue and the flags be true and false. The bounds both denote {red, blue}. The delivered owners are red and blue respectively.
+**Working decision.** An owner binding keeps one identity. Evidence that two identities coincide can depend on control flow. Consider this rejected edit to the body of compare.
 
-| Reading of the second N1 | Consequence |
-| --- | --- |
-| N1 denotes the first delivered owner | The second reception needs proof of that identity. It fails for independent choices unless more is known, for example X and Y are provably equal. |
-| N1 denotes a reusable owner set | The bounds match. Each reception still needs an independent identity. N1 alone cannot identify which owner to test or justify the repeated O in sameAtom. |
+```cod
+const ref a:const Tree in N1 = select(first, pair)
+const ref b:const Tree in N1 = select(second, pair)
+return N1 is X
+```
 
-**Recommendation under review.** Preserve a single identity for an established N1. Compare sets when checking whether two bounds describe the same possibilities. If authors need a name for a shared bound, keep that name distinct from the names for the delivered owners. The spelling for such a bound remains open.
+Let X be red, Y be blue and the flags be true and false. Both bounds denote {red, blue}. The first delivery selects red and the second selects blue. Diagnose `in N1` on b, even if the test is removed. Point to a as the declaration that established N1. If the reader only needs to inspect b, omit `in N1` on b. If the reader needs to compare owners, write `in N2` and test `N1 is N2` as above.
+
+| Second binding under N1 | Evidence | Result |
+| --- | --- | --- |
+| `const ref b:const Tree in N1 = a` | Reference binding preserves the selected target and owner. | Accept. |
+| Another call with independent flags and the same bound | The calls can select different owners. | Reject at the second binding. |
+| Another call when X and Y are provably equal | The bound admits only one actual owner. | Accept. |
+| Binding c from b inside the equality guard above | The guard proves that b belongs to N1 on this path. | Accept. |
+
+**Why reject at the binding?** We considered letting unrelated selections share a name when their bounds match, then disabling owner tests while that name could refer to multiple identities. Adding b would invalidate a previously valid test on N1 even if the test only concerned a. The author and checker would need to track when tests become unavailable and when they become usable again across branches, loops, scope exits and cleanup. The readers here gain only the ability to reuse a spelling. Omission and separate names cover the independent cases. A correlated result can still use one binder for several components. Revisit the alternative if a concrete caller needs to share a bound and those forms impose a material cost.
 
 The reverse distinction also matters. Put two different trees in red. Then `N1 is N2` holds for either pair of choices while `a is b` fails if the selections differ. Growing the backing between selections must preserve both observations. With different owners, equal offsets cannot establish owner identity. The implementation must retain enough evidence to resolve the selected target after movement.
 
