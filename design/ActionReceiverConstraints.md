@@ -2,6 +2,79 @@
 
 **Private experiment** · [Language question #71](https://github.com/e-wrks/cod-lang/issues/71) · [Calls](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Library signatures](../spec/libraries/Monad.md#proposed-capabilities-for-composition) · [Joint research question](https://github.com/e-wrks/cod-effects/issues/27)
 
+## One grammar, fresh owners on each call
+
+The [last trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) let one imported choice run at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [two-word delivery cell](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/compiler.patch#L156-L181) has room for one payload word. A fresh view poses a separate problem even when its components are small.
+
+Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [proposed signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes and ParseSession come from pcl. Tree and NodeStore belong to the application.
+
+```cod
+view Context[owner S, owner P, owner N] {
+    const ref source:const SourceBytes in S,
+    const ref session:ParseSession in P,
+    const ref nodes:NodeStore in N,
+}
+view Parsed[owner S, owner N] {
+    const ref source:const SourceBytes in S,
+    const ref root:const Tree in N,
+    val first:UInt64,
+    val past:UInt64,
+}
+
+proc read(view ctx:Context[S,P,N]) -> Parsed[S,N]
+    where [const owner S, owner P, owner N];
+```
+
+Give a concrete receiver's call operator the same inputs, result and binders. Compare direct procedure and receiver calls with the following action use.
+
+```cod
+action parse:[
+    view Context[S,P,N] -> Parsed[S,N]
+    where [const owner S, owner P, owner N]
+] with Parsing in G = reader
+
+view first := parse(one)
+view second := parse(two) where [s2 -> S, p2 -> P, n2 -> N]
+```
+
+Construct the action before either session exists. Bind the second context to s2, p2 and n2, distinct from the first run. Exchange the two sessions and reenter the action while the outer call is pending. A mismatch between n2 and the nodes in two must reject. With S and P sharing an actual, allocation through S still fails. Move backing while a result is pending. After P closes, read both the source interval in S and the selected tree in N. Neither the record passed as ctx nor its slots may escape.
+
+| Comparison with the ordinary callable | Evidence to collect |
+| --- | --- |
+| Boolean, two-word ByteSpan and whole Tree | Deliver each field in order and check a failed later component leaves no partial result. |
+| Readonly reference into an input owner | Preserve identity and observe mutation through another authorized alias. Reject stronger access. |
+| Reference into an independent result owner | Establish owner and authority at the call. Reject a reference into dying scratch. |
+| Mixed-owner view input and fresh result | Forward the caller's result through a wrapper. Check target and slot lifetimes independently. |
+| Stored and imported versions of each | Repeat after rebinding and a move. Check the saved selection, the fresh read and a failed cleanup. |
+
+## Forwarding the invocation contract
+
+An outer procedure quantifies over its arguments once per call to that procedure. An action it returns can still quantify over owners independently at each later invocation. Compare three implementations of an imported identity that requires no Monad or parser operations.
+
+1. Use the ordinary checked callable signature directly. Write the invocation binders explicitly in a helper for this grammar.
+2. Extend [formal parameter packs](../spec/Calls.md#formal-parameter-packs). Show how the result can still refer to the same S and N as the packed inputs after P has gone out of scope.
+3. Test a binder for the complete invocation signature. The following spelling is a sketch. Sig includes the scoped binders, parameter and result contracts and checked invocation obligations. The receiver owner and capability remain separate.
+
+```cod
+export proc keep(action x:[Sig] with M in G)
+    -> action[Sig] with M in G
+    where [signature Sig, M, const owner G] {
+    return x
+}
+```
+
+Require `keep(keep(parse))` to admit both calls above. Then use a single imported choice over two application-defined leaves with a compatible signature. Show how different checked departure sets combine. A repeatable loan can be used again after the left call ends. An input consumed by the left call cannot simply be given to the right. Compare an ordinary caller result destination with the [previous Delivery sum](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod). Never fabricate a default reference or publish a failed branch. Account explicitly for the path on which neither branch produces a result.
+
+Use the [dynamic context implementation](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Boundary.cod) as a control. Keep false, zero, the two groupings, hints, attempted rollback, later recovery and exceptional cleanup. Compare the actual application edits, generated code, reusable library cost, storage and lifetime checks before adopting any syntax.
+
+## From a knowhow implementation to execution
+
+Compare a selected OO method and a selected knowhow operation. For each, record the checked identity, prepared entry and any runtime discriminator needed to reach it in one fused world. Two actions can invoke the same receiver entry and still differ in a publicly promised operation.
+
+Use a hidden action returning 17, a second value 43 and the [same prefer helper](https://github.com/e-wrks/cod-seed/blob/54bf281/workloads/level-3/generic-action-architecture/native/Decide.cod). Give the first a left preference and then a right preference in independently checked presentations. Invocation stays 17. A new composition must give 17 and 43 respectively. Reverse the operands, forward through keep, weaken explicitly and repeat after storage and replacement. Conflicting promised evidence must reject. The [fused comparison](https://github.com/e-wrks/cod-seed/tree/28ee9ae/workloads/level-3/fused-action-evidence) exercised static evidence. It did not serialize two different proofs behind one invocation.
+
+First allow a direct prepared call where selection is known. Then try to preserve any remaining distinction through an image-side table or equivalent dispatch. If a single binding would mix incompatible promised implementations, reject it and compare separate valid call sites. Runtime evidence cannot license an otherwise ambiguous source program. Track descriptor size, allocations, lookups and emitted entries separately. Reopen supported saved selections under reordered compatible builds. Report which meanings were actually stored. [Graph storage](../spec/Regions.md#executable-identity-in-graph-nodes) · [AOT selection](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
+
 ## What the second operator needs
 
 ```cod

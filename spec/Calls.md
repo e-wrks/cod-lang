@@ -47,6 +47,36 @@ Use contextual `with` after the invocation signature, before `throwing` and `in`
 
 **Storage.** Check every initializer and permitted rebind against the same guarantee, invocation, actual owner, access and lifetime. Preserve the selected receiver, operation interpretation and required evidence through a typed field. A prepared action keeps its earlier selection across replacement and backing movement. A fresh read observes the replacement. [Actual-type dispatch](../design/ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence) may still use the concrete receiver. The proposal prescribes no extra object header or runtime dictionary.
 
+#### Owners bound at action invocation
+
+**New private comparison.** Give a receiver-bound action the invocation contract of an ordinary procedure. Keep three things distinct. The outer `in G` identifies the selected receiver's owner. The family and promised capabilities govern its operations. The bracketed signature governs one call. An action still requires a compatible callable receiver. A procedure declaration alone cannot be passed as a value.
+
+```cod
+action parse:[
+    view Context[S,P,N] -> Parsed[S,N]
+    where [const owner S, owner P, owner N]
+] with Parsing in G = reader
+```
+
+Try the inner `where` as a declaration of owner parameters scoped to this invocation signature. Its binders are visible in its inputs and result. Bind them afresh on every invocation, including a nested call on the same receiver. An enclosing signature can still supply fixed owners. In a factory, the `where` following its result belongs to the factory. Constructing or storing an action neither binds future owners nor acquires their authority.
+
+* **Calling.** Infer actuals from the invocation's operands under the ordinary [call clause](#declaration-and-call-clauses) rules or check explicit actuals at that call. Only the exposed slots are open. Preserve their order and public labels. An invocation cannot replace G, reopen a hidden implementation or manufacture [allocation authority](Storage.md#owner-qualified-construction).
+* **Compatibility.** Require the selected target to serve every owner substitution admitted by the public signature. A target fixed to one owner cannot satisfy a role that the caller is free to vary. Preserve equalities, access, placement, lifetimes, modes and exits. Separate roles may receive the same actual owner without merging their authority. Apply the same checks through a field and an imported result.
+* **Views.** A [view formal](Storage.md#lexical-records) borrows the supplied record for that call. A [view result](ResultsAndCleanup.md#lexical-record-results) initializes fresh caller slots. Returning a compatible fresh result may forward those destinations. Reject escaping slot loans, references into departing storage and a regional capture of a lexical record. Caller slots cannot extend any lifetime.
+* **Delivery.** Check value results at their substituted size and layout. A borrowed result keeps the selected target, actual owner, access and presence. Retain those facts across movement and cleanup. Cancellation, a failed initializer or a checked departure cannot expose a partially delivered result.
+
+The owner clause is provisional. Compare [complete signature forwarding](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) with existing packs and ordinary callable signatures. Keep general type polymorphism at invocation outside this decision.
+
+#### Prepared capability operations
+
+A `knowhow` head names a requirement. A selected implementation establishes evidence for a particular application and its operations. Prepare each needed operation under that evidence in the fused program. As for an OO method, a known target can become a direct call. When executions still need to distinguish selections, the image must supply a way to recover the selected behavior. An invocation entry alone suffices only when it preserves all required distinctions. No particular table layout or per-action allocation is prescribed.
+
+Check all participating operands for a demanded operation under its canonical head and substituted arguments. Coalesce equivalent evidence. Diagnose an incompatible promise regardless of operand position. Preserve ordinary name visibility and written evaluation order. An invocation prepared earlier retains its selection. A fresh operation uses the evidence available at that demand.
+
+For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the family index, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
+
+Any executable identity actually stored in a lexical or regional [graph node](Regions.md#executable-identity-in-graph-nodes) uses a tag. Preserve the separate receiver edge. Durable tags must retain their meaning in a compatible independently compiled reader. Transient activation slots outside the graph may use resolved entries. [Runtime comparison](../design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution)
+
 #### Head prerequisites and implementation environments
 
 A [knowhow head](#knowhow-constraints-and-free-operations) may state prerequisites on its parameters in `where […]`. For example, `knowhow Parser[M] where [Monad[M], Alternative[M]]` requires both implementations. A consumer given `Parser[M]` can use both, subject to ordinary operation visibility. The converse does not follow. This is a prerequisite on the declaration, distinct from a conditional implementation or a [fallback derivation](#knowhow-relations). Reject circular prerequisites. Keep checking the full signatures and operation identities of implementations.
@@ -92,7 +122,7 @@ The suffix requires an invocation with parentheses. It cannot specialize a bare 
 
 Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
 
-Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
+Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) only an explicitly exposed invocation binder adds an open slot. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
 
 ## Forwarded lexical placement
 

@@ -50,6 +50,12 @@ The single head parameter M identifies the computation family. A and B belong to
 
 Supply the ordinary sequencing implementation in `monad`. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
 
+### Invocation contracts under composition
+
+The preceding niladic choice signature covers one case. In the [owner trial](../Calls.md#owners-bound-at-action-invocation), test two compatible actions that borrow a context on each call and deliver a fresh view depending on that context's owners. A successful composition must expose those same invocation binders. Check each child under the caller's substitution. Keep each child's checked departures and account for the supplies discharged by the combinator.
+
+Prepare the invocation arguments once. Enter the right child only on retry, with the input still available under its actual modes. A combinator that may consume an owner twice must reject that use unless it establishes a valid handoff. Rewinding a parser does not generally undo arbitrary writes. The library specifies what its checkpoint restores. Publish only the winning result, after successful completion and cleanup. A [lexical result](../ResultsAndCleanup.md#lexical-record-results) must never require a field in a regional receiver.
+
 ### Choice and sequencing in the trial
 
 Keep one `(<|>)` family in `monad` with its [existing fixity](../Source.md#standard-operator-vocabulary). In the trial it requires `Alternative[M]`. For each A in the operation's declared domain, both ready operands and the resulting action have the same M and A. A is chosen afresh at each application. No additional result constraint is allowed. A caller with [`Parser[M]`](../Calls.md#head-prerequisites-and-implementation-environments) can use choice before and after mapping Boolean to integer. Combining different A or different M requires an explicit conversion.
