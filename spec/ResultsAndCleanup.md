@@ -64,6 +64,19 @@ Keep the owner, target and access together through forwarding, backing movement 
 
 For a declared bound, check [membership or inclusion](Calls.md#membership-and-inclusion) on every normal delivery. Check a repeated N across components as a separate equality obligation on that delivery. Two components with the same bound may have different owners. Even when a producer can deliver a narrower bound, a client can rely only on the published result and independently established facts.
 
+### Opening an owner on a returned reader
+
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Preserve the producer's existential scope through reception, storage and forwarding. With the proposed [action signatures](https://github.com/e-wrks/cod-lang/pull/72), the two placements establish different facts.
+
+| Published result | When the producer supplies H |
+| --- | --- |
+| `-> [const owner H within (A,B)] action[-> ref const Tree in H] with Parsing in G` | Once on successful delivery of the action. A fresh virtual owner opened there denotes the same actual owner for every loan from that selection. |
+| `-> action[-> [const owner H within (A,B)] ref const Tree in H] with Parsing in G` | Separately on each successful invocation. Receiving the action alone supplies no H. |
+
+Check each delivery in its declared scope. A caller cannot choose H, relocate the binder across the action boundary or narrow a published bound by observing one success. The receiver stays in G in both cases. Different targets can share one owner. Opening an owner grants no authority and extends no lifetime.
+
+When clients need a reader promising a particular input owner O, have the producer declare and check that exact result, for example in the [shared-owner overload of pick](../design/ParameterUnification.md#choosing-a-reader-once). Preserve singleton proofs and valid equality guards. No new local annotation form or inference of a stronger reader contract from a wider one is required.
+
 ### Receiving and testing an owner
 
 In `const ref a:const Tree in N1 = select(flag, pair)`, a fresh N1 names the actual owner delivered for the existential binder. The name becomes available with a and stays fixed in its scope. Omitting `in N1` leaves the owner unnamed with the same obligations. Separate receptions introduce independent identities that may turn out to be equal.

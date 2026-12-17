@@ -132,7 +132,7 @@ The single imported method already stopped on the installed checked booter. At 7
 
 Hold the exposed declaration, operand facts and family obligations fixed. Each candidate must get the same owner equations and explicit argument checks whether considered alone or beside a known inapplicable method. Preserve rejection of unknown, repeated, conflicting and unconsumed arguments.
 
-As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743. Removing the tier from both declarations hit the duplicate-signature diagnostic. This comparison leaves ranking by owner repetition alone open.
+As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743. Removing the tier from both declarations hit the duplicate-signature diagnostic. The [later owner decision](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/design/CapabilitySelection.md#when-actual-owners-coincide) gives the expected behavior without the tier.
 
 The [procedure variant](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L128-L149) used `@rate` only in the Boolean method. The numeric call still required a supply. Installing 59 gave 1731. Moving the read into the selected method gave 1759. Thus the family can require a symbol even when the selected method never reads it.
 
@@ -415,6 +415,49 @@ Mutate the chosen tree's past offset through a writable alias. A later read of `
 
 An explicit `within (X,Y)` can describe a two-owner case. A helper forwarding an entire result A unchanged can preserve a larger bound. Here the change from a tree loan to Parsed needs the bound separately. [Comparison without a set parameter](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7812508379)
 
+### Choosing a reader once
+
+The parser chooses a reader at construction and saves it. Both readers can lend several different trees. Each reader promises one fixed tree owner. The [scope of H](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) lets the caller compare two trees even when the choice of reader is hidden.
+
+```cod
+proc pick(first:bool,
+    action a:[-> ref const Tree in A] with Parsing in G,
+    action b:[-> ref const Tree in B] with Parsing in G)
+    -> [const owner H within (A,B)] action[-> ref const Tree in H] with Parsing in G
+    ∀[const owner A, const owner B, const owner G] {
+    if (first) { return a }
+    return b
+}
+```
+
+The return of a establishes H from A. The other return establishes H from B. Call that one hidden identity X. No new spelling for naming X is needed to use the guarantee.
+
+```cod
+action saved = pick(flag, cached, fresh)
+const ref x = saved()
+const ref y = saved()
+return sameAtom(x, y)
+```
+
+With live loans the [shared-owner consumer](#when-an-owner-name-is-already-in-scope) accepts. Distinct trees in red with atoms 41 and 43 give false. If both atoms are 41 the result is true, even though the targets still differ.
+
+Change the published result to `-> action[-> [const owner H within (A,B)] ref const Tree in H] with Parsing in G`. A cache hit can now lend from red and a later miss can lead to a loan from blue. Reject the unguarded call when sharing is unproved, even if today's implementation always chooses one reader at construction. Receiving the first loan in X cannot establish X for the second. Receive the loans independently and [test identity](#when-an-owner-name-is-already-in-scope) if the caller wants a comparison conditional on sharing.
+
+Another client must pass the selected reader on with a **known input owner**. Give the factory an explicit overload.
+
+```cod
+proc pick(first:bool,
+    action a:[-> ref const Tree in O] with Parsing in G,
+    action b:[-> ref const Tree in O] with Parsing in G)
+    -> action[-> ref const Tree in O] with Parsing in G
+    ∀[const owner O, const owner G] {
+    if (first) { return a }
+    return b
+}
+```
+
+Both input promises must establish the same O. With that proof the [shared pattern wins](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/spec/Calls.md#specificity-of-input-owner-equalities). Without it only the independent pattern applies. Requesting an exact result cannot select the overload. The cost is one extra declaration and a second checked body. Revisit automatic recovery if real factories repeatedly need to duplicate this work. No proof from a private body may silently strengthen a wider public contract.
+
 ### Union at choice
 
 For the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), try one owner set for both readonly producers. Keep the receiver owner G fixed when constructing the composite.
@@ -433,7 +476,7 @@ For `ab <|> c`, ab contributes X and Y, and c contributes Z. The least set cover
 
 For `ab <|> (b <|> c)`, Y occurs twice but contributes one identity. For `ab <|> ab`, each call can still select X or Y. Two independent results need the [usual identity proof](#when-an-owner-name-is-already-in-scope). Union says nothing about the order of effects. Preserve left-first execution, commitment, hint merging, checked failures and cleanup.
 
-If both readers guarantee X, the union proves that every successful result belongs to X. Compare receiving that loan in X with [binding the entire action under an exact X promise](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7812621406). Whether a dedicated shared-owner overload helps remains open. A union also cannot recover [correlations between two output components](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7810904306) from independent bounds.
+If both readers guarantee X, the union proves that every successful result belongs to X. The [two-receipt comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7817996479) tests one method through two transparent relays. It checks the loans after invocation. The [factory overload](#choosing-a-reader-once) publishes an exact reader contract at construction. A union alone cannot recover [correlations between two output components](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7810904306) from independent bounds.
 
 **Why before proc?** The [first declaration](https://github.com/e-wrks/cod-lang/blob/3a82fb4e0fef8641d431d3c0aee4682e9ab16b27/spec/Calls.md#owner-set-parameters) gave S a public argument slot. A prefix on one input would privilege that operand. The [outer result qualifier](https://github.com/e-wrks/cod-lang/blob/4546ec1208f06a7b7b12dc7d12943982dd811b7e/spec/Calls.md#owner-set-parameters) required S to scope backwards into the inputs. With `[owner set S] proc`, the declaration precedes every use. The [planned formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the optional ∃. The [actual owner binders](../spec/ResultsAndCleanup.md#declaring-the-result) retain their result-only scope.
 
