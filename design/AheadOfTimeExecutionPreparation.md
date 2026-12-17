@@ -177,9 +177,9 @@ An operation requiring an interpretation absent from the prepared artifact raise
 Repeated T means the same actual type, including outside K. A statically established mismatch is a compile error. A required runtime check compares actual evidence, not the common `<any>` selection identity; a breach of established typing raises unchecked `UnsoundRuntimeTypingError` before unsafe dependent work. This is distinct from a recoverable unavailable interpretation and from explicit author assertions under D-17. It does not admit arbitrary heterogeneous inputs or prescribe a new dynamic-cast/input-validation API.
 
 ```cod
-func marker(x: T) -> const u64 where [T] { return 1u64; }
-func first(x: T, y: T) -> const T where [T] { return x; }
-func twice(x: T) -> const T where [T] { return x + x; }
+func marker(x: T) -> const u64 ∀[T] { return 1u64; }
+func first(x: T, y: T) -> const T ∀[T] { return x; }
+func twice(x: T) -> const T ∀[T] { return x + x; }
 ```
 
 These semantic examples do not claim current parser/carrier coverage. With a valid outside-catalog borrow, marker needs no interpretation; first preserves the actual same-T and lifetime contract. Twice requires an applicable (+) and a compatible result, without inventing a universal operator or trait mechanism. A known supported `twice(3u64)` needs no unknown-type catch merely because the definition is generic. Ordinary CoD library definitions should progressively express readable requirements on type parameters and operators; their syntax, library contents and IDE integration remain deferred and are not migration prerequisites.

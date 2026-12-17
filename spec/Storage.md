@@ -83,14 +83,14 @@ view RuneIter[owner O] {
     val utf8_offset:UInt64,
 }
 
-func (const String in O).iter() -> RuneIter[O] where [const owner O] {
+func (const String in O).iter() -> RuneIter[O] ∀[const owner O] {
     return { self -> source, 0:UInt64 -> utf8_offset }
 }
 ```
 
 Declare components by unique name in a comma-separated list. The component forms are `val name:T` for a fixed-size bits payload and `ref name:T in O` or `ptr name:T in O` for a lexical target binding. Ordinary binding and target qualifiers apply. In the example the first `const` fixes the selection of `source`, the second permits only reading the text, and `utf8_offset` remains writable. A nullable binding preserves its owner and access even when absent.
 
-**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] where [const owner O]` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
+**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] ∀[const owner O]` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
 
 **Named reception.** Write `view it := producer()` to introduce a fresh lexical record from an independently established nominal view result. The optional annotation in `view it:RuneIter[O] := producer()` checks the complete type and owner bindings. Evaluate the producer once, with the new name outside its scope. Publish the name only after successful result delivery. A structural result with matching labels, or a distinct view declaration with the same components, cannot initialize this binding implicitly. [Labelled delivery and forwarding](ResultsAndCleanup.md#lexical-record-results)
 

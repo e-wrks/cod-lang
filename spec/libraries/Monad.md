@@ -50,7 +50,7 @@ data BoundValue[I, R..., A, X, F, owner O] {
 }
 
 export proc ($)(action target:[I, R... -> A] throwing X from F in O, x:I)
-    -> action[R... -> A] throwing X from F in O where [I, R..., A, X, F, owner O] {
+    -> action[R... -> A] throwing X from F in O ∀[I, R..., A, X, F, owner O] {
     return make BoundValue[I, R, A, X, F] in O {
         target = target
         saved <- x
@@ -58,7 +58,7 @@ export proc ($)(action target:[I, R... -> A] throwing X from F in O, x:I)
 }
 
 export proc (\)(action target:[I, R... -> A] throwing X from F in O, x:I)
-    -> action[R... -> A] throwing X from F in O where [I, R..., A, X, F, owner O] {
+    -> action[R... -> A] throwing X from F in O ∀[I, R..., A, X, F, owner O] {
     return ($)(target, x)
 }
 
@@ -89,7 +89,7 @@ export data (<$>)[A, B, X1, X2, F, owner O] {
 
 export proc (<$>)(mapper:func(A)->B throwing X2 in O,
                   action source:[-> A] throwing X1 from F in O)
-    -> ref (<$>)[A, B, X1, X2, F] in O where [A, B, X1, X2, F, owner O] {
+    -> ref (<$>)[A, B, X1, X2, F] in O ∀[A, B, X1, X2, F, owner O] {
     return make (<$>)[A, B, X1, X2, F] in O {
         source = source
         mapper = mapper
@@ -98,7 +98,7 @@ export proc (<$>)(mapper:func(A)->B throwing X2 in O,
 
 export proc (<&>)(action source:[-> A] throwing X1 from F in O,
                   mapper:func(A)->B throwing X2 in O)
-    -> ref (<$>)[A, B, X1, X2, F] in O where [A, B, X1, X2, F, owner O] {
+    -> ref (<$>)[A, B, X1, X2, F] in O ∀[A, B, X1, X2, F, owner O] {
     return (<$>)(mapper, source)
 }
 
@@ -128,12 +128,12 @@ data (·)[proc, A, B, C] {
 }
 
 func (·)(g:func(B)->C in O, f:func(A)->B in O)
-    -> ref (·)[func, A, B, C] in O where [A, B, C, owner O] {
+    -> ref (·)[func, A, B, C] in O ∀[A, B, C, owner O] {
     outer = g
     inner = f
 }
 proc (·)(action g:[B -> C] in O, action f:[A -> B] in O)
-    -> ref (·)[proc, A, B, C] in O where [A, B, C, owner O] {
+    -> ref (·)[proc, A, B, C] in O ∀[A, B, C, owner O] {
     outer = g
     inner = f
 }

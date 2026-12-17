@@ -37,7 +37,7 @@ proc (const ExprRule in G).(())(
     here eok(value:const Expr in N, state:const ParseState in P, hints:const Hints in P) -> void,
     here eerr(error:const ParseError in P, state:const ParseState in P) -> void,
     session:ParseSession in P, out:AstArena in N
-) -> void where [const owner G, owner P, owner N]
+) -> void ∀[const owner G, owner P, owner N]
 ```
 
 The explicit session and output formals exhibit the actual owner evidence. The runner can install the input, session operations and grammar environment as typed dynamic effects for named productions. Such a call uses the current run's bindings. A writable AST allocator must still have authority for the same actual `N` as the success payload. A callback's lexical activation is a further, separately bounded lifetime. An output node wanted after the call needs a live output owner. Owner evidence in a callback and its ordinary inputs (planned `e-wrks/cod-seed`) · [Invocation and dynamic bindings](CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
@@ -140,7 +140,7 @@ One library implementation to test uses [type literals](../spec/Source.md#type-l
 
 ```cod
 func (<|>)(left:Type[L], right:Type[R]) -> Type[Choice[L,R]]
-    where [L <: Rule[A], R <: Rule[A], A] {
+    ∀[L <: Rule[A], R <: Rule[A], A] {
     return Choice[L,R]
 }
 ```

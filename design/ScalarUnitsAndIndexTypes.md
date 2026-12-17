@@ -273,7 +273,7 @@ For an eager operator, infix/prefix notation should resolve to the same method a
 The one-axis case of [ordinary subscript dispatch](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads) is:
 
 ```cod
-func ([])(a:const SlotWeights in R, i:SlotIndex) -> Weight where [const owner R] {
+func ([])(a:const SlotWeights in R, i:SlotIndex) -> Weight ∀[const owner R] {
     return slot_read(a, i)
 }
 ```

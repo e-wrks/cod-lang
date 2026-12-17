@@ -33,9 +33,9 @@ export const proc DiagnosticRenderable.emitRepr() -> void;
 
 export type Utf8StreamOut;
 export proc (Utf8StreamOut in D).writeUtf8(piece:const String in S) -> void
-    where [owner D, const owner S];
+    ∀[owner D, const owner S];
 export proc (Utf8StreamOut in D).writeUtf8(piece:const StringBuilder in S) -> void
-    where [owner D, const owner S];
+    ∀[owner D, const owner S];
 ```
 
 The bodyless `proc` declarations set the callable-kind ceiling. Streaming a representation through the current `@sout` needs procedural permission and a live writable writer binding. A writer that uses only its explicit operands can supply a compatible function. Ordinary owner, access, checked-failure and incoming-symbol rules apply to each demanded method. A type may implement either rendering capability, both, or just the writer capability. A same-spelled member permits a direct call under ordinary lookup. Passing the value to a collector also requires visible nominal conformance to that collector’s abstraction. [Named library capabilities](../Storage.md#named-library-capabilities)

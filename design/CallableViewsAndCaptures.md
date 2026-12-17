@@ -29,7 +29,7 @@ A backed data field written `inner:func(A)->B in O` binds a same-owner receiver 
 
 The library checks the two action fields of `data (>>=)` against their declared views. Its ordinary call method has the checked ceiling `throwing X1 | X2` and the incoming requirement `from F1 | F2`. The two sets have distinct kinds. The union preserves checked subtype coverage and canonical symbol identity through aliases. A wider declared view keeps its promise, and the existing handler and local-supply rules apply. The factory’s own construction effects and failures occur when it prepares the composite. Invoking it later runs its methods in the caller’s current context. [Shared operator and independent authors](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#one-library-for-independently-authored-actions)
 
-The bind factory returns its new receiver `in O` with `where [owner O]`.
+The bind factory returns its new receiver `in O` with `∀[owner O]`.
 Its action operands can identify O through readonly loans. The call supplies
 allocation authority for that same actual owner, and the new fields retain
 their declared access to the original receivers. This requirement belongs to
@@ -48,7 +48,7 @@ using "monad" { (·), (<$>), (>>=) }
 proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
                  action workflow:[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O)
     -> action[-> ArchiveShelf] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
-    where [owner O] {
+    ∀[owner O] {
     return mapper <$> workflow
 }
 ```
@@ -110,7 +110,7 @@ The [callable result rules](CallableResultInference.md#results-of-proc-func-and-
 Runtime target aliasing need not be explicitly declared or individually known during compilation. It remains governed by the language's formal reference, owner, access and lifetime semantics: “not a declared alias relation” does not mean unspecified behavior. Two parameters may receive the same reference, and two checked graph paths may reach the same object. Unique-owner evidence is not unique-target or exclusive-access evidence. Compiler optimizations must preserve permitted overlap, including through readonly paths that coexist with writable ones; this principle supplies no disjoint-memory assumption. Static inference of permitted annotations and capture lists remains available.
 
 ```cod
-proc observe(ref a:u64 in O, ref b:u64 in O) -> u64 where [owner O] {
+proc observe(ref a:u64 in O, ref b:u64 in O) -> u64 ∀[owner O] {
     a <- 1u64;
     b <- 2u64;
     return a;
@@ -137,7 +137,7 @@ Declared place aliases can name ordinary variables, regional fields and addressa
 Use **place alias** for `var a -> slot`: a second name for the same existing storage, with no independently rebindable alias holder. Use **borrowed target** for an ordinary ref/ptr binding. Two references may select the same target while their binding slots remain independent. Module/type/symbol name aliases are compile-time identity mappings, not this storage operation. Do not infer place aliasing merely from equal targets, identical types, a borrowed parameter, a captured reference, or an implementation that temporarily shares a native address.
 
 ```cod
-proc distinguish(ref x:u64 in O, ref y:u64 in O) where [owner O] {
+proc distinguish(ref x:u64 in O, ref y:u64 in O) ∀[owner O] {
     ref p:u64 in O = x;
     ref q:u64 in O = p;  # Independent binding, same initial target.
     ref var a -> p;       # Explicit alias of p's binding slot.

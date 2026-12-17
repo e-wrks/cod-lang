@@ -144,7 +144,7 @@ A client that wants the free name can select it alongside the type. A public fam
 ```cod
 using "./model.cod" { Node, score as rank }
 
-func client(n:const Node in O) -> UInt64 where [const owner O] {
+func client(n:const Node in O) -> UInt64 ∀[const owner O] {
     return rank(n)
 }
 ```
@@ -170,14 +170,14 @@ export Threshold;
 
 # checks.cod
 import "./model.cod" Threshold;
-func (const Threshold in O).(())(n:u64) -> bool where [const owner O] {
+func (const Threshold in O).(())(n:u64) -> bool ∀[const owner O] {
     n >= self.minimum
 }
 export Threshold;
 
 # limits.cod
 import "./model.cod" Threshold;
-func (const Threshold in O).(())() -> u64 where [const owner O] {
+func (const Threshold in O).(())() -> u64 ∀[const owner O] {
     self.minimum
 }
 export Threshold;
@@ -185,7 +185,7 @@ export Threshold;
 # app.cod
 using  "./checks.cod" Threshold;
 import "./limits.cod" Threshold;
-func at_limit(t:const Threshold in O) -> bool where [const owner O] {
+func at_limit(t:const Threshold in O) -> bool ∀[const owner O] {
     t(t())
 }
 ```
@@ -232,15 +232,15 @@ Identity merging and helper interpretation remain independent of name lookup. Di
 ```cod
 # base.cod exports Scorable, Node, score and twice.
 # Node conforms to Scorable. The base score is deliberately broader.
-func score(x:Scorable in O) -> u64 where [owner O] { return 1u64; }
-func twice(x:Node in O) -> u64 where [owner O] {
+func score(x:Scorable in O) -> u64 ∀[owner O] { return 1u64; }
+func twice(x:Node in O) -> u64 ∀[owner O] {
     return score(x) + score(x);
 }
 
 # receiver.cod
 import "./base.cod" Node;
 import "./base.cod" twice;
-func score(x:Node in O) -> u64 where [owner O] { return 7u64; }
+func score(x:Node in O) -> u64 ∀[owner O] { return 7u64; }
 # For a Node n: local score(n) is 7; imported twice(n) is 2.
 # The local family has no source-identity connection merely from its spelling.
 ```
@@ -344,7 +344,7 @@ For example, a module can publish a symbolic variable and a symbolic procedure f
 default { var @sout, proc @flush }
 
 using "string" Utf8StreamOut
-default export ref symbol @sout:Utf8StreamOut in O where [owner O]
+default export ref symbol @sout:Utf8StreamOut in O ∀[owner O]
 default export proc symbol @flush() -> void
 ```
 
@@ -354,7 +354,7 @@ Use `var @name` for a symbolic variable resource and `proc @name` for a symbolic
 
 For `var` under `using`, apply the [same identity selection as `symbol from`](#selecting-a-symbolic-variable). A missing dynamic installation cannot make either declaration fail.
 
-A complete definition with an attached `export` already states the kind. For example, `export ref symbol @sout:Utf8StreamOut in O where [owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
+A complete definition with an attached `export` already states the kind. For example, `export ref symbol @sout:Utf8StreamOut in O ∀[owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
 
 A newline between a module path and an explicit selection is ordinary whitespace. Recognize a path-only directive at an unambiguous grammar boundary, with an explicit semicolon available for disambiguation. Preserve multiline named selectors and an ordinary identifier named `default` wherever the contextual declaration does not apply.
 

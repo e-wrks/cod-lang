@@ -52,7 +52,7 @@ A fresh materialized target belongs to the receiving declaration’s enclosing l
 
 ### Declaring the result
 
-Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
+Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `∀` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
 
 Each binder scopes over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
@@ -167,7 +167,7 @@ A wrapper may forward a fresh compatible result with `return producer()`. All re
 To obtain an independent cursor from an existing one, the author can supply an ordinary method such as `fork`.
 
 ```cod
-const func RuneIter[O].fork() -> RuneIter[O] where [const owner O] {
+const func RuneIter[O].fork() -> RuneIter[O] ∀[const owner O] {
     return { self.source -> source, self.utf8_offset -> utf8_offset }
 }
 ```

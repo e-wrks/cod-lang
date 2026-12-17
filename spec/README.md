@@ -2,7 +2,7 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-**Source change since [v0.4.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0).** In this working text, enclose every declaration's `where` list in square brackets, including a single item. Replace the two delimiters of the old list together. Keep the braces of the body and of default expressions. There is no compatibility period. See [declaration and call clauses](Calls.md#declaration-and-call-clauses), [forwarded lexical placement](Calls.md#forwarded-lexical-placement) and [type literals](Source.md#type-literals).
+**Source change since [v0.4.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0).** The [released declaration](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#formal-parameter-packs) used `where {…}`. For this working specification, migrate that form and the [intermediate `where […]` declaration](https://github.com/e-wrks/cod-lang/blob/9e12d92/spec/Calls.md#declaration-and-call-clauses) to `forall […]` or `∀[…]`. Keep explicit calls such as `identity(42) where [UInt64]` unchanged. Preserve the list contents, binder order and labels, body braces and default expressions. Neither earlier declaration spelling is a compatibility alias. See [declaration and call clauses](Calls.md#declaration-and-call-clauses), [forwarded lexical placement](Calls.md#forwarded-lexical-placement) and [type literals](Source.md#type-literals).
 
 | Chapter | What to look up |
 | --- | --- |

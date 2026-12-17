@@ -4,6 +4,8 @@
 
 The [v0.4.0 release](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0) establishes [argument binding](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults), [formal parameter packs](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#formal-parameter-packs) and [result delivery](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists). Use the working [call clauses](../spec/Calls.md#declaration-and-call-clauses) and [knowhow requirements](../spec/Calls.md#knowhow-constraints-and-free-operations) for the comparison. The action examples below are private research inputs. This chapter proposes tests and candidate rules.
 
+Examples use the [working declaration syntax](../spec/Source.md#generic-clause-introducers) except for the two overloads reproduced in the selection controls below. The linked compiler trials and recorded locations refer to their original source revisions. No trial here establishes support for the newer spelling.
+
 ## A comparison with independent owners
 
 The [published operation](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/knowhow/Vocabulary.cod) has two independent roles.
@@ -11,7 +13,7 @@ The [published operation](https://github.com/e-wrks/cod-seed/blob/67d54f2/worklo
 ```cod
 knowhow CrossComparable[A,B] {
     proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
-        where [const owner L, const owner R]
+        ∀[const owner L, const owner R]
 }
 ```
 
@@ -19,7 +21,7 @@ The [aliased implementation](https://github.com/e-wrks/cod-seed/blob/67d54f2/wor
 
 ```cod
 func cross_cmp(parcel:const Parcel in S, limit:const Limit in T) -> Rank
-    where [const owner T, const owner S]
+    ∀[const owner T, const owner S]
 ```
 
 For `CrossComparable[Parcel,Limit]`, the two types are fixed before checking the operation. Rank names Ordering. The implementation can satisfy the procedure ceiling. Pairing declarations simply by their ordinal would associate the parcel with T. Pairing argument roles produces the required result. The [one-owner variant](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/knowhow/SameOwner.cod) requires both inputs in S. A call on two objects in the same store cannot establish that this implementation will work for two different stores.
@@ -69,7 +71,7 @@ The [first driver](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/lev
 
 ```cod
 export func compare_pair(a:const A in U, b:const B in V) -> Ordering
-    where [A, B, Relative[A,B], const owner U, const owner V] {
+    ∀[A, B, Relative[A,B], const owner U, const owner V] {
     return relation(a, b) where [U,V]
 }
 ```
@@ -101,6 +103,8 @@ An auditor calls `fee` on two amounts and a tier. Another caller selects the sam
 3. **Preserve the decision.** The [fused world](AheadOfTimeExecutionPreparation.md#type-interpretation-and-generic-contracts) retains the selected interpretations for the program. Prepare arguments once in written order for the selected call. Preserve its owners, access, result and checked exits. Check [incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures) across the visible family after accounting for local installations.
 
 Where a declaration was written, the path by which it became visible and the compiler's choice of storage for the facts give no further selection rule. The following comparisons describe how to reproduce compiler behavior. All predictions use the same rules above.
+
+The following two fee overloads retain the historical declaration spelling `where […]` for replay against the pinned builds. Use `∀[…]` on a new declaration. The explicit arguments at the calls retain `where […]` in both versions.
 
 ### When an inapplicable overload changes a call
 
@@ -199,7 +203,7 @@ In the [private reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workload
 ```cod
 action read:[
     view Context[S,P,N] -> Parsed[S,N]
-    where [const owner S, owner P, owner N]
+    ∀[const owner S, owner P, owner N]
 ] with Parsing in g = receiver
 ```
 
@@ -268,7 +272,7 @@ view Roots[owner X, owner Y] {
 
 proc select(useCache:bool, view pair:Roots[X,Y])
     -> [const owner N within (X,Y)] ref const Tree in N
-    where [const owner X, const owner Y] {
+    ∀[const owner X, const owner Y] {
     if (useCache) { return pair.before }
     return pair.after
 }
@@ -281,12 +285,12 @@ The argument establishes X and Y. The first return supplies X for N, the second 
 Consider two calls with independent flags. A consumer of the two trees requires a common owner.
 
 ```cod
-func sameAtom(a:const Tree in O, b:const Tree in O) -> bool where [const owner O] {
+func sameAtom(a:const Tree in O, b:const Tree in O) -> bool ∀[const owner O] {
     return a.atom == b.atom
 }
 
 proc compare(first:bool, second:bool, view pair:Roots[X,Y]) -> bool
-    where [const owner X, const owner Y] {
+    ∀[const owner X, const owner Y] {
     const ref a:const Tree in N1 = select(first, pair)
     const ref b:const Tree in N2 = select(second, pair)
     if (N1 is N2) {
@@ -357,7 +361,7 @@ Let X outlive Y. Until the caller knows which target it received, every use need
 
 ```cod
 proc preferLongLived(useCache:bool, view pair:Roots[X,Y])
-    -> ref const Tree in X where [const owner X, const owner Y] {
+    -> ref const Tree in X ∀[const owner X, const owner Y] {
     const ref a:const Tree in N = select(useCache, pair)
     if (N is X) return a
     return pair.before
