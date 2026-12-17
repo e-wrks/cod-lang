@@ -352,6 +352,17 @@ Select using the declared signatures, supplied operands, constraints and default
 
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
 
+### Specificity of input owner equalities
+
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Allow otherwise aligned fixed overloads to differ in the equalities required between their input owners. This changes the [v0.4.0 duplicate signature check](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) for these patterns. Keep the ordinary family priorities, modes, nominal types, access checks and restrictions on collisions from omitted defaults.
+
+* **Compare declarations.** Align corresponding input positions and the owner uses within them, respecting binding scopes. Record which positions must have the same actual owner, including transitive consequences. A repeated binder requires equality. Independent binders permit equal or different actuals. The fixed owners promised by two input readers can impose such an equality. A fresh selection on each future invocation supplies no fixed identity by itself.
+* **Check applicability separately.** Map each call's arguments to that candidate's formals. Require proof of every required equality using the available static facts, including valid branch facts. Unknown equality cannot satisfy a shared requirement. A particular pair of equal actuals never adds an equality to the declaration. Preserve the ordinary checks for each candidate and report unavailable compiler evidence as a limitation.
+* **Rank applicable patterns.** Prefer P over Q exactly when P entails every equality required by Q and Q does not entail every equality required by P. Equivalently, P requires a strict superset of the equalities after closure. Renaming a binder or repeating an implied equality gives no distinction for the duplicate check. Neither a count, a result type, an expected destination nor declaration order gives a preference.
+* **Require a unique winner.** Report incomparable best candidates at the call. Identify the conflicting requirements by input position. A more general method cannot resolve that tie. Never insert a runtime owner test to select an overload. Preserve the selected operation through preparation and execution.
+
+Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [worked cases](../design/CapabilitySelection.md#when-actual-owners-coincide) include incomparable patterns of different sizes. The [knowhow comparison](#proposed-specificity-for-declared-knowhow-constraints) requires aligned owner patterns. Neither rule establishes a priority when the owner and knowhow requirements change together.
+
 ## Knowhow constraints and free operations
 
 A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a `where` clause. It supplies no value type, storage, allocation authority or implicit receiver.
@@ -368,7 +379,7 @@ The generic body binds the free family in its definition world. Its named constr
 
 ### Proposed specificity for declared knowhow constraints
 
-**Experiment [#73](https://github.com/e-wrks/cod-lang/issues/73), pending review.** The [duplicate positional signature rule](#argument-binding-and-defaults) above continues to apply outside this experiment.
+**Independent comparison for [#73](https://github.com/e-wrks/cod-lang/issues/73), pending review.** Keep the [duplicate positional signature rule](#argument-binding-and-defaults) for equal input patterns outside this experiment. The [owner decision](#specificity-of-input-owner-equalities) covers different input equalities separately.
 
 Try admitting two fixed methods of the same family with identical positional input patterns, no defaults and different sets of declared knowhow requirements. Align type and owner binders by position, preserving repeated occurrences, nominal bounds, modes, access and owner relationships. Require the same input pattern in all these respects. No difference in a label, result, incoming symbol, callable kind or body suffices to admit a duplicate. Keep the existing rejection of overlapping positional signatures from omitted defaults.
 

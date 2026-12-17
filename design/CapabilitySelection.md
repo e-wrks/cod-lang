@@ -141,7 +141,42 @@ The checked promise fixed the operation at each demand. The [native run](https:/
 
 ### When actual owners coincide
 
-In the [ordinary loan comparison](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md#a-repeated-owner-in-an-ordinary-function), a candidate repeating L cannot accept loans from different stores. Try that candidate first and last. A sibling declaring independent L and R should still accept them if otherwise eligible. Give both arguments the same actual. Each pattern can now match in isolation. Whether the two declarations can coexist and how ordinary specificity treats them are separate questions. The [proposed comparison](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) ranks knowhow requirements only on aligned patterns. It gives no preference here. Track the distinction in [#77](https://github.com/e-wrks/cod-lang/issues/77).
+Remove the numeric tier from the [fee comparison](https://github.com/e-wrks/cod-lang/blob/5fde2e3d727fc4ca69844b30dc2b1ef594bea69a/design/ParameterUnification.md#when-an-inapplicable-overload-changes-a-call). The earlier compiler rejected the declarations as duplicates. Under the [owner decision](../spec/Calls.md#specificity-of-input-owner-equalities) both are eligible declarations.
+
+```cod
+func fee(a:const UInt64 in O, b:const UInt64 in O) -> UInt64 ∀[const owner O] {
+    return a + b
+}
+func fee(a:const UInt64 in L, b:const UInt64 in R) -> UInt64
+    ∀[const owner L, const owner R] {
+    return a * 100:UInt64 + b
+}
+```
+
+With inputs 17 and 43, `fee(x, y)` gives 60 when the call proves a common owner. When the relationship is unknown, the independent method alone applies and gives 1743, even if this execution happens to use one store. A branch proving `L is R` before the call can change applicability. Exchange declaration order and repeat through a rename of the same effective family. Neither change alters these results.
+
+The [ordinary loan example](https://github.com/e-wrks/cod-lang/blob/5fde2e3d727fc4ca69844b30dc2b1ef594bea69a/design/ParameterUnification.md#a-repeated-owner-in-an-ordinary-function) also distinguishes a target from a copy of its bits. Keep the same argument mapping and preparation order through execution.
+
+| Competing patterns | Splits admitting just one | All owners proved equal |
+| --- | --- | --- |
+| `(X,X,Y)` and `(X,Y,Y)` | red, red, blue and red, blue, blue respectively | Ambiguous. Adding `(O,O,O)` supplies a unique winner. |
+| `(A,A,A,B)` and `(C,D,E,E)` | red, red, red, blue and red, blue, blue, blue respectively | Ambiguous. The first requires more equalities but lacks the equality of the last pair. |
+
+Each split witnesses a failed implication. On the overlap, adding a fully independent method leaves both best candidates. If the result promises are identical and the intended behavior depends on actual sharing, the author can instead write one method. For the three inputs, make the overlap explicit.
+
+```cod
+func rate(a:const UInt64 in X, b:const UInt64 in Y, c:const UInt64 in Z)
+    -> UInt64 ∀[const owner X, const owner Y, const owner Z] {
+    if (X is Y && Y is Z) { return a + b + c }
+    if (X is Y) { return a + b }
+    if (Y is Z) { return b + c }
+    return c
+}
+```
+
+This implementation chooses its own behavior at runtime. Use it only when the caller intends that behavior even without a static proof. A factory such as `pick` can instead need a stronger **static** result when the two input readers promise the same owner. Give it a shared-owner overload that returns a reader whose loans belong to that input owner. A branch inside a method publishing a wider result cannot give its callers the stronger contract.
+
+Keep [declared knowhow requirements](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) aligned when isolating the owner test. A shared pair requiring Monad and an independent pair requiring Parser change both dimensions. Neither comparison decides which should take priority. Revisit the combination with a caller that needs it.
 
 ### Earlier receiver comparisons
 
