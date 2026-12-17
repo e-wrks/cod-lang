@@ -51,6 +51,7 @@ See [callable and effect forms](../spec/Calls.md), [results and deferred cleanup
 - [Function values, here callables and declared place aliases](CallableViewsAndCaptures.md)
 - [Scalar call results and receiving storage](ScalarCallResults.md)
 - [Callable result-type inference](CallableResultInference.md)
+- [Type and owner parameter unification across calls and stored callables](ParameterUnification.md)
 - [CoD symbols, dynamic scope and callable kinds](SymbolicDynamicScope.md)
 - [Global Variables Done Right: Module Worlds and TLS Bindings](GlobalVariablesDoneRight.md)
 - [CoD exception control and regional cleanup](ExceptionControl.md)
