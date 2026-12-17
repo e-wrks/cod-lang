@@ -48,7 +48,7 @@ An independent replay changed only the requirement's binder order to R then L. T
 
 ### Two operands and four public slots
 
-The [private driver](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/check.py#L199-L218) varied the clause **inside** compare_pair. The [client](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L20-L32) inferred the arguments of compare_pair itself. Try varying that outer clause while holding the inner call fixed. These are predictions from the working [declaration and call clauses](../spec/Calls.md#declaration-and-call-clauses).
+The [first driver](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/check.py#L199-L218) varied the clause **inside** compare_pair. The [client](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L20-L32) inferred the arguments of compare_pair itself. The [second driver](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L177-L208) varied that outer clause while holding the inner call fixed. Compare the [predictions at 55ce912](https://github.com/e-wrks/cod-lang/blob/55ce912/design/ParameterUnification.md#two-operands-and-four-public-slots) from the working [declaration and call clauses](../spec/Calls.md#declaration-and-call-clauses) with the observations below.
 
 ```cod
 export func compare_pair(a:const A in U, b:const B in V) -> Ordering
@@ -59,21 +59,21 @@ export func compare_pair(a:const A in U, b:const B in V) -> Ordering
 
 At the outer call the public slots are A, B, U and V. The requirement `Relative[A,B]` consumes no slot. It applies the [head](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/knowhow/Vocabulary.cod#L8-L11) to the relay's A and B. Its operation exposes L and R. There `[U,V]` supplies the two actual owners in order. These are separate applications in one fused program.
 
-For `compare_pair(shipping.parcel, warehouse.limit)` try these outer arguments.
+For `compare_pair(shipping.parcel, warehouse.limit)` both private builds, 7bc0ded and 31922d9, gave the [same outcomes](https://github.com/e-wrks/cod-seed/tree/31922d9/workloads/level-3/explicit-call-admission#two-operands-and-four-public-slots) with either implementation.
 
-| Clause | Prediction for the split stores |
+| Outer clause | Observed with A, B, U, V in that order |
 | --- | --- |
-| `where [Parcel,Limit,shipping,warehouse]` | The four arguments agree with the inputs. Retain 41, 42 and 43 for the three comparisons. |
-| `where [warehouse -> V,shipping -> U]` | Infer both types. Preserve the same three results. |
-| `where [Parcel,Limit,warehouse -> V]` | Infer U from the parcel. The explicit V checks the limit. |
-| `where [shipping,warehouse]` | Reject. The first two slots take types even when the operands already determine them. |
-| `where [shipping -> L,warehouse -> R]` | Reject. Those labels belong to the inner requirement. |
-| `where [Parcel,Parcel,shipping,warehouse]` | Reject the disagreement with the limit's nominal type even though each owner matches its operand. |
-| `where [Parcel,Limit,warehouse,shipping]` | Reject the owner disagreement even though both types agree. |
+| `where [Parcel,Limit,shipping,warehouse]` | 41, 42 and 43 with all four arguments supplied. |
+| `where [warehouse -> V,shipping -> U]` | 41, 42 and 43 with both types inferred. |
+| `where [Parcel,Limit,warehouse -> V]` | 41, 42 and 43 with U inferred from the parcel. |
+| `where [shipping,warehouse]` | Unsupported type argument. The first slots take types. A precise kind diagnostic remains unverified. |
+| `where [shipping -> L,warehouse -> R]` | Code 9. Those labels belong to the inner requirement. |
+| `where [Parcel,Parcel,shipping,warehouse]` | Code 2. The limit's nominal type disagrees even though each owner matches its operand. |
+| `where [Parcel,Limit,warehouse,shipping]` | Code 5. The owners disagree even though both types match. |
 
-Move only U to the front of the public binder list. The full positional form should become `[shipping,Parcel,Limit,warehouse]`. The fully labeled owner pair and the inner `[U,V]` should stay valid. Comparing this edit with the original distinguishes declared order from grouping the arguments by kind. It also distinguishes matching public positions from filling only those left unresolved after inference.
+Moving only U to the front changed the full positional form to `[shipping,Parcel,Limit,warehouse]`. The labeled owner pair and the inner `[U,V]` stayed valid. An independent check used the names Pack and Quota for Parcel and Limit and gave both calls explicit clauses. The split call accepted `[warehouse -> V,Quota -> B,shipping -> U,Pack -> A]` and the partial `[warehouse -> V,Pack -> A]` in both declaration orders. The shared call supplied shipping for both owners. Repeating shipping for V in the later split call failed there. Each call checks its own substitutions against the declared positions.
 
-The [bounded family comparison](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L784-L831) can recover owner positions from loans in its restricted profile. Two loan positions alone cannot express these four public slots. Keep the declaration's ordered binders available independently of how the operands establish their values. The [existing digest control](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/call-clauses/check.sh#L58-L65) already tests a type argument through a renamed import. Record an unsupported outer clause separately from a diagnosed type or owner disagreement.
+The [ordinary family comparison](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L784-L831) can recover owner positions from loans in its restricted profile. Two loan positions alone cannot express these four public slots. The generic relay already retained the ordered declarations. The [direct operation](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-2/knowhow/Direct.cod#L14) worked through inference but stopped at 14:77 with explicit positional owners. Both public and private labels reached a compiler limit. The relay costs an extra declaration.
 
 ### When an inapplicable overload changes a call
 
@@ -101,11 +101,35 @@ The new method requires a Boolean tier and one owner for both loans. Neither con
 | Either explicit form with the Boolean method in either position | 1731 |
 | Reverse the supplied owners in the two-method family | Rejected |
 
-The single imported method already stopped on the installed checked booter. The private [family path](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L408-L442) publishes owner positions and labels at the first corresponding loan. It [checks explicit clauses before ranking](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L840-L875). The single-method path still handles publication and clause consumption separately. [Reduced inputs and replay instructions](https://github.com/e-wrks/cod-lang/issues/77)
+The single imported method already stopped on the installed checked booter. At 7bc0ded the [family path](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L408-L442) published owner positions and labels at the first corresponding loan and [checked explicit clauses before ranking](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L840-L875). The single method lost those labels. The [private follow-up at 31922d9](https://github.com/e-wrks/cod-seed/tree/31922d9b49c468887932c269ede8bb372d46f810/workloads/level-3/explicit-call-admission#why-1731-disappeared) shared publication and checked the clause against the argument mapping. Both ordinary argument orders now gave 1731 with or without the Boolean method. A second rename through `export from` worked. The separate `export import` edit stopped during import even with inference.
 
 **Proposed check.** Hold the exposed declaration, operand facts and family obligations fixed. Each candidate must get the same owner equations and explicit argument checks whether considered alone or beside a known inapplicable method. A compiler can share these checks or keep separate paths that consume the same evidence. Preserve rejection of unknown, repeated, conflicting and unconsumed arguments. A blanket rule ignoring unused overloads would miss [family-wide incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures).
 
 As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743. Removing the tier from both declarations hit the duplicate-signature diagnostic. This comparison leaves ranking by owner repetition alone open.
+
+The [procedure variant](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L128-L149) used `@rate` only in the Boolean method. The numeric call still required a supply. Installing 59 gave 1731. Moving the read into the selected method gave 1759. Thus the family can require a symbol even when the selected method never reads it.
+
+### What does selecting by arity establish?
+
+Keep [Run.cod](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/Run.cod) unchanged. Insert only this overload before or after the original [Fees.cod](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/Fees.cod) method.
+
+```cod
+export func fee(ref flat:UInt64 in Q) -> UInt64 where [const owner Q] { return flat }
+```
+
+Calling it on x alone gave 17. It cannot receive three arguments. Independent review found the same boundary on both private builds. For the labeled form use `z -> b,x -> a,1:UInt64 -> tier`.
+
+| Three ordinary arguments | Local | Imported as charge |
+| --- | --- | --- |
+| Positional, inferred owners | 1731 | 1731 |
+| Positional, explicit owners | 1731 | Unchecked clause rejected at 9:56 |
+| Labeled, inferred or explicit owners | Parameter-default profile limit | 1731 |
+
+Change only the unary target to `flat:const UInt64`. Every valid three-argument form gave 1731. Both declarations use `const owner Q`, which denies allocation through Q. The first permits writing the target. [Target access and allocation authority](../spec/Storage.md#owner-qualified-construction) are independent.
+
+For this family the compiler can identify the only three-input method by arity. That leaves the ordinary argument mapping and explicit owner checks to perform. The [imported positional path](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/compiler.patch#L97-L121) skips the comparison. The final check correctly rejects an unchecked clause. The local labeled case stops earlier, even without a clause.
+
+**Open implementation question.** Compare checking the uniquely selected signature after filtering by arity with using the general candidate checks throughout. Both must preserve the public slots and family obligations. In either approach pair the valid call with exchanged owners on that same path. If both stop before checking the owners, the negative establishes nothing about unification. Keep the unconsumed-clause check. [Review and controls](https://github.com/e-wrks/cod-lang/issues/77)
 
 ## A reader with fresh owners
 
