@@ -222,6 +222,73 @@ For `x >>= k`, let x produce Parsed under an installed writable parser context. 
 
 Compare `return k(item)` with `effect return k(item)` for this view formal. Only the first keeps the borrowed record live during k. As a positive transfer control, change the continuation to take just the readonly tree loan and prepare `effect return k(item.root)`. Require the target, receiver, bindings and owners to survive cleanup. Move N during cleanup, then check the selected root. A cleanup failure left unhandled must prevent entry. [Reception and transfer](../spec/libraries/Monad.md#invocation-contracts-under-composition)
 
+#### One offset as bits and as a loan
+
+The client wants the end offset recorded by a parser and the current end offset of its tree. Use the [four-component Parsed and parser context](https://github.com/e-wrks/cod-seed/blob/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/action-invocation-and-dispatch/invocation/Survive.cod#L1-L23). Start at zero on eight copies of the byte for `4`. Let the niladic action x read one byte under an installed context. The continuation k reads the delivered view with readonly access. Assume the same declared cap, available Monad evidence and a live receiver owner with the required construction grant.
+
+```cod
+action bound = x >>= k
+val answer <- bound()
+```
+
+Construction calls neither child. A successful invocation calls each once. Let x call readOne on the installed context and k call score on the borrowed result. Use these ordinary procedures to isolate the handoff before comparing the composed action.
+
+```cod
+proc readOne(view it:Context[S,P,N]) -> Parsed[S,N]
+    ∀[const owner S, owner P, owner N] {
+    val start <- it.session.state.offset
+    consume(it)
+    it.node.first <- start
+    it.node.past <- it.session.state.offset
+    defer { (it.node.past <- 2:UInt64):void }
+    return { it.bytes -> source, it.node -> root,
+             start -> first, it.node.past -> past }
+}
+
+func score(view item:const Parsed[S,N]) -> UInt64
+    ∀[const owner S, const owner N] {
+    return item.past * 10:UInt64 + item.root.past
+}
+
+func scoreParts(saved:UInt64, root:const Tree in N) -> UInt64
+    ∀[const owner N] {
+    return saved * 10:UInt64 + root.past
+}
+```
+
+Expect 12. The [fresh result](../spec/ResultsAndCleanup.md#lexical-record-results) saves 1 in its bits component. The loan retains the selected tree, whose field becomes 2 during producer cleanup. The continuation reads the record only after delivery. Neither reading both fields before cleanup nor reloading both afterwards gives 12.
+
+For the timing control add cleanup to the wrapper. Give revise the grant to grow N via the writable node. Keep this write out of the ordinary library operator.
+
+```cod
+array Growth[UInt64]:UInt8
+proc revise(ref node:Tree in N) -> void ∀[owner N] {
+    const ref more = make Growth(1048576:UInt64, 0:UInt8) in N;
+    (node.past <- 3:UInt64):void
+}
+
+proc probe(view it:Context[S,P,N]) -> UInt64
+    ∀[const owner S, owner P, owner N] {
+    view item := readOne(it)
+    defer {
+        item.past <- 7:UInt64
+        revise(it.node)
+    }
+    return score(item)
+}
+```
+
+| Last statement of probe | What the caller can observe |
+| --- | --- |
+| `return score(item)` | 12. The wrapper still owns the borrowed slots during the call. Later changes cannot rewrite its independent scalar result. |
+| `effect return score(item)` | Reject. The prepared view requires the wrapper's retiring slots even if every target survives. |
+| `return scoreParts(item.past, item.root)` | 12. The selected call runs before wrapper cleanup. |
+| `effect return scoreParts(item.past, item.root)` | 13. Prepare 1 and the loan once. Enter after cleanup and retirement. Reading the slot late would give 73. Freezing the tree field would give 12. |
+
+For a borrowed final result, give probe and the synchronous continuation result type `ref const Tree in N` and let the continuation return `item.root`. The caller sees 3 after wrapper cleanup and 4 after an authorized write to the same tree. The intermediate slots have retired. Reject attempts to return a loan of the past slot, write through the readonly view or allocate in N using only the continuation's readonly role.
+
+Count entries independently of the result. Producer failure, including failed cleanup, prevents reception and continuation entry. With an unhandled wrapper cleanup failure the ordinary continuation has already run, while the pending transfer never enters its target. Neither path publishes an answer. Preserve the previous destination value. [Explicit transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) · [Existing movement control](https://github.com/e-wrks/cod-seed/blob/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-2/tail-transfer/Loans.cod)
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. Construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
