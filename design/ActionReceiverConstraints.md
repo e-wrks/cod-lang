@@ -63,24 +63,34 @@ proc pick(useA:bool,
 }
 ```
 
-The input identifies the source, scratch and tree roles. Both results retain S and N. The roles agree on all three names, so the [inferred result](../spec/Calls.md#public-binder-names-on-an-action-result) exposes S, P and N. Try each call with a fresh instance of the second context.
+Both readers agree on the names for the source S, scratch P and tree N. Their **public positions** differ. Let two use distinct owners s2, p2 and n2 for S, P and N. On a, `where [n2, s2]` binds s2 to S. On b it binds s2 to P, which conflicts with p2. A caller of pick must be able to check the call before learning which reader it receives.
+
+Under the [positional alternative](../spec/Calls.md#public-binder-names-on-an-action-result), report the conflicting second positions at the two returns. Require a written result even if the client would use only `chosen(two)`. If both inputs instead publish N, S, P, infer that order. To keep the different input declarations, insert the following result before pick’s outer `where [const owner G]`.
+
+```cod
+-> action[view Context[S,P,N] -> Parsed[S,N]
+          where [owner N, const owner S, owner P]] with Parsing in G
+```
+
+Check each delivery against these rigid roles. The private order of a compatible implementation can differ. Try each call with a fresh second context.
 
 ```cod
 action chosen = pick(useA, left, right) where [g]
 view a := chosen(two)
-view b := chosen(two) where [n2 -> N]
+view b := chosen(two) where [n2, s2]
 view c := chosen(two) where [p2 -> P, n2 -> N, s2 -> S]
 ```
 
-The positional g supplies the factory’s one owner. The positional two supplies the action’s ordinary input. The partial clause on b checks N and infers S and P. It still names N when the other two actuals are evident. Supplying a different scratch owner in the clause must fail against the context.
+The positional g belongs to the factory. The ordinary argument two supplies the context. The second invocation checks N and S and infers P. The [ordinary matching rules](../spec/Calls.md#declaration-and-call-clauses) map the arguments to the same roles whichever reader pick returns.
 
-| Independent edit | Expected under the [action trial](../spec/Calls.md#explicit-arguments-of-an-action-invocation) |
+| Independent edit | Expected with public order N, S, P |
 | --- | --- |
-| `chosen(two) where [n2]` | Reject the positional actual even though both sources wrote N first. |
-| `chosen(two) where [n2, s2 -> S]` | Reject the mixed clause at n2. |
-| `chosen(two) where [n2 -> N, s2]` | Reject the positional s2 even when the preceding label occupies the first slot. |
+| `chosen(two) where [n2]` | Check N and infer S and P. |
+| `chosen(two) where [n2 -> N, s2]` | Accept the in-position label followed by the source owner. |
+| `chosen(two) where [s2 -> S, n2]` | Reject n2 after the out-of-order label. |
+| `chosen(two) where [n2, p2, s2]` | Reject p2 in the source position even when pick returns b. |
 | `chosen(two) where [n2 -> N, n2 -> N]` | Reject the second binding for N. |
-| `read(two) where [s2,p2,n2]` | Accept for the ordinary procedure declared above. Its public positions remain available. |
+| `read(two) where [s2,p2,n2]` | Accept for the ordinary procedure declared above. |
 
 A reader can expose a single owner even when it uses that role twice.
 
@@ -92,9 +102,9 @@ val again <- inspect(together) where [red -> L]
 
 Here both [roots](#replacing-a-reader-before-the-first-call) belong to red. The fixed receiver owner g adds no invocation slot.
 
-**Why give up a shared first position?** Under the earlier [positional comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7807359445), both readers accepted `[n2]`. One then expected S and the other P. Ordering by first occurrence in Context would instead put S first. Preserving just the common prefix would require describing which slots remain positional and carrying that restriction through every relay and field. Requiring labels for multiple invocation binders gives the caller the same way to check N under either declaration. Full inference costs no extra source.
+**Tradeoff.** The [label-only comparison for multiple binders](https://github.com/e-wrks/cod-lang/blob/00a86a70215c0b000d4412530a77717a910a2b26/design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply) lets pick infer its result despite the two orders. It rejects even `[n2]`. Keeping a [shared prefix](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7807359445) would require carrying which positions are usable through relays and fields. Requiring one order at the producer costs a result annotation when the orders differ and gives every caller ordinary positional and labeled forms. Choosing the first return or the first occurrence in Context would expose an incidental order.
 
-The eight explicit calls to reader actions in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already label every supplied owner. This is a source inspection. The new factory and rejection cases still need compiler trials.
+The [private trial](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) tests the earlier rule. Retain its positional rejections for comparison. The eight explicit reader calls inspected in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already used labels. The new alternatives still need compiler trials.
 
 ## Forwarding the invocation contract
 
@@ -110,11 +120,13 @@ export proc keep(action x:[P... -> A where [W...]] with M throwing X in G)
 }
 ```
 
-For parse, W declares S, P and N. The helper's P pack contains one view formal. Its name is local to the helper and unrelated to the reader's scratch owner P. A is the fresh Parsed result using roles one and three. Each call of keep fixes this structure. Only a call of the returned action supplies actual owners. Compare explicit declarations with inferring the kinds from the same occurrences. A relay through a local action and a second imported helper must preserve the same public call labels and result relationships.
+For parse, W declares S, P and N. The helper's P pack contains one view formal. Its name is local to the helper and unrelated to the reader's scratch owner P. A is the fresh Parsed result using roles one and three. Each call of keep fixes this structure. Only a call of the returned action supplies actual owners. Compare explicit declarations with inferring the kinds from the same occurrences. A relay through a local action and a second imported helper must preserve the same public call labels, positions and result relationships.
 
 ### Replacing a reader before the first call
 
 The [scoped field](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/Store.cod) stopped at its declaration. A [saved concrete receiver](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Saved.cod) survived replacement and movement. Test an action field by storing the forwarded reader, saving a selection, replacing the field and invoking both through an import. Give the readers steps 1 and 7 on sufficiently long inputs. Each must advance a fresh cursor by its own step, including after G moves. Only the receiver and its selection live in G.
+
+The [one-owner control](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808783991) separates the field declaration limit from the result dependencies. Bind a single reader to two fields, one declaring N and one declaring D for the same role. Both must accept the same sole positional owner. Each must reject the other field’s label even when the execution target is shared.
 
 To isolate the owner equation, let a comparison of two parse trees borrow an input pair and return a fresh pair of readonly root loans. Both roots have type Tree. Neither role allocates.
 
@@ -133,46 +145,50 @@ Fix the field's public L and R by the input. An implementation taking `view Root
 
 ### Which names can the factory publish?
 
-Use the same two readonly roots. The compiler can establish the correspondence even when the two returned actions disagree on both names and declaration order.
+Start with the same two readonly roots and keep the binder order fixed.
 
 ```cod
 proc chooseRoots(useA:bool,
     action a:[view Roots[L,R] -> Roots[L,R]
               where [const owner L, const owner R]] with Parsing in G,
     action b:[view Roots[U,V] -> Roots[U,V]
-              where [const owner V, const owner U]] with Parsing in G)
+              where [const owner U, const owner V]] with Parsing in G)
     where [const owner G] {
     if (useA) { return a }
     return b
 }
 ```
 
-The input fixes L ↔ U and R ↔ V. Substitution then checks the two result positions. Try the following [public names](../spec/Calls.md#public-binder-names-on-an-action-result) with the owner prefix O. These examples number roles by their structural positions in the input pair, independently of how a branch lists its binders. This convention is a candidate for the trial.
+The two invocation signatures are [α-equivalent](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). Renaming L to U and R to V preserves the ordered bindings. The first root still has two competing public names. The [proposed inference rule](../spec/Calls.md#public-binder-names-on-an-action-result) requires the author to declare the result. Even one disagreement suffices.
 
-| First and second roles in a | Corresponding roles in b | Example public labels |
+Keep the signature of a fixed. In each row b returns its input roles in the same order as it receives them. Compare the input positions first, then verify the result dependencies.
+
+| Input and result of b | Binder order of b | Inference with positional calls |
 | --- | --- | --- |
-| L, R | L, R declared in reverse order | L, R |
-| L, R | U, V | O1, O2 |
-| L, R | L, V | L, O2 |
-| L, O1 | U, O1 | O2, O1 if retained names are reserved first |
+| `Roots[L,R]` | L, R | Infer L, R. |
+| `Roots[U,V]` | U, V | Require a declaration for the competing names. |
+| `Roots[L,V]` | L, V | Require a declaration for R versus V. |
+| `Roots[L,R]` | R, L | Names agree by role. Require a declaration for the order. |
+| `Roots[R,L]` | L, R | The written lists agree. The first role is L in a and R in b. Require a declaration. |
 
-In the last row, assigning O1 to the first role on sight would take the name already agreed for the second. One candidate reserves all agreed names, numbers each disputed role by its position among roles of that kind and skips occupied numbers. If stable numbering is unavailable, report the disagreement at the factory and require a written result. Reverse the returns and the private binder lists independently. Both the accepted names and any need for an annotation should remain stable. A new inference source can change an inferred public name even when the structural contract stays compatible.
-
-For the second row, let pair borrow from red and blue in that order. The caller can use the generated labels through a [generic relay](#forwarding-the-invocation-contract).
-
-```cod
-action selected = keep(chooseRoots(useA, first, second))
-view answer := selected(pair) where [blue -> O2, red -> O1]
-```
-
-To stabilize the public spelling, insert this result before the factory’s outer `where [const owner G]`.
+Reordering independent binders while preserving their uses requires a binder permutation beyond α-renaming. To accept both deliveries, insert the result before the factory’s outer `where [const owner G]`.
 
 ```cod
 -> action[view Roots[Before,After] -> Roots[Before,After]
           where [const owner Before, const owner After]] with Parsing in G
 ```
 
-Now the caller can write `where [blue -> After]` on the returned action. Check both returns with Before and After rigid, even without a caller. If b instead takes `Roots[U,V]` and returns `Roots[V,U]`, neither new names nor a shared test arena can make that return valid. Preserve the [earlier Roots.cod](https://github.com/e-wrks/cod-lang/issues/77) as a historical control. For its reversed input, change `inspect(back) where [b,a]` to `inspect(back) where [b -> L,a -> R]` in the new comparison.
+Let pair borrow from red and blue in that order. The proposed positional and labeled calls agree through a [transparent relay](#forwarding-the-invocation-contract).
+
+```cod
+action selected = keep(chooseRoots(useA, first, second))
+view one := selected(pair) where [red, blue]
+view two := selected(pair) where [blue -> After, red -> Before]
+```
+
+Check both deliveries even without a caller. If b still takes `Roots[U,V]` but returns `Roots[V,U]`, reject the second delivery even with a declared result or a shared test arena. In the [original Roots.cod](https://github.com/e-wrks/cod-lang/issues/77), the positional alternative admits `inspect(back) where [b,a]` again under public L, R. Keep the [earlier comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) with that clause rejected and `[b -> L,a -> R]` accepted.
+
+**Why drop generated names?** In the [three-return comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808471474), numbering a pair early can make a generated label look like agreement with a third source. Gathering all sources first avoids that failure but still requires a numbering and collision policy. Requiring a declaration makes the disagreement local to the producer. A separate helper must establish its own result before a client can use it. The helper’s published names and positions then participate like any other source.
 
 ### What can a continuation keep?
 
