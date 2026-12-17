@@ -4,7 +4,7 @@
 
 ## One grammar, fresh owners on each call
 
-The [last trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) let one imported choice run at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [two-word delivery cell](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/compiler.patch#L156-L181) has room for one payload word. A fresh view poses a separate problem even when its components are small.
+The [first choice trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) ran one imported choice at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [later reader](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-owner-supplies-a-result) delivered three independent fields and a six-word view in separate calls. The [imported choice](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod) still used a one-word payload. These observations cover different paths.
 
 Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [proposed signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes and ParseSession come from pcl. Tree and NodeStore belong to the application.
 
@@ -49,23 +49,55 @@ Construct the action before either session exists. Bind the second context to s2
 
 ## Forwarding the invocation contract
 
-An outer procedure quantifies over its arguments once per call to that procedure. An action it returns can still quantify over owners independently at each later invocation. Compare three implementations of an imported identity that requires no Monad or parser operations.
+An application wants `keep(keep(parse))` before either session exists. A helper written for Context can repeat its declaration. An imported library should also accept a different application's reader without naming either Context or Parsed. The [private projection](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#how-much-can-a-relay-promise) recognized one identity body. The [earlier proposal](https://github.com/e-wrks/cod-lang/blob/91efb1e/design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) remains a control.
 
-1. Use the ordinary checked callable signature directly. Write the invocation binders explicitly in a helper for this grammar.
-2. Extend [formal parameter packs](../spec/Calls.md#formal-parameter-packs). Show how the result can still refer to the same S and N as the packed inputs after P has gone out of scope.
-3. Test a binder for the complete invocation signature. The following spelling is a sketch. Sig includes the scoped binders, parameter and result contracts and checked invocation obligations. The receiver owner and capability remain separate.
+Try [structural parameters](../spec/Calls.md#structural-parameters-for-an-invocation) in the same fused program. This provisional helper requires no Monad or parser operations.
 
 ```cod
-export proc keep(action x:[Sig] with M in G)
-    -> action[Sig] with M in G
-    where [signature Sig, M, const owner G] {
+export proc keep(action x:[P... -> A where [W...]] with M throwing X in G)
+    -> action[P... -> A where [W...]] with M throwing X in G
+    where [owners W..., P..., result A[W...], M, X, const owner G] {
     return x
 }
 ```
 
-Require `keep(keep(parse))` to admit both calls above. Then use a single imported choice over two application-defined leaves with a compatible signature. Show how different checked departure sets combine. A repeatable loan can be used again after the left call ends. An input consumed by the left call cannot simply be given to the right. Compare an ordinary caller result destination with the [previous Delivery sum](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod). Never fabricate a default reference or publish a failed branch. Account explicitly for the path on which neither branch produces a result.
+For parse, W declares S, P and N. The helper's P pack contains one view formal. Its name is local to the helper and unrelated to the reader's scratch owner P. A is the fresh Parsed result using roles one and three. Each call of keep fixes this structure. Only a call of the returned action supplies actual owners. Compare explicit declarations with inferring the kinds from the same occurrences. A relay through a local action and a second imported helper must preserve the same public call labels and result relationships.
 
-Use the [dynamic context implementation](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Boundary.cod) as a control. Keep false, zero, the two groupings, hints, attempted rollback, later recovery and exceptional cleanup. Compare the actual application edits, generated code, reusable library cost, storage and lifetime checks before adopting any syntax.
+### Replacing a reader before the first call
+
+The [scoped field](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/Store.cod) stopped at its declaration. A [saved concrete receiver](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Saved.cod) survived replacement and movement. Test an action field by storing the forwarded reader, saving a selection, replacing the field and invoking both through an import. Give the readers steps 1 and 7 on sufficiently long inputs. Each must advance a fresh cursor by its own step, including after G moves. Only the receiver and its selection live in G.
+
+To isolate the owner equation, let a comparison of two parse trees borrow an input pair and return a fresh pair of readonly root loans. Both roots have type Tree. Neither role allocates.
+
+```cod
+view Roots[owner L, owner R] {
+    const ref before:const Tree in L,
+    const ref after:const Tree in R,
+}
+data Comparison[owner G] {
+    action select:[view Roots[L,R] -> Roots[L,R] where [const owner L, const owner R]]
+        with Parsing in G,
+}
+```
+
+Fix the field's public L and R by the input. An implementation taking `view Roots[U,V]` can return a fresh `Roots[U,V]` selecting the original roots in order. Change only the implementation to publish `Roots[V,U]` and exchange the two targets. Reject that replacement even in an unread field or when the first comparison uses one arena twice. At equal owner widths both results have the same layout, permissions and set of owners. Only the **ordered dependency of each result component** distinguishes the contracts. Two later calls on separate arenas in opposite orders expose any substitution retained from the first call. [Scoped comparison #77](https://github.com/e-wrks/cod-lang/issues/77) · [Ordinary comparison](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md#a-comparison-with-independent-owners)
+
+### What can a continuation keep?
+
+For `x >>= k`, let x produce Parsed under an installed writable parser context. Establish N through the writable nodes component and the installer's allocation grant. The invocation of the composite receiver prepares the intermediate slots, runs x once and receives its result. A continuation taking `view item:const Parsed[S,N]` can read the offsets and return a readonly loan to `item.root` in a surviving N. Requiring identical allocation permissions would exclude this consumer. Let the consumer try to allocate through its readonly role instead. That must fail even if the producer allocated the very node it reads.
+
+Compare `return k(item)` with `effect return k(item)` for this view formal. Only the first keeps the borrowed record live during k. As a positive transfer control, change the continuation to take just the readonly tree loan and prepare `effect return k(item.root)`. Require the target, receiver, bindings and owners to survive cleanup. Move N during cleanup, then check the selected root. A cleanup failure left unhandled must prevent entry. [Reception and transfer](../spec/libraries/Monad.md#invocation-contracts-under-composition)
+
+### Which choice can forward a result?
+
+The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. Construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
+
+Try ordinary return through a library-owned synchronous rejection boundary. Each child can deliver directly to the pending destination. On an empty left rejection, preserve the diagnostic and restore the checkpoint before trying the right. The [existing choice](https://github.com/e-wrks/cod-seed/blob/67d54f2/booter/library/pcl/Choice.cod#L220-L260) still has work after a right success.
+
+* On input `z`, let the left expect `x` at offset 0. The right succeeds with 0 without consuming. A subsequent ordinary token failure expecting `y` at 0 should include both `x` and `y` through [hint propagation](https://github.com/e-wrks/cod-seed/blob/67d54f2/booter/library/pcl/Choice.cod#L87-L106).
+* Let the right consume `z` and return the same 0. The subsequent failure expects only `y` at 1. A failed cleanup must prevent publication in either case.
+
+Compare a live wrapper doing the merge under [`if returning ()`](../spec/ResultsAndCleanup.md#inspecting-a-pending-return) with a direct tail transfer to the right child. The former can inspect the completed outcome without binding the payload. The latter retires the wrapper before the outcome exists. Bare `if returning` also matches a pending transfer. Neither test promises that later cleanup succeeds. Check the two groupings, commitment, restoration, reentry and recovery before choosing a library implementation.
 
 ## From a knowhow implementation to execution
 
@@ -73,7 +105,7 @@ Compare a selected OO method and a selected knowhow operation. For each, record 
 
 Use a hidden action returning 17, a second value 43 and the [same prefer helper](https://github.com/e-wrks/cod-seed/blob/54bf281/workloads/level-3/generic-action-architecture/native/Decide.cod). Give the first a left preference and then a right preference in independently checked presentations. Invocation stays 17. A new composition must give 17 and 43 respectively. Reverse the operands, forward through keep, weaken explicitly and repeat after storage and replacement. Conflicting promised evidence must reject. The [fused comparison](https://github.com/e-wrks/cod-seed/tree/28ee9ae/workloads/level-3/fused-action-evidence) exercised static evidence. It did not serialize two different proofs behind one invocation.
 
-First allow a direct prepared call where selection is known. Then try to preserve any remaining distinction through an image-side table or equivalent dispatch. If a single binding would mix incompatible promised implementations, reject it and compare separate valid call sites. Runtime evidence cannot license an otherwise ambiguous source program. Track descriptor size, allocations, lookups and emitted entries separately. Reopen supported saved selections under reordered compatible builds. Report which meanings were actually stored. [Graph storage](../spec/Regions.md#executable-identity-in-graph-nodes) · [AOT selection](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
+In the [private comparison at 67d54f2](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-implementation-runs), both original selections had locator 48 and invocation tag 1. Their public promises selected different operations at preparation. Both invoked to 17. Compositions gave 17 and 43, then 43 and 17 in reverse order. Conflicting promises failed at a single demand. The [durable case](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/Durable.cod#L16) stopped at construction. Revisit additional image-side dispatch when a caller retains a runtime distinction after preparation. [Graph storage](../spec/Regions.md#executable-identity-in-graph-nodes) · [AOT selection](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
 
 ## What the second operator needs
 

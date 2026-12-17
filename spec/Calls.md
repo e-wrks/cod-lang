@@ -65,7 +65,24 @@ Try the inner `where` as a declaration of owner parameters scoped to this invoca
 * **Views.** A [view formal](Storage.md#lexical-records) borrows the supplied record for that call. A [view result](ResultsAndCleanup.md#lexical-record-results) initializes fresh caller slots. Returning a compatible fresh result may forward those destinations. Reject escaping slot loans, references into departing storage and a regional capture of a lexical record. Caller slots cannot extend any lifetime.
 * **Delivery.** Check value results at their substituted size and layout. A borrowed result keeps the selected target, actual owner, access and presence. Retain those facts across movement and cleanup. Cancellation, a failed initializer or a checked departure cannot expose a partially delivered result.
 
-The owner clause is provisional. Compare [complete signature forwarding](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) with existing packs and ordinary callable signatures. Keep general type polymorphism at invocation outside this decision.
+For a niladic action, the ordinary input list is empty even when the signature declares owners. An invocation can use a [borrowed view symbol](#borrowing-a-lexical-record). Check the required correspondence with the effective installation at each call, including after shadowing and restoration. Equal binder spellings in independent declarations prove nothing. A writable path such as a qualifying view component and the installer's grant can support allocation in N. Merely mentioning N in a fresh view result cannot. How to express the equations at a public boundary remains open in [#77](https://github.com/e-wrks/cod-lang/issues/77).
+
+#### Structural parameters for an invocation
+
+**Provisional extension of [formal parameter packs](#formal-parameter-packs).** Compare the following declarations with a helper that repeats an application's concrete signature. In `action[P... -> A where [W...]] with M throwing X in G` the enclosing helper binds the following parameters.
+
+| Declaration | What the helper binds |
+| --- | --- |
+| `owners W...` | An ordered, possibly empty list of invocation owner declarations, retaining their public labels and authority. |
+| `P...` | The ordered ordinary input contracts interpreted in the scope of W. An empty pack gives a niladic call. |
+| `result A[W...]` | One result contract in that scope. Preserve its mode, nominal identity, components, access, presence and each dependency on an owner role. A can use all, some or none of W. |
+| `M`, `X`, `const owner G` | The family, checked departures and receiver owner for the [forwarding helper](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract). |
+
+The helper binds contracts once. Expansion of W inside each signature introduces the corresponding invocation slots. Expand P and interpret A under that same correspondence. No actual owner for a future call is captured. Repeating A requires the same dependency at each position, even if two roles happen to receive the same actual. An unbound role in a published contract is an error at its declaration.
+
+When checking a supplied receiver, establish the correspondence from the exposed roles and the declared input relationships. Check the result against that correspondence. Never exchange two roles just to fit a result. Preserve the exposed labels through forwarding and check the contract on every write, including a replacement before first use. Reject a fixed owner for a freely varying role. Check each use's required authority separately. Keep substitutions local to each candidate. Neither the expected result at a call site nor an installed symbol ranks candidates. [Field comparison](../design/ActionReceiverConstraints.md#replacing-a-reader-before-the-first-call) · [Specificity proposal](https://github.com/e-wrks/cod-lang/blob/fd6e1bf/spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints)
+
+Compare declared parameter kinds with inference from these positions. The spelling, correspondence for roles without distinguishing inputs and syntax for additional effect-symbol requirements remain open. General type polymorphism at invocation is a separate question.
 
 #### Prepared capability operations
 
