@@ -47,6 +47,15 @@ delivery, tool changes and working-paper revisions. The
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
   of comparable cost, prefer the form that states the author's intent directly.
+- During design exploration, [defer stronger analysis](design/README.md#when-to-defer-stronger-analysis)
+  as a routine decision when its cost outweighs the demonstrated benefit
+  and the author can establish the fact with a small, checked step that
+  preserves the intended behavior. Protect all required guarantees,
+  including promised inference and diagnostics. Record a successful case,
+  a counterexample, the cost to callers and a reason to revisit in the
+  relevant issue. Continue without asking for approval of that trade-off.
+  Bring a contract change, a blocked caller or substantial recurring cost
+  to design review.
 - Development owns implementation and verification within the design, including
   routine fixes, helper and fixture choices, and delivery. Bring material
   structural or algorithmic choices to the appropriate issue while the

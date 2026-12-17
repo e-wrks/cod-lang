@@ -2,6 +2,23 @@
 
 The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
+## When to defer stronger analysis
+
+**Preserve the guarantee and give the author a practical way to establish it.** Start with the fact the caller needs. If a local annotation or branch expresses the caller's intent and the checker can verify it, weigh the cost of that step against the cost of inferring the fact automatically. Defer disproportionate analysis as a routine design decision.
+
+Consider a parser that compares two trees only when they share an owner. Under the [virtual owner proposal](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner), it has received two live loans, a and b, with fixed owners A and B. The author can write the [comparison](ParameterUnification.md#when-an-owner-name-is-already-in-scope) directly.
+
+```cod
+if (A is not B) return false
+return sameAtom(a, b)
+```
+
+The checker must use the equality on the continuing path. It can defer proving the same fact automatically through every [installation and relay](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7814994634). The guard cannot rescue a loan that expired before the test. If returning false would change the caller's intended behavior, that guard is no solution.
+
+When evidence is missing, point to the unproved requirement and distinguish it from a proven conflict. Preserve the specified behavior, including failures. For example, given [the two overloads of route](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7806872424), the author can select one by writing `route(1:UInt64)`. The compiler still owes an [ambiguity diagnostic](../spec/Source.md#numeric-inference-and-text-literals) for `route(1)`. Silently choosing a method would be a correctness defect.
+
+Record the positive case, the counterexample, the extra work left to callers and a concrete reason to revisit the decision. Reopen it when a real caller cannot express the operation safely, repeated checks become costly or the planned analysis review begins. A required inference or diagnostic remains a delivery obligation.
+
 ## From business rules to execution
 
 - [Semantic editing](SemanticEditing.md#interactive-review) — how a human and an agent maintain a shared rule. The differences shown in an interactive 2D view and in read-only textual code come from the same [changes to the graph](SemanticEditing.md#structural-diff).
