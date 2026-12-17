@@ -75,6 +75,16 @@ Moving only U to the front changed the full positional form to `[shipping,Parcel
 
 The [ordinary family comparison](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L784-L831) can recover owner positions from loans in its restricted profile. Two loan positions alone cannot express these four public slots. The generic relay already retained the ordered declarations. The [direct operation](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-2/knowhow/Direct.cod#L14) worked through inference but stopped at 14:77 with explicit positional owners. Both public and private labels reached a compiler limit. The relay costs an extra declaration.
 
+## One selection rule in the module world
+
+An auditor calls `fee` on two amounts and a tier. Another caller selects the same family as `charge`. Given the same effective family, arguments and requirements, both callers must obtain the same method, substitutions and result contract. If a call is invalid, both must reject it for the same reason. The diagnostic can identify the spelling used at each site as well as the canonical definition.
+
+1. **Resolve the name.** A [module world](../docs/Glossary.md#module-world-and-tls-world) supplies the selected interpretation. Under [v0.4.0 public selectors](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Modules.md#public-selectors), `using` retains the selected source interpretation and `import` grants extension rights in the receiving interpretation. A real extension, override or visibility difference can change the available methods. An alias preserves the defining identity.
+2. **Check the effective family.** Apply [argument binding and defaults](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) and the working [call clauses](../spec/Calls.md#declaration-and-call-clauses) to each potential candidate. Use its public slots and the mapping of actual operands to its formals. A rejected candidate contributes no substitutions to another. Arity can exclude a method when the signature rules permit it. Even one remaining method must satisfy the call. Only applicable methods participate in ranking.
+3. **Preserve the decision.** The [fused world](AheadOfTimeExecutionPreparation.md#type-interpretation-and-generic-contracts) retains the selected interpretations for the program. Prepare arguments once in written order for the selected call. Preserve its owners, access, result and checked exits. Check [incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures) across the visible family after accounting for local installations.
+
+Where a declaration was written, the path by which it became visible and the compiler's choice of storage for the facts give no further selection rule. The following comparisons describe how to reproduce compiler behavior. All predictions use the same rules above.
+
 ### When an inapplicable overload changes a call
 
 An auditor combines 17 in red and 31 in blue. Import the second [fee method](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Fees.cod#L4-L6) alone as charge. Use the [audit caller](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Audit.cod) with just x and z and an exact UInt64 tier.
@@ -95,15 +105,15 @@ The new method requires a Boolean tier and one owner for both loans. Neither con
 
 | Form | Independently observed at 7bc0ded |
 | --- | --- |
-| Local explicit call or inferred call through the import | 1731 |
-| Imported UInt64 method alone, explicit owners | Stops at 9:56 in the reduced caller |
-| Same import with `z -> b,x -> a,1:UInt64 -> tier` and explicit owners | Code 2 at 9:52 |
+| Declare charge beside its caller, or infer owners for the renamed fee | 1731 |
+| Select the UInt64 method alone as charge, explicit owners | Stops at 9:56 in the reduced caller |
+| Same selection with `z -> b,x -> a,1:UInt64 -> tier` and explicit owners | Code 2 at 9:52 |
 | Either explicit form with the Boolean method in either position | 1731 |
 | Reverse the supplied owners in the two-method family | Rejected |
 
 The single imported method already stopped on the installed checked booter. At 7bc0ded the [family path](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L408-L442) published owner positions and labels at the first corresponding loan and [checked explicit clauses before ranking](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L840-L875). The single method lost those labels. The [private follow-up at 31922d9](https://github.com/e-wrks/cod-seed/tree/31922d9b49c468887932c269ede8bb372d46f810/workloads/level-3/explicit-call-admission#why-1731-disappeared) shared publication and checked the clause against the argument mapping. Both ordinary argument orders now gave 1731 with or without the Boolean method. A second rename through `export from` worked. The separate `export import` edit stopped during import even with inference.
 
-**Proposed check.** Hold the exposed declaration, operand facts and family obligations fixed. Each candidate must get the same owner equations and explicit argument checks whether considered alone or beside a known inapplicable method. A compiler can share these checks or keep separate paths that consume the same evidence. Preserve rejection of unknown, repeated, conflicting and unconsumed arguments. A blanket rule ignoring unused overloads would miss [family-wide incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures).
+Hold the exposed declaration, operand facts and family obligations fixed. Each candidate must get the same owner equations and explicit argument checks whether considered alone or beside a known inapplicable method. Preserve rejection of unknown, repeated, conflicting and unconsumed arguments.
 
 As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743. Removing the tier from both declarations hit the duplicate-signature diagnostic. This comparison leaves ranking by owner repetition alone open.
 
@@ -119,7 +129,7 @@ export func fee(ref flat:UInt64 in Q) -> UInt64 where [const owner Q] { return f
 
 Calling it on x alone gave 17. It cannot receive three arguments. Independent review found the same boundary on both private builds. For the labeled form use `z -> b,x -> a,1:UInt64 -> tier`.
 
-| Three ordinary arguments | Local | Imported as charge |
+| Three ordinary arguments | Declare charge beside the call | Select fee as charge with `using` |
 | --- | --- | --- |
 | Positional, inferred owners | 1731 | 1731 |
 | Positional, explicit owners | 1731 | Unchecked clause rejected at 9:56 |
@@ -127,9 +137,30 @@ Calling it on x alone gave 17. It cannot receive three arguments. Independent re
 
 Change only the unary target to `flat:const UInt64`. Every valid three-argument form gave 1731. Both declarations use `const owner Q`, which denies allocation through Q. The first permits writing the target. [Target access and allocation authority](../spec/Storage.md#owner-qualified-construction) are independent.
 
-For this family the compiler can identify the only three-input method by arity. That leaves the ordinary argument mapping and explicit owner checks to perform. The [imported positional path](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/compiler.patch#L97-L121) skips the comparison. The final check correctly rejects an unchecked clause. The local labeled case stops earlier, even without a clause.
+The unary method's `return flat` prepares independent UInt64 bits in the [caller's logical result destination](https://github.com/e-wrks/cod-lang/blob/v0.4.0/design/ConstructionAndAcquisition.md#caller-provided-result-destinations). Q identifies the input target. No output loan or additional owner binder follows from that return. The three-input call never enters this body.
 
-**Open implementation question.** Compare checking the uniquely selected signature after filtering by arity with using the general candidate checks throughout. Both must preserve the public slots and family obligations. In either approach pair the valid call with exchanged owners on that same path. If both stop before checking the owners, the negative establishes nothing about unification. Keep the unconsumed-clause check. [Review and controls](https://github.com/e-wrks/cod-lang/issues/77)
+### Where the compiler decisions diverge
+
+The [earlier test driver](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L52-L59) sometimes replaces the selection with a fresh declaration named charge. This compares equivalent signatures but changes the defining identity. A stronger control keeps the actual family fixed.
+
+In the [private build at 31922d9](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/build.sh#L18-L29), the representation of the family still decides which obligations the assembled `OperandChecking.cod` checks.
+
+* `check_fixed_value_families` [marks a family for selection by arity](https://github.com/e-wrks/cod-seed/blob/31922d9/booter/cod/semantics/OperandChecking.cod#L8255-L8276) when the writable loan puts it outside the fixed value profile and its arities are distinct.
+* `check_direct_call` [requires the fixed profile](https://github.com/e-wrks/cod-seed/blob/31922d9/booter/cod/semantics/OperandChecking.cod#L11787-L11802) before mapping labeled arguments in this family. It can stop even with no explicit clause. Its positional call selects by count and goes on to check explicit owners.
+* `check_imported_value_call` [maps the labeled arguments but skips checking the positional clause](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/compiler.patch#L97-L121) when selecting by count. The final guard correctly rejects the unchecked clause.
+
+### Checking one family through two spellings
+
+**Proposed comparison.** Define fee once in Fees.cod. Have one caller in that module use `fee` and another use `using "./Fees.cod" fee as charge`. Run both in the same program on the same two loans. Keep both overloads visible and the same effective interpretation. Compare these calls, then exchange the written argument order at the two sites.
+
+```cod
+fee(x,z,1:UInt64) where [red -> L,blue -> U]
+charge(z -> b,x -> a,1:UInt64 -> tier) where [blue -> U,red -> L]
+```
+
+Both should give 1731. Exchange the owners at just one call. That call must reject the mismatch while the other retains its valid selection. Repeat with inference, the unary method in either position, and the readonly edit. Check the unary call itself on a writable target and keep the numeric and symbol controls above. For a genuine change of interpretation, compare the base family with one extended by a permitted, applicable method. Only the enriched interpretation gains that candidate.
+
+The implementation question is how to supply one overload-selection algorithm with the effective signatures. Compare reading existing facts through accessors with preparing common records as the family is assembled. Keep spelling and locations for diagnostics. Keep any differences in how facts are retrieved outside eligibility, ranking and ambiguity decisions. A fast path for a singleton or distinct arities must still perform the applicable checks. Preserve the final guard and trace the chosen method and operand mapping through execution. [Review and controls](https://github.com/e-wrks/cod-lang/issues/77)
 
 ## A reader with fresh owners
 
@@ -190,7 +221,7 @@ Compare three choices in cases where permissions alone cannot distinguish the ro
 | Checked evidence from a symbol use | The implementation returns exactly the installed source and root | Change only the source under a nested installation and keep a stale explicit source |
 | Explicit adaptation when correspondence is ambiguous | Two indistinguishable free roles have no independent mapping | A compiler guessing between the roles may accept a result whose owners are exchanged |
 
-For a niladic wrapper that installs nothing, decide whether the invocation requirements can carry these equations across an imported boundary. Check both inferred and explicit calls. Do not try permutations until a desired result happens to fit. Preserve [family-wide symbol checks](../spec/Calls.md#incoming-bindings-and-checked-departures) and the original receiver's fixed owner.
+For a niladic wrapper that installs nothing, decide whether its public invocation requirements can carry these equations through forwarding. Check both inferred and explicit calls. Do not try permutations until a desired result happens to fit. Preserve [family-wide symbol checks](../spec/Calls.md#incoming-bindings-and-checked-departures) and the original receiver's fixed owner.
 
 ## Authority, reception and lifetime
 
