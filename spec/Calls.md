@@ -23,17 +23,26 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 ## Declaration and call clauses
 
-Write `where [item, …]` to declare binders and requirements. This spelling applies to functions and procedures, including methods, constructors, generators and bodyless requirements, to conditional knowhow implementations and to symbol declarations. It leaves the parameter lists of type families and knowhow heads unchanged. A clause contains at least one item. The braces following a complete declaration still delimit its body.
+A generic declaration introduces its binders and requirements with `forall [item, …]` or the equivalent `∀[item, …]`. The introducer is mandatory whenever the clause appears, including for one item, a list of requirements alone or a declaration without a result annotation. Omit the entire clause when there are no items. Use `where [actual, …]` only to supply explicit arguments at a call.
 
 ```cod
-func hash_of(key:const K in O) -> UInt64 where [K <: Hashable, const owner O] {
+func identity(x:T) -> T ∀[T] { return x }
+val answer <- identity(42) where [UInt64]
+```
+
+The ASCII declaration `func identity(x:T) -> T forall [T] { return x }` has the same meaning. Keep the clause in the declaration's existing position. The rule covers functions, procedures, methods, constructors, generators, bodyless requirements, conditional knowhow implementations, knowhow relations and symbol declarations. Each nested callable signature with its own generic declaration follows the same rule. Bind its parameters in that signature. Type family and knowhow heads and applications retain their own brackets, as in `data deque[T]`, `deque[UInt64]` and `Comparable[T]`.
+
+A constraint can refer to a binder in the same list. It contributes no additional slot. In the following operation the caller supplies K and the key establishes O.
+
+```cod
+func hash_of(key:const K in O) -> UInt64 ∀[K <: Hashable, const owner O] {
     return key.hash()
 }
 
 val h <- hash_of("A1") where [String -> K]
 ```
 
-The invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
+An invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
 
 | Form | Scope of the explicit arguments |
 | --- | --- |
@@ -45,7 +54,7 @@ The invocation can supply generic arguments with one `where [actual, …]` immed
 
 The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
 
-**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
+**Binder positions.** Read the invoked signature's `∀` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `∀[Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `∀[A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
 
 **Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
 
@@ -55,7 +64,7 @@ Use the signature exposed at the call. A concrete receiver can expose a generic 
 
 ## Forwarded lexical placement
 
-A `func` or `proc` can declare `owner there` in its own `where` clause. This particular declaration introduces a placement role for a live full lexical owner. The spelling is contextual. Other owner declarations retain their ordinary meaning. Use `in there` for a target or result in that owner. The declaration must satisfy the ordinary [allocation authority rules](Storage.md#owner-qualified-construction), including a qualifying writable input or an independently declared target or action receiver result. It grants no access to the caller's local names.
+A `func` or `proc` can declare `owner there` in its own `∀` clause. This particular declaration introduces a placement role for a live full lexical owner. The spelling is contextual. Other owner declarations retain their ordinary meaning. Use `in there` for a target or result in that owner. The declaration must satisfy the ordinary [allocation authority rules](Storage.md#owner-qualified-construction), including a qualifying writable input or an independently declared target or action receiver result. It grants no access to the caller's local names.
 
 Bind the role once for each invocation that declares it.
 
@@ -66,7 +75,7 @@ Bind the role once for each invocation that declares it.
 The called signature determines whether the role is present. A call to a declaration with only an ordinary `owner O` continues to use the existing inference rules, even inside a forwarding caller. When invoking through a callable contract, use the role visible in that contract. An already closed placement must still agree with its established actual owner. A single-brace group shares its surrounding scope. An unmarked helper or a fresh `{{ … }}` invocation starts a new scope. A synchronous single-brace supplier uses the placement of its lexical supplier, including when invoked through a helper. Installation of a dynamic symbol cannot change this binding.
 
 ```cod
-func build() -> ref Tree in there where [owner there] {
+func build() -> ref Tree in there ∀[owner there] {
     const ref scratch = make Scratch in here {}
     const ref probe = leaf() where [here -> there]
     inspect(scratch, probe)
@@ -80,7 +89,7 @@ If an unmarked `read` calls `build` and both `leaf` and `assemble` declare the r
 
 ## Formal parameter packs
 
-In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `where [I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
+In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `∀[I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
 
 In an action signature, a final `R...` expands the bound pack into the input list. Match `[I, R... -> A]` against an independently selected action signature by taking its first input as I and binding R to its exact remaining inputs, possibly none. A niladic selection fails this pattern. An already bound pack must agree component by component. The closed signature retains each component’s mode, type, access, owner relationships and callable contract. The pack supplies no actual owner or allocation authority.
 
@@ -152,11 +161,11 @@ A module's symbol declaration gives the name its identity and contract. The tabl
 | Declaration | What it establishes |
 | --- | --- |
 | `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
-| `ref symbol @cell:UInt64 in O where [owner O]` | A required borrowed target. A writable installation permits updates to that target. |
-| `ptr symbol @limit:const UInt64 in O where [owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
-| `view symbol @parser:Parser[S,P] where [const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
+| `ref symbol @cell:UInt64 in O ∀[owner O]` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr symbol @limit:const UInt64 in O ∀[owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
-| `symbol @adjust:func(UInt64) -> UInt64 in O where [owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
+| `symbol @adjust:func(UInt64) -> UInt64 in O ∀[owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
 | `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
 | `region symbol @arena:State` | A scoped whole-region resource. |
@@ -166,7 +175,7 @@ For a procedure, both heads carry the same formal labels, types, modes, result, 
 
 On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
 
-The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where [region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
+The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r ∀[region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
 
 Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
 
@@ -185,7 +194,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Borrowing a lexical record
 
-Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `where` clause. For example, `view symbol @parser:Parser[S,P] where [const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
+Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `∀` clause. For example, `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
 
 **Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
 
@@ -274,7 +283,7 @@ In the calls above, prepare the receiver once before the explicit arguments. [In
 
 O in the table denotes the actual owner. A short head introduces no source name for that role. The readonly short form has the same receiver contract as `(const T in O)` with `const owner O`. It cannot allocate through that role or pass it where allocation authority is required. Independently established access and authority remain available even when two roles select the same actual owner.
 
-To name the owner, write `func` or `proc` followed by `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause. Reject a leading receiver `const` on this explicit form. Check its target access and [allocation authority](Storage.md#owner-qualified-construction) independently. Equivalent short and explicit receiver contracts supply the same member signature when the remaining terms agree.
+To name the owner, write `func` or `proc` followed by `(const T in O)` or `(T in O)` and declare O in the ordinary `∀` clause. Reject a leading receiver `const` on this explicit form. Check its target access and [allocation authority](Storage.md#owner-qualified-construction) independently. Equivalent short and explicit receiver contracts supply the same member signature when the remaining terms agree.
 
 The receiver prefix leaves callable kind, result access, checked failures and [incoming symbol requirements](#incoming-bindings-and-checked-departures) unchanged. For example, `const proc Price.emitStr()` can read the price and write through the installed output stream. Its caller must still meet the [renderer’s requirements](libraries/String.md#building-and-rendering).
 
@@ -332,7 +341,7 @@ For the selected signature, take the first implementation in the linearization. 
 | Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
 | Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
-| Explicit `ref/ptr symbol @x:T in S where [owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| Explicit `ref/ptr symbol @x:T in S ∀[owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | View symbol | [Borrow the lexical record's slots](#borrowing-a-lexical-record) with their declared access and owner relationships. Component writes follow ordinary lexical rules. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
@@ -356,13 +365,13 @@ Prepare explicit value arguments once in written order, then evaluate requested 
 
 ## Knowhow constraints and free operations
 
-A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a `where` clause. It supplies no value type, storage, allocation authority or implicit receiver.
+A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
 The head and each free operation have independent [publication prefixes](Modules.md#selecting-knowhow-implementations).
 This applies to both a bodyless operation and its definition in an implementation block.
 A mark on either preserves the declared signature, callable-kind ceiling and family identity.
 
-An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `where` for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
+An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `∀[…]` clause for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
 
 At a constrained call, substitute the actual types and resolve the requirement in the selected module interpretation. Apply [reductions before choosing implementations and derivations only as a fallback](#knowhow-relations). Among ordinary implementations, check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
 
@@ -373,19 +382,19 @@ The generic body binds the free family in its definition world. Its named constr
 The author of any knowhow head can declare how to satisfy a demand for that head using another head. Write the demand on the left. The following declarations belong to a [library that defines `SealMatch`, `SameSeal` and `HasSerial`](../docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library). Two scans of one type use the same operation as a direct request for `SameSeal`. If an implementation of `SameSeal` is missing, the library can compare serial numbers.
 
 ```cod
-knowhow SealMatch[T,T] reduces to SameSeal[T] where [T] {
+knowhow SealMatch[T,T] reduces to SameSeal[T] ∀[T] {
     accepts = same_seal
 }
 
-knowhow SameSeal[T] defaults via HasSerial[T] where [T] {
+knowhow SameSeal[T] defaults via HasSerial[T] ∀[T] {
     proc same_seal(a:const T in L, b:const T in R) -> bool
-        where [const owner L, const owner R] {
+        ∀[const owner L, const owner R] {
         return serial(a) == serial(b)
     }
 }
 ```
 
-Both forms start with `knowhow` and an application of the left head. Follow it with exactly one of `reduces to` or `defaults via`, one application of the right head, an optional `where [T, …]` and the braced block. The outer clause binds type parameters only. Each must occur on the left and scopes over both applications and the block. Omit the clause for a closed rule. Operation definitions have their own ordinary declaration clauses. [Declaration ownership and visibility](Modules.md#publishing-knowhow-relations)
+Both forms start with `knowhow` and an application of the left head. Follow it with exactly one of `reduces to` or `defaults via`, one application of the right head, an optional `∀[T, …]` and the braced block. The outer clause binds type parameters only. Each must occur on the left and scopes over both applications and the block. Omit the clause for a closed rule. Operation definitions have their own ordinary declaration clauses. [Declaration ownership and visibility](Modules.md#publishing-knowhow-relations)
 
 Match the left pattern against the actual type arguments by identity. Expand synonyms and type family defaults. Match a bound variable to one type, a repeated variable to that same type, and a type application by its family and corresponding arguments. A brand retains its own identity. Numeric promotion, conversions and common storage never establish a match. Keep a demand pending when a generic substitution can still change which rule matches. In particular, two independent binders can receive the same type. A repeated variable in a rule tests an established identity. Matching the rule cannot impose that identity on the demand.
 
@@ -412,7 +421,7 @@ For `type B =: T`, derive from the visible implementation block as a unit. Resol
 | `Eq[String]` | `Eq[B]` | Both operands of `(==)` borrow B. A visible `Eq[B]` written for the brand takes precedence. |
 | `Comparable[String]` | `Comparable[B]` | Both parameters of `cmp` borrow B. Its result stays `Ordering`. |
 | A library's own `SameLength[String,String]` | `SameLength[B,B]` | Both explicit positions change together. The block supplies neither mixed direction. |
-| `CrossComparable[String,R] where [R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | A distinct R can still be a Rune array. For R equal to B, reduction requires `Comparable[B]`. |
+| `CrossComparable[String,R] ∀[R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | A distinct R can still be a Rune array. For R equal to B, reduction requires `Comparable[B]`. |
 
 Instantiate every operation's declared requirement with that head. The selected implementation supplies its actual kind and body under the [same call rules](#methods-of-a-nominal-brand). Prefer an explicit implementation for the same brand head over its derived counterpart. Ordinary conditional applicability, specificity and ambiguity rules continue to apply. [Separate selection of the head and operation](Modules.md#selecting-knowhow-implementations) still governs constrained and bare calls.
 

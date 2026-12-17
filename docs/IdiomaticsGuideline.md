@@ -193,7 +193,7 @@ Preserve early exits, value returns and returns from a single-brace supplied cal
 lexical caller. In a func or full-scope `{{ ... }}`, also check the tail that deletion would expose:
 
 ```cod
-func set_count(ref n:UInt64 in O) where [owner O] {
+func set_count(ref n:UInt64 in O) ∀[owner O] {
     n <- 1:UInt64;
     return
 }
@@ -280,6 +280,17 @@ must give identical text. Reparse a valid result to the same case items and cont
 misplaced-expression example, retain the offending bytes and diagnostic and still format the arms.
 An author can express the action as `_ -> { audit(); fallthrough }`. Introducing that control
 flow is an author edit.
+
+### Formatting generic clauses
+
+Use `∀[…]` for a [generic declaration clause](../spec/Source.md#generic-clause-introducers). The planned `ffe` formats both `forall [T]` and `∀[T]` as `∀[T]`. Keep a single space before the introducer when it follows the signature on the same line. Keep comments attached to their original occurrences. Preserve the order of all items.
+
+```cod
+func forall(x:T) -> T ∀[T] { return x }
+val answer <- forall(42) where [UInt64]
+```
+
+Only the declaration introducer normalizes. Preserve the identifier, call clause, type arguments and knowhow heads. Test a comment inside the declaration list and a nested callable signature. Check both input spellings for identical bindings on reparse and stable output on a second pass. A formatter cannot infer a missing introducer from a failed type application.
 
 ## Coverage review
 

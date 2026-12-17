@@ -230,7 +230,7 @@ H-584 selects this declaration shape:
 ```text
 func/proc name (ordinary parameters)
     yields YieldContract [ -> FeedbackContract ]
-    ordinary where/throws clauses
+    ordinary forall/throws clauses
     body-or-semicolon
 ```
 
@@ -238,7 +238,7 @@ func/proc name (ordinary parameters)
 
 The bounded syntax requires an independently declared yield contract, either on the definition or from an applicable already established declaration/expected generator contract. It introduces no bare untyped yields clause or discovery of generator status from incidental body syntax. Under H-584, omitted feedback means **void**, not inference from the consuming body. Explicit `-> void` is equivalent. Requiring a non-void feedback contract prevents accidental return requirements from a generator's incidental use of yield. Ordinary input defaults, named arguments and owner/type parameters keep their established rules. A declaration ending with a semicolon supplies the same complete yield/feedback contract as a definition.
 
-Callable-valued component contracts use type-position parentheses to separate their own arrows/throws/where clauses from the surrounding yield protocol. The grouping has no expression evaluation or value-category effect. It does not create a positional tuple or runtime group.
+Callable-valued component contracts use type-position parentheses to separate their own result arrows, checked departures and generic declaration clauses from the surrounding yield protocol. The grouping has no expression evaluation or value-category effect. It does not create a positional tuple or runtime group.
 
 ### Grouped callable contracts and protocol preservation
 
@@ -247,7 +247,7 @@ proc callbacks() yields (func(u64) -> u64) -> bool;
 proc exchanges() yields (func() -> u64) -> (func() -> bool);
 ```
 
-Callbacks yields one function value and expects bool feedback. Exchanges yields one function value returning u64 and expects a function value returning bool as feedback; exchanges itself still finishes void. Parenthesize a callable type used as an entire single yield or feedback contract, keeping any inner where/throws clauses inside the parentheses. An outer arrow or clause after the closing parenthesis belongs to the generator. This local grouping rule avoids a second precedence interpretation; it does not revise ordinary numeric/UoM/fraction type grammar or expression grouping.
+Callbacks yields one function value and expects bool feedback. Exchanges yields one function value returning u64 and expects a function value returning bool as feedback; exchanges itself still finishes void. Parenthesize a callable type used as an entire single yield or feedback contract, keeping any inner `∀` and `throws` clauses inside the parentheses. An outer arrow or clause after the closing parenthesis belongs to the generator. This local grouping rule avoids a second precedence interpretation; it does not revise ordinary numeric/UoM/fraction type grammar or expression grouping.
 
 A labelled schema retains its explicit field boundaries and each component's own type/mode/owner contract. Parentheses group a type, not the labels into a first-class value. Nested structural result schemas, positional tuples and extra payload storage permissions remain excluded under D-22.
 
@@ -260,10 +260,10 @@ Method selection still precedes body/receiver checking. A different yield/feedba
 Establish Y and F before checking the consuming loop body. Ordinary input/type/owner evidence can resolve parameters inside those contracts; an unresolved receiver, body tail or continue operand cannot supply missing evidence. Omitted feedback on a declaration is void, never a type variable to infer from the body. A definition that inherits an independently established protocol does not replace its declared F with void merely because it omits a repeated clause. Conflicting declarations reject under the ordinary callable rule.
 
 ```cod
-proc emit(x:T) yields T -> bool where [T];
+proc emit(x:T) yields T -> bool ∀[T];
 # Calling emit(7u64) establishes yielded u64 and bool feedback.
 
-proc unresolved(x:u64) yields u64 -> F where [F];
+proc unresolved(x:u64) yields u64 -> F ∀[F];
 for val n <- unresolved(7u64) { true }
 # Reject: the body cannot choose F for the selected generator.
 ```
@@ -296,7 +296,7 @@ A void-feedback yield can be used as a statement, but not as a value for `val re
 ```cod
 proc inspect_one(x:u64 in O)
     yields { count:u64, ref cell:u64 in O } -> void
-    where [owner O]
+    ∀[owner O]
 {
     yield(1u64 -> count, x -> cell);
     return;
@@ -410,13 +410,13 @@ Here consume must not retain a borrow beyond its admitted lifetime. Local and cu
 A receiving header does not replace the yielded target's actual owner with the caller's lexical owner. Under an already established input-owner contract, ordinary reference binding, target writes and independent bits reception need no new lending rule:
 
 ```cod
-proc twice(x:u64 in O) yields ref u64 in O where [owner O] {
+proc twice(x:u64 in O) yields ref u64 in O ∀[owner O] {
     yield(x);
     x <- 9u64;
     yield(x);
     return;
 }
-proc observe(x:u64 in O) where [owner O] {
+proc observe(x:u64 in O) ∀[owner O] {
     ref saved:u64 in O = x;
     for ref item = twice(x) { saved = item; }
     assert saved == 9u64;
@@ -434,11 +434,11 @@ The checker must preserve owner identity through cleanup, nested generators and 
 
 ### One fixed owner per borrowed yield component
 
-H-600 requires each ref/ptr yield component to have one statically established actual owner throughout one generator invocation. The corresponding loop control retains that owner across all its handoffs. Fresh logical control initialization does not create a new owner parameter at every iteration. Ordinary `where [owner O]` continues to bind once per callable invocation; no `yield owner` form is admitted.
+H-600 requires each ref/ptr yield component to have one statically established actual owner throughout one generator invocation. The corresponding loop control retains that owner across all its handoffs. Fresh logical control initialization does not create a new owner parameter at every iteration. Ordinary `∀[owner O]` continues to bind once per callable invocation; no `yield owner` form is admitted.
 
 ```cod
 proc visit_both(a:u64 in O, b:u64 in O)
-    yields ref u64 in O where [owner O]
+    yields ref u64 in O ∀[owner O]
 {
     yield(a);
     yield(b);
@@ -458,7 +458,7 @@ To produce independent scalar data from unrelated owners, declare a val yield co
 
 ```cod
 proc visit_values(a:u64 in A, b:u64 in B)
-    yields u64 where [owner A, owner B]
+    yields u64 ∀[owner A, owner B]
 {
     yield(a);
     yield(b);
@@ -504,7 +504,7 @@ The here relationship is instantiated for each actual generator invocation; type
 The same owner relation applies componentwise to borrowed labelled yields and nullable ptr yields; a null value still retains the selected invocation owner. Val reception copies only the scalar payload and may outlive that owner when its receiving storage does. A helper receiving item through an ordinary owner parameter can use the same live owner, subject to its access contract. This grants neither ownership of the activation nor authority to release/resize it as a region.
 
 ```cod
-proc observe(x:u64 in O) where [const owner O];
+proc observe(x:u64 in O) ∀[const owner O];
 proc use_cleanup() {
     for ref item = scratch() {
         {{ defer observe(item); }}  # Runs while scratch's activation is live.
@@ -893,11 +893,11 @@ For example, if a proc generator installs a temporary symbolic value before yiel
 Separating call eligibility does not remove the body from the whole for operation's effect, initialization or lifetime analysis. It may mutate shared explicit targets before generator execution resumes:
 
 ```cod
-func reread(x:u64 in O) yields u64 where [owner O] {
+func reread(x:u64 in O) yields u64 ∀[owner O] {
     yield(x);
     yield(x);
 }
-proc advance(x:u64 in O) where [owner O] {
+proc advance(x:u64 in O) ∀[owner O] {
     for val n <- reread(x) {
         x <- n + 1u64;
     }

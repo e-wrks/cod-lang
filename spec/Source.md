@@ -19,13 +19,21 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - `#` begins a line comment outside a literal. `//` is reserved for the fixed-width fraction syntax. A line break between tokens has the same grammatical role as horizontal whitespace. Inside a multiline string the line break is content.
 - Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions.
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
-- Use `where […]` for a declaration's binders and requirements and for an invocation's explicit generic arguments. The preceding declaration or call determines the role. A braced or unbracketed clause is invalid. [Declarations and calls](Calls.md#declaration-and-call-clauses)
+- Use `forall […]` or `∀[…]` for a declaration's binders and requirements. Use `where […]` for an invocation's explicit generic arguments. Each clause requires its own introducer and a nonempty bracketed list. [Declaration and call clauses](Calls.md#declaration-and-call-clauses)
 - **Proposed result prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. No new reserved word is needed.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
 
 After the closing bracket of a knowhow head, `reduces to` and `defaults via` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
+
+### Generic clause introducers
+
+Read the complete word `forall` contextually in the declaration clause position before `[`. In a name position it remains an ordinary identifier. After a result arrow, a type named `forall` can take its own type arguments. For example, `func forall(x:T) -> T forall [T] { return x }` names a function and declares T. In `forall(42) where [UInt64]` the first word names that function. In an expression using a table named forall, `forall[i]` is an indexed read. The token `∀` (U+2200) introduces the same clause. It has no operator family or precedence. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
+
+A bare bracket group never declares parameters in a generic clause position. Consume the result type with its own type arguments first. In `export const func dict[K,V].len() -> UInt64 [K,V]`, the result is written as `UInt64[K,V]`. Diagnose the invalid type application there. Replacing the space with a newline or comment preserves that parse. Never retry a failed type application as a declaration. Write `-> UInt64 ∀[K,V]` to declare the parameters. [Dictionary example](../design/DomainLanguageDesign.md#brackets-in-generic-type-heads)
+
+Reject `where` introducing a declaration and `forall` or `∀` introducing call arguments. Point to the misplaced introducer and suggest the correct form. Reject a missing introducer even where the brackets cannot extend a type. Retain later independent diagnostics. An empty, unbracketed or braced list is invalid. Braces around the body and default expressions retain their roles.
 
 ## Type literals
 

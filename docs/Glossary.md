@@ -149,6 +149,8 @@ A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand
 
 #### Generic calls and implementations
 
+A [generic declaration clause](../spec/Calls.md#declaration-and-call-clauses) such as `∀[T]` (also written `forall [T]`) introduces parameters and can state requirements. A **call clause** such as `where [UInt64]` supplies explicit arguments. In `identity(42) where [UInt64]`, the caller supplies UInt64 for T. Inference can fill omitted slots. Keep the brackets of type family and knowhow applications with their heads.
+
 Consider [`compare_pair(shipping.parcel, warehouse.limit)`](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L27). The [helper](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod) calls `relation(a,b)`, a selected spelling of `cross_cmp`. A [name/identity alias](#three-kinds-of-aliasing) preserves the operation's identity. These questions can arise together.
 
 | Judgment | Question for this caller |

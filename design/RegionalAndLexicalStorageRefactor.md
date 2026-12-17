@@ -56,7 +56,7 @@ H-437 requires the compiler to track every `in o` declaration and arrange shared
 A logical owner context denotes the actual owner and supplies the address-resolution information required by admitted representations. References proven to share that owner reuse this information; each still supplies its own target/place information and access/initialization facts. This is a sharing requirement, not a mandatory heap descriptor, global registry, numeric owner-ID format, fat pointer or exact ABI. Static facts may erase owner data or pass it once for a group of parameters/captures. Metadata may be split across a frame/environment and direct hidden arguments when that preserves the same obligations. Same-owner ADT fields reuse their containing owner association; regional relative edges gain no per-edge owner record. The compiler need not emit a runtime owner check on every access when static evidence already establishes the required facts.
 
 ```text
-proc add_into(dst:u64 in O, src:const u64 in O) where [owner O] {
+proc add_into(dst:u64 in O, src:const u64 in O) ∀[owner O] {
     ref again:const u64 in O = src;
     dst <- dst + again;
 }
@@ -81,7 +81,7 @@ Acceptance compares many references to one owner with references to several owne
 ## Owner-qualified construction
 
 The allocation-access rule applies to lexical and regional owners. A signature
-can declare `where [owner O]` when an input borrows a writable target in O or
+can declare `∀[owner O]` when an input borrows a writable target in O or
 when an independently established result contract returns a reference or
 action receiver in O. Each is enough to declare the allocation requirement.
 For an action result, its outer `in O` names the receiver owner. An owner
@@ -121,22 +121,22 @@ declares a readonly result there. Ordinary ADT placement rules apply.
 ```text
 data Node { value:u64, ptr next:Node }
 proc prepend(ptr head:Node in O, n:u64)
-    -> ref Node in O where [owner O] {
+    -> ref Node in O ∀[owner O] {
     return make Node in O { value <- n; next = head; };
 }
 
 data ShipmentReport { number:UInt64, }
 proc draft_report(source:const ShipmentReport in O)
-    -> ref const ShipmentReport in O where [owner O] {
+    -> ref const ShipmentReport in O ∀[owner O] {
     return make ShipmentReport in O { number <- source.number };
 }
 
-proc update_only(x:u64 in O) where [const owner O] {
+proc update_only(x:u64 in O) ∀[const owner O] {
     x <- 9u64;                  # Allowed: existing target is writable.
     # make u64 in O             # Rejected: O has no allocation access.
 }
 
-proc inspect(x:const u64 in O) -> val u64 where [const owner O] {
+proc inspect(x:const u64 in O) -> val u64 ∀[const owner O] {
     return x;
 }
 # Replacing inspect's const owner O with owner O rejects its signature.
@@ -272,7 +272,7 @@ Another lexical scope is also an other-owner case. Its representation may refer 
 Schematic CoD shows why a reference's contents may need different transport even though the referent is unchanged:
 
 ```text
-proc use_outer(x:u64 in O) where [owner O] {
+proc use_outer(x:u64 in O) ∀[owner O] {
     ref q:u64 in O = x;
     q <- 2u64;
 }
@@ -366,7 +366,7 @@ Verify a forced base change after destination selection, then use an existing bo
 H-430/H-431 establishes explicit consuming replacement and ordinary owned-parameter cleanup. H-432 proposes one lossless intrinsic for both growth and shrinkage. The current candidate signature is:
 
 ```text
-func resize(r:own region:R, new_cap:u64) -> own region:R where [R]
+func resize(r:own region:R, new_cap:u64) -> own region:R ∀[R]
 ```
 
 The schematic signature makes the requested capacity explicit; exact generic/parameter spelling remains subject to source integration. This proposed operation consumes cleanup responsibility for its input and returns a replacement on success. Ordinary allocation can instead grow the backing under the continuing owner. This is a design contract under review, not current parser/compiler support.
@@ -459,7 +459,7 @@ The seed can return the selected whole view in this example from an admitted lex
 
 ```text
 data Node { value:u64, ptr next:Node }
-proc next_of(n:Node in O) -> ptr Node in O where [owner O] {
+proc next_of(n:Node in O) -> ptr Node in O ∀[owner O] {
     return n.next;
 }
 ```
