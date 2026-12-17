@@ -101,7 +101,7 @@ Declare one or more sets before `proc` or `func`. The optional `∃` marks the e
     action read:[-> [const owner N within S] ref const Tree in N]
         with Parsing in G)
     -> [const owner R within S] Parsed[B,R]
-    where [const owner B, const owner G]
+    ∀[const owner B, const owner G]
 ```
 
 | Form | Meaning in the proposal |

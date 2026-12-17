@@ -378,6 +378,8 @@ This proposal extends [H-417](RegionalOwnership.md#pointer-variables-and-owner-g
 
 ## Carrying an owner set through a reader
 
+The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs.
+
 The [private adapter](https://github.com/e-wrks/cod-seed/blob/f0687eaa17aaf78cdb4a9dc103f7dea69a98c93b/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod#L55-L67) calls a niladic parser for a scalar and builds a view around an independently supplied tree. Let the reader deliver the tree itself. The wrapper still knows the owner B of the input bytes. It needs the reader's whole bound to describe the root in its new result.
 
 Use the adapter's Tree with first and past offsets and the [four-component Parsed view](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/design/ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. The examples combine the [owner set proposal](../spec/Calls.md#owner-set-parameters) with the separate [action capability experiment](https://github.com/e-wrks/cod-lang/pull/72). They omit checked departures.
@@ -387,7 +389,7 @@ Use the adapter's Tree with first and past offsets and the [four-component Parse
     action read:[-> [const owner N within S] ref const Tree in N]
         with Parsing in G)
     -> [const owner R within S] Parsed[B,R]
-    where [const owner B, const owner G] {
+    ∀[const owner B, const owner G] {
     const ref t = read()
     return { bytes -> source, t -> root, t.first -> first, t.past -> past }
 }
@@ -422,7 +424,7 @@ For the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/b39dc50
     action lhs:[-> [const owner L within S] ref const T in L] with M in G,
     action rhs:[-> [const owner R within S] ref const T in R] with M in G)
     -> action[-> [const owner N within S] ref const T in N] with M in G
-    where [T, owner G]
+    ∀[T, owner G]
 ```
 
 **Which operation binds each name?** The prefix declares S for the whole operation. Both input contracts contribute to it at call checking. L and R belong to the respective child results. Constructing the composite selects no tree. Its invocation binds N on each success.
@@ -456,7 +458,7 @@ For a with exact X and ab with bound `(X,Y)`, both `a <|> ab` and `ab <|> a` col
     action lhs:[-> [const owner L within S] ref const T in L] with M in G,
     action rhs:[-> [const owner R within U] ref const T in R] with M in G)
     -> action[-> [const owner N within U] ref const T in N] with M in G
-    where [T, owner G]
+    ∀[T, owner G]
 ```
 
 | Expression | Possible successful tree owners | Why |

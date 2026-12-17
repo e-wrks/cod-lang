@@ -52,7 +52,7 @@ A fresh materialized target belongs to the receiving declaration’s enclosing l
 
 ### Declaring the result
 
-Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix after the arrow qualifies the result. In `const owner N within (X,Y)`, the bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
+Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `∀` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
 
 Under the [owner set proposal](Calls.md#owner-set-parameters), a result can use a bound established by the enclosing operation. For example, `∃[owner set S] proc parse` collects S from its reader. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
 
