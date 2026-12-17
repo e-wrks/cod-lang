@@ -63,6 +63,14 @@ The constant bodies expose which method ran without demanding an operation in th
 
 The [22-case driver](https://github.com/e-wrks/cod-effects/blob/a1e4a3d/papers/examples/CapabilitySelection.sh) separates the observed baseline from these predictions. Run the same comparisons on conditional implementations of a single head, with real forwarded operations as well as markers. Change import order, reverse the declarations and hide one implementation behind a private import. A second head with the same spelling must remain unrelated. A missing prerequisite and competing best implementations need distinct diagnostics.
 
+### Which changes can affect the choice?
+
+Declare the route family once. At two calls in the same program expose the same family, E and C evidence, and operand types. Spell the family `route` at one use and select it as `classify` with `using` at the other. With E and EC offered, both calls should choose EC. With just E and C offered separately, both should report ambiguity. Trace the same canonical methods and proofs through both spellings. Report the name the caller wrote and the defining identity.
+
+Now give only one interpretation the applicable EC method through a permitted extension. That interpretation should choose EC while the unchanged E and C pair remains ambiguous. Resolve the [module selections](../spec/Modules.md#public-selectors) before comparing the methods. The fused world preserves each decision. Reusing a decision just because the family name or identity matches would lose this distinction.
+
+The [ordinary fee caller](https://github.com/e-wrks/cod-lang/blob/ba6f5ca/design/ParameterUnification.md#one-selection-rule-in-the-module-world) exposes the converse failure. How the compiler retrieved a signature changed which owner checks ran. Establish a common applicability and selection rule before extending it with constraint specificity. Keep the difference between an unavailable implementation and incomplete compiler evidence visible.
+
 ### Why compare declared sets?
 
 The [v0.4.0 rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) rejects identical positional signatures. The experiment permits a narrow exception for distinct declared constraints. It can express a general method with no requirements, a method requiring E, and a method requiring both E and C. An unrelated C method needs an explicit joint case if both specializations should coexist without ambiguity.
