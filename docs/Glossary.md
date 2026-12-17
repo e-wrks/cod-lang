@@ -183,6 +183,14 @@ An **actual owner** is the particular scope, region or other owning resource tha
 
 [Owner roles](../spec/Regions.md#root-access-and-owner-roles) · [Allocation authority](../spec/Storage.md#owner-qualified-construction) · [Owner constness and allocation](../design/RegionalOwnership.md#owner-constness-and-allocation) · [Lexical owner](#in-here) · [Native handles](../spec/NativeInterop.md#native-handles)
 
+#### Existential owner binder
+
+**Proposed terminology.** In `-> [const owner N within (X,Y)] ref const Tree in N`, N is an **existential owner binder**. A successful return establishes one actual owner for N. The **owner set** consists of the possible actual owners denoted by X and Y. The **owner set bound** `within (X,Y)` requires the selected owner to belong to that set. Two calls with the same bound can deliver loans from different owners.
+
+A **virtual owner** introduced on reception names the selected actual owner even when the caller knows only its bound. Its identity stays fixed for the lifetime of that binding. A test such as `N1 is N2` can establish that two bindings denote the same actual owner on a particular path.
+
+[Result contract](../spec/ResultsAndCleanup.md#bounded-existential-owners) · [Owner identity tests](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
+
 #### Structural and nominal regions
 
 A **structural region** matches a required set of roots and may supply others. An opaque **nominal region** (`region type`) matches by declared identity and exposes operations in place of CoD roots.

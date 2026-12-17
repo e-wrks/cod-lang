@@ -46,6 +46,33 @@ In the tables, V() delivers an independent scalar of type T and B() delivers a b
 
 A fresh materialized target belongs to the receiving declaration’s enclosing lexical owner. A later rebind needs an existing target in the same fixed owner. Nullable pointer reception preserves null without a read. A target read requires presence, initialization and sufficient access. A bits transfer produces an independent value. A receiving declaration cannot repair an escaping borrow.
 
+## Bounded existential owners
+
+**Proposal for [#77](https://github.com/e-wrks/cod-lang/issues/77).** A parser can return a loan of either a cached tree or a newly parsed tree from a different live owner. The caller receives the selected owner along with the loan. [Reader and counterexamples](../design/ParameterUnification.md#when-the-result-chooses-its-owner)
+
+### Declaring the result
+
+Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
+
+Each binder scopes over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
+
+Keep the owner, target and access together through forwarding, backing movement and cleanup. Publish them only on successful delivery. The prefix transfers no ownership, grants no allocation authority and cannot preserve a loan into departing storage. It introduces no implicit common owner for ordinary reference joins.
+
+### Receiving and testing an owner
+
+In `const ref a:const Tree in N1 = select(flag, pair)`, a fresh N1 names the actual owner delivered for the existential binder. The name becomes available with a and stays fixed in its scope. Omitting `in N1` leaves the owner unnamed with the same obligations. Separate receptions introduce independent identities that may turn out to be equal.
+
+**One identity per binding.** Each owner binding, including a [virtual owner](../docs/Glossary.md#existential-owner-binder) introduced by existential reception, denotes one fixed actual owner throughout that binding's lifetime in each execution. Reusing N1 requires static proof at the binding site that the supplied loan has that actual owner. Equal owner sets alone do not prove this. Reception inserts no implicit runtime check. [Examples and rationale](../design/ParameterUnification.md#when-an-owner-name-is-already-in-scope)
+
+**Diagnosing a repeated owner.** Reject unproved reuse at the new `in N1` and point to the binding that established N1. Keep the original binding valid and report later independent errors. [Example diagnostics](../design/ParameterUnification.md#diagnosing-a-repeated-owner)
+
+* If the owners are provably distinct on this path, report that the target belongs to a different owner. Identify the evidence that proves the conflict.
+* If equality is unknown, explain why the checker cannot prove it and how the selections could differ. Suggest omitting the owner name for independent use or binding a fresh name and testing identity before an operation that requires a shared owner.
+
+For owner names, [`is` and `is not`](Source.md#symbolic-tokens-and-operations) test actual owner identity. Use the resulting equality or inequality on the paths where it holds, including the reached operand of a short-circuit expression and paths remaining after an early exit. A join retains only facts established on every incoming path. An equality can discharge a repeated owner requirement. It proves neither target identity nor additional access. With N1 bounded by X and Y, `N1 is not X` establishes that N1 is Y on the true path.
+
+Require the actual owner to remain live at every use. Without a narrower proof, use the intersection of the guaranteed live ranges of all possible owners. A test while the loan is valid can narrow those possibilities. A proof of `N1 is X` permits forwarding under X if the selected target and access also survive. No test revives an invalid loan or extends an owner's lifetime.
+
 ## Deferred registration and execution
 
 For a deferred invocation, fix its generic arguments and placement at registration with the call. The selected owner must live through the deferred use. A call written inside a deferred block follows the ordinary placement rules when the block runs.
