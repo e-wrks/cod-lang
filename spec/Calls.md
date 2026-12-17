@@ -90,24 +90,37 @@ The binder determines the reading of `rest:R...`. When the generic declaration b
 
 ## Owner set parameters
 
-**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A generic reader can preserve the possible owners of a borrowed tree when it adds a source and offsets to the result. Write `owner set S` in a declaration's [`where` clause](#declaration-and-call-clauses) to bind a finite, nonempty set of possible actual owners. S is one generic parameter of kind [owner set](../docs/Glossary.md#owner-set-parameter). The number of members has no effect on its position. [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
+**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A parser can preserve a reader's possible tree owners when adding source bytes and offsets to the result. Choice can combine the bounds of two readers and return an action for later use. Both operations need a name for a finite, nonempty [owner set](../docs/Glossary.md#owner-set-parameter). [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
 
 ### Forms and matching
 
+Try declaring the sets in the operation's own [existential result qualifier](ResultsAndCleanup.md#declaring-the-result). The spelling and scope extension are provisional.
+
+```cod
+proc parse(bytes:const SourceBytes in B,
+    action read:[-> [const owner N within S] ref const Tree in N]
+        with Parsing in G)
+    -> [owner set S, const owner R within S] Parsed[B,R]
+    where [const owner B, const owner G]
+```
+
 | Form | Meaning in the proposal |
 | --- | --- |
-| `where [owner set S]` | Introduce S in the generic declaration. The usual scope, name and position rules apply. |
-| `within (X,Y)` | Bound a [result owner](ResultsAndCleanup.md#bounded-existential-owners) by the listed owners. A list can contain a single owner. |
-| `within S` | Use the whole set bound to S. |
-| `within (S \| U)` | Use the union of the established sets S and U. |
-| `parse(input, read) where [(X,Y) -> S]` | Supply one owner set argument by label. The comma inside the parentheses separates members of that set. |
-| `parse(input, read) where [B,S,G]` | Forward S positionally between two owner arguments in the example signature. |
+| `-> [owner set S, owner set U] action[…]` | Introduce S and U for this operation. The returned action can use both bounds. |
+| `-> [owner set S, const owner R within S] Parsed[B,R]` | Establish S for parse. A successful return supplies the actual owner R of the root. |
+| `within (X,Y)` | Bound an owner by a nonempty list of established owners. |
+| `within S` | Use the whole bound S. |
+| `within (S \| U)` | Use the union of the established bounds. |
 
-An owner set argument can be an in-scope set parameter, a nonempty parenthesized list of established owners, a single owner lifted to its singleton, or a parenthesized union. Use `|` between two or more established operands in a union. Each operand can be a set parameter, a single owner or a nonempty owner list. Ignore order and repetitions. An empty list, an unbound name or an operand of the wrong kind is an error at its use. [Source forms](Source.md#delimiters-and-literals)
+**Scope.** Collect the set declarations of the enclosing operation before resolving its signature. Each set name is in scope in bounds in the input contracts, the result qualifier, the result type and the body. In parse, S relates the input and output even though the declaration follows the input list. N belongs only to read's result. R belongs only to the result of parse. A singleton bound may prove the identity of a future result without executing the action. Reject duplicate declarations and references that let an invocation-local owner escape its scope.
 
-**Matching the whole bound.** For each candidate, a formal action result bounded by an unconstrained S can bind S directly to the bound of the supplied action's public result. An exact result owner O supplies the singleton containing O. Preserve possible owners even if a particular implementation always chooses one of them. Match the other requirements, including the result mode, nominal type, target access, lifetime, capability and checked departures, independently.
+**Call interface.** A set declaration contributes no position or label to the [call clause](#declaration-and-call-clauses) of the operation or any nested action. Only B and G have slots in parse. Reject a label targeting S even if the proposed argument agrees. Point to the label and explain that the operation determines the bound. Renaming S consistently preserves the call interface. This proposal gives no `where [owner set S]` form.
 
-**Union.** Establish S and U independently before forming `(S | U)`. An occurrence under union can check an established substitution. It cannot determine a partition or infer a missing operand by subtraction. A parameter with no independent source needs an explicit argument. Identify the unresolved parameter and its occurrence in the union. A union supplies no preference in overload selection.
+**Matching the whole bound.** For each candidate, map arguments to formals and collect the constraints on its sets. For a single direct occurrence of `within S` in an input action's result, establish S as that action's entire published bound. An exact O supplies the singleton containing O. Use the published guarantee even if a particular implementation always selects one member. The receiving type cannot choose S. Check the other requirements, including result mode, nominal type, access, lifetime, capability and departures, independently.
+
+**Result.** Substitute the established bounds into the public result contract. A client can use the resulting guarantee through subsequent calls without access to the operation's set names. The operation must check every normal delivery against that contract. No runtime set value or choice of an actual member is required to construct an action.
+
+**Union.** Establish S and U independently before forming `(S | U)`. Use `|` between two or more established sets or owners, lifting an owner to its singleton. Ignore order and repetitions. Reject an empty list, unbound name or wrong kind at its use. An occurrence under union can check an established substitution. It cannot determine a partition or infer a missing operand by subtraction. Diagnose a set with no direct source at the declaration and point to the unresolved bound. A union supplies no preference in overload selection. [Source forms](Source.md#delimiters-and-literals)
 
 ### Membership and inclusion
 
@@ -119,7 +132,7 @@ On a failed check, point to the argument or delivery that lacks evidence. Identi
 
 S cannot serve as the owner in `in S`, an allocation destination or an operand of an owner identity test. A successful reception can name one actual owner for an identity test. A set supplies no [allocation grant](Storage.md#owner-qualified-construction), transfer or lifetime extension. A program requiring a shared owner must still establish [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
 
-**Open comparison.** The direct cases above have one independent source for each inferred set. [Multiple producers for one set parameter](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s) raise a separate inference question. The proposal introduces no general solver for set equations.
+**Open comparison.** When [two producers constrain the same S](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s), compare requiring equal published bounds with computing their least common bound. Neither operand has priority. There is no additional call slot or general solver for set equations.
 
 ## Incoming bindings and checked departures
 

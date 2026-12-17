@@ -193,7 +193,7 @@ A **virtual owner** introduced on reception names the selected actual owner even
 
 #### Owner set parameter
 
-**Proposed kind.** `owner set S` binds a finite, nonempty set of possible actual owners as one generic argument. In `[const owner N within S]`, S names the bound and N names the one owner selected on a successful delivery. For example, a reader can preserve S when it turns a tree loan into a parse result. The union `(S | U)` admits the members of either bound. The same set can bound two independent selections without identifying their owners.
+**Proposed kind.** In `-> [owner set S, const owner R within S] Parsed[B,R]`, S names a finite, nonempty set of possible actual owners. The operation's result qualifier declares S. Its scope includes the input contracts that constrain it. Matching the call establishes the bound without a caller-supplied generic argument. Each successful delivery establishes one actual owner R in that bound. The union `(S | U)` admits the members of either bound. The same set can bound two independent selections without identifying their owners.
 
 An ordered pack of owner declarations would preserve binder positions, labels and per-role permissions. A set bound ignores order and repeated identities and confers no access or allocation authority. [Generic matching](../spec/Calls.md#owner-set-parameters) · [Existential owner binder](#existential-owner-binder)
 
