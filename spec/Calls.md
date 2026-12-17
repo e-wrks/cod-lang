@@ -54,11 +54,11 @@ Use contextual `with` after the invocation signature, before `throwing` and `in`
 ```cod
 action parse:[
     view Context[S,P,N] -> Parsed[S,N]
-    where [const owner S, owner P, owner N]
+    ∀[const owner S, owner P, owner N]
 ] with Parsing in G = reader
 ```
 
-Try the inner `where` as a declaration of owner parameters scoped to this invocation signature. Its binders are visible in its inputs and result. Bind them afresh on every invocation, including a nested call on the same receiver. An enclosing signature can still supply fixed owners. In a factory, the `where` following its result belongs to the factory. Constructing or storing an action neither binds future owners nor acquires their authority.
+The inner [generic declaration clause](https://github.com/e-wrks/cod-lang/blob/ea49095e0877fc0f3da9f057043194ee78b6670c/spec/Calls.md#declaration-and-call-clauses) introduces owner parameters for this invocation signature. Both `forall […]` and `∀[…]` are valid. Require the introducer even in an inner signature. Its binders are visible in its inputs and result. Bind them afresh on every invocation, including a nested call on the same receiver. An enclosing signature can still supply fixed owners. In a factory, the `∀` following its result belongs to the factory. Constructing or storing an action neither binds future owners nor acquires their authority.
 
 * **Calling.** Infer the invocation’s actuals or check [explicit arguments](#explicit-arguments-of-an-action-invocation) against the exposed binders. Preserve their role dependencies and public labels. An invocation cannot replace G, reopen a hidden implementation or manufacture [allocation authority](Storage.md#owner-qualified-construction).
 * **Compatibility.** Require the selected target to serve every owner substitution admitted by the public signature. A target fixed to one owner cannot satisfy a role that the caller is free to vary. Preserve equalities, access, placement, lifetimes, modes and exits. Separate roles may receive the same actual owner without merging their authority. Apply the same checks through a field and an imported result.
@@ -91,7 +91,7 @@ A transparent relay preserves the published names and order. A separately declar
 
 #### Structural parameters for an invocation
 
-**Provisional extension of [formal parameter packs](#formal-parameter-packs).** Compare the following declarations with a helper that repeats an application's concrete signature. In `action[P... -> A where [W...]] with M throwing X in G` the enclosing helper binds the following parameters.
+**Provisional extension of [formal parameter packs](#formal-parameter-packs).** Compare the following declarations with a helper that repeats an application's concrete signature. In `action[P... -> A ∀[W...]] with M throwing X in G` the enclosing helper binds the following parameters.
 
 | Declaration | What the helper binds |
 | --- | --- |
@@ -118,7 +118,7 @@ Any executable identity actually stored in a lexical or regional [graph node](Re
 
 #### Head prerequisites and implementation environments
 
-A [knowhow head](#knowhow-constraints-and-free-operations) may state prerequisites on its parameters in `where […]`. For example, `knowhow Parser[M] where [Monad[M], Alternative[M]]` requires both implementations. A consumer given `Parser[M]` can use both, subject to ordinary operation visibility. The converse does not follow. This is a prerequisite on the declaration, distinct from a conditional implementation or a [fallback derivation](#knowhow-relations). Reject circular prerequisites. Keep checking the full signatures and operation identities of implementations.
+A [knowhow head](#knowhow-constraints-and-free-operations) may state prerequisites on its parameters in `∀[…]`. For example, `knowhow Parser[M] ∀[Monad[M], Alternative[M]]` requires both implementations. A consumer given `Parser[M]` can use both, subject to ordinary operation visibility. The converse does not follow. This is a prerequisite on the declaration, distinct from a conditional implementation or a [fallback derivation](#knowhow-relations). Reject circular prerequisites. Keep checking the full signatures and operation identities of implementations.
 
 Only an **implementation block** may write `with (@s, @t)` after its applied head. The list names incoming dynamic symbols for invoking the actions it presents. It neither installs the symbols nor captures their current values. Resolve canonical identities through aliases. For one demand in one selected interpretation require a unique implementation. A different prerequisite head is a different demand. The checker cannot choose among implementations by looking at which symbols happen to be installed.
 
@@ -155,13 +155,13 @@ The invocation can supply generic arguments with one `where [actual, …]` immed
 
 The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
 
-**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract wherever the corresponding argument forms are admitted. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither. The [action proposal](#explicit-arguments-of-an-action-invocation) applies the same rules to the exposed invocation signature.
+**Binder positions.** Read the invoked signature's `∀` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `∀[Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `∀[A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
 
 **Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
 
 Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
 
-Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) count each exposed invocation binder, including those in an inferred public signature. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
+Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) count each exposed invocation binder, including those in an inferred public signature. Its order and labels are public under the [ordinary matching rules](#explicit-arguments-of-an-action-invocation). The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
 
 ## Forwarded lexical placement
 

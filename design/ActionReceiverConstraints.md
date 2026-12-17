@@ -2,6 +2,8 @@
 
 **Private experiment** · [Language question #71](https://github.com/e-wrks/cod-lang/issues/71) · [Calls](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Library signatures](../spec/libraries/Monad.md#proposed-capabilities-for-composition) · [Joint research question](https://github.com/e-wrks/cod-effects/issues/27)
 
+The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs.
+
 ## One grammar, fresh owners on each call
 
 The [first choice trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) ran one imported choice at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [later reader](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-owner-supplies-a-result) delivered three independent fields and a six-word view in separate calls. The [imported choice](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod) still used a one-word payload. These observations cover different paths.
@@ -22,7 +24,7 @@ view Parsed[owner S, owner N] {
 }
 
 proc read(view ctx:Context[S,P,N]) -> Parsed[S,N]
-    where [const owner S, owner P, owner N];
+    ∀[const owner S, owner P, owner N];
 ```
 
 Give a concrete receiver's call operator the same inputs, result and binders. Compare direct procedure and receiver calls with the following action use.
@@ -30,7 +32,7 @@ Give a concrete receiver's call operator the same inputs, result and binders. Co
 ```cod
 action parse:[
     view Context[S,P,N] -> Parsed[S,N]
-    where [const owner S, owner P, owner N]
+    ∀[const owner S, owner P, owner N]
 ] with Parsing in G = reader
 
 view first := parse(one)
@@ -54,10 +56,10 @@ A grammar author selects a reader before starting a session. On one run the auth
 ```cod
 proc pick(useA:bool,
     action a:[view Context[S,P,N] -> Parsed[S,N]
-              where [owner N, const owner S, owner P]] with Parsing in G,
+              ∀[owner N, const owner S, owner P]] with Parsing in G,
     action b:[view Context[S,P,N] -> Parsed[S,N]
-              where [owner N, owner P, const owner S]] with Parsing in G)
-    where [const owner G] {
+              ∀[owner N, owner P, const owner S]] with Parsing in G)
+    ∀[const owner G] {
     if (useA) { return a }
     return b
 }
@@ -71,15 +73,15 @@ The [factory author chooses the public order](../spec/Calls.md#public-binder-nam
 1  Cannot infer the generic parameter order of the action returned by pick.
 7  return a    The second generic argument binds S (source). The order is N, S, P.
 8  return b    The second generic argument binds P (scratch). The order is N, P, S.
-   Declare the returned action before pick’s outer where [const owner G].
-   Choose the order callers should use in the action’s inner where clause.
+   Declare the returned action before pick’s outer ∀[const owner G].
+   Choose the order callers should use in the action’s inner ∀ clause.
 ```
 
 Either order can serve both implementations. Avoid a fix that silently chooses the first one. For an author who wants N, S, P, insert this result before the outer clause.
 
 ```cod
 -> action[view Context[S,P,N] -> Parsed[S,N]
-          where [owner N, const owner S, owner P]] with Parsing in G
+          ∀[owner N, const owner S, owner P]] with Parsing in G
 ```
 
 Check each delivery against these rigid roles. The private order of a compatible implementation can differ. Try each call with a fresh second context.
@@ -105,7 +107,7 @@ The positional g belongs to the factory. The ordinary argument two supplies the 
 A reader can expose a single owner even when it uses that role twice.
 
 ```cod
-action inspect:[view Roots[L,L] -> UInt64 where [const owner L]] with Parsing in g = counter
+action inspect:[view Roots[L,L] -> UInt64 ∀[const owner L]] with Parsing in g = counter
 val count <- inspect(together) where [red]
 val again <- inspect(together) where [red -> L]
 ```
@@ -123,9 +125,9 @@ An application wants `keep(keep(parse))` before either session exists. A helper 
 Try [structural parameters](../spec/Calls.md#structural-parameters-for-an-invocation) in the same fused program. This provisional helper requires no Monad or parser operations.
 
 ```cod
-export proc keep(action x:[P... -> A where [W...]] with M throwing X in G)
-    -> action[P... -> A where [W...]] with M throwing X in G
-    where [owners W..., P..., result A[W...], M, X, const owner G] {
+export proc keep(action x:[P... -> A ∀[W...]] with M throwing X in G)
+    -> action[P... -> A ∀[W...]] with M throwing X in G
+    ∀[owners W..., P..., result A[W...], M, X, const owner G] {
     return x
 }
 ```
@@ -146,7 +148,7 @@ view Roots[owner L, owner R] {
     const ref after:const Tree in R,
 }
 data Comparison[owner G] {
-    action select:[view Roots[L,R] -> Roots[L,R] where [const owner L, const owner R]]
+    action select:[view Roots[L,R] -> Roots[L,R] ∀[const owner L, const owner R]]
         with Parsing in G,
 }
 ```
@@ -160,10 +162,10 @@ Start with the same two readonly roots and keep the binder order fixed.
 ```cod
 proc chooseRoots(useA:bool,
     action a:[view Roots[L,R] -> Roots[L,R]
-              where [const owner L, const owner R]] with Parsing in G,
+              ∀[const owner L, const owner R]] with Parsing in G,
     action b:[view Roots[U,V] -> Roots[U,V]
-              where [const owner U, const owner V]] with Parsing in G)
-    where [const owner G] {
+              ∀[const owner U, const owner V]] with Parsing in G)
+    ∀[const owner G] {
     if (useA) { return a }
     return b
 }
@@ -181,11 +183,11 @@ Keep the signature of a fixed. In each row b returns its input roles in the same
 | `Roots[L,R]` | R, L | Names agree by role. Require a declaration for the order. |
 | `Roots[R,L]` | L, R | The written lists agree. The first role is L in a and R in b. Require a declaration. |
 
-Reordering independent binders while preserving their uses requires a binder permutation beyond α-renaming. To accept both deliveries, insert the result before the factory’s outer `where [const owner G]`.
+Reordering independent binders while preserving their uses requires a binder permutation beyond α-renaming. To accept both deliveries, insert the result before the factory’s outer `∀[const owner G]`.
 
 ```cod
 -> action[view Roots[Before,After] -> Roots[Before,After]
-          where [const owner Before, const owner After]] with Parsing in G
+          ∀[const owner Before, const owner After]] with Parsing in G
 ```
 
 Let pair borrow from red and blue in that order. The proposed positional and labeled calls agree through a [transparent relay](#forwarding-the-invocation-contract).
@@ -301,7 +303,7 @@ export proc twice(action x:[-> A] with M throwing X in G,
                   action k:[A -> B] with M throwing Y in G,
                   action h:[B -> C] with M throwing Z in G)
     -> action[-> C] with M throwing X | Y | Z in G
-    where [M, A, B, C, X, Y, Z, Monad[M], owner G] {
+    ∀[M, A, B, C, X, Y, Z, Monad[M], owner G] {
     return x >>= k >>= h
 }
 ```
@@ -332,9 +334,9 @@ Make the library own choice, sequencing, the live parser context and rejection b
 The head can require other capabilities without knowing the symbols of a particular implementation. The following signatures suppress checked departures. The implementation fragments show the two alternative headers for the **same** body in separate trials.
 
 ```cod
-export knowhow Parser[M] where [Monad[M], Alternative[M]] {
+export knowhow Parser[M] ∀[Monad[M], Alternative[M]] {
     export proc attempt(action rule:[-> A] with M in G)
-        -> action[-> A] with M in G where [A, owner G]
+        -> action[-> A] with M in G ∀[A, owner G]
 }
 ```
 

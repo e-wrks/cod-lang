@@ -35,14 +35,14 @@ export knowhow Monad[M] {
     export proc (>>=)(action x:[-> A] with M throwing X in G,
                       action k:[A -> B] with M throwing Y in G)
         -> action[-> B] with M throwing X | Y in G
-        where [A, B, X, Y, owner G]
+        ∀[A, B, X, Y, owner G]
 }
 
 export knowhow Alternative[M] {
     export proc (<|>)(action x:[-> A] with M throwing X in G,
                       action y:[-> A] with M throwing Y in G)
         -> action[-> A] with M throwing X | Y in G
-        where [A, X, Y, owner G]
+        ∀[A, X, Y, owner G]
 }
 ```
 
@@ -58,7 +58,7 @@ Supply the ordinary sequencing implementation in `monad`. Prepare both operands 
 
 An ordinary `return k(item)` calls k while the wrapper is live. An [explicit tail transfer](../ResultsAndCleanup.md#explicit-tail-transfer) prepares the call once. Only a transfer that survives cleanup and restoration enters k after retirement. The original destination remains available without resuming its caller or allocating a second result. A prepared argument that still borrows the departing record prevents that transfer. [Two continuation inputs](../../design/ActionReceiverConstraints.md#what-can-a-continuation-keep)
 
-**Choice.** Both operands of `(<|>)` have zero ordinary inputs. They can still declare invocation owners. Compare two `action[-> A where [W...]]` contracts with the same result dependencies and compatible requirements. Expose the common invocation contract and the union of their checked departures. Reject two unary actions even when their input contracts match. A separate adapter can prepare a ready computation. It must justify each use of a retained input, including after retry. Restoring a parser checkpoint cannot undo an ownership transfer.
+**Choice.** Both operands of `(<|>)` have zero ordinary inputs. They can still declare invocation owners. Compare two `action[-> A ∀[W...]]` contracts with the same result dependencies and compatible requirements. Expose the common invocation contract and the union of their checked departures. Reject two unary actions even when their input contracts match. A separate adapter can prepare a ready computation. It must justify each use of a retained input, including after retry. Restoring a parser checkpoint cannot undo an ownership transfer.
 
 In the parser trial, use [ordinary result forwarding](../ResultsAndCleanup.md#lexical-record-results) through a library-owned [synchronous exit](../Calls.md#bottom-returning-here-symbols) for `@reject`. Keep the chosen result pending until required processing and cleanup succeed. A rejected branch publishes nothing. If both reject, propagate the combined rejection without fabricating an A. A checked exception propagates without retry. Never require storage of a lexical result in a regional receiver.
 
