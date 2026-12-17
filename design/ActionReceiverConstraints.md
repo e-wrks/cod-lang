@@ -65,7 +65,17 @@ proc pick(useA:bool,
 
 Both readers agree on the names for the source S, scratch P and tree N. Their **public positions** differ. Let two use distinct owners s2, p2 and n2 for S, P and N. On a, `where [n2, s2]` binds s2 to S. On b it binds s2 to P, which conflicts with p2. A caller of pick must be able to check the call before learning which reader it receives.
 
-Under the [positional alternative](../spec/Calls.md#public-binder-names-on-an-action-result), report the conflicting second positions at the two returns. Require a written result even if the client would use only `chosen(two)`. If both inputs instead publish N, S, P, infer that order. To keep the different input declarations, insert the following result before pick’s outer `where [const owner G]`.
+The [factory author chooses the public order](../spec/Calls.md#public-binder-names-on-an-action-result). If both inputs publish N, S, P, infer that order. With the two orders above, require a written result even if the only client writes `chosen(two)`. An illustrative diagnostic uses line numbers within the example.
+
+```text
+1  Cannot infer the generic parameter order of the action returned by pick.
+7  return a    The second generic argument binds S (source). The order is N, S, P.
+8  return b    The second generic argument binds P (scratch). The order is N, P, S.
+   Declare the returned action before pick’s outer where [const owner G].
+   Choose the order callers should use in the action’s inner where clause.
+```
+
+Either order can serve both implementations. Avoid a fix that silently chooses the first one. For an author who wants N, S, P, insert this result before the outer clause.
 
 ```cod
 -> action[view Context[S,P,N] -> Parsed[S,N]
@@ -104,7 +114,7 @@ Here both [roots](#replacing-a-reader-before-the-first-call) belong to red. The 
 
 **Tradeoff.** The [label-only comparison for multiple binders](https://github.com/e-wrks/cod-lang/blob/00a86a70215c0b000d4412530a77717a910a2b26/design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply) lets pick infer its result despite the two orders. It rejects even `[n2]`. Keeping a [shared prefix](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7807359445) would require carrying which positions are usable through relays and fields. Requiring one order at the producer costs a result annotation when the orders differ and gives every caller ordinary positional and labeled forms. Choosing the first return or the first occurrence in Context would expose an incidental order.
 
-The [private trial](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) tests the earlier rule. Retain its positional rejections for comparison. The eight explicit reader calls inspected in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already used labels. The new alternatives still need compiler trials.
+The [private trial](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) tests the earlier rule. Retain its positional rejections for comparison. The eight explicit reader calls inspected in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already used labels. The agreed factory rule and diagnostics still need compiler trials.
 
 ## Forwarding the invocation contract
 
@@ -159,7 +169,7 @@ proc chooseRoots(useA:bool,
 }
 ```
 
-The two invocation signatures are [α-equivalent](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). Renaming L to U and R to V preserves the ordered bindings. The first root still has two competing public names. The [proposed inference rule](../spec/Calls.md#public-binder-names-on-an-action-result) requires the author to declare the result. Even one disagreement suffices.
+The two invocation signatures are [α-equivalent](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). Renaming L to U and R to V preserves the ordered bindings. The first root still has two competing public names. The [proposed inference rule](../spec/Calls.md#public-binder-names-on-an-action-result) requires the author to declare the result. Even one disagreement suffices. For a name conflict, point to both returns and explain the role, for example “The first root’s owner is called L in a and U in b. Declare the action result of chooseRoots to give this owner a public name.”
 
 Keep the signature of a fixed. In each row b returns its input roles in the same order as it receives them. Compare the input positions first, then verify the result dependencies.
 
@@ -186,7 +196,9 @@ view one := selected(pair) where [red, blue]
 view two := selected(pair) where [blue -> After, red -> Before]
 ```
 
-Check both deliveries even without a caller. If b still takes `Roots[U,V]` but returns `Roots[V,U]`, reject the second delivery even with a declared result or a shared test arena. In the [original Roots.cod](https://github.com/e-wrks/cod-lang/issues/77), the positional alternative admits `inspect(back) where [b,a]` again under public L, R. Keep the [earlier comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) with that clause rejected and `[b -> L,a -> R]` accepted.
+Check both deliveries even without a caller. If b still takes `Roots[U,V]` but returns `Roots[V,U]`, reject the second delivery even with this declared result or a shared test arena. Point to `return b` and the declared result. For example, “The returned action must borrow before from the first input owner Before. The action b supplies it from the second owner After.” Reordering the binders cannot repair that dependency.
+
+In the [original Roots.cod](https://github.com/e-wrks/cod-lang/issues/77), the working proposal admits `inspect(back) where [b,a]` again under public L, R. Keep the [earlier comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808545196) with that clause rejected and `[b -> L,a -> R]` accepted.
 
 **Why drop generated names?** In the [three-return comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7808471474), numbering a pair early can make a generated label look like agreement with a third source. Gathering all sources first avoids that failure but still requires a numbering and collision policy. Requiring a declaration makes the disagreement local to the producer. A separate helper must establish its own result before a client can use it. The helper’s published names and positions then participate like any other source.
 
