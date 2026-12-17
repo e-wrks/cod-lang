@@ -40,6 +40,44 @@ In [SharedLoan](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-
 
 The installed checked booter accepts Aliased and rejects SameOwner at its implementation. The [direct client](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/knowhow/Direct.cod) uses ParcelOrder and gives 41, 42 and 43. It does not exercise a labeled call through Aliased. Keep that stronger test separate.
 
+### Which declaration gives a call its labels?
+
+The [private comparison at 7bc0ded](https://github.com/e-wrks/cod-seed/tree/7bc0dededd1d16708b58d69c5a3d9b540f622690/workloads/level-3/scoped-unification#public-correspondence) tested the [original proposal](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md). In the [generic relay](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod), U owns the parcel and V owns the limit. Through the requirement, inference, `where [U,V]` and `where [V -> R,U -> L]` all gave 41, 42 and 43 on both shared and split stores, with either implementation.
+
+An independent replay changed only the requirement's binder order to R then L. The positional clause now needed `[V,U]`. Both `[U -> L,V -> R]` and the partial `[U -> L]` still worked. In a separate edit, naming the public parcel role T and the limit role S required `[U -> T,V -> S]` even though the implementation used those spellings for the opposite roles. The exposed declaration determines the call slots. Uses in the corresponding inputs relate those slots to private roles. Direct calls to the operation outside the relay still hit a compiler limit with explicit owners.
+
+### When an inapplicable overload changes a call
+
+An auditor combines 17 in red and 31 in blue. Import the second [fee method](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Fees.cod#L4-L6) alone as charge. Use the [audit caller](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Audit.cod) with just x and z and an exact UInt64 tier.
+
+```cod
+charge(x,z,1:UInt64) where [red -> L,blue -> U]
+```
+
+The method computes 17 × 100 + 31 = 1731. Add the following overload, first before the method and then after it.
+
+```cod
+export func fee(a:const UInt64 in R, b:const UInt64 in R, tier:bool) -> UInt64 where [const owner R] {
+    return a + b
+}
+```
+
+The new method requires a Boolean tier and one owner for both loans. Neither condition holds. It also exposes neither L nor U. The same UInt64 method should remain applicable throughout.
+
+| Form | Independently observed at 7bc0ded |
+| --- | --- |
+| Local explicit call or inferred call through the import | 1731 |
+| Imported UInt64 method alone, explicit owners | Stops at 9:56 in the reduced caller |
+| Same import with `z -> b,x -> a,1:UInt64 -> tier` and explicit owners | Code 2 at 9:52 |
+| Either explicit form with the Boolean method in either position | 1731 |
+| Reverse the supplied owners in the two-method family | Rejected |
+
+The single imported method already stopped on the installed checked booter. The private [family path](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L408-L442) publishes owner positions and labels at the first corresponding loan. It [checks explicit clauses before ranking](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L840-L875). The single-method path still handles publication and clause consumption separately. [Reduced inputs and replay instructions](https://github.com/e-wrks/cod-lang/issues/77)
+
+**Proposed check.** Hold the exposed declaration, operand facts and family obligations fixed. Each candidate must get the same owner equations and explicit argument checks whether considered alone or beside a known inapplicable method. A compiler can share these checks or keep separate paths that consume the same evidence. Preserve rejection of unknown, repeated, conflicting and unconsumed arguments. A blanket rule ignoring unused overloads would miss [family-wide incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures).
+
+As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743. Removing the tier from both declarations hit the duplicate-signature diagnostic. This comparison leaves ranking by owner repetition alone open.
+
 ## A reader with fresh owners
 
 In the [private reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Forward.cod) the bound receiver lives in g before either parsing session exists.
@@ -75,6 +113,8 @@ Update the final assertion about `answer.root.past` to expect 2. The independent
 
 The reusable contract relates the two result roles to the first and third roles of Context. The first call's actual owners cannot become part of that contract. Check a receiver returning `Parsed[N,S]` with the original inputs. Check another receiver that always uses the original arena. Both should fail as implementations of the displayed signature, even if a particular test uses the same actual for S and N.
 
+The [later local action](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Third.cod) repeated the third call without the earlier restricted identity helper. [After](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/After.cod) retained the source and tree loans after scratch closed. In the [two-root comparison](https://github.com/e-wrks/cod-lang/blob/e898577/design/ActionReceiverConstraints.md#replacing-a-reader-before-the-first-call), both loans had the same readonly Tree type. The local action worked with one arena and then with two in either order. Exchanging only the implementation's result dependencies and targets failed at binding even without a call. Exchanging both result contracts worked. The action field declaration alone still stopped at 18:5. This separates the local result check from the open storage question.
+
 ## A candidate rule for scoped matching
 
 1. **Identify the declarations.** Resolve names in the selected interpretation of the fused program. Keep the public spelling for diagnostics and the canonical declaration for equality. Preserve distinct nominal types even when their layouts match.
@@ -102,6 +142,8 @@ For a niladic wrapper that installs nothing, decide whether the invocation requi
 ## Authority, reception and lifetime
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.
+
+In [Pipeline](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Pipeline.cod), the public inspection contract required authority in Nodes. A separate writable target justified that role. The implementation declared `const owner N` and read the result. Both private declaration orders gave 43. Weakening only the caller failed. Weakening the public requirement too succeeded. These were two ordinary calls. The [private comparison](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#scope-and-cost) held at most three owner pairs per comparison. It leaves a generic bind and a general representation open.
 
 In a call of the composite produced by `x >>= k`, prepare the intermediate result destinations in that invocation. Receive x once. Pass the initialized slots to k under ordinary argument rules. For a fresh view, k can borrow the record synchronously. It can return a loan to a surviving target in N if permitted. Reject a loan to the intermediate lexical slots. Test a failing producer, cleanup failure and a continuation that allocates enough to move N. Keep owner identity and access through that move.
 
