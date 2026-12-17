@@ -86,6 +86,35 @@ Under the [working relations](../spec/Calls.md#knowhow-relations), `SealMatch[T,
 
 As a control, vary a written label, an unused default, the result destination, a symbol set or the order of proofs without changing the inputs. None can establish a stricter capability set. Preserve ordinary preference for a more specific operand and ordinary ambiguity for crossed preferences. A selected body that fails an effect check cannot fall back to another method.
 
+### When the actual types coincide
+
+In a separate family, route two scans with serial 17 from different plants. Use the [scanner declarations and relations](https://github.com/e-wrks/cod-lang/blob/5fde2e3d727fc4ca69844b30dc2b1ef594bea69a/docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library) with the heads and operations visible. The tens digit identifies the method. The units digit records the actual result of `accepts`.
+
+```cod
+export proc route(a:const A in L, b:const B in R) -> UInt64
+    ∀[A, B, SealMatch[A,B], const owner L, const owner R] {
+    if (accepts(a,b)) { return 11:UInt64 }
+    return 10:UInt64
+}
+
+export proc route(a:const A in L, b:const B in R) -> UInt64
+    ∀[A, B, SealMatch[A,B], SameSeal[A], const owner L, const owner R] {
+    if (accepts(a,b)) { return 31:UInt64 }
+    return 30:UInt64
+}
+```
+
+Both actuals in `route(left, right)` have type Scan. For **applicability**, reduce `SealMatch[Scan,Scan]` to `SameSeal[Scan]`. The same evidence can satisfy both demands of the second method. For [specificity](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints), A and B remain independent in the declarations. Only the second method requires SameSeal on the left for every admissible pair. With only HasSerial available, the fallback compares serials and gives **31**. Add an ordinary SameSeal that also compares plants. Expect **30**. Changing the implementation changes the match while preserving the selected method.
+
+| Change to this family | Expected outcome in the comparison |
+| --- | --- |
+| Add method 5 requiring `SealMatch[A,B]` and `SameSeal[B]` | Ambiguous between 3 and 5 on the two scans. Method 1 cannot resolve the overlap. |
+| Also add method 7 requiring the match and both SameSeal applications | Select 7. Expect 71 with the serial fallback and 70 with the ordinary plant check. |
+| Keep all four methods and compare a Scan to a distinct Manifest with a direct, successful match | With SameSeal on neither type, just Scan, just Manifest or both, expect 11, 31, 51 or 71 respectively. |
+| Start again with methods 1 and 3. Use one declared T for both input types and remove the spare binder | Reject duplicate fixed signatures even unused. The declaration itself forces the reduction. |
+
+Repeat through a rename of the same family and in both declaration orders. An implementation that compares the substituted proof sets would collapse four distinct declarations on the first call. A declaration check that always keeps the written heads distinct would miss the duplicate in the last row. Keep this experiment separate from [varying input owner equalities](#when-actual-owners-coincide).
+
 ### Does the fallback change rank?
 
 The [scanner library](https://github.com/e-wrks/cod-lang/blob/ae9b61ecb8939acba95f95d553457a84fd7d4e83/docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library) declares `SameSeal[T] defaults via HasSerial[T]`. Compare two proposed `inspect` methods taking the same two scans of T under identical input contracts. One requires only SameSeal and returns 1. The other requires only HasSerial and returns 2.
