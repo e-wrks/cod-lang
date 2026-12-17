@@ -376,6 +376,77 @@ The [private adapter](https://github.com/e-wrks/cod-seed/blob/f0687eaa17aaf78cdb
 
 This proposal extends [H-417](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters) at an explicit result boundary. The [released reception rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) preserves the actual owner. Here the consumer learns a bound on its identity. The [existing result-bound region](ConstructionAndAcquisition.md#result-bound-owners-and-ordinary-liveness) additionally delivers an owning component. The caller of select acquires no release obligation.
 
+## Carrying an owner set through a reader
+
+The [private adapter](https://github.com/e-wrks/cod-seed/blob/f0687eaa17aaf78cdb4a9dc103f7dea69a98c93b/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod#L55-L67) calls a niladic parser for a scalar and builds a view around an independently supplied tree. Let the reader deliver the tree itself. The wrapper still knows the owner B of the input bytes. It needs the reader's whole bound to describe the root in its new result.
+
+Use the adapter's Tree with first and past offsets and the [four-component Parsed view](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/design/ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. The examples combine the [owner set proposal](../spec/Calls.md#owner-set-parameters) with the separate [action capability experiment](https://github.com/e-wrks/cod-lang/pull/72). They omit checked departures.
+
+```cod
+proc parse(bytes:const SourceBytes in B,
+    action read:[-> [const owner N within S] ref const Tree in N]
+        with Parsing in G)
+    -> [const owner R within S] Parsed[B,R]
+    where [const owner B, owner set S, const owner G] {
+    const ref t = read()
+    return { bytes -> source, t -> root, t.first -> first, t.past -> past }
+}
+```
+
+Choose ready readers a, b and c in g that guarantee a tree in X, Y and Z respectively. Keep the three tree owners distinct and supply construction authority in g. Give each independent run fresh parser state.
+
+```cod
+action ab = a <|> b
+action abc = ab <|> c
+view one := parse(input, a)
+view two := parse(input, ab) where [(X,Y) -> S]
+view three := parse(input, abc)
+```
+
+| Reader | S established for parse | Successful delivery |
+| --- | --- | --- |
+| a | The singleton containing X | The root belongs to X. |
+| ab | X and Y | A cache hit can supply X. An empty rejection followed by success can supply Y. |
+| abc | X, Y and Z | A success from c can supply Z. The shorter explicit bound `(X,Y)` would fail. |
+
+Mutate the chosen tree's past offset through a writable alias. A later read of `three.root.past` should see the new value while `three.past` keeps its delivered value. Replacing `t -> root` with a tree in an unrelated owner must fail at that component without membership evidence. Using S directly in `ref const Tree in S` must fail even for a singleton. To name the selected actual owner in the helper, receive with `const ref t:const Tree in N1 = read()`.
+
+An explicit `within (X,Y)` can describe a two-owner case. A helper forwarding an entire result A unchanged can preserve a larger bound. Here the change from a tree loan to Parsed needs the bound separately. [Comparison without a set parameter](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7812508379)
+
+### Union at choice
+
+Try the following readonly-loan signature inside the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/b39dc5055f821b1993e49d88b861a5574538b61a/spec/libraries/Monad.md#invocation-contracts-under-composition). The receiver owner G is fixed when constructing the composite. Each successful invocation supplies one N.
+
+```cod
+proc (<|>)(
+    action lhs:[-> [const owner L within S] ref const T in L] with M in G,
+    action rhs:[-> [const owner R within U] ref const T in R] with M in G)
+    -> action[-> [const owner N within (S | U)] ref const T in N] with M in G
+    where [T, owner set S, owner set U, owner G]
+```
+
+For `ab <|> c`, bind S to the published bound of ab and U to the singleton containing Z. For `ab <|> (b <|> c)`, Y occurs twice but contributes one identity. For `ab <|> ab`, each call can still select X or Y. Two independent results need the [usual identity proof](#when-an-owner-name-is-already-in-scope). Union says nothing about the order of effects. Preserve left-first execution, commitment, hint merging, checked failures and cleanup.
+
+If both readers guarantee X, the union proves that every successful result belongs to X. Compare receiving that loan in X with [binding the entire action under an exact X promise](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7812621406). Whether a dedicated shared-owner overload helps remains open. A union also cannot recover [correlations between two output components](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7810904306) from independent bounds.
+
+**Direction of inference.** A supplied action with bound `(X,Y)` can determine S in `within S`. It cannot determine S in `within (S | X)`. Both `(Y)` and `(X,Y)` would work even if X and Y were known distinct. Supply S explicitly or establish it from another operand. The same principle excludes splitting a result union to choose the operands of an overload.
+
+### What if two inputs both mention S?
+
+Consider an alternative declaration with one repeated set parameter.
+
+```cod
+proc (<|>)(
+    action lhs:[-> [const owner L within S] ref const T in L] with M in G,
+    action rhs:[-> [const owner R within S] ref const T in R] with M in G)
+    -> action[-> [const owner N within S] ref const T in N] with M in G
+    where [T, owner set S, owner G]
+```
+
+Use a and ab above. Matching equal published bounds would reject both operand orders. Inferring a common admissible bound by inclusion would accept both with S containing X and Y. Binding S to the first operand and then checking inclusion for the second would accept only `ab <|> a`. That would give traversal order a role in inference. Check the two calls independently without reordering the execution of either.
+
+Compare both rules with supplying `(<|>)(a, ab) where [(X,Y) -> S]` explicitly. Can a caller choose a wider admissible bound even if inference requires exact agreement? Keep this question separate from [reusing an actual owner](#when-an-owner-name-is-already-in-scope) and [ranking declared constraints](https://github.com/e-wrks/cod-lang/issues/73). The two-set signature above needs no implicit join for a repeated parameter.
+
 ## Authority, reception and lifetime
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.

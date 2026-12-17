@@ -52,11 +52,15 @@ A fresh materialized target belongs to the receiving declaration’s enclosing l
 
 ### Declaring the result
 
-Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
+Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders. In `const owner N within (X,Y)`, the bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
+
+Under the [owner set parameter proposal](Calls.md#owner-set-parameters), a bound can also name a set or use a union. In `-> [const owner N within S] Parsed[B,N]`, the caller establishes B and the bound S. A successful delivery establishes N. In `action[-> [const owner N within (S | U)] ref const Tree in N]`, the scope of N is the invocation result. Each successful invocation supplies its own N, even when the action was constructed only once.
 
 Each binder scopes over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
 Keep the owner, target and access together through forwarding, backing movement and cleanup. Publish them only on successful delivery. The prefix transfers no ownership, grants no allocation authority and cannot preserve a loan into departing storage. It introduces no implicit common owner for ordinary reference joins.
+
+For a declared bound, check [membership or inclusion](Calls.md#membership-and-inclusion) on every normal delivery. Check a repeated N across components as a separate equality obligation on that delivery. Two components with the same bound may have different owners. Even when a producer can deliver a narrower bound, a client can rely only on the published result and independently established facts.
 
 ### Receiving and testing an owner
 

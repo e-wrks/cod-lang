@@ -88,6 +88,39 @@ In a call method, the final formal `rest:R...` introduces one ordinary formal pe
 
 The binder determines the reading of `rest:R...`. When the generic declaration binds `R...`, `rest:R...` has one formal for each component of that specialization’s pack. An element type in `items:T...` declares the existing homogeneous variadic parameter, with its ordinary runtime array expansion and overload rules. A pack of formal contracts has no runtime collection value. See the [residual receiver and forwarding call](libraries/Monad.md#an-ordinary-residual-receiver).
 
+## Owner set parameters
+
+**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A generic reader can preserve the possible owners of a borrowed tree when it adds a source and offsets to the result. Write `owner set S` in a declaration's [`where` clause](#declaration-and-call-clauses) to bind a finite, nonempty set of possible actual owners. S is one generic parameter of kind [owner set](../docs/Glossary.md#owner-set-parameter). The number of members has no effect on its position. [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
+
+### Forms and matching
+
+| Form | Meaning in the proposal |
+| --- | --- |
+| `where [owner set S]` | Introduce S in the generic declaration. The usual scope, name and position rules apply. |
+| `within (X,Y)` | Bound a [result owner](ResultsAndCleanup.md#bounded-existential-owners) by the listed owners. A list can contain a single owner. |
+| `within S` | Use the whole set bound to S. |
+| `within (S \| U)` | Use the union of the established sets S and U. |
+| `parse(input, read) where [(X,Y) -> S]` | Supply one owner set argument by label. The comma inside the parentheses separates members of that set. |
+| `parse(input, read) where [B,S,G]` | Forward S positionally between two owner arguments in the example signature. |
+
+An owner set argument can be an in-scope set parameter, a nonempty parenthesized list of established owners, a single owner lifted to its singleton, or a parenthesized union. Use `|` between two or more established operands in a union. Each operand can be a set parameter, a single owner or a nonempty owner list. Ignore order and repetitions. An empty list, an unbound name or an operand of the wrong kind is an error at its use. [Source forms](Source.md#delimiters-and-literals)
+
+**Matching the whole bound.** For each candidate, a formal action result bounded by an unconstrained S can bind S directly to the bound of the supplied action's public result. An exact result owner O supplies the singleton containing O. Preserve possible owners even if a particular implementation always chooses one of them. Match the other requirements, including the result mode, nominal type, target access, lifetime, capability and checked departures, independently.
+
+**Union.** Establish S and U independently before forming `(S | U)`. An occurrence under union can check an established substitution. It cannot determine a partition or infer a missing operand by subtraction. A parameter with no independent source needs an explicit argument. Identify the unresolved parameter and its occurrence in the union. A union supplies no preference in overload selection.
+
+### Membership and inclusion
+
+Check membership when delivering a target with a known owner. Check inclusion when forwarding a bounded result. Every owner the source can deliver must be admitted by the destination. A proof that each member of S belongs to an established bound U proves inclusion. Mutual inclusion establishes equality of bounds. Use known identities, declared bounds and valid path facts. Distinct names alone prove no inequality. These are static checks with no implicit runtime test.
+
+For example, a result bounded by S can be forwarded under `(S | U)`. A result bounded by `(S | U)` can be forwarded under S only with evidence covering the extra possibilities. A proof about an individual received owner can justify forwarding that loan under a narrower contract. It leaves the producer's general promise intact.
+
+On a failed check, point to the argument or delivery that lacks evidence. Identify the required bound and the supplied owner or bound. For instance, if the supplier promises `(X,Y,Z)` and the receiver requires `(X,Y)`, explain that the supplier may select Z and that its membership in `(X,Y)` is unproved. Report a definite conflict only when the established facts prove it. Preserve later independent diagnostics.
+
+S cannot serve as the owner in `in S`, an allocation destination or an operand of an owner identity test. A successful reception can name one actual owner for an identity test. A set supplies no [allocation grant](Storage.md#owner-qualified-construction), transfer or lifetime extension. A program requiring a shared owner must still establish [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
+
+**Open comparison.** The direct cases above have one independent source for each inferred set. [Multiple producers for one set parameter](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s) raise a separate inference question. The proposal introduces no general solver for set equations.
+
 ## Incoming bindings and checked departures
 
 A symbol has a canonical identity. A scoped installation supplies its active value, procedure handler or synchronous here body for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](#symbol-declarations-and-installations)

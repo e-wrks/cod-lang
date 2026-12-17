@@ -191,6 +191,12 @@ A **virtual owner** introduced on reception names the selected actual owner even
 
 [Result contract](../spec/ResultsAndCleanup.md#bounded-existential-owners) · [Owner identity tests](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
 
+#### Owner set parameter
+
+**Proposed kind.** `owner set S` binds a finite, nonempty set of possible actual owners as one generic argument. In `[const owner N within S]`, S names the bound and N names the one owner selected on a successful delivery. For example, a reader can preserve S when it turns a tree loan into a parse result. The union `(S | U)` admits the members of either bound. The same set can bound two independent selections without identifying their owners.
+
+An ordered pack of owner declarations would preserve binder positions, labels and per-role permissions. A set bound ignores order and repeated identities and confers no access or allocation authority. [Generic matching](../spec/Calls.md#owner-set-parameters) · [Existential owner binder](#existential-owner-binder)
+
 #### Structural and nominal regions
 
 A **structural region** matches a required set of roots and may supply others. An opaque **nominal region** (`region type`) matches by declared identity and exposes operations in place of CoD roots.
