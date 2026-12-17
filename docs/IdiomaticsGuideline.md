@@ -101,6 +101,8 @@ aliasing, name/identity aliasing, ownership transfer and graph transfer. Use the
 throughout. Keep names, formatting and abstraction levels coherent across examples. Similar-looking
 syntax must not erase different contracts.
 
+For a [generic call](Glossary.md#generic-calls-and-implementations), show what the author supplied, what the checker inferred and which obligation remains. For an implementation, change one actual that the public contract lets the caller vary. Two loans from one store can hide a mistaken requirement that both always share an owner. Use [matching, unification and substitution](Glossary.md#binders-and-equations) for the particular steps they describe. In a proof, identify what each [reduction](Glossary.md#reduction-and-equality) rewrites and what observations an equivalence must preserve.
+
 ### 10. Maintain a readable explanatory progression
 
 Introduce concepts when the reader needs them. Use a small set of understandable example contexts

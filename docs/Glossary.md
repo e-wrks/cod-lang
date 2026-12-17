@@ -7,13 +7,13 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Topic | Entries |
 | --- | --- |
 | Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
-| Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
+| Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
 | Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
 | Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
-| Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Compiler terminology](#design-and-implementation-context) |
+| Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Binders and equations](#binders-and-equations) · [Reduction and equality](#reduction-and-equality) · [Compiler terminology](#design-and-implementation-context) |
 
 ### Project and tools
 
@@ -143,9 +143,23 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
 
-A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **reduction** (`reduces to`) redirects matching demands before choosing an implementation. A **derivation** (`derives from`) provides a fallback body under a prerequisite. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
+A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **constraint reduction** (`reduces to`) redirects every matching demand before ordinary selection and maps its operations. A **fallback implementation** or **derivation** (`defaults via`) supplies its own bodies using one prerequisite only when no ordinary implementation applies. An ambiguity or a failure of the selected implementation ends the search. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 
 [Contracts](../spec/Calls.md#knowhow-constraints-and-free-operations) · [Implementation selection](../spec/Modules.md#selecting-knowhow-implementations) · [Comparison example](IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
+
+#### Generic calls and implementations
+
+Consider [`compare_pair(shipping.parcel, warehouse.limit)`](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L27). The [helper](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod) calls `relation(a,b)`, a selected spelling of `cross_cmp`. A [name/identity alias](#three-kinds-of-aliasing) preserves the operation's identity. These questions can arise together.
+
+| Judgment | Question for this caller |
+| --- | --- |
+| **Generic instantiation** | Which arguments specialize the declaration? Here A and B become Parcel and Limit. U and V become the actual owners of the two inputs. Explicit and inferred arguments can give the same signature. |
+| **Argument compatibility** | Can each actual supply the required input with its specified access, owner and lifetime? A readonly loan can serve a reader even when the caller may write. |
+| **Constraint resolution** or **knowhow resolution** | What supplies `CrossComparable[Parcel,Limit]` in this interpretation? |
+| **Implementation checking** | Can the proposed operation serve every call the requirement permits, including two different owners? |
+| **Overload resolution** | Which methods in the effective family apply, and does one win under the preference rules? |
+
+These questions describe obligations. Their order here prescribes no compiler algorithm. [Call clauses](../spec/Calls.md#declaration-and-call-clauses) · [Argument binding](../spec/Calls.md#argument-binding-and-defaults) · [Binders and equations](#binders-and-equations)
 
 #### Bottom type
 
@@ -745,6 +759,22 @@ A **compiler profile** is the set of forms and operations supported by a given c
 | [Owner](#owner) · [Swarm](#actor-go-process-and-swarm) · [`chan`](#chan-and-packet-region) | [Launch and message transfer](IdiomaticCoD.md#hand-work-to-a-child-or-send-a-packet) |
 
 ## Design and implementation context
+
+### Binders and equations
+
+A **binder** introduces a parameter in a scope. **α-renaming** changes its name and the uses it binds while preserving every binding. **α-equivalence** ignores such spelling differences. A **capture-avoiding substitution** applies a known assignment without letting an inner binder capture a free name in the replacement. For example, substituting U for X in `∀U. C(X,U)` gives `∀V. C(U,V)` with fresh V. The formulas here are discussion notation.
+
+**Matching** solves only for variables in a pattern against a given target. Matching `CrossComparable[?A,?B]` to `CrossComparable[Parcel,Limit]` finds the two types. **Substitution** then applies that answer wherever the parameters occur. **Unification** solves equations that may have **flexible metavariables** on either side. For an ordered pair, `(?A,Limit) = (Parcel,?B)` gives the same answer. A **rigid parameter** must remain arbitrary in the current check.
+
+For [implementation checking](#generic-calls-and-implementations), keep required owner roles L and R rigid. If the parcel uses S and the limit uses T, their uses establish the **binder correspondence** L ↔ S and R ↔ T. Adapting a private list T,S to public L,R requires a **binder permutation** of independent roles. Merely renaming the first binder keeps it first. Public positions and labels remain observable. With only S for both inputs, solving `?S = L` leaves `L = R` unjustified. A call can still supply the same owner twice.
+
+### Reduction and equality
+
+A **reduction** or **rewrite** takes a directed step under a stated rule. **Normalization** seeks a normal form under specified rules. **Conversion** in a calculus relates expressions by its equations, allowing steps in either direction. **Definitional equality** is the equality the system recognizes by definition. State which equations it admits. An ordinary argument conversion such as numeric widening has a separate meaning.
+
+In [ordering](../spec/libraries/Ordering.md#relations-between-the-four-heads), `CrossComparable[T,T] reduces to Comparable[T]` restricts a binary head to its **diagonal**. The head arity drops from two to one. Both sides have one distinct pattern variable. The left pattern is **non-left-linear** because T occurs twice. It tests identity and cannot force independent A and B equal. Reduction need not shrink an expression. The [acyclic graph of heads](../spec/Calls.md#knowhow-relations) gives a decreasing order along declared relations. Circular proofs through bodies or conditions require separate checks.
+
+When comparing models, name the expression being reduced. **Term β** substitutes an argument into a term. In [System F](https://www.cl.cam.ac.uk/teaching/1718/L28/01-lambda-notes.pdf#page=13), applying a polymorphic term to a type can also reduce to a term. **∀-elimination** types the application by instantiating its result type. In [System Fω](https://pauillac.inria.fr/~remy/mpri/cours-fomega.pdf#page=11), **type-operator β** reduces a type expression to a type expression. None of these analogies grants **η-equivalence** between a CoD callable and a forwarding wrapper. Check the receiver, effects, lifetimes and cleanup.
 
 ### Phases, facts and traversals
 

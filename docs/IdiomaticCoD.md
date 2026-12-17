@@ -994,7 +994,7 @@ knowhow SealMatch[T,T] reduces to SameSeal[T] where [T] {
     accepts = same_seal
 }
 
-knowhow SameSeal[T] derives from HasSerial[T] where [T] {
+knowhow SameSeal[T] defaults via HasSerial[T] where [T] {
     proc same_seal(a:const T in L, b:const T in R) -> bool
         where [const owner L, const owner R] {
         return serial(a) == serial(b)
@@ -1002,7 +1002,7 @@ knowhow SameSeal[T] derives from HasSerial[T] where [T] {
 }
 ```
 
-For two scans of one type, `accepts` always uses `SameSeal`. With only the selected `HasSerial` implementation, two serials of 17 match. Supply a `SameSeal` implementation that checks both plant and serial, and 17 from two plants no longer matches. That call skips the fallback body entirely. For a scan and a distinct manifest type, supply `SealMatch[Scan,Manifest]` directly. [Knowhow relations](../spec/Calls.md#knowhow-relations) · [What a selection carries](../spec/Modules.md#publishing-knowhow-relations)
+Read `reduces to` as a direction to use the mapped operation and `defaults via` as a way to supply a missing implementation. For two scans of one type, `accepts` always uses `SameSeal`. With only the selected `HasSerial` implementation, two serials of 17 match. Supply a `SameSeal` implementation that checks both plant and serial, and 17 from two plants no longer matches. That call skips the fallback body entirely. For a scan and a distinct manifest type, supply `SealMatch[Scan,Manifest]` directly. [Knowhow relations](../spec/Calls.md#knowhow-relations) · [What a selection carries](../spec/Modules.md#publishing-knowhow-relations)
 
 ### Use a comparison to answer an equality question
 

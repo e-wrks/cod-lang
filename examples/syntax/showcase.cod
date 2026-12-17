@@ -588,14 +588,14 @@ knowhow CrossEq[T,T] reduces to Eq[T] where [T] {
     cross_eq = (==)
 }
 
-knowhow Eq[T] derives from Comparable[T] where [T] {
+knowhow Eq[T] defaults via Comparable[T] where [T] {
     proc (==)(a:const T in L, b:const T in R) -> bool
         where [const owner L, const owner R] {
         return cmp(a,b) == EQ
     }
 }
 
-knowhow CrossEq[A,B] derives from CrossComparable[A,B] where [A,B] {
+knowhow CrossEq[A,B] defaults via CrossComparable[A,B] where [A,B] {
     proc cross_eq(a:const A in L, b:const B in R) -> bool
         where [const owner L, const owner R] {
         return cross_cmp(a,b) == EQ
