@@ -20,6 +20,7 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions.
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
 - Use `where […]` for a declaration's binders and requirements and for an invocation's explicit generic arguments. The preceding declaration or call determines the role. A braced or unbracketed clause is invalid. [Declarations and calls](Calls.md#declaration-and-call-clauses)
+- **Proposed result prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. No new reserved word is needed.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
@@ -107,6 +108,7 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
 | `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
+| `N1 is N2`, `N1 is not N2` (proposed) | With two owner names, compare the actual owners alone. The result supplies [branch facts](ResultsAndCleanup.md#receiving-and-testing-an-owner) under the same precedence and negation rules as reference identity. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
 | `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |

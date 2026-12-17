@@ -253,6 +253,88 @@ Compare three choices in cases where permissions alone cannot distinguish the ro
 
 For a niladic wrapper that installs nothing, decide whether its public invocation requirements can carry these equations through forwarding. Check both inferred and explicit calls. Do not try permutations until a desired result happens to fit. Preserve [family-wide symbol checks](../spec/Calls.md#incoming-bindings-and-checked-departures) and the original receiver's fixed owner.
 
+## When the result chooses its owner
+
+In [`cached <|> fresh`](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7809194075), a cache hit returns the first tree. After an empty rejection the fallback returns the second tree. A client wants to inspect the selected tree even when the cache and the current parse live in different regions. Giving the caller an invocation argument N would let it request a particular result owner before the choice runs.
+
+Isolate the successful deliveries in an ordinary procedure. The flag stands for the outcome of the cache probe. These are proposed examples of [bounded existential owners](../spec/ResultsAndCleanup.md#bounded-existential-owners).
+
+```cod
+data Tree { ptr next:Tree, atom:UInt64 }
+view Roots[owner X, owner Y] {
+    const ref before:const Tree in X,
+    const ref after:const Tree in Y,
+}
+
+proc select(useCache:bool, view pair:Roots[X,Y])
+    -> [const owner N within (X,Y)] ref const Tree in N
+    where [const owner X, const owner Y] {
+    if (useCache) { return pair.before }
+    return pair.after
+}
+```
+
+The argument establishes X and Y. The first return supplies X for N, the second supplies Y. A third return from an unrelated owner fails unless it can prove membership. Reject `select(flag, pair) where [red -> N]` at N. The [ordinary call clause](../spec/Calls.md#declaration-and-call-clauses) can still supply X and Y.
+
+### When an owner name is already in scope
+
+Consider two calls with independent flags. A consumer of the two trees requires a common owner.
+
+```cod
+func sameAtom(a:const Tree in O, b:const Tree in O) -> bool where [const owner O] {
+    return a.atom == b.atom
+}
+
+proc compare(first:bool, second:bool, view pair:Roots[X,Y]) -> bool
+    where [const owner X, const owner Y] {
+    const ref a:const Tree in N1 = select(first, pair)
+    const ref b:const Tree in N2 = select(second, pair)
+    if (N1 is N2) {
+        const ref c:const Tree in N1 = b
+        return sameAtom(a, c)
+    }
+    return false
+}
+```
+
+Inside the branch, the proof permits both the binding of c under the established N1 and a direct call of `sameAtom(a, b)`. Equivalently, end with `return N1 is N2 && sameAtom(a, b)`, or return false early on `N1 is not N2`. Before the test, `sameAtom(a, a)` is admissible. The two independent calls alone give no proof of the [repeated owner](../spec/Storage.md#binding-access-and-placement) for `sameAtom(a, b)`.
+
+Now stop after the two declarations and replace `in N2` with `in N1` on the second. Let X be red, Y be blue and the flags be true and false. The bounds both denote {red, blue}. The delivered owners are red and blue respectively.
+
+| Reading of the second N1 | Consequence |
+| --- | --- |
+| N1 denotes the first delivered owner | The second reception needs proof of that identity. It fails for independent choices unless more is known, for example X and Y are provably equal. |
+| N1 denotes a reusable owner set | The bounds match. Each reception still needs an independent identity. N1 alone cannot identify which owner to test or justify the repeated O in sameAtom. |
+
+**Recommendation under review.** Preserve a single identity for an established N1. Compare sets when checking whether two bounds describe the same possibilities. If authors need a name for a shared bound, keep that name distinct from the names for the delivered owners. The spelling for such a bound remains open.
+
+The reverse distinction also matters. Put two different trees in red. Then `N1 is N2` holds for either pair of choices while `a is b` fails if the selections differ. Growing the backing between selections must preserve both observations. With different owners, equal offsets cannot establish owner identity. The implementation must retain enough evidence to resolve the selected target after movement.
+
+### Refining the lifetime guarantee
+
+Let X outlive Y. Until the caller knows which target it received, every use needs both candidate owners to be live. The shorter live range limits the loan. With overlapping lifetimes take their intersection. The following wrapper can promise X even when the choice can return a loan from Y.
+
+```cod
+proc preferLongLived(useCache:bool, view pair:Roots[X,Y])
+    -> ref const Tree in X where [const owner X, const owner Y] {
+    const ref a:const Tree in N = select(useCache, pair)
+    if (N is X) return a
+    return pair.before
+}
+```
+
+Removing the guard and always returning a fails when Y can differ from X. A proof obtained while both loans are valid lets the caller use the X result past the retirement of Y, subject to the target's own validity. An unchecked loan cannot be kept past that point just to discover its owner later.
+
+For a correlated result, `[const owner N within (X,Y)] Roots[N,N]` preserves evidence that the two targets share an owner. A delivery with before in X and after in Y needs proof of X = Y. With `[const owner L within (X,Y), const owner R within (X,Y)] Roots[L,R]` that delivery is admissible without the proof. A subsequent call requiring one owner needs the equality again.
+
+### Applying the result to niladic choice
+
+The [earlier comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7809194075) assumed the consumer needed one externally established owner. Retain that comparison for a caller promising a result in X. When the caller can accept either owner, try publishing the bounded result instead. With both trees in red, expect either target in red. With red and blue, expect the selected owner on each success. If both branches return the first component, preserve the stronger result in X. An empty rejection delivers no result. Keep the ordinary commitment, exception, hint and cleanup rules.
+
+The [private adapter](https://github.com/e-wrks/cod-seed/blob/f0687eaa17aaf78cdb4a9dc103f7dea69a98c93b/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod#L48-L67) returns a scalar from the niladic leaf. Its surrounding procedure constructs the borrowed result. The proposed loan through choice still needs a comparison. Check how an effective [view installation](../spec/Calls.md#borrowing-a-lexical-record) establishes X and Y across shadowing and restoration. A symbol declaration's own binders remain local to it. Decide separately whether to infer a bounded result for choice or require an explicit result contract.
+
+This proposal extends [H-417](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters) at an explicit result boundary. The [released reception rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) preserves the actual owner. Here the consumer learns a bound on its identity. The [existing result-bound region](ConstructionAndAcquisition.md#result-bound-owners-and-ordinary-liveness) additionally delivers an owning component. The caller of select acquires no release obligation.
+
 ## Authority, reception and lifetime
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.

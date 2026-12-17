@@ -188,6 +188,8 @@ Owner lifetime does not promise a historical business identity for a reused libr
 
 ## Pointer variables and owner-generic parameters
 
+**Proposed extension under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A [bounded existential result](ParameterUnification.md#when-the-result-chooses-its-owner) would let the producer select one actual owner from a declared set. Compare that explicit boundary with the H-417 rule below for ordinary reference joins.
+
 H-271 establishes the following source model for user-program variables. `ptr` declares a reference-semantic variable; it is not a raw-address type exposed to arithmetic. A variable's initializer determines the identity of the owner of its target storage: a particular region instance or lexical-scope instance. That owner identity remains fixed for the binding's lifetime. The target may change within that owner, subject to its type and access permissions. Rebinding to a different owner is a compile error, even if both owners are alive and both targets have identical types.
 
 H-417 requires one statically provable owner for every ref/ptr. An omitted `in O` asks the compiler to infer it from the initializer, including any established destination/field contract. Unknown or multiple possible owners reject. An explicit annotation imposes the same proof obligation; it cannot relabel a target from another owner. All reachable initializer alternatives must establish one owner after proven owner equalities and statically eliminated alternatives are considered. Merely keeping all candidate owners alive does not admit an owner union.
