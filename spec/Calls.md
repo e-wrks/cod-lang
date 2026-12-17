@@ -493,6 +493,8 @@ At a constrained call, substitute the actual types and resolve the requirement i
 
 The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering declarations](libraries/Ordering.md#relations-between-the-four-heads).
 
+**Action proposal.** The type parameters in `Head[A, B]` illustrate the ordinary case. A [cap binder](#cap-declarations-and-parameters) instead declares a parameter of the cap kind, as in `knowhow Alternative[cap M]`. Apply the head as `Alternative[TextParser]` in a requirement or implementation. Substitute the declared cap identity in operation signatures. Never substitute a receiver type or a list of symbols for the cap. The keywords that introduce a generic declaration clause leave head parameters and applications in their own brackets.
+
 ### Knowhow relations
 
 The author of any knowhow head can declare how to satisfy a demand for that head using another head. Write the demand on the left. The following declarations belong to a [library that defines `SealMatch`, `SameSeal` and `HasSerial`](../docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library). Two scans of one type use the same operation as a direct request for `SameSeal`. If an implementation of `SameSeal` is missing, the library can compare serial numbers.

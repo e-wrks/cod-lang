@@ -243,6 +243,8 @@ In the [private comparison at 67d54f2](https://github.com/e-wrks/cod-seed/tree/6
 
 ## What the second operator needs
 
+[OsOP & COP](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/OsOP.md#a-joint-venture-with-a-return-customer) reads `action first = p <|> q` and `action done = first <|> r` from two sides. **Objects-Oriented Programming (OsOP)** asks who supplies the behavior of the participating readers. **Capability-Oriented Programming (COP)** asks which promise lets a client compose `first` with `r`. The selected implementation supplies the joint behavior. Its public contract must carry the evidence the client needs. Check the [actual invocation trace](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/EffectfulLambda.md#which-guarantee-survives-a-public-result) separately.
+
 Take a callable receiver f in g with no incoming symbols. Its niladic invocation returns false. Bind it twice, without changing the receiver or declaring a parent for its call method. In these fragments the parser library exports TextParser and the ordinary library exports Ordinary. The three symbols are already declared.
 
 ```cod
