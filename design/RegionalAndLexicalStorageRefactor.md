@@ -1,6 +1,6 @@
 # Regional and lexical storage: reference-model refactoring
 
-Design revision: 65 · Recorded: 2026-12-08 · Status: one-ADT placement, scoped storage semantics, private regional and lexical backing growth and bounded retention of idle spans selected. Per-site reservation profiling is planned for production. Complete layout, encoding and backend integration remain under review.
+Design revision 66 · 2026-12-16 · One-ADT placement, scoped storage semantics, private regional and lexical backing growth and bounded retention of idle spans selected. Per-site reservation profiling is planned for production. Complete layout, encoding and backend integration remain under review.
 
 
 ## Backed graph pointer layout
@@ -38,13 +38,14 @@ For the catalog acceptance, compile with `--ptr-bits 64`. A report module with `
 
 | Concept | Proposed precise meaning | Independent obligations |
 | --- | --- | --- |
-| Backed graph field | Unsigned `ptr_bits`-wide offset from the backing base. Zero denotes absence for `ptr`. | The target belongs to this backing. Check initialization, nullability and access. |
+| Backed graph reference field | Unsigned `ptr_bits`-wide offset from the backing base. Zero denotes absence for `ptr`. | The target belongs to this backing. Check initialization, nullability and access. |
+| [Executable identity](../spec/Regions.md#executable-identity-in-graph-nodes) | A lexical or regional graph node uses a tag. A lexical variable in a register or stack slot outside the graph may use a native entry address. | Check the destination on each write. Keep the receiver edge separate from the executable selection. |
 | Lexical storage locator | Locate a materialized variable/binding slot using its storage scope and offset; native optimization may replace or eliminate that physical location. | Slot owner and target owner are distinct; locating a ref/ptr slot is not dereferencing its contents. |
 | Lexical ref/ptr contents | A graph field uses the backing’s selected width and targets that same backing. A nongraph local borrow follows its actual target owner. | Every use preserves lifetime, access and target identity. |
 | External regional handle | A host/runtime handle used outside a target region to access an object within it. | Carries the information needed to resolve that region's target; it is not a persistable regional edge or a general lexical pointer. |
 | Target owner | The lifetime authority for the referenced payload. | Separate from the storage/lifetime of the reference binding itself and from intrinsic cleanup responsibility. |
 
-The owner of a binding slot and the owner of its referent are separate facts. Loading a graph field yields an offset in the containing graph. Borrowed inputs and temporary views retain the actual target owner and its supported layout. Their storage in an activation confers no permission to store an external edge in the graph.
+The owner of a binding slot and the owner of its referent are separate facts. Loading a graph reference field yields an offset in the containing graph. Borrowed inputs and temporary views retain the actual target owner and its supported layout. Their storage in an activation confers no permission to store an external edge in the graph.
 
 H-437 fixes sharing of actual-owner identity/address information; the private transport for owner evidence remains open. Resolved native addresses remain temporary implementation values. A raw address, a native address plus separately retained owner/type evidence, and an external regional handle are not automatically interchangeable ABIs. Static evidence may erase some runtime metadata without erasing the language obligations.
 
