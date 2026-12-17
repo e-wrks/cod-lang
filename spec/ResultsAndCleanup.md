@@ -6,6 +6,8 @@ An explicit result or an independently established compatible declaration suppli
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return. A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
+**Proposed action results.** In the [action trial](Calls.md#public-binder-names-on-an-action-result), a declared result supplies the public invocation labels and constrains every delivery. For an inferred result, establish a common invocation and capability contract before assigning public labels to corresponding roles. A later call cannot resolve a disagreement at the producer.
+
 ## Explicit tail transfer
 
 Write `effect return k(args)` to give a call the current invocation’s return destination after cleanup. The two keywords introduce a statement. Its operand must be a call, including a method call or the invocation of a synchronous `here` parameter. `effect return k` with a bare callable and `effect return k(x) + 1` are invalid. An ordinary `return k(x)` evaluates the call before the returning invocation’s cleanup.

@@ -47,6 +47,55 @@ Construct the action before either session exists. Bind the second context to s2
 | Mixed-owner view input and fresh result | Forward the caller's result through a wrapper. Check target and slot lifetimes independently. |
 | Stored and imported versions of each | Repeat after rebinding and a move. Check the saved selection, the fresh read and a failed cleanup. |
 
+### Which owner did the caller supply?
+
+A grammar author selects a reader before starting a session. On one run the author wants to check just the tree destination. Take two actions exposing the same three roles in different declaration orders.
+
+```cod
+proc pick(useA:bool,
+    action a:[view Context[S,P,N] -> Parsed[S,N]
+              where [owner N, const owner S, owner P]] with Parsing in G,
+    action b:[view Context[S,P,N] -> Parsed[S,N]
+              where [owner N, owner P, const owner S]] with Parsing in G)
+    where [const owner G] {
+    if (useA) { return a }
+    return b
+}
+```
+
+The input identifies the source, scratch and tree roles. Both results retain S and N. The roles agree on all three names, so the [inferred result](../spec/Calls.md#public-binder-names-on-an-action-result) exposes S, P and N. Try each call with a fresh instance of the second context.
+
+```cod
+action chosen = pick(useA, left, right) where [g]
+view a := chosen(two)
+view b := chosen(two) where [n2 -> N]
+view c := chosen(two) where [p2 -> P, n2 -> N, s2 -> S]
+```
+
+The positional g supplies the factory’s one owner. The positional two supplies the action’s ordinary input. The partial clause on b checks N and infers S and P. It still names N when the other two actuals are evident. Supplying a different scratch owner in the clause must fail against the context.
+
+| Independent edit | Expected under the [action trial](../spec/Calls.md#explicit-arguments-of-an-action-invocation) |
+| --- | --- |
+| `chosen(two) where [n2]` | Reject the positional actual even though both sources wrote N first. |
+| `chosen(two) where [n2, s2 -> S]` | Reject the mixed clause at n2. |
+| `chosen(two) where [n2 -> N, s2]` | Reject the positional s2 even when the preceding label occupies the first slot. |
+| `chosen(two) where [n2 -> N, n2 -> N]` | Reject the second binding for N. |
+| `read(two) where [s2,p2,n2]` | Accept for the ordinary procedure declared above. Its public positions remain available. |
+
+A reader can expose a single owner even when it uses that role twice.
+
+```cod
+action inspect:[view Roots[L,L] -> UInt64 where [const owner L]] with Parsing in g = counter
+val count <- inspect(together) where [red]
+val again <- inspect(together) where [red -> L]
+```
+
+Here both [roots](#replacing-a-reader-before-the-first-call) belong to red. The fixed receiver owner g adds no invocation slot.
+
+**Why give up a shared first position?** Under the earlier [positional comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7807359445), both readers accepted `[n2]`. One then expected S and the other P. Ordering by first occurrence in Context would instead put S first. Preserving just the common prefix would require describing which slots remain positional and carrying that restriction through every relay and field. Requiring labels for multiple invocation binders gives the caller the same way to check N under either declaration. Full inference costs no extra source.
+
+The eight explicit calls to reader actions in the [invocation](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/action-invocation-and-dispatch) and [scoped](https://github.com/e-wrks/cod-seed/tree/d5a1747/workloads/level-3/scoped-unification) examples at d5a1747 already label every supplied owner. This is a source inspection. The new factory and rejection cases still need compiler trials.
+
 ## Forwarding the invocation contract
 
 An application wants `keep(keep(parse))` before either session exists. A helper written for Context can repeat its declaration. An imported library should also accept a different application's reader without naming either Context or Parsed. The [private projection](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#how-much-can-a-relay-promise) recognized one identity body. The [earlier proposal](https://github.com/e-wrks/cod-lang/blob/91efb1e/design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) remains a control.
@@ -81,6 +130,49 @@ data Comparison[owner G] {
 ```
 
 Fix the field's public L and R by the input. An implementation taking `view Roots[U,V]` can return a fresh `Roots[U,V]` selecting the original roots in order. Change only the implementation to publish `Roots[V,U]` and exchange the two targets. Reject that replacement even in an unread field or when the first comparison uses one arena twice. At equal owner widths both results have the same layout, permissions and set of owners. Only the **ordered dependency of each result component** distinguishes the contracts. Two later calls on separate arenas in opposite orders expose any substitution retained from the first call. [Scoped comparison #77](https://github.com/e-wrks/cod-lang/issues/77) · [Ordinary comparison](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md#a-comparison-with-independent-owners)
+
+### Which names can the factory publish?
+
+Use the same two readonly roots. The compiler can establish the correspondence even when the two returned actions disagree on both names and declaration order.
+
+```cod
+proc chooseRoots(useA:bool,
+    action a:[view Roots[L,R] -> Roots[L,R]
+              where [const owner L, const owner R]] with Parsing in G,
+    action b:[view Roots[U,V] -> Roots[U,V]
+              where [const owner V, const owner U]] with Parsing in G)
+    where [const owner G] {
+    if (useA) { return a }
+    return b
+}
+```
+
+The input fixes L ↔ U and R ↔ V. Substitution then checks the two result positions. Try the following [public names](../spec/Calls.md#public-binder-names-on-an-action-result) with the owner prefix O. These examples number roles by their structural positions in the input pair, independently of how a branch lists its binders. This convention is a candidate for the trial.
+
+| First and second roles in a | Corresponding roles in b | Example public labels |
+| --- | --- | --- |
+| L, R | L, R declared in reverse order | L, R |
+| L, R | U, V | O1, O2 |
+| L, R | L, V | L, O2 |
+| L, O1 | U, O1 | O2, O1 if retained names are reserved first |
+
+In the last row, assigning O1 to the first role on sight would take the name already agreed for the second. One candidate reserves all agreed names, numbers each disputed role by its position among roles of that kind and skips occupied numbers. If stable numbering is unavailable, report the disagreement at the factory and require a written result. Reverse the returns and the private binder lists independently. Both the accepted names and any need for an annotation should remain stable. A new inference source can change an inferred public name even when the structural contract stays compatible.
+
+For the second row, let pair borrow from red and blue in that order. The caller can use the generated labels through a [generic relay](#forwarding-the-invocation-contract).
+
+```cod
+action selected = keep(chooseRoots(useA, first, second))
+view answer := selected(pair) where [blue -> O2, red -> O1]
+```
+
+To stabilize the public spelling, insert this result before the factory’s outer `where [const owner G]`.
+
+```cod
+-> action[view Roots[Before,After] -> Roots[Before,After]
+          where [const owner Before, const owner After]] with Parsing in G
+```
+
+Now the caller can write `where [blue -> After]` on the returned action. Check both returns with Before and After rigid, even without a caller. If b instead takes `Roots[U,V]` and returns `Roots[V,U]`, neither new names nor a shared test arena can make that return valid. Preserve the [earlier Roots.cod](https://github.com/e-wrks/cod-lang/issues/77) as a historical control. For its reversed input, change `inspect(back) where [b,a]` to `inspect(back) where [b -> L,a -> R]` in the new comparison.
 
 ### What can a continuation keep?
 

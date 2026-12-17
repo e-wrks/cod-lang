@@ -60,12 +60,38 @@ action parse:[
 
 Try the inner `where` as a declaration of owner parameters scoped to this invocation signature. Its binders are visible in its inputs and result. Bind them afresh on every invocation, including a nested call on the same receiver. An enclosing signature can still supply fixed owners. In a factory, the `where` following its result belongs to the factory. Constructing or storing an action neither binds future owners nor acquires their authority.
 
-* **Calling.** Infer actuals from the invocation's operands under the ordinary [call clause](#declaration-and-call-clauses) rules or check explicit actuals at that call. Only the exposed slots are open. Preserve their order and public labels. An invocation cannot replace G, reopen a hidden implementation or manufacture [allocation authority](Storage.md#owner-qualified-construction).
+* **Calling.** Infer the invocation’s actuals or check [explicit arguments](#explicit-arguments-of-an-action-invocation) against the exposed binders. Preserve their role dependencies and public labels. An invocation cannot replace G, reopen a hidden implementation or manufacture [allocation authority](Storage.md#owner-qualified-construction).
 * **Compatibility.** Require the selected target to serve every owner substitution admitted by the public signature. A target fixed to one owner cannot satisfy a role that the caller is free to vary. Preserve equalities, access, placement, lifetimes, modes and exits. Separate roles may receive the same actual owner without merging their authority. Apply the same checks through a field and an imported result.
 * **Views.** A [view formal](Storage.md#lexical-records) borrows the supplied record for that call. A [view result](ResultsAndCleanup.md#lexical-record-results) initializes fresh caller slots. Returning a compatible fresh result may forward those destinations. Reject escaping slot loans, references into departing storage and a regional capture of a lexical record. Caller slots cannot extend any lifetime.
 * **Delivery.** Check value results at their substituted size and layout. A borrowed result keeps the selected target, actual owner, access and presence. Retain those facts across movement and cleanup. Cancellation, a failed initializer or a checked departure cannot expose a partially delivered result.
 
 For a niladic action, the ordinary input list is empty even when the signature declares owners. An invocation can use a [borrowed view symbol](#borrowing-a-lexical-record). Check the required correspondence with the effective installation at each call, including after shadowing and restoration. Equal binder spellings in independent declarations prove nothing. A writable path such as a qualifying view component and the installer's grant can support allocation in N. Merely mentioning N in a fresh view result cannot. How to express the equations at a public boundary remains open in [#77](https://github.com/e-wrks/cod-lang/issues/77).
+
+#### Explicit arguments of an action invocation
+
+**Proposed rule for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Count the generic binders exposed by the action’s **inner invocation signature** after expanding its declarations and before inferring any actuals. Count each binder once, including each invocation owner. Repeated uses, constraints, the fixed receiver owner G and the enclosing factory’s parameters add no slots. Supplying the same actual owner to two roles leaves two slots.
+
+| Exposed invocation binders | Explicit generic arguments at the action call |
+| --- | --- |
+| None | Omit the clause. A caller cannot reopen the selected implementation. |
+| One | The single actual may be positional or labeled. |
+| Two or more | Label **every** supplied actual, even when supplying just one. A positional actual anywhere in the clause is an error at that actual. |
+
+The caller may always omit the clause when ordinary inference suffices. A partial labeled clause leaves the other roles to inference. Check every explicit binding against the facts established by the inputs. Reject duplicate, unknown, unresolved or incompatible bindings under the [ordinary matching rules](#declaration-and-call-clauses). An empty clause remains invalid.
+
+Apply this test to the exposed action contract at each invocation, including after forwarding, a field read or a permitted replacement. It leaves ordinary argument passing, direct procedure and concrete receiver calls, the factory’s own generic arguments, type family applications and knowhow applications unchanged. In `pick(useA, left, right) where [g] (two) where [n2 -> N]`, the first clause belongs to the factory and the second to its returned action. [Reader examples](../design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply)
+
+#### Public binder names on an action result
+
+**Proposed rule.** For an explicitly declared result, publish its invocation labels. Check each normal delivery against that contract even if the result is never invoked. Keep the required roles [rigid](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). A consistent permutation of independent implementation binders may satisfy the promise. No renaming can change a result component’s dependency on an input role.
+
+For an inferred action result, apply the [callable result rules](ResultsAndCleanup.md#establishing-a-callable-result) to the independent normal completions. Establish structural binder correspondence before naming the roles. Preserve the types, modes, owner equations, authority, lifetimes, result dependencies, checked exits and capability obligations of the common contract. Check repeated occurrences consistently. Evaluate names only after that check succeeds.
+
+* For each corresponding role, keep the public name if all inference sources agree on it. Compare names by role even when the source lists declare the roles in different orders.
+* Where names disagree, generate stable numbered names by binder kind. Use `T1`, `T2`, … for type parameters when admitted. The [comparison](../design/ActionReceiverConstraints.md#which-names-can-the-factory-publish) illustrates `O1`, `O2`, … for owners. Numbering must be independent of return order, private binder order and the actuals at a particular call. Preserve agreed names and avoid capture and duplicate labels.
+* If the implementation cannot establish stable, unambiguous names, it may reject inference at the producer. Identify the competing result sites and ask the author to declare the public binders in the result signature. A written contract still has to pass every delivery check.
+
+A transparent relay preserves the established names. A field with a written action signature exposes its own labels and checks each write against the same contract. A later client cannot choose the producer’s names. Prefixes other than T, numbering in partially agreed lists and collision handling remain open. This rule adds no new class of invocation binder.
 
 #### Structural parameters for an invocation
 
@@ -73,7 +99,7 @@ For a niladic action, the ordinary input list is empty even when the signature d
 
 | Declaration | What the helper binds |
 | --- | --- |
-| `owners W...` | An ordered, possibly empty list of invocation owner declarations, retaining their public labels and authority. |
+| `owners W...` | A possibly empty list of invocation owner declarations retaining their role correspondence, public labels and authority. Expanding the list determines how many binders the invocation exposes. |
 | `P...` | The ordered ordinary input contracts interpreted in the scope of W. An empty pack gives a niladic call. |
 | `result A[W...]` | One result contract in that scope. Preserve its mode, nominal identity, components, access, presence and each dependency on an owner role. A can use all, some or none of W. |
 | `M`, `X`, `const owner G` | The family, checked departures and receiver owner for the [forwarding helper](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract). |
@@ -133,13 +159,13 @@ The invocation can supply generic arguments with one `where [actual, …]` immed
 
 The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
 
-**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
+**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract wherever the corresponding argument forms are admitted. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither. The [action proposal](#explicit-arguments-of-an-action-invocation) restricts positional generic arguments only at an action invocation.
 
 **Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
 
 Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
 
-Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) only an explicitly exposed invocation binder adds an open slot. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
+Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) count each exposed invocation binder, including those in an inferred public signature. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
 
 ## Forwarded lexical placement
 
