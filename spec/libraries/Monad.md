@@ -31,14 +31,14 @@ At construction, prepare written operands once in source order. Thus `g · f` pr
 **Trial [#71](https://github.com/e-wrks/cod-lang/issues/71).** Compare the [released operators](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) with a library using [action capabilities](../Calls.md#proposed-capability-contracts-for-actions). The sketches show independent value results. Borrowed intermediates retain their access and actual owner.
 
 ```cod
-export knowhow Monad[M] {
+export knowhow Monad[cap M] {
     export proc (>>=)(action x:[-> A] with M throwing X in G,
                       action k:[A -> B] with M throwing Y in G)
         -> action[-> B] with M throwing X | Y in G
         ∀[A, B, X, Y, owner G]
 }
 
-export knowhow Alternative[M] {
+export knowhow Alternative[cap M] {
     export proc (<|>)(action x:[-> A] with M throwing X in G,
                       action y:[-> A] with M throwing Y in G)
         -> action[-> A] with M throwing X | Y in G
@@ -46,9 +46,9 @@ export knowhow Alternative[M] {
 }
 ```
 
-The single head parameter M identifies the computation family. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
+The head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. An application such as `Monad[TextParser]` supplies the cap. Only the implementation evidence supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
 
-Supply the ordinary sequencing implementation in `monad`. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
+For the ordinary case use `export cap Ordinary;` with an empty ceiling and supply `Monad[Ordinary]` in `monad`. The parser library can provide `Monad[TextParser]` and `Alternative[TextParser]` under one cap. Their bodies retain ordinary inferred requirements. Check each participating action against the cap and each invocation against its supplies. A generic client declaring `∀[cap M, A, B, C, Monad[M], owner G]` can bind twice using M without knowing Parser. A caller with Parser evidence can [use choice on the returned action](../../design/ActionReceiverConstraints.md#the-single-parameter-test). Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
 
 ### Invocation contracts under composition
 
@@ -68,7 +68,7 @@ Keep one `(<|>)` family in `monad` with its [existing fixity](../Source.md#stand
 
 The `pcl` implementation invokes the left parser first. An empty rejection permits the right parser at the choice's entry state. A success, including false or zero, or a committed failure finishes the choice. On an empty right success merge eligible hints from the left failure at the same cursor. A consuming right success skips that merge. Preserve grouping, diagnostic merging, recovery and checked departures. `attempt` can make a consumed failure recoverable before choice observes it. [Choice and hint examples](../../design/ActionReceiverConstraints.md#which-choice-can-forward-a-result)
 
-In the private library replace Boolean `p <|> q` with `either(p, q)`, an ordinary peer of `both`. Keep the same preparation, ownership, invocation and failure behavior as the released Boolean disjunction. Change `both(item, customer <|> supervisor)` to `both(item, either(customer, supervisor))`. Select `either` explicitly. A Boolean result supplies no evidence for `Alternative`. Do not keep a Boolean fallback overload or add a `Predicate` head.
+In the private library replace Boolean `p <|> q` with `either(p, q)`, an ordinary peer of `both`. Keep the same preparation, ownership, invocation and failure behavior as the released Boolean disjunction. Change `both(item, customer <|> supervisor)` to `both(item, either(customer, supervisor))`. Select `either` explicitly for the ordinary Boolean case. The same effect-free false receiver presented under TextParser succeeds immediately in parser choice. Presented under Ordinary it enters the second operand of `either`. The [two assertions](../../design/ActionReceiverConstraints.md#what-the-second-operator-needs) require no change to the receiver. A Boolean result supplies no evidence for `Alternative`. Do not keep a Boolean fallback overload or add a `Predicate` head.
 
 Test `*>` and `<*` as ordinary parser combinators. Run the first parser before the second and enter the second only after success. Return the right value for `*>` and the left for `<*` after both succeed. Preserve commitment, hints, placement and cleanup. Use explicit grouping for mixed expressions. Keep mapping and `pure` as library operations. This experiment requires only `(<|>)` on Alternative. A local empty failure can disable a grammar branch if needed. General applicative application, an `Applicative` hierarchy and a generic `empty` factory are deferred.
 

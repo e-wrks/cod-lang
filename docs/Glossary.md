@@ -141,13 +141,11 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 #### Capability
 
-**Proposed CoD term.** A **capability** is a guarantee that specified operations are available for one or more participating types in their declared roles and selected [module world](#module-world-and-tls-world). It includes what a caller may rely on about the results of those operations. A nominal protocol can require named members. A [knowhow](#knowhow) can require free operations relating several types.
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **cap** is the nominal static identity of a computation family and carries its incoming environment ceiling. The **ceiling** is the set of dynamic symbols its actions may require at invocation. It can include unused symbols. A cap has no instances or storage. It confers no allocation authority, target access or active bindings.
 
-For example, `CrossComparable[A,B]` can establish comparison in that order alone. Parser choice promises that choosing between two parsers of T produces another parser of T. Two Boolean invocation signatures alone cannot distinguish parser choice from predicate choice.
+**Capability evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires the selected knowhow implementation and preserves its mandatory prerequisites. A cap declaration alone supplies no operations. The same effect-free receiver can be bound separately under TextParser and Ordinary. A Boolean invocation signature alone cannot determine how choice treats false.
 
-**Evidence** establishes a capability for a particular use. A capability by itself grants no [allocation authority](#owner), changes no target access and supplies no dynamic binding.
-
-In the proposed `action[-> A] with M in G`, M identifies a **computation family** whose operations apply at the admitted normal result types. A names the result of this invocation. G names the receiver's actual owner. Distinct receiver types can implement the same family. A helper can change A while preserving M. An implementation's `with (@s, …)` states the dynamic environment required at invocation. Omitting the list requests inference. The symbol list does not select M.
+In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. `with M` never binds it. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
 
 [Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
 

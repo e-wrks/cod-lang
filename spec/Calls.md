@@ -27,23 +27,39 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 **Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
 
-Each action binding has an invocation contract and a [capability](../docs/Glossary.md#capability) contract. The first governs the actual call, including input and result modes, checked departures, incoming symbols, access and owner. The second establishes how the action may participate in operations and what the next caller can rely on. Check them on the same selection.
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal [cap](../docs/Glossary.md#capability) and any promised operation evidence. The cap identifies the computation family and bounds incoming symbols. A knowhow application can establish operations for that cap. Check the invocation and evidence on the same selection.
 
-| Trial syntax | Meaning |
+#### Cap declarations and parameters
+
+```cod
+export cap TextParser with (@input_rule, @reject, @trace);
+export cap Ordinary;
+```
+
+A cap declaration introduces one canonical static identity. Its optional `with` clause lists the dynamic symbols permitted to remain incoming at invocation. Omission gives the empty set. Two declarations with identical ceilings remain distinct. A name/identity alias preserves the declaration and the canonical identities of its symbols. Follow the ordinary publication and visibility rules. A cap has no instances, values, storage or runtime payload. It supplies no implementation, active installation, checked exception permission or allocation authority.
+
+Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Never introduce M by writing `with M` or by receiving an action.
+
+For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check capability heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
+
+#### Asserting and forwarding a cap
+
+| Proposed form | Contract |
 | --- | --- |
-| `action x = expression` | Infer both contracts from the selection. |
-| `action x:[-> A] in G = expression` | Check the stated invocation and placement. Preserve the inferred capability. |
-| `action x with M = expression` | Require the established computation family M and infer the invocation contract. |
-| `action x:[-> A] with M throwing X in G` | Require that family, the indicated call and its checked ceiling. The same suffix applies to typed fields and formals. |
-| `-> action[-> B] with M in G` | Every normal return must deliver that family at B. |
+| `action x = expression` | Preserve an unambiguously established invocation, cap and public evidence. |
+| `action x:[-> A] in G = expression` | Check invocation and placement. Retain the established cap and evidence. |
+| `action x with M = expression` | Assert the declared cap M and infer the invocation. |
+| `action x:[-> A] with M throwing X in G` | Check the cap, invocation, checked ceiling and placement. The same suffix applies to fields and formals. |
+| `-> action[-> B] with M in G` | Check the cap at B on every normal delivery. |
+| `-> action[-> B] with Parser[M] in G` | Additionally require and publish the selected Parser evidence and its mandatory prerequisites. |
 
-Use contextual `with` after the invocation signature, before `throwing` and `in`. In this trial it replaces the provisional action `on` clause and the separate action `from` clause. Do not combine those spellings. Checked departures remain independent. Existing occurrences of `from` in other constructions retain their own meaning. No standalone procedure value is introduced.
+Write contextual `with` after the optional invocation signature and before `throwing` and `in`. The trial supersedes the separate action `on` and `from` forms. Preserve other uses of `from`. A procedure declaration alone still supplies no standalone procedure value.
 
-**Meaning of M.** In a generic operation, M is an index for the computation family. Its selected knowhow constraints establish the available operations. The same M can have different normal result types and different concrete receivers. A matching layout, a nominal parent or an occurrence of a particular symbol cannot establish M by itself. An applied capability such as `with Parser[TextParser]` is a trial spelling for naming a particular guarantee at a public boundary. Compare it with an inferred contract. The bracketed application is a constraint in this position and supplies no object representation.
+**Admission.** Resolve the declared cap. For a compatible callable receiver, require its [outstanding incoming symbols](#head-prerequisites-and-implementation-environments) to be a subset of the cap's ceiling. Check the argument and result modes, receiver placement, authority, access, loans, lifetime and checked departures independently. A mismatch in any of these remains an error. An effect-free receiver may be explicitly presented under different caps at separate bindings. Neither an effect set, an abstract parent, a Boolean result nor a later call selects a cap. When the presentation is ambiguous require the author to state it. Never silently reinterpret a conflicting established operation promise.
 
-**Binding.** Establish a unique interpretation per operation in the selected module world at each local, formal, field and result. Compatible capabilities can coexist. A conflicting interpretation requires an explicit adapter or another unambiguous presentation. Neither the first written parent nor a later use decides the binding. A callable's invocation result alone cannot establish what a successful false means. For ordinary actions test the [library sequencing convention](libraries/Monad.md#proposed-capabilities-for-composition). An unrelated parent such as `Counted` has no effect on the evidence for an action operation. Two incompatible presentations for the same operation still require resolution. Use the [named Boolean combinator](libraries/Monad.md#choice-and-sequencing-in-the-trial) for retry on false.
+**Applied assertions.** In `with Parser[TextParser]`, resolve the canonical head and the cap, then require unique implementation evidence in the selected module interpretation. In `with Parser[M]` a declared cap parameter and the corresponding generic evidence suffice. Check [mandatory prerequisites](#head-prerequisites-and-implementation-environments) and preserve each promised operation identity. Ordinary operation visibility still applies. A missing, ambiguous or inconsistent proof is an error even at an unused binding. A cap by itself establishes no such proof.
 
-**Publication and forwarding.** A written promise checks every normal delivery, even in a producer with no consumer. When omitted, infer and publish a unique common guarantee across deliveries. Reject inconsistent paths at the producer. A generic result may depend on established input parameters. A helper using only `Monad[M]` must preserve the caller's M through its result. Its body cannot assume additional operations for M. Publish the operation identity and method-local binders with the complete action input and result contracts, owner relationships and effect terms. Instantiate these terms for each use of the selected implementation. The second bind must be checkable from the first result through an imported requirement alone. A private receiver definition or an optimizer seeing a particular branch cannot supply a missing public promise.
+**Publication and forwarding.** Check every delivery against a written result. Otherwise infer a unique common guarantee and diagnose incompatible paths at the producer. A concrete cap-only result need not publish a stronger proof available inside the factory. Transparent generic forwarding preserves established relationships. A helper constrained only by `Monad[M]` may use only the operations it can establish. Its caller retains a separately established Parser promise at the same M through result changes. Preserve operation identities, method-local binders, owner relationships, effects and result contracts. A subsequent imported operation must be checkable from public facts. [Second bind and choice](libraries/Monad.md#proposed-capabilities-for-composition)
 
 **Storage.** Check every initializer and permitted rebind against the same guarantee, invocation, actual owner, access and lifetime. Preserve the selected receiver, operation interpretation and required evidence through a typed field. A prepared action keeps its earlier selection across replacement and backing movement. A fresh read observes the replacement. [Actual-type dispatch](../design/ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence) may still use the concrete receiver. The proposal prescribes no extra object header or runtime dictionary.
 
@@ -98,7 +114,7 @@ A transparent relay preserves the published names and order. A separately declar
 | `owners W...` | A possibly empty list of invocation owner declarations retaining their role correspondence, public labels, order and authority. Expanding the list determines how many binders the invocation exposes. |
 | `P...` | The ordered ordinary input contracts interpreted in the scope of W. An empty pack gives a niladic call. |
 | `result A[W...]` | One result contract in that scope. Preserve its mode, nominal identity, components, access, presence and each dependency on an owner role. A can use all, some or none of W. |
-| `M`, `X`, `const owner G` | The family, checked departures and receiver owner for the [forwarding helper](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract). |
+| `cap M`, `X`, `const owner G` | The cap, checked departures and receiver owner for the [forwarding helper](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract). |
 
 The helper binds contracts once. Expansion of W inside each signature introduces the corresponding invocation slots. Expand P and interpret A under that same correspondence. No actual owner for a future call is captured. Repeating A requires the same dependency at each position, even if two roles happen to receive the same actual. An unbound role in a published contract is an error at its declaration.
 
@@ -114,24 +130,21 @@ A `knowhow` head names a requirement. A selected implementation establishes evid
 
 Check all participating operands for a demanded operation under its canonical head and substituted arguments. Coalesce equivalent evidence. Diagnose an incompatible promise regardless of operand position. Preserve ordinary name visibility and written evaluation order. An invocation prepared earlier retains its selection. A fresh operation uses the evidence available at that demand.
 
-For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the family index, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
+For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the cap, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
 
 Any executable identity actually stored in a lexical or regional [graph node](Regions.md#executable-identity-in-graph-nodes) uses a tag. Preserve the separate receiver edge. Durable tags must retain their meaning in a compatible independently compiled reader. Transient activation slots outside the graph may use resolved entries. [Runtime comparison](../design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution)
 
 #### Head prerequisites and implementation environments
 
-A [knowhow head](#knowhow-constraints-and-free-operations) may state prerequisites on its parameters in `∀[…]`. For example, `knowhow Parser[M] ∀[Monad[M], Alternative[M]]` requires both implementations. A consumer given `Parser[M]` can use both, subject to ordinary operation visibility. The converse does not follow. This is a prerequisite on the declaration, distinct from a conditional implementation or a [fallback derivation](#knowhow-relations). Reject circular prerequisites. Keep checking the full signatures and operation identities of implementations.
+A [knowhow head](#knowhow-constraints-and-free-operations) can require other implementations. In `knowhow Parser[cap M] ∀[Monad[M], Alternative[M]]` both prerequisites are mandatory. Parser evidence implies both, subject to visibility. The converse fails. Reject circular prerequisites. Distinguish these obligations from conditions on an individual implementation and [fallback derivation](#knowhow-relations).
 
-Only an **implementation block** may write `with (@s, @t)` after its applied head. The list names incoming dynamic symbols for invoking the actions it presents. It neither installs the symbols nor captures their current values. Resolve canonical identities through aliases. For one demand in one selected interpretation require a unique implementation. A different prerequisite head is a different demand. The checker cannot choose among implementations by looking at which symbols happen to be installed.
+**The cap owns the ceiling.** An implementation block cannot declare `with (@s, @t)` after its applied head. That [earlier experiment](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/spec/Calls.md#head-prerequisites-and-implementation-environments) is superseded. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
 
-* **Omitted clause.** Infer the incoming requirements from the checked implementations and their transitive uses. Omission does not assert an empty environment.
-* **Written clause.** Infer the obligations as well and check that the declaration covers them. Diagnose an omitted required symbol with the declaration and use. Do not silently widen the written contract. Compare a conservative declared superset with an exact-set check in the trial. The treatment of unused declared symbols is open.
-* **At construction.** Account for effects of evaluating the operands and running the factory when they occur. Storing an action for later invocation does not itself demand its future environment. A factory that actually invokes it incurs that use's obligations immediately.
-* **At invocation.** Publish enough information to check a later call through the action, including its retained callees. Use the then-active bindings. An exited installation cannot supply a pending [tail transfer](ResultsAndCleanup.md#explicit-tail-transfer). A handler installed by a combinator discharges the child uses it covers. Outward rejection after restoration still needs its own supply.
+* **At binding.** Discharge definitely supplied symbols at each use. Apply the [pre-2.0 family-wide rule](#incoming-bindings-and-checked-departures) to the remaining requirements, including transitive calls and visible overloads that will not run. Check containment by canonical symbol identity. Point to an uncovered demand and the cap declaration. A currently active handler at the binding site cannot cover a future use.
+* **At construction.** Check evaluation of operands, factories and any immediate invocations. Constructing or storing an action alone neither incurs its later invocation requirements nor captures or installs any handler.
+* **At invocation.** When only the cap ceiling is available, account for the entire published ceiling, even for a particular effect-free actual. Discharge supplies guaranteed around that use. Resolve active bindings at invocation. An installation that ends before [tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) cannot supply the transferred call. Outward rejection after restoration needs its own supply. Preserve cleanup, checked departures and family-wide checking.
 
-Apply the [existing family-wide rule](#incoming-bindings-and-checked-departures) throughout. Infer requirements of ordinary `proc` bodies, including receiver methods, without requiring a written symbol list. Discharge definitely supplied symbols **at each use**, then union the outstanding requirements over paths and all visible methods of the selected family, including transitive calls. Do not narrow to the one method that will execute. Preserve the distinction between a construction call and an invocation even when both use the same symbol. A future refinement of family-wide checking is outside this experiment.
-
-[Worked declarations, comparisons and acceptance cases](../design/ActionReceiverConstraints.md#what-the-second-operator-needs)
+[Admission and invocation examples](../design/ActionReceiverConstraints.md#who-supplies-the-environment)
 
 ## Declaration and call clauses
 

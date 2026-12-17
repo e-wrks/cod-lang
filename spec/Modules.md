@@ -148,6 +148,12 @@ Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yiel
 
 Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
+#### Cap identity in the action experiment
+
+Publish and import a [cap declaration](Calls.md#cap-declarations-and-parameters) under the ordinary name and identity rules. Renaming a cap or re-exporting it preserves the identity and its ceiling. Resolve symbols in that ceiling by their defining identities. Two equally spelled declarations from different origins can denote distinct caps or symbols. Preserve the spelling at the use and the canonical fully qualified name in alias diagnostics.
+
+A cap can participate in several knowhow applications. Select the evidence for each demand in the receiving module interpretation. Aliases of the same implementation coalesce. A different installation cannot choose an implementation or alter the ceiling. Carry genuinely different permitted interpretations into the fused world. Publishing evidence does not make an otherwise hidden operation visible.
+
 #### Method bodies in the action experiment
 
 For the [split declaration trial](Storage.md#proposed-data-bodies-and-method-bodies), a concrete data body contributes no abstract parent list. Take the parent declarations from method bodies at their written positions with the same selection, precedence and [C3](Calls.md#c3-for-type-qualified-calls) rules. A repeated contribution for the same canonical parent adds methods without moving that parent or adding another occurrence. Keep original locations for diagnostics. The written order of independent parents can govern cooperative calls. It never resolves an ambiguous action capability.

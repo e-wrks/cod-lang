@@ -1,5 +1,11 @@
 # Reading CoD source
 
+## Cap declarations and binders
+
+**Proposal for [action contracts](Calls.md#cap-declarations-and-parameters).** In declaration position read `cap Name` with an optional publication prefix, an optional `with (@s, …)` list of symbol names and the ordinary declaration boundary. For example, `export cap Ordinary;` declares an empty ceiling. In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
+
+Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
+
 ## Expected enum members
 
 Resolve a bare expression name in ordinary lexical scope first. An existing binding must type-check. Ambiguity or inaccessibility is an error. If the name has no binding, a single independently established concrete enum value type E supplies its member table. A missing member is an error at the spelling in E. Aliases preserve the canonical member identity.
