@@ -28,6 +28,23 @@ For `CrossComparable[Parcel,Limit]`, the two types are fixed before checking the
 
 **Second distinction.** The signature the author invokes gives positional slots and public labels. A private implementation's binder order cannot silently change that interface. For a call through a requirement, compare mapping the explicitly supplied L and R through the established correspondence with using the implementation's declaration order. Repeat through a renamed selection. At an independently exposed concrete declaration the labels come from that declaration. A rename of the operation never renames a parameter.
 
+### What may the checker solve?
+
+Follow [`compare_pair(shipping.parcel, warehouse.limit)`](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L27) into [`relation(a,b)`](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod). The caller fixes the targets. Matching the formal inputs against them gives A ↦ Parcel, B ↦ Limit, U ↦ shipping and V ↦ warehouse. Applying that substitution instantiates the relay. Name resolution identifies Relative with the selected CrossComparable and relation with its cross_cmp. Constraint resolution must still supply the operation. [Generic calls and implementations](https://github.com/e-wrks/cod-lang/blob/ae9b61ecb8939acba95f95d553457a84fd7d4e83/docs/Glossary.md#generic-calls-and-implementations)
+
+For implementation checking let C(X,Y) stand for the fixed operation contract with the parcel in X and the limit in Y. In this notation the following two lists bind in order.
+
+| Contract | After α-renaming in order |
+| --- | --- |
+| Required `∀L.∀R.C(L,R)` | `∀X.∀Y.C(X,Y)` |
+| Offered `∀T.∀S.C(S,T)` | `∀X.∀Y.C(Y,X)` |
+
+The ordered contracts are not α-equivalent. Keep L and R rigid and solve for the implementation's flexible roles by use. The correspondence `?S = L`, `?T = R` gives the private list `[R,L]` for public `[L,R]`. This binder permutation preserves both ordinary operands in order. It describes the proof without requiring a wrapper. With only S, solving `?S = L` leaves an unsupported equation `L = R`. Making all three variables flexible would find a unifier and admit an implementation that fails on the split call.
+
+This is the distinction between instantiating one call and checking a general promise. Opening the required binders with fresh rigid parameters is analogous to [skolemization in polymorphic subsumption](https://www.microsoft.com/en-us/research/wp-content/uploads/2016/02/putting.pdf#page=18). The analogy leaves the compiler algorithm open. Check access, callable kind, lifetime and result dependencies separately.
+
+The [test vocabulary](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/knowhow/Vocabulary.cod) declares its own heads. Only a head declaring the [ordering reduction](https://github.com/e-wrks/cod-lang/blob/ae9b61ecb8939acba95f95d553457a84fd7d4e83/spec/libraries/Ordering.md#relations-between-the-four-heads) redirects `CrossComparable[T,T]` to `Comparable[T]`. The repeated T checks type identity. Sharing a store proves no such identity, and two objects of the same type can still have different owners.
+
 ### A repeated owner in an ordinary function
 
 The ordinary [pair](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/argument-defaults/Loans.cod#L11) has a different promise. Both arguments deliberately share L.
@@ -161,6 +178,19 @@ charge(z -> b,x -> a,1:UInt64 -> tier) where [blue -> U,red -> L]
 Both should give 1731. Exchange the owners at just one call. That call must reject the mismatch while the other retains its valid selection. Repeat with inference, the unary method in either position, and the readonly edit. Check the unary call itself on a writable target and keep the numeric and symbol controls above. For a genuine change of interpretation, compare the base family with one extended by a permitted, applicable method. Only the enriched interpretation gains that candidate.
 
 The implementation question is how to supply one overload-selection algorithm with the effective signatures. Compare reading existing facts through accessors with preparing common records as the family is assembled. Keep spelling and locations for diagnostics. Keep any differences in how facts are retrieved outside eligibility, ranking and ambiguity decisions. A fast path for a singleton or distinct arities must still perform the applicable checks. Preserve the final guard and trace the chosen method and operand mapping through execution. [Review and controls](https://github.com/e-wrks/cod-lang/issues/77)
+
+### How can labels change the winning method?
+
+In [Conflict.cod](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-2/argument-defaults/Conflict.cod), exchange just the second method's parameter names. Keep the types in place.
+
+```cod
+func price(a:UInt32, b:UInt64, c:UInt64 { 7:UInt64 }) -> UInt64 { return 1:UInt64 }
+func price(b:UInt64, a:UInt32) -> UInt64 { return 2:UInt64 }
+```
+
+For positional 7 and 8 of type UInt32, each candidate accepts one operand exactly and widens the other. Their preferences cross. Label 7 as a and 8 as b. Now each candidate accepts 7 exactly and widens 8, in either written order. Only now can fewer defaults decide. A comparison by declaration position would miss this change. [Argument binding and defaults](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults)
+
+The [installed checked booter](https://github.com/e-wrks/cod-seed/commit/1259b0c55853a4838c57dacbc60ad5883f509dd4) agreed in both declaration orders during checking, provider generation and hosting. With the original labels all three calls were ambiguous. After the edit the positional call stayed ambiguous and both labeled orders gave 2. Replace the second body with `return (a:UInt64) * 100:UInt64 + b` to observe the mapping. With one family, `price(7:UInt32 -> a, 8:UInt32 -> b)` and its alias `charge(8:UInt32 -> b, 7:UInt32 -> a)` both gave 708. Removing just the labels at charge restored ambiguity there. This is a baseline for the [private comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7805715543).
 
 ## A reader with fresh owners
 
