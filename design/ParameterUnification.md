@@ -46,6 +46,35 @@ The [private comparison at 7bc0ded](https://github.com/e-wrks/cod-seed/tree/7bc0
 
 An independent replay changed only the requirement's binder order to R then L. The positional clause now needed `[V,U]`. Both `[U -> L,V -> R]` and the partial `[U -> L]` still worked. In a separate edit, naming the public parcel role T and the limit role S required `[U -> T,V -> S]` even though the implementation used those spellings for the opposite roles. The exposed declaration determines the call slots. Uses in the corresponding inputs relate those slots to private roles. Direct calls to the operation outside the relay still hit a compiler limit with explicit owners.
 
+### Two operands and four public slots
+
+The [private driver](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/check.py#L199-L218) varied the clause **inside** compare_pair. The [client](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L20-L32) inferred the arguments of compare_pair itself. Try varying that outer clause while holding the inner call fixed. These are predictions from the working [declaration and call clauses](../spec/Calls.md#declaration-and-call-clauses).
+
+```cod
+export func compare_pair(a:const A in U, b:const B in V) -> Ordering
+    where [A, B, Relative[A,B], const owner U, const owner V] {
+    return relation(a, b) where [U,V]
+}
+```
+
+At the outer call the public slots are A, B, U and V. The requirement `Relative[A,B]` consumes no slot. It applies the [head](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/knowhow/Vocabulary.cod#L8-L11) to the relay's A and B. Its operation exposes L and R. There `[U,V]` supplies the two actual owners in order. These are separate applications in one fused program.
+
+For `compare_pair(shipping.parcel, warehouse.limit)` try these outer arguments.
+
+| Clause | Prediction for the split stores |
+| --- | --- |
+| `where [Parcel,Limit,shipping,warehouse]` | The four arguments agree with the inputs. Retain 41, 42 and 43 for the three comparisons. |
+| `where [warehouse -> V,shipping -> U]` | Infer both types. Preserve the same three results. |
+| `where [Parcel,Limit,warehouse -> V]` | Infer U from the parcel. The explicit V checks the limit. |
+| `where [shipping,warehouse]` | Reject. The first two slots take types even when the operands already determine them. |
+| `where [shipping -> L,warehouse -> R]` | Reject. Those labels belong to the inner requirement. |
+| `where [Parcel,Parcel,shipping,warehouse]` | Reject the disagreement with the limit's nominal type even though each owner matches its operand. |
+| `where [Parcel,Limit,warehouse,shipping]` | Reject the owner disagreement even though both types agree. |
+
+Move only U to the front of the public binder list. The full positional form should become `[shipping,Parcel,Limit,warehouse]`. The fully labeled owner pair and the inner `[U,V]` should stay valid. Comparing this edit with the original distinguishes declared order from grouping the arguments by kind. It also distinguishes matching public positions from filling only those left unresolved after inference.
+
+The [bounded family comparison](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L784-L831) can recover owner positions from loans in its restricted profile. Two loan positions alone cannot express these four public slots. Keep the declaration's ordered binders available independently of how the operands establish their values. The [existing digest control](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/call-clauses/check.sh#L58-L65) already tests a type argument through a renamed import. Record an unsupported outer clause separately from a diagnosed type or owner disagreement.
+
 ### When an inapplicable overload changes a call
 
 An auditor combines 17 in red and 31 in blue. Import the second [fee method](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Fees.cod#L4-L6) alone as charge. Use the [audit caller](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Audit.cod) with just x and z and an exact UInt64 tier.
