@@ -80,9 +80,21 @@ The [v0.4.0 rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#a
 * **Declared set inclusion** handles EC versus E with a local comparison of signatures. It deliberately leaves E versus CD unresolved.
 * **Logical implication** might compare more sets, but needs a stable account of conditional implementations, ordinary overrides and changing interpretations. Compare a real extra selection it enables before adding that search.
 
-Under the [working relations](../spec/Calls.md#knowhow-relations), `SealMatch[T,T]` always reduces to `SameSeal[T]` in the worked example. Requiring both adds no strength. With independent binders A and B, the pattern does not force that reduction. Requiring both `SealMatch[A,B]` and `SameSeal[A]` adds a requirement to the declaration even if a particular caller gives A and B the same type. If `SameSeal[T]` derives from `HasSerial[T]`, a direct implementation of `SameSeal[T]` may still exist without `HasSerial[T]`. Keep the derivation available for eligibility. Do not insert its proof steps into either declared set.
+Under the [working relations](../spec/Calls.md#knowhow-relations), `SealMatch[T,T]` always reduces to `SameSeal[T]` in the worked example. Requiring both adds no strength. With independent binders A and B, the pattern does not force that reduction. Requiring both `SealMatch[A,B]` and `SameSeal[A]` adds a requirement to the declaration even if a particular caller gives A and B the same type.
 
 As a control, vary a written label, an unused default, the result destination, a symbol set or the order of proofs without changing the inputs. None can establish a stricter capability set. Preserve ordinary preference for a more specific operand and ordinary ambiguity for crossed preferences. A selected body that fails an effect check cannot fall back to another method.
+
+### Does the fallback change rank?
+
+The [scanner library](https://github.com/e-wrks/cod-lang/blob/ae9b61ecb8939acba95f95d553457a84fd7d4e83/docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library) declares `SameSeal[T] defaults via HasSerial[T]`. Compare two proposed `inspect` methods taking the same two scans of T under identical input contracts. One requires only SameSeal and returns 1. The other requires only HasSerial and returns 2.
+
+| Evidence for the scan type | How SameSeal is satisfied | Predicted selection |
+| --- | --- | --- |
+| An ordinary SameSeal alone | Directly | 1 |
+| HasSerial alone | By the fallback body | Ambiguous |
+| Both ordinary implementations | Directly | Ambiguous |
+
+With HasSerial alone, counting the fallback's prerequisite as part of the first signature would give it both requirements and make it win. Add an ordinary SameSeal without changing either declaration and that advantage disappears. Comparing declared requirements keeps both choices ambiguous. An explicit third method requiring both should win in the last two rows. This prediction belongs to the [specificity experiment](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints). The [keyword decision](https://github.com/e-wrks/cod-lang/pull/79) changes no preference.
 
 ## What does Parser[T] stand for?
 
