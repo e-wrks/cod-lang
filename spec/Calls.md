@@ -94,33 +94,39 @@ The binder determines the reading of `rest:R...`. When the generic declaration b
 
 ### Forms and matching
 
-Try declaring the sets in the operation's own [existential result qualifier](ResultsAndCleanup.md#declaring-the-result). The spelling and scope extension are provisional.
+Declare one or more sets before `proc` or `func`. The optional `∃` marks the existential qualification of the operation. Both spellings have the same meaning. [Source forms and formatting](Source.md#delimiters-and-literals)
 
 ```cod
-proc parse(bytes:const SourceBytes in B,
+∃[owner set S] proc parse(bytes:const SourceBytes in B,
     action read:[-> [const owner N within S] ref const Tree in N]
         with Parsing in G)
-    -> [owner set S, const owner R within S] Parsed[B,R]
+    -> [const owner R within S] Parsed[B,R]
     where [const owner B, const owner G]
 ```
 
 | Form | Meaning in the proposal |
 | --- | --- |
-| `-> [owner set S, owner set U] action[…]` | Introduce S and U for this operation. The returned action can use both bounds. |
-| `-> [owner set S, const owner R within S] Parsed[B,R]` | Establish S for parse. A successful return supplies the actual owner R of the root. |
+| `[owner set S] proc …`, `∃[owner set S] func …` | Declare S for the operation. Either callable kind permits either spelling of the prefix. |
+| `∃[owner set S, owner set U] proc …` | Collect S and U independently. |
 | `within (X,Y)` | Bound an owner by a nonempty list of established owners. |
-| `within S` | Use the whole bound S. |
+| `within S` | An input reader contributes its whole published bound to S. A result using S promises membership in the collected set. |
 | `within (S \| U)` | Use the union of the established bounds. |
 
-**Scope.** Collect the set declarations of the enclosing operation before resolving its signature. Each set name is in scope in bounds in the input contracts, the result qualifier, the result type and the body. In parse, S relates the input and output even though the declaration follows the input list. N belongs only to read's result. R belongs only to the result of parse. A singleton bound may prove the identity of a future result without executing the action. Reject duplicate declarations and references that let an invocation-local owner escape its scope.
+**Scope.** The declaration makes S available in bounds throughout the signature and body. In parse, S relates the reader's published result to the returned root. The [existential owner binders](ResultsAndCleanup.md#declaring-the-result) N and R each scope over their own result. Reject duplicate declarations and references that let an invocation-local owner escape its scope.
 
-**Call interface.** A set declaration contributes no position or label to the [call clause](#declaration-and-call-clauses) of the operation or any nested action. Only B and G have slots in parse. Reject a label targeting S even if the proposed argument agrees. Point to the label and explain that the operation determines the bound. Renaming S consistently preserves the call interface. This proposal gives no `where [owner set S]` form.
+**Call interface.** The prefix contributes no position or label to the [call clause](#declaration-and-call-clauses) of the operation or any nested action. Only B and G have slots in parse. Reject a label targeting S even if the proposed argument agrees. Point to the label and explain which input contracts determine the bound. Consistent renaming of S preserves the call interface.
 
-**Matching the whole bound.** For each candidate, map arguments to formals and collect the constraints on its sets. For a single direct occurrence of `within S` in an input action's result, establish S as that action's entire published bound. An exact O supplies the singleton containing O. Use the published guarantee even if a particular implementation always selects one member. The receiving type cannot choose S. Check the other requirements, including result mode, nominal type, access, lifetime, capability and departures, independently.
+### Collecting producer bounds
 
-**Result.** Substitute the established bounds into the public result contract. A client can use the resulting guarantee through subsequent calls without access to the operation's set names. The operation must check every normal delivery against that contract. No runtime set value or choice of an actual member is required to construct an action.
+For each candidate, first map arguments to formals. Each direct `within S` on a readonly loan produced by an input action contributes the action's entire published bound. An exact owner contributes its singleton. Establish S as the least set containing every contribution, their union. One input preserves its bound. [Two readers](../design/ParameterUnification.md#union-at-choice) may contribute different bounds to the same S. Keep the union independent of argument order, repeated identities and the result the caller wants.
 
-**Union.** Establish S and U independently before forming `(S | U)`. Use `|` between two or more established sets or owners, lifting an owner to its singleton. Ignore order and repetitions. Reject an empty list, unbound name or wrong kind at its use. An occurrence under union can check an established substitution. It cannot determine a partition or infer a missing operand by subtraction. Diagnose a set with no direct source at the declaration and point to the unresolved bound. A union supplies no preference in overload selection. [Source forms](Source.md#delimiters-and-literals)
+For example, a reader promising X and one promising either X or Y together establish S as the set containing X and Y. The first reader only has to prove that its results belong to S. An implementation that always returns X under a published bound of X and Y still contributes both possibilities. Each invocation may deliver a different member. Repeated uses of an actual owner still require [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
+
+Check result mode, nominal type, access, lifetime, capability and departures independently. Substitute the established bounds into the result contract and check every normal delivery. The returned action retains that guarantee without exposing the declaration's set names. Constructing the action needs no runtime set value or selection of a member. Collection adds no overload preference.
+
+**Limits.** Only the direct producer occurrences above contribute. A receiving annotation, an action's input requirement or an occurrence under union cannot enlarge S. Check such uses against the established bound. A missing contribution is a declaration error. Point to the set and explain which use lacks a direct source. Do not solve for an operand by partitioning a union or subtracting another set.
+
+**Explicit union.** Use `|` between two or more established sets or owners, lifting an owner to its singleton. Ignore order and repetitions. Reject an empty list, unbound name or wrong kind at its use. Keeping [two independent sets](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s) allows an operation to return just one producer's bound.
 
 ### Membership and inclusion
 
@@ -131,8 +137,6 @@ For example, a result bounded by S can be forwarded under `(S | U)`. A result bo
 On a failed check, point to the argument or delivery that lacks evidence. Identify the required bound and the supplied owner or bound. For instance, if the supplier promises `(X,Y,Z)` and the receiver requires `(X,Y)`, explain that the supplier may select Z and that its membership in `(X,Y)` is unproved. Report a definite conflict only when the established facts prove it. Preserve later independent diagnostics.
 
 S cannot serve as the owner in `in S`, an allocation destination or an operand of an owner identity test. A successful reception can name one actual owner for an identity test. A set supplies no [allocation grant](Storage.md#owner-qualified-construction), transfer or lifetime extension. A program requiring a shared owner must still establish [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
-
-**Open comparison.** When [two producers constrain the same S](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s), compare requiring equal published bounds with computing their least common bound. Neither operand has priority. There is no additional call slot or general solver for set equations.
 
 ## Incoming bindings and checked departures
 

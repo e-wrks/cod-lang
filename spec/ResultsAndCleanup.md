@@ -54,9 +54,9 @@ A fresh materialized target belongs to the receiving declaration’s enclosing l
 
 Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix after the arrow qualifies the result. In `const owner N within (X,Y)`, the bound lists one or more owner names established independently of the result. A name declared in the callable's outer `where` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
 
-Under the [owner set parameter proposal](Calls.md#owner-set-parameters), the same qualifier can introduce sets before the actual owner binders. In `-> [owner set S, const owner R within S] Parsed[B,R]`, S scopes over the operation, including the reader input. The input contract determines S at call checking. Each successful delivery of Parsed establishes R.
+Under the [owner set proposal](Calls.md#owner-set-parameters), a result can use a bound established by the enclosing operation. For example, `∃[owner set S] proc parse` collects S from its reader. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
 
-For a factory returning `-> [owner set S, owner set U] action[-> [const owner N within (S | U)] ref const Tree in N] with M in G`, the outer qualifier belongs to the factory. Its result retains the established union. The inner qualifier belongs to the returned action. Two successful invocations of the same action can select different members for N.
+When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
 
 Each existential binder for an actual owner scopes only over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
