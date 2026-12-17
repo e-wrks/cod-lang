@@ -307,7 +307,7 @@ const ref b:const Tree in N1 = select(second, pair)
 return N1 is X
 ```
 
-Let X be red, Y be blue and the flags be true and false. Both bounds denote {red, blue}. The first delivery selects red and the second selects blue. Diagnose `in N1` on b, even if the test is removed. Point to a as the declaration that established N1. If the reader only needs to inspect b, omit `in N1` on b. If the reader needs to compare owners, write `in N2` and test `N1 is N2` as above.
+Let X be red, Y be blue and the flags be true and false. The first delivery then selects red and the second selects blue. The same bounds also permit two selections of red. [Reject the second binding](#diagnosing-a-repeated-owner) even if the final test is removed.
 
 | Second binding under N1 | Evidence | Result |
 | --- | --- | --- |
@@ -319,6 +319,37 @@ Let X be red, Y be blue and the flags be true and false. Both bounds denote {red
 **Why reject at the binding?** We considered letting unrelated selections share a name when their bounds match, then disabling owner tests while that name could refer to multiple identities. Adding b would invalidate a previously valid test on N1 even if the test only concerned a. The author and checker would need to track when tests become unavailable and when they become usable again across branches, loops, scope exits and cleanup. The readers here gain only the ability to reuse a spelling. Omission and separate names cover the independent cases. A correlated result can still use one binder for several components. Revisit the alternative if a concrete caller needs to share a bound and those forms impose a material cost.
 
 The reverse distinction also matters. Put two different trees in red. Then `N1 is N2` holds for either pair of choices while `a is b` fails if the selections differ. Growing the backing between selections must preserve both observations. With different owners, equal offsets cannot establish owner identity. The implementation must retain enough evidence to resolve the selected target after movement.
+
+#### Diagnosing a repeated owner
+
+**Missing evidence.** In the rejected edit above, the two flags are independent. Both calls have the same bound. Either outcome of an owner comparison is possible. The [diagnostic](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) points to the rejected binding first, then to the one that established N1.
+
+```text
+Cannot prove that the tree returned here belongs to N1.
+
+2 | const ref b:const Tree in N1 = select(second, pair)
+  |                        ^^^^^
+1 | const ref a:const Tree in N1 = select(first, pair)
+  |                        -----
+    N1 is already bound to the owner of the tree selected here.
+
+Each call may independently select a tree in X or Y. If X and Y differ,
+the first call could select X and the second Y. N1 must keep one identity.
+
+If the trees may have different owners, omit 'in N1' on b.
+If an operation needs a shared owner, receive b with 'in N2' and test
+'N1 is N2' before using the two trees together.
+```
+
+**Proven conflict.** Return to the two independent bindings in `compare`. Try the binding of c on the opposite path.
+
+```cod
+if (N1 is not N2) {
+    const ref c:const Tree in N1 = b
+}
+```
+
+Point to `in N1` on c and cite the guard. For example, “The tree referenced by b belongs to N2. The guard proves that N2 differs from N1 here. Bind c on the path where N1 is N2.” The positive branch in `compare` already shows the valid form. Different owner names alone would supply no such proof.
 
 ### Refining the lifetime guarantee
 
