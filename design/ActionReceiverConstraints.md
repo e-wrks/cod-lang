@@ -463,6 +463,29 @@ The [private implementation](https://github.com/e-wrks/cod-seed/tree/d2348337645
 
 **What remains to check.** This experiment uses nominal declarations and inferred incoming requirements. The [literal cap declaration](https://github.com/e-wrks/cod-seed/tree/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate#observations-and-limits) stops at 6:5. An ambient factor still permits a continuation that calls its input. To test the [empty Ordinary ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments), keep tracing outside the candidate bodies. Compare returning f, calling f with a local factor, and calling f with only the caller supplying a factor. Under the proposal only the third fails admission to Ordinary. Calling a forwarded action still checks its own Pricing requirements.
 
+#### Which decisions can wait until the next invocation?
+
+[Two invocation layers](https://github.com/e-wrks/cod-seed/tree/b669a296ae40627807b2d5874db64d4e467e5e72/workloads/level-3/nested-forwarding#where-requirements-belong) suffice to select a market now and ask its pricing policy for a total later. Even after eight generic returns, the client can invoke the selector once and the resulting policy once. The [earlier inferred build](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7832322453) lost an incoming requirement after the helper returned. Keep the market supply at the first use and the later tier and quantity supplies at the second. Even when two calls request the same symbol, the earlier installation may have expired.
+
+The [next client](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md) wants a third stopping point. Choose a market, choose a quote from its current rates, then leave quantity open until the order is placed. Each choice returns a ready action. Compare these expressions on **one** catalog in the same live owner. The nested form is a proposed test.
+
+```cod
+action chooseMarket = route >>= catalog
+action live = join(join(chooseMarket)) >>= fee
+
+effect @market <- 0:UInt64
+action chooseQuote = chooseMarket()
+action fixedMarket = join(chooseQuote) >>= fee
+
+effect @tier <- 0:UInt64
+action chosen = chooseQuote()
+action fixedQuote = chosen >>= fee
+```
+
+Select home and its standard quote at 115. Change that price to 119. Now switch to the away market and special tier with ten units. Expect 551, 751 and 1191 for live, fixedMarket and fixedQuote. The final plan still calls its selected receiver. Saving the earlier price bits would give 1151.
+
+The [installed control](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#running-control) gives all three answers by duplicating the market decision in the caller. This works only while that branch agrees with the catalog. For the [counterexample](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#a-change-the-duplicate-branch-misses), keep the final market at home. Replace home with away before the first selection. The early choices must see the replacement. Moving that write to after the first selection should change only subsequent reads of the catalog. The duplicated branch gives identical answers for both orders. The [single catalog edit](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#a-single-catalog-for-all-three-paths) stops at the nested method result even without a caller.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
