@@ -183,7 +183,7 @@ proc report(out:Utf8StreamOut in D, prefix:const String in S,
 }
 ```
 
-Expect `LT` twice. The generic helper binds its operation in its definition and receives the implementation through the constraint. The direct call needs a lexical binding for the free name. The [writer](../spec/libraries/String.md#building-and-rendering) receives each piece synchronously and in order. With a recording writer, prefix `"flag "` and a builder containing `"--ru"`, expect the bytes of `"flag --ru"`. A readonly destination fails even when both overloads were selected.
+Expect `LT` twice. The generic helper binds its operation in its definition and receives the implementation through the constraint. The direct call needs a lexical binding for the short name. The [writer](../spec/libraries/String.md#building-and-rendering) receives each piece synchronously and in order. With a recording writer, prefix `"flag "` and a builder containing `"--ru"`, expect the bytes of `"flag --ru"`. A readonly destination fails even when both overloads were selected.
 
 Replace only the first client selection in each row. Assume no other provider of the text comparison or of its free name.
 
@@ -194,11 +194,69 @@ Replace only the first client selection in each row. Assume no other provider of
 | `using "./cli.cod" { cross_cmp, Utf8StreamOut }` | LT | Missing evidence | Both pieces |
 | `using "./cli.cod" { CrossComparable { cross_cmp as compare_text }, Utf8StreamOut }` | LT after renaming the call to `compare_text` | LT | Both pieces |
 
-Now publish only the enriched head from the adapter. A wildcard can still select the head. The explicit `cross_cmp` request in the façade must fail, even if a different public helper has that spelling. A separate misspelling of `writeUtf8` should be reported in the same check. Conversely the author of the adapter can replace its two publication marks by a single local `export CrossComparable { cross_cmp }` with the same public entries.
+Now publish only the enriched head from the adapter. A wildcard can still select the head. The explicit `cross_cmp` request in the façade must fail, even if an unrelated public helper has that spelling. A separate misspelling of `writeUtf8` should be reported in the same check. Conversely the author of the adapter can replace its two publication marks by a single local `export CrossComparable { cross_cmp }` with the same public entries.
 
-For an extension test, select the adapter with `import "./text_order.cod" CrossComparable { cross_cmp }`. An ordinary further overload of the imported free family has the same permission as with the flat import of both names. Change the verb to `using` and that extension loses permission. Importing just the head still permits fulfilling its requirements in an implementation block. Repeating a selection through the façade leaves the same implementation unique when its interpretation agrees.
+For an extension test, select the adapter with `import "./text_order.cod" CrossComparable { cross_cmp }`. An ordinary further overload of the imported operation family has the same permission as with the flat import of both names. Change the verb to `using` and that extension loses permission. Importing just the head still permits fulfilling its requirements in an implementation block. Repeating a selection through the façade leaves the same implementation unique when its interpretation agrees.
 
-Flat selection remains useful when a client wants only the free family. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. These are design predictions. They require no change to the bundled libraries.
+Flat selection remains useful when a client wants only the direct operation. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. These are design predictions. They require no change to the bundled libraries.
+
+### Two orders for the same parcels
+
+**Follow-up to [#84](https://github.com/e-wrks/cod-lang/issues/84).** A depot sends heavy parcels down one line and bulky parcels down another. The same parcel can come first on one line and last on the other. Both policies naturally call their operation `cmp`. Start with [distinct operation families](../spec/Calls.md#knowhow-operation-identity-and-calls) even when the supplier declares both in the same module.
+
+```cod
+# shipping.cod
+"""Compare parcels by weight or volume."""
+default { ByWeight, ByVolume }
+
+using "ordering" Ordering {..}
+
+export knowhow ByWeight[T] {
+    export proc cmp(a:const T in L, b:const T in R) -> Ordering
+        ∀[const owner L, const owner R]
+}
+export knowhow ByVolume[T] {
+    export proc cmp(a:const T in L, b:const T in R) -> Ordering
+        ∀[const owner L, const owner R]
+}
+```
+
+Give the two heads ordinary implementations on Parcel in this same module. Compare mass in the first and volume in the second. For a of mass 12 and volume 3, and b of mass 8 and volume 5, use these clients in turn.
+
+```cod
+using "./shipping.cod" { ByWeight, ByVolume }
+
+val heavy <- ByWeight::cmp(a,b)
+val bulky <- ByVolume::cmp(a,b)
+```
+
+```cod
+using "./shipping.cod" {
+    ByVolume { cmp as compareVolume },
+    ByWeight { cmp as compareWeight },
+}
+
+val heavy <- compareWeight(a,b)
+val bulky <- compareVolume(a,b)
+```
+
+Expect `GT` then `LT` under either declaration order. Exchange the operands for `LT` then `GT`. Now add an independent free `cmp` returning `EQ` in the client. Only the free call should give `EQ`. Opening both operation names without aliases fails at the conflicting selection, even before a call. Requesting just the heads preserves both qualified calls. A same-spelled free method or a handler installed by the caller cannot settle that conflict.
+
+Now add a third head in the supplier.
+
+```cod
+export knowhow FreightOrder[T] {
+    using ByWeight[T]::cmp
+    export proc surcharge(x:const T in O) -> UInt64 ∀[const owner O]
+}
+export FreightOrder { cmp }
+```
+
+Supply the surcharge and reuse the checked weight comparison. A client selecting both `ByWeight { cmp }` and `FreightOrder { cmp }` should receive one comparison and get `GT`. Adding a volume comparison to the same short spelling still conflicts. Remove just the weight provider. The volume body has exactly the requested signature and cannot fill the resulting hole.
+
+For a stronger test, add a second required operation `weigh` to ByWeight and fulfill it there. A helper constrained only by `FreightOrder[T]` can compare and compute the surcharge. It cannot discharge a separate demand for `ByWeight[T]` or rely on its `weigh`. Adding a [mandatory prerequisite](../spec/Calls.md#head-prerequisites-and-implementation-environments) permits that demand. Removing the member reference while keeping the prerequisite removes the spelling `FreightOrder::cmp`. It leaves the proof for `ByWeight[T]` available.
+
+The [ordering library](../spec/libraries/Ordering.md#same-type-equality) tests the other direction of reuse. The existing free equality family is deliberately shared. A plain declaration under Eq would create a fresh identity. Globally merging families by signature would also merge the two parcel policies. Requiring wrappers for every shared operation would introduce competing definitions where an explicit reference suffices. These are predictions for the proposal.
 
 ### Merging type-owned method families
 
@@ -468,7 +526,7 @@ Verify an external module can select an uninstalled variable using either spelli
 
 Write `export` immediately before a named, publishable module-local definition. The
 [publication prefixes](../spec/Modules.md#publication-prefixes-and-module-defaults) also
-apply to the head and free operations of a `knowhow` block independently. A CLI author can
+apply to the head and named operations of a `knowhow` block independently. A CLI author can
 keep the constraint local and write `export func cross_cmp` on the implementation to offer
 only a direct comparison. Publishing the whole block as one unit would also expose the
 constraint to generic clients. [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)

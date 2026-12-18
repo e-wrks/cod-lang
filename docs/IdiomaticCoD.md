@@ -833,7 +833,7 @@ for later use, give the functor value its actual owner and keep the receiver liv
 
 A command-line classifier needs to know whether an argument matches a spelling. A tool that sorts suggestions has a different question. Both `"--ru"` and `"--pu"` sort before `"--run"`, but only `"--ru"` matches its first four characters. Give the sorting operation its own contract. That lets a module compare text with a collection of Runes even when it owns neither type.
 
-For a Haskell reader, CoD's **knowhow declaration** plays the role of the *class declaration*. The `ordering` vocabulary gives the relationship a name and defines its free operation family. Each operand is a readonly loan with its own actual owner. The `proc` ceiling allows an in-memory implementation to be a function and a transaction-backed implementation to be a procedure.
+For a Haskell reader, CoD's **knowhow declaration** plays the role of the *class declaration*. The `ordering` vocabulary gives the relationship a name and declares its operation family. Each operand is a readonly loan with its own actual owner. The `proc` ceiling allows an in-memory implementation to be a function and a transaction-backed implementation to be a procedure.
 
 ```cod
 default export knowhow CrossComparable[A,B] {
@@ -904,6 +904,13 @@ val direct <- cross_cmp("--ru", Rune["--run"])
 val through_generic <- compare_pair("--ru", Rune["--run"])
 ```
 
+Under the [operation identity proposal](../spec/Calls.md#knowhow-operation-identity-and-calls),
+selecting the adapter’s head alone also permits the published
+`CrossComparable::cross_cmp("--ru", Rune["--run"])`. Use that qualification when two
+policies publish the same operation name. Select a short alias for repeated use.
+The [parcel comparison](../design/ModuleWorlds.md#two-orders-for-the-same-parcels) uses
+both policies in one client.
+
 Both calls return `LT`. Four Rune pairs compare equal, then the left cursor is exhausted while the right still has `"n":Rune`. The array belongs to the static owner. A runtime text argument can belong to a different owner. To see what module selection contributes, replace the adapter selection with `using "ordering"` in a client with no other text adapter. The contract and operation are visible, but the required implementation for these operands is missing. An unrelated free function with the same name cannot satisfy the constraint. A procedure-only cursor needs an implementation and calling context that admit its procedure operations. For an order intrinsic to one domain type, use `Comparable[T]` and `cmp`. [Ordering](../spec/libraries/Ordering.md) · [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
 
 ### Match a scanned seal to a manifest
@@ -952,7 +959,7 @@ using "./seals.cod" CrossEq
 val accepted <- matches(scan, expected)
 ```
 
-A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the free operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
+A scan of 17 matches a manifest seal of 17 and fails to match 18. The client selects the enriched head, and the helper binds the operation in its own module. This block supplies neither `cross_cmp(scan, expected)` nor `cross_eq(expected, scan)`. [Cross-type equality](../spec/libraries/Ordering.md#cross-type-equality)
 
 ### One matcher for both cases
 
@@ -1006,7 +1013,7 @@ Read `reduces to` as a direction to use the mapped operation and `defaults via` 
 
 ### Use a comparison to answer an equality question
 
-The same `matches` helper can check a command-line flag. In a separate client, select the text adapter’s `CrossComparable` head. This makes its comparison available to the helper. Select the free `cross_eq` operation as well if the client calls it directly.
+The same `matches` helper can check a command-line flag. In a separate client, select the text adapter’s `CrossComparable` head. This makes its comparison available to the helper. Select the short name `cross_eq` as well if the client calls it directly.
 
 ```cod
 using "./matching.cod" matches

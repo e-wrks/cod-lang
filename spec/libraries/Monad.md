@@ -49,13 +49,15 @@ export knowhow Alternative[cap M] {
 
 The head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. An application such as `Monad[TextParser]` supplies the cap. Only the implementation evidence supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
 
+Under the [operation identity proposal](../Calls.md#knowhow-operation-identity-and-calls) the library publishes `Monad::(>>=)` and `Alternative::(<|>)` for selection under their established operator spellings. Keep the existing fixities. A family from an unrelated head using the same token cannot add a candidate to either operation. The cap argument determines the demand on that head. It never identifies the operator by itself.
+
 For the ordinary case use `export cap Ordinary;` with an empty ceiling and supply `Monad[Ordinary]` in `monad`. The parser library can provide `Monad[TextParser]` and `Alternative[TextParser]` under one cap. Their bodies retain ordinary inferred requirements. Check each participating action against the cap and each invocation against its supplies. The [generic client twice](../../design/ActionReceiverConstraints.md#the-single-parameter-test) uses only Monad evidence. A caller with Parser evidence can still use choice on the returned action. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
 
 ### Inheriting a sequencing or choice operation
 
 **Proposal.** A cap's capability bounds the effect symbols its actions may require. An [inherited knowhow implementation](../Calls.md#inheriting-knowhow-implementations-through-caps) must serve the actual cap. For `TextParser extends Parsing, Tracing`, a selected `Alternative[Parsing]` inherited by TextParser takes two TextParser actions and returns another under TextParser. A second choice can rely on that identity. A bind must likewise preserve the sub-cap through stored actions and both applications of [twice](../../design/ActionReceiverConstraints.md#the-single-parameter-test). An implementation cannot silently narrow the ceiling by forgetting trace.
 
-A second cap that includes all the same symbols through `using` needs its own evidence. Keep the normal rules for mandatory head prerequisites, free operation visibility, owner authority, checked departures and discharge of each incoming requirement. An inherited implementation supplies no dynamic installation.
+A second cap that includes all the same symbols through `using` needs its own evidence. Keep the normal rules for mandatory head prerequisites, operation visibility, owner authority, checked departures and discharge of each incoming requirement. An inherited implementation supplies no dynamic installation.
 
 ### Invocation contracts under composition
 
