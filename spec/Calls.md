@@ -25,7 +25,7 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 ### Proposed capability contracts for actions
 
-**Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
+**Proposal [#71](https://github.com/e-wrks/cod-lang/issues/71).** For the published baseline, see [v0.5.0](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#callable-selection-and-storage). Later examples using `action … from F` describe the baseline.
 
 **Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal cap and any promised operation evidence. Its [capability](../docs/Glossary.md#capability) is the set of effect symbols it may require at invocation. A knowhow implementation supplies joint operations. Check the invocation and evidence on the same selection.
 
@@ -74,7 +74,7 @@ For example, an inherited choice on two TextParser actions still gives a TextPar
 | `-> action[-> B] with M in G` | Check the cap at B on every normal delivery. |
 | `-> action[-> B] with Parser[M] in G` | Additionally require and publish the selected Parser evidence and its mandatory prerequisites. |
 
-Write contextual `with` after the optional invocation signature and before `throwing` and `in`. The trial supersedes the separate action `on` and `from` forms. Preserve other uses of `from`. A procedure declaration alone still supplies no standalone procedure value.
+Write contextual `with` after the optional invocation signature and before `throwing` and `in`. Other uses of `from` remain unchanged. A procedure declaration alone still supplies no standalone procedure value.
 
 **Admission.** Resolve the declared cap. For a compatible callable receiver, require its [outstanding incoming symbols](#head-prerequisites-and-implementation-environments) to be a subset of the cap's ceiling. Check the argument and result modes, receiver placement, authority, access, loans, lifetime and checked departures independently. A mismatch in any of these remains an error. An effect-free receiver may be explicitly presented under different caps at separate bindings. Neither an effect set, an abstract parent, a Boolean result nor a later call selects a cap. When the presentation is ambiguous require the author to state it. Never silently reinterpret a conflicting established operation promise.
 
@@ -183,7 +183,7 @@ Any executable identity actually stored in a lexical or regional [graph node](Re
 
 A [knowhow head](#knowhow-constraints-and-free-operations) can require other implementations. In `knowhow Parser[cap M] ∀[Monad[M], Alternative[M]]` both prerequisites are mandatory. Parser evidence implies both, subject to visibility. The converse fails. Reject circular prerequisites. Distinguish these obligations from conditions on an individual implementation and [fallback derivation](#knowhow-relations).
 
-**The cap owns the ceiling.** An implementation block cannot declare `with (@s, @t)` after its applied head. That [earlier experiment](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/spec/Calls.md#head-prerequisites-and-implementation-environments) is superseded. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
+**The cap owns the ceiling.** An implementation block cannot declare its own incoming ceiling. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
 
 * **At binding.** Discharge definitely supplied symbols at each use. Apply the [pre-2.0 family-wide rule](#incoming-bindings-and-checked-departures) to the remaining requirements, including transitive calls and visible overloads that will not run. Check containment by canonical symbol identity. Point to an uncovered demand and the cap declaration. A currently active handler at the binding site cannot cover a future use.
 * **At construction.** Check evaluation of operands, factories and any immediate invocations. Constructing or storing an action alone neither incurs its later invocation requirements nor captures or installs any handler.
