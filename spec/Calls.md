@@ -269,6 +269,58 @@ In a call method, the final formal `rest:R...` introduces one ordinary formal pe
 
 The binder determines the reading of `rest:R...`. When the generic declaration binds `R...`, `rest:R...` has one formal for each component of that specialization’s pack. An element type in `items:T...` declares the existing homogeneous variadic parameter, with its ordinary runtime array expansion and overload rules. A pack of formal contracts has no runtime collection value. See the [residual receiver and forwarding call](libraries/Monad.md#an-ordinary-residual-receiver).
 
+## Owner set parameters
+
+**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A parser can preserve a reader's possible tree owners when adding source bytes and offsets to the result. Choice can combine the bounds of two readers and return an action for later use. Both operations need a name for a finite, nonempty [owner set](../docs/Glossary.md#owner-set-parameter). [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
+
+### Forms and matching
+
+In the following reader, `with Parsing` asserts an existing [cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). It introduces no owner or call slot.
+
+Declare one or more sets before `proc` or `func`. The optional `∃` marks the existential qualification of the operation. Both spellings have the same meaning. [Source forms and formatting](Source.md#delimiters-and-literals)
+
+```cod
+∃[owner set S] proc parse(bytes:const SourceBytes in B,
+    action read:[-> [const owner N within S] ref const Tree in N]
+        with Parsing in G)
+    -> [const owner R within S] Parsed[B,R]
+    ∀[const owner B, const owner G]
+```
+
+| Form | Meaning in the proposal |
+| --- | --- |
+| `[owner set S] proc …`, `∃[owner set S] func …` | Declare S for the operation. Either callable kind permits either spelling of the prefix. |
+| `∃[owner set S, owner set U] proc …` | Collect S and U independently. |
+| `within (X,Y)` | Bound an owner by a nonempty list of established owners. |
+| `within S` | An input reader contributes its whole published bound to S. A result using S promises membership in the collected set. |
+| `within (S \| U)` | Use the union of the established bounds. |
+
+**Scope.** The declaration makes S available in bounds throughout the signature and body. In parse, S relates the reader's published result to the returned root. The [existential owner binders](ResultsAndCleanup.md#declaring-the-result) N and R each scope over their own result. Reject duplicate declarations and references that let an invocation-local owner escape its scope.
+
+**Call interface.** The prefix contributes no position or label to the [call clause](#declaration-and-call-clauses) of the operation or any nested action. Only B and G have slots in parse. Reject a label targeting S even if the proposed argument agrees. Point to the label and explain which input contracts determine the bound. Consistent renaming of S preserves the call interface.
+
+### Collecting producer bounds
+
+For each candidate, first map arguments to formals. Each direct `within S` on a readonly loan produced by an input action contributes the action's entire published bound. An exact owner contributes its singleton. Establish S as the least set containing every contribution, their union. One input preserves its bound. [Two readers](../design/ParameterUnification.md#union-at-choice) may contribute different bounds to the same S. Keep the union independent of argument order, repeated identities and the result the caller wants.
+
+For example, a reader promising X and one promising either X or Y together establish S as the set containing X and Y. The first reader only has to prove that its results belong to S. An implementation that always returns X under a published bound of X and Y still contributes both possibilities. Each invocation may deliver a different member. Repeated uses of an actual owner still require [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
+
+Check result mode, nominal type, access, lifetime, capability and departures independently. Substitute the established bounds into the result contract and check every normal delivery. The returned action retains that guarantee without exposing the declaration's set names. Constructing the action needs no runtime set value or selection of a member. Collection adds no overload preference.
+
+**Limits.** Only the direct producer occurrences above contribute. A receiving annotation, an action's input requirement or an occurrence under union cannot enlarge S. Check such uses against the established bound. A missing contribution is a declaration error. Point to the set and explain which use lacks a direct source. Do not solve for an operand by partitioning a union or subtracting another set.
+
+**Explicit union.** Use `|` between two or more established sets or owners, lifting an owner to its singleton. Ignore order and repetitions. Reject an empty list, unbound name or wrong kind at its use. Keeping [two independent sets](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s) allows an operation to return just one producer's bound.
+
+### Membership and inclusion
+
+Check membership when delivering a target with a known owner. Check inclusion when forwarding a bounded result. Every owner the source can deliver must be admitted by the destination. A proof that each member of S belongs to an established bound U proves inclusion. Mutual inclusion establishes equality of bounds. Use known identities, declared bounds and valid path facts. Distinct names alone prove no inequality. These are static checks with no implicit runtime test.
+
+For example, a result bounded by S can be forwarded under `(S | U)`. A result bounded by `(S | U)` can be forwarded under S only with evidence covering the extra possibilities. A proof about an individual received owner can justify forwarding that loan under a narrower contract. It leaves the producer's general promise intact.
+
+On a failed check, point to the argument or delivery that lacks evidence. Identify the required bound and the supplied owner or bound. For instance, if the supplier promises `(X,Y,Z)` and the receiver requires `(X,Y)`, explain that the supplier may select Z and that its membership in `(X,Y)` is unproved. Report a definite conflict only when the established facts prove it. Preserve later independent diagnostics.
+
+S cannot serve as the owner in `in S`, an allocation destination or an operand of an owner identity test. A successful reception can name one actual owner for an identity test. A set supplies no [allocation grant](Storage.md#owner-qualified-construction), transfer or lifetime extension. A program requiring a shared owner must still establish [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
+
 ## Incoming bindings and checked departures
 
 A symbol has a canonical identity. A scoped installation supplies its active value, procedure handler or synchronous here body for its dynamic extent. Preparing an installation sees the previous bindings. On leaving the scope, restore them. In the pre-2.0 checking model, subtract definitely supplied symbols at each use, then union the outstanding requirements across the visible family in its selected interpretation. A caller carries the remainder. An entry with an unsupplied requirement is invalid. For example, installing `@report_base` around a report call discharges that use, while an independent call outside the scope still needs a supplier. [Family-wide effect requirements](#symbol-declarations-and-installations)
@@ -534,6 +586,17 @@ Select using the declared signatures, supplied operands, constraints and default
 | `{{ return expression; }}` | Immediately invoke an ordinary niladic callable in the caller context. Its explicit return supplies the default value. An ordinary free local name resolves in that caller context, with direct access to the caller’s live slots. |
 
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
+
+### Specificity of input owner equalities
+
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Allow otherwise aligned fixed overloads to differ in the equalities required between their input owners. This changes the [v0.4.0 duplicate signature check](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) for these patterns. Keep the ordinary family priorities, modes, nominal types, access checks and restrictions on collisions from omitted defaults.
+
+* **Compare declarations.** Align corresponding input positions and the owner uses within them, respecting binding scopes. Record which positions must have the same actual owner, including transitive consequences. A repeated binder requires equality. Independent binders permit equal or different actuals. The fixed owners promised by two input readers can impose such an equality. A fresh selection on each future invocation supplies no fixed identity by itself.
+* **Check applicability separately.** Map each call's arguments to that candidate's formals. Require proof of every required equality using the available static facts, including valid branch facts. Unknown equality cannot satisfy a shared requirement. A particular pair of equal actuals never adds an equality to the declaration. Preserve the ordinary checks for each candidate and report unavailable compiler evidence as a limitation.
+* **Rank applicable patterns.** Prefer P over Q exactly when P entails every equality required by Q and Q does not entail every equality required by P. Equivalently, P requires a strict superset of the equalities after closure. Renaming a binder or repeating an implied equality gives no distinction for the duplicate check. Neither a count, a result type, an expected destination nor declaration order gives a preference.
+* **Require a unique winner.** Report incomparable best candidates at the call. Identify the conflicting requirements by input position. A more general method cannot resolve that tie. Never insert a runtime owner test to select an overload. Preserve the selected operation through preparation and execution.
+
+Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [reader and crossed patterns](../design/ParameterUnification.md#which-owner-pattern-is-more-specific) show why counting owners fails. When owner and knowhow requirements change together, this rule establishes no priority between them.
 
 ## Knowhow constraints and free operations
 

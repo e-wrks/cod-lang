@@ -203,7 +203,15 @@ An **actual owner** is the particular scope, region or other owning resource tha
 
 A **virtual owner** introduced on reception names the selected actual owner even when the caller knows only its bound. Its identity stays fixed for the lifetime of that binding. A test such as `N1 is N2` can establish that two bindings denote the same actual owner on a particular path.
 
+The [scope of the existential binder](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) determines the reception. A binder outside a returned action opens once when receiving that action. A binder inside its invocation result opens on each success.
+
 [Result contract](../spec/ResultsAndCleanup.md#bounded-existential-owners) · [Owner identity tests](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
+
+#### Owner set parameter
+
+**Proposed kind.** In `∃[owner set S] proc`, S names a finite, nonempty set of possible actual owners. The prefix qualifies the operation. Omitting `∃` preserves the meaning. To **collect** S, take the union of the published bounds of the input readers whose results directly say `within S`. An exact owner contributes a singleton. The caller has no argument slot for S. In `-> [const owner N within S] ref const Tree in N`, one successful delivery selects one actual owner N in that set. Two deliveries can select different owners.
+
+An ordered pack of owner declarations would preserve binder positions, labels and per-role permissions. A set bound ignores order and repeated identities and confers no access or allocation authority. [Generic matching](../spec/Calls.md#owner-set-parameters) · [Existential owner binder](#existential-owner-binder)
 
 #### Structural and nominal regions
 

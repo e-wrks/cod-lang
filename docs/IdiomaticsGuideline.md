@@ -207,6 +207,12 @@ Use all other confirmed style rules consistently. Bring unconfirmed formatting d
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This
 decision concerns CoD source and does not impose a line-width gate on Markdown prose or links.
 
+### Formatting owner set declarations
+
+**Proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** For an [owner set declaration](../spec/Calls.md#owner-set-parameters) before `proc` or `func`, the planned `ffe` emits one `∃` immediately before the opening bracket. For example, both `[owner set S] proc parse` and `∃[owner set S] proc parse` format as `∃[owner set S] proc parse`. With two sets, emit `∃[owner set S, owner set U]` once.
+
+Use the parsed declaration to identify the bracket. Leave result binders, `action[…]`, `where […]`, indexed reads, comments and literal text alone. Preserve any comment between the marker and bracket. Check both input spellings for the same bindings on reparse and identical output on a second formatting pass.
+
 ### Publication and module documentation
 
 Put `export` directly before each public definition. For a default entry write `default export`

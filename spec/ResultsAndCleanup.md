@@ -56,9 +56,28 @@ A fresh materialized target belongs to the receiving declaration’s enclosing l
 
 Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefix introduces one or more comma-separated existential owner binders, each of the form `const owner N within (X,Y)`. Each bound lists one or more owner names established independently of the result. A name declared in the callable's outer `∀` clause can appear in a bound. The list denotes a set of actual owners. Order and repeated identities have no effect.
 
-Each binder scopes over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
+Under the [owner set proposal](Calls.md#owner-set-parameters), a result can use a bound established by the enclosing operation. For example, `∃[owner set S] proc parse` collects S from its reader. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
+
+In the proposed [`Alternative[cap M]` head](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#proposed-capabilities-for-composition), M is already bound. When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
+
+Each existential binder for an actual owner scopes only over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
 Keep the owner, target and access together through forwarding, backing movement and cleanup. Publish them only on successful delivery. The prefix transfers no ownership, grants no allocation authority and cannot preserve a loan into departing storage. It introduces no implicit common owner for ordinary reference joins.
+
+For a declared bound, check [membership or inclusion](Calls.md#membership-and-inclusion) on every normal delivery. Check a repeated N across components as a separate equality obligation on that delivery. Two components with the same bound may have different owners. Even when a producer can deliver a narrower bound, a client can rely only on the published result and independently established facts. Forwarding one result preserves its promised equalities. Combining [components of two separate results](../design/ParameterUnification.md#which-two-trees-share-an-owner) requires proof for the new combination.
+
+### Opening an owner on a returned reader
+
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Preserve the producer's existential scope through reception, storage and forwarding. Let Parsing be a [declared cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). The two placements establish different facts.
+
+| Published result | When the producer supplies H |
+| --- | --- |
+| `-> [const owner H within (A,B)] action[-> ref const Tree in H] with Parsing in G` | Once on successful delivery of the action. A fresh virtual owner opened there denotes the same actual owner for every loan from that selection. |
+| `-> action[-> [const owner H within (A,B)] ref const Tree in H] with Parsing in G` | Separately on each successful invocation. Receiving the action alone supplies no H. |
+
+Check each delivery in its declared scope. A caller cannot choose H, relocate the binder across the action boundary or narrow a published bound by observing one success. The receiver stays in G in both cases. Different targets can share one owner. Opening an owner grants no authority and extends no lifetime.
+
+When clients need a reader promising a particular input owner O, have the producer declare and check that exact result, for example in the [shared-owner overload of pick](../design/ParameterUnification.md#choosing-a-reader-once). Preserve singleton proofs and valid equality guards. No new local annotation form or inference of a stronger reader contract from a wider one is required.
 
 ### Receiving and testing an owner
 
