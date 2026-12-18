@@ -4,6 +4,8 @@
 
 The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs. In the owner examples, `Parsing` names a declared cap with the ceiling for that example. The action does not require a receiver subtype named Parsing. The examples below use [TextParser and Ordinary](#what-the-second-operator-needs) to vary the cap independently of the receiver.
 
+**Reading the experiments.** The [member proposal](#what-does-a-sub-cap-inherit) below supersedes `cap C with (@s, …)`. The earlier examples from the action intermediate through fallback entry retain the [original comparison inputs](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/design/ActionReceiverConstraints.md#can-one-intermediate-be-an-action-with-its-own-cap) and source positions. To express an old list of free symbols, put one `using @s` per entry in the cap body. This preserves identities. Declaring new members of the same spelling would change them. No earlier run verifies cap inheritance.
+
 ## One grammar, fresh owners on each call
 
 The [first choice trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) ran one imported choice at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [later reader](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-owner-supplies-a-result) delivered three independent fields and a six-word view in separate calls. The [imported choice](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod) still used a one-word payload. These observations cover different paths.
@@ -1118,14 +1120,71 @@ Use a hidden action returning 17, a second value 43 and the [same prefer helper]
 
 In the [private comparison at 67d54f2](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-implementation-runs), both original selections had locator 48 and invocation tag 1. Their public promises selected different operations at preparation. Both invoked to 17. Compositions gave 17 and 43, then 43 and 17 in reverse order. Conflicting promises failed at a single demand. That trial motivates preserving evidence through a result change. It did not implement the cap kind. The [durable case](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/Durable.cod#L16) stopped at construction. Revisit additional image-side dispatch when a caller retains a runtime distinction after preparation. [Graph storage](../spec/Regions.md#executable-identity-in-graph-nodes) · [AOT selection](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
 
+## What does a sub-cap inherit?
+
+Two customers use the same state, abort destination, tracing procedure and request identifier. Only one wants to inherit the providers' joint operations. Compare [including symbols](../spec/Source.md#cap-declarations-and-binders) with [extending caps](../spec/Calls.md#inheriting-knowhow-implementations-through-caps).
+
+```cod
+default { BaseCap { @state }, Service {..} }
+
+export val symbol @requestId:UInt64;
+export cap BaseCap {
+    val @state:Int64,
+    here @abort() -> ⊥,
+}
+export cap Tracing { proc @trace(offset:UInt64) }
+export cap Service extends BaseCap, Tracing {
+    using @requestId,
+}
+export cap Monitor {
+    using @requestId,
+    using BaseCap::@state,
+    using BaseCap::@abort,
+    using Tracing::@trace,
+}
+export cap Audit { val @state:Int64 }
+```
+
+In a client of this module, select the caps explicitly for qualified use.
+
+```cod
+using "effects" { BaseCap, Service, Monitor, Audit }
+
+proc readBase() -> Int64 { return BaseCap::@state }
+
+proc demo() -> Int64 {
+    effect Service::@state <- 17:Int64
+    effect Audit::@state <- 42:Int64
+    effect Monitor::@abort = () => { return readBase() }
+    behave BaseCap::@abort()
+}
+```
+
+Predict 17. Service inherits the state symbol, Monitor includes the same abort symbol and Audit defines a different state symbol. Remove the first installation. The Audit installation cannot satisfy readBase. Replace the first qualifier by Monitor and 17 returns again. A [default selection](../spec/Modules.md#selecting-cap-members) gives `@state` once through BaseCap and Service. Opening Audit under the same short spelling conflicts. Selecting just Audit keeps `Audit::@state` distinct.
+
+Let BaseCap supply the only visible `Monad` implementation. A demand for `Monad[Service]` can inherit it. A demand for `Monad[Monitor]` still needs independent evidence despite the identical capability. For Service, require the inherited bind to preserve Service on both action operands, the stored selections and the result. A helper that installs only state and abort cannot cover a child's trace and request identifier. Check those remaining obligations even if the parent implementation never mentions them. If an implementation promises an empty ceiling after covering just the parent, reject that specialization.
+
+| Candidate origins for one demand | Expected resolution |
+| --- | --- |
+| Left and Right extend BaseCap, both inherit its one implementation, Join extends both | One canonical implementation through both paths. |
+| Left supplies its own implementation, Right still inherits BaseCap's | Left is more specific than BaseCap. |
+| Left and Right each supply their own implementation | Ambiguous in both parent orders, even with a general fallback. |
+| Join explicitly supplies its own implementation | Join wins. Check the actual Join contract and prerequisites. |
+
+These are design checks. Retain the [earlier equal-ceiling comparison](https://github.com/e-wrks/cod-seed/tree/7ab1efc22be8e726275d6669b0883768ada5957e/workloads/level-3/cap-forwarding) as a control for nominal identity. The new comparison must additionally distinguish reuse by `using` from inherited knowhow applicability.
+
 ## What the second operator needs
 
-[OsOP & COP](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/OsOP.md#a-joint-venture-with-a-return-customer) reads `action first = p <|> q` and `action done = first <|> r` from two sides. **Objects-Oriented Programming (OsOP)** asks who supplies the behavior of the participating readers. **Capability-Oriented Programming (COP)** asks which promise lets a client compose `first` with `r`. The selected implementation supplies the joint behavior. Its public contract must carry the evidence the client needs. Check the [actual invocation trace](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/EffectfulLambda.md#which-guarantee-survives-a-public-result) separately.
+[OsOP & COP](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/OsOP.md#a-joint-venture-with-a-return-customer) reads `action first = p <|> q` and `action done = first <|> r` from two sides. **Objects-Oriented Programming (OsOP)** asks who supplies the behavior of the participating readers. **Capability-Oriented Programming (COP)** asks which effects the result may require when invoked. The cap fixes that set. A selected knowhow implementation supplies the joint behavior. Its public contract must carry the evidence the client needs to compose `first` with `r`. Check the [actual invocation trace](https://github.com/e-wrks/cod-effects/blob/0874671732dc1c669bdbd9718fdb91ac067d0d36/papers/EffectfulLambda.md#which-guarantee-survives-a-public-result) separately.
 
 Take a callable receiver f in g with no incoming symbols. Its niladic invocation returns false. Bind it twice, without changing the receiver or declaring a parent for its call method. In these fragments the parser library exports TextParser and the ordinary library exports Ordinary. The three symbols are already declared.
 
 ```cod
-export cap TextParser with (@input_rule, @reject, @trace);
+export cap TextParser {
+    using @input_rule,
+    using @reject,
+    using @trace,
+}
 export cap Ordinary;
 
 action p:[-> bool] with TextParser in g = f

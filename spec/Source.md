@@ -2,7 +2,27 @@
 
 ## Cap declarations and binders
 
-**Proposal for [action contracts](Calls.md#cap-declarations-and-parameters).** In declaration position read `cap Name` with an optional publication prefix, an optional `with (@s, …)` list of symbol names and the ordinary declaration boundary. For example, `export cap Ordinary;` declares an empty ceiling. In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
+**Proposal for [action contracts](Calls.md#cap-declarations-and-parameters).** After an optional publication prefix, write `cap Name`, optionally `extends` and a nonempty comma-separated list of super-caps, then a braced member list. Separate entries with commas and allow a trailing comma. Retain `export cap Ordinary;` as the short empty declaration. This replaces the [earlier list spelling](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/spec/Calls.md#cap-declarations-and-parameters) in the proposal.
+
+```cod
+export val symbol @requestId:UInt64;
+export cap Clock { val @now:UInt64 }
+export cap Logging { proc @log(message:String) }
+export cap Service extends Clock, Logging {
+    using @requestId,
+    here @abort() -> ⊥,
+}
+export cap Monitor {
+    using @requestId,
+    using Clock::@now,
+    using Logging::@log,
+    using Service::@abort,
+}
+```
+
+Inside a cap, a [symbol declaration by kind](Calls.md#declaring-a-symbol-by-kind-or-by-type) omits `symbol`. Keep the kind and the complete contract. An entry `using @s` selects a visible free symbol and `using C::@s` selects an existing member. In a symbol position read `C::@s` as one qualified reference. In a module selector read `C { @s, @t }` or `C {..}` as a [cap member selection](Modules.md#selecting-cap-members). A selection introduces names. It installs no binding.
+
+In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
 
 Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
 

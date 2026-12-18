@@ -141,9 +141,11 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 #### Capability
 
-In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **cap** is the nominal static identity of a computation family and carries its incoming environment ceiling. The **ceiling** is the set of dynamic symbols its actions may require at invocation. It can include unused symbols. A cap has no instances or storage. It confers no allocation authority, target access or active bindings.
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **capability** is a set of effect symbols that a computation may require from its invocation environment. This set is the **incoming environment ceiling**. Individual actions may need fewer symbols. A **cap** names a computation family with that capability. Two distinct caps can have equal capabilities. A cap has no instances or storage and grants no installation, allocation authority or target access.
 
-**Capability evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires the selected knowhow implementation and preserves its mandatory prerequisites. A cap declaration alone supplies no operations. The same effect-free receiver can be bound separately under TextParser and Ordinary. A Boolean invocation signature alone cannot determine how choice treats false.
+A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A cap can include either by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
+
+**Knowhow evidence** or **operation evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires evidence for that application and its mandatory prerequisites. The same effect-free receiver can be presented under two caps. An empty set of actual effects cannot determine how choice treats false.
 
 In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. `with M` never binds it. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
 
@@ -151,7 +153,7 @@ In `action[-> A] with M in G`, M names a cap, A the invocation result and G the 
 
 #### `knowhow`
 
-A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
+A **`knowhow`** names a constraint and declares required free operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
 
 A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **reduction** (`reduces to`) redirects matching demands before choosing an implementation. A **derivation** (`derives from`) provides a fallback body under a prerequisite. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 

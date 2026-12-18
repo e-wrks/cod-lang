@@ -27,20 +27,41 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 **Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
 
-**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal [cap](../docs/Glossary.md#capability) and any promised operation evidence. The cap identifies the computation family and bounds incoming symbols. A knowhow application can establish operations for that cap. Check the invocation and evidence on the same selection.
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal cap and any promised operation evidence. Its [capability](../docs/Glossary.md#capability) is the set of effect symbols it may require at invocation. A knowhow implementation supplies joint operations. Check the invocation and evidence on the same selection.
 
 #### Cap declarations and parameters
 
 ```cod
-export cap TextParser with (@input_rule, @reject, @trace);
+export cap Parsing {
+    using @input_rule,
+    here @reject() -> ⊥,
+}
+export cap Tracing { proc @trace(offset:UInt64) }
+export cap TextParser extends Parsing, Tracing {}
 export cap Ordinary;
 ```
 
-A cap declaration introduces one canonical static identity. Its optional `with` clause lists the dynamic symbols permitted to remain incoming at invocation. Omission gives the empty set. Two declarations with identical ceilings remain distinct. A name/identity alias preserves the declaration and the canonical identities of its symbols. Follow the ordinary publication and visibility rules. A cap has no instances, values, storage or runtime payload. It supplies no implementation, active installation, checked exception permission or allocation authority.
+A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. The capability is the union of direct declarations, included symbols and the capabilities of every super-cap, counted once per canonical identity. No entries and no parents give the empty set.
+
+Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
+
+Use a qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
 
 Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Never introduce M by writing `with M` or by receiving an action.
 
-For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check capability heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
+For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check knowhow heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
+
+#### Inheriting knowhow implementations through caps
+
+For a demand such as `Alternative[TextParser]`, follow the [knowhow relations](#knowhow-relations) in the selected interpretation. A matching mandatory reduction still redirects the demand first. During ordinary selection include applicable implementations for super-caps reached through `extends`. Mere symbol containment, `using` and a current installation contribute no such candidates. Keep other head arguments and conditional requirements subject to ordinary matching.
+
+* Prefer an applicable explicit implementation for the actual cap over inherited ones. Within the same origin cap keep ordinary implementation specificity. Repeated paths to the same canonical implementation with the same substitution count once.
+* Among inherited candidates prefer a strict descendant's implementation over its ancestor's. Distinct incomparable maxima require explicit resolution, for example an implementation on the joining cap. Report the demand, candidate origins and contributing paths. Neither parent order, path length nor method linearization decides the tie.
+* Use a fallback implementation only if no ordinary implementation applies. Ambiguity or failure of a selected implementation cannot trigger a retry.
+
+Check the inherited operation for the **actual sub-cap**. Preserve that cap wherever the head parameter governs a formal, result, required operation, stored continuation or invocation. Check the implementation body, prerequisite evidence, family-wide incoming requirements and lifetime obligations under that substitution. Keep independently fixed declarations fixed. An implementation that would lose an additional required symbol or return a weaker contract fails this check. Report the affected operation and sub-cap. Do not reinterpret an existing action as a different cap.
+
+For example, an inherited choice on two TextParser actions still gives a TextParser action. It must account for trace even when the parent implementations use only input and rejection. A caller supplying only the parent symbols cannot invoke that result on the strength of the parent declaration. A caller covering TextParser also covers the symbols of Parsing. This inclusion does not change either action's nominal identity. [Two clients and a diamond](../design/ActionReceiverConstraints.md#what-does-a-sub-cap-inherit)
 
 #### Asserting and forwarding a cap
 
@@ -65,7 +86,7 @@ Write contextual `with` after the optional invocation signature and before `thro
 
 #### Owners bound at action invocation
 
-**New private comparison.** Give a receiver-bound action the invocation contract of an ordinary procedure. Keep three things distinct. The outer `in G` identifies the selected receiver's owner. The family and promised capabilities govern its operations. The bracketed signature governs one call. An action still requires a compatible callable receiver. A procedure declaration alone cannot be passed as a value.
+**New private comparison.** Give a receiver-bound action the invocation contract of an ordinary procedure. The outer `in G` identifies the selected receiver's owner. The cap bounds the incoming effects and knowhow evidence establishes the available operations. The bracketed signature governs one call. An action still requires a compatible callable receiver. A procedure declaration alone cannot be passed as a value.
 
 ```cod
 action parse:[
@@ -97,7 +118,7 @@ Expand the invocation declarations before matching any explicit arguments. Each 
 
 **Proposed rule.** A declared action result fixes the public invocation names and order. Check every normal delivery against that contract even if the result is never invoked. Keep the required roles [rigid](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). A consistent permutation of independent implementation binders may satisfy the promise. No renaming can change a result component’s dependency on an input role.
 
-For inference, first establish a common invocation and capability contract across [independent normal completions](ResultsAndCleanup.md#establishing-a-callable-result). Establish binder correspondence by use. Check types, modes, owner equations, authority, lifetimes, repeated uses, result dependencies, checked exits and capability obligations. A disagreement in these requirements cannot be repaired by assigning public names.
+For inference, first establish a common invocation and capability contract across [independent normal completions](ResultsAndCleanup.md#establishing-a-callable-result). Establish binder correspondence by use. Check types, modes, owner equations, authority, lifetimes, repeated uses, result dependencies, checked exits and promised operation evidence. A disagreement in these requirements cannot be repaired by assigning public names.
 
 Infer the public binder list only when each corresponding role has the same public name and position in every source. Otherwise the author must declare the action result, even if all clients omit explicit arguments or use only labels. Do not synthesize names or select an order from a particular return, private implementation or later call.
 
@@ -146,7 +167,9 @@ Each qualification introduces its own witness. Two actions qualified by `A -> P`
 
 Check each actual use for availability, effects and departures. Two separate proofs do not authorize consuming the same resource twice. Check the final result and all surviving references independently of argument admission. In particular, an ordinary call can borrow the intermediate's slots while [transferring the same call](ResultsAndCleanup.md#explicit-tail-transfer) beyond their lifetime must reject. [One result and two continuations](../design/ActionReceiverConstraints.md#can-two-continuations-take-different-arguments)
 
-#### Prepared capability operations
+<a id="prepared-capability-operations"></a>
+
+#### Prepared knowhow operations
 
 A `knowhow` head names a requirement. A selected implementation establishes evidence for a particular application and its operations. Prepare each needed operation under that evidence in the fused program. As for an OO method, a known target can become a direct call. When executions still need to distinguish selections, the image must supply a way to recover the selected behavior. An invocation entry alone suffices only when it preserves all required distinctions. No particular table layout or per-action allocation is prescribed.
 
@@ -296,7 +319,7 @@ A symbolic name identifies a declaration across aliases and re-exports. Caller, 
 
 ### Declaring a symbol by kind or by type
 
-A module's symbol declaration gives the name its identity and contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
+A module-level declaration defines a free symbol. Under the [cap proposal](#cap-declarations-and-parameters), a member declaration defines a symbol in its cap. Both supply an identity and a contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
 
 | Declaration | What it establishes |
 | --- | --- |
