@@ -372,6 +372,44 @@ Compare each call with `view item := x()` followed by `return k(item)` inside th
 
 Keep receiver access, acceptance of x alone, generic method matching and execution of the selected bind separate. If a stage cannot represent a writable receiver, retain the readonly comparison and locate the access limit independently.
 
+**Private evidence at d62c263.** The [ordinary calls, selected actions, concrete pair and imported bind](https://github.com/e-wrks/cod-seed/tree/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind#native-paths) all gave 118 then 12, 112 then 12 at equal pasts, and 115 then 75 with cleanup. The program used the earlier nominal Ordinary declaration. In the imported operation, `self.next(self.first())` received Hit in three lexical words and lent those slots to the continuation. [Binding the pair](https://github.com/e-wrks/cod-seed/tree/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind#costs) added one 32-byte regional allocation. Invoking it five times made no further regional request in this client.
+
+Keep a named result live across another invocation. Start afresh with the writable reader and the same inspector.
+
+```cod
+view previous := x()
+assert bound() == 75:UInt64
+spare.past <- 9:UInt64
+assert k(previous) == 119:UInt64
+assert bound() == 75:UInt64
+```
+
+Independent review observed all three answers with backing movement immediately before or after the first bound call. The middle answer identifies the spare, retains the saved 1 and sees the new 9. A fresh result can outlive a later invocation's slots. The [earlier installed-owner example](https://github.com/e-wrks/cod-seed/tree/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind#limits-and-rejection) still stops on `return readOne(@live)`.
+
+#### Can one Monad handle a view and a value in the same chain?
+
+Scale the inspector's score by ten. The caller wants the [same operation](../spec/libraries/Monad.md#invocation-contracts-under-composition) at both steps. In this proposed client all three actions have the same cap and receiver owner and no checked departures.
+
+```cod
+using "monad" { Monad, (>>=) }
+
+proc scoreAndScale(action read:[-> Hit[G]] with M in G,
+                   action score:[view const Hit[G] -> UInt64] with M in G,
+                   action scale:[UInt64 -> UInt64] with M in G)
+    -> action[-> UInt64] with M in G
+    ∀[cap M, Monad[M], owner G] {
+    return (read >>= score) >>= scale
+}
+```
+
+Use `action report = scoreAndScale(x, k, scale)` with a fresh writable fixture. Construction should enter no child. Expect 1150 then 750 on invocation. A failure during reader cleanup must skip both continuations. Change only the formal input of score in the helper to a distinct view of the same layout, or require a different actual tree owner. The first bind must reject even if report is never called. The final scalar type cannot repair that mismatch.
+
+**Why swapping signatures fails.** The [private adaptation](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind/cases.py#L134-L138) changed `[A -> B]` to `[view const A -> B]` in the requirement, the implementation and the stored continuation field. Of the eight combinations, only the version with all three edits ran the Hit client. In the other direction the [scalar control](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/bind-lifetime/cases.py#L153-L156) under Ordinary multiplies 2 by ten. It gave 20 under the value declaration. With the view declaration it stopped at the scalar bind even when both clients were present in either order. Neither run exercised the mixed chain.
+
+**Open contract.** Should `Monad[M]` alone suffice here? It could require every implementation to support both handoffs. A provider that can sequence only independent bits would then fail to meet that requirement. Alternatively the library could require additional evidence for the view case. The scalar provider could still supply Monad, but the helper above would need to publish the additional requirement. Changing the provider between steps would evade the caller's question.
+
+Either approach must relate the producer's result to the continuation's one formal. A [formal pack](../spec/Calls.md#formal-parameter-packs) can preserve that formal's mode. Inferring an independent pack alone gives no proof that a fresh Hit can supply it. Keep the nominal type, actual owner, access and lifetime checks at the handoff. The comparison leaves the spelling and implementation of that relation open.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
@@ -617,7 +655,7 @@ The [parser receiver](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8
 
 For whole-arm retry with both choices prepared, the 48 cases used a [test-only requirement](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind/Scope.cod) and its supporting code, 43 lines altogether. A [20-line wrapper](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind/Decorate.inc) instead ran the outer choice explicitly. Both restored the entry on retry. A free factory stopped at 110:21. These runs leave a standalone `attempt` on a ready action open.
 
-The experiment used nominal markers and scalar intermediates. The [borrowed intermediate](https://github.com/e-wrks/cod-seed/tree/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind#evidence-lifetime-and-limits) remains unsupported even for a one-slot view. When the producer selected [the other tree](#which-tree-reached-the-continuation), a concrete receiver scored 18, then 15 after the cleanup edit. Looking up the original node from the same owner gave 12 both times. Recheck the generic path when it can lend the actual lexical result to the continuation.
+The experiment used nominal markers and scalar intermediates. At ea04010 a [borrowed intermediate](https://github.com/e-wrks/cod-seed/tree/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind#evidence-lifetime-and-limits) stopped even for a one-slot view. When the producer selected [the other tree](#which-tree-reached-the-continuation), a concrete receiver scored 18, then 15 after the cleanup edit. Looking up the original node from the same owner gave 12 both times. The later [fixed-owner comparison](#can-a-fixed-owner-supply-the-whole-intermediate) uses a different continuation declaration. A single generic helper covering both modes remains open.
 
 ## One grammar across the library boundary
 
