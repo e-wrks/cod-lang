@@ -463,6 +463,69 @@ The [private implementation](https://github.com/e-wrks/cod-seed/tree/d2348337645
 
 **What remains to check.** This experiment uses nominal declarations and inferred incoming requirements. The [literal cap declaration](https://github.com/e-wrks/cod-seed/tree/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate#observations-and-limits) stops at 6:5. An ambient factor still permits a continuation that calls its input. To test the [empty Ordinary ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments), keep tracing outside the candidate bodies. Compare returning f, calling f with a local factor, and calling f with only the caller supplying a factor. Under the proposal only the third fails admission to Ordinary. Calling a forwarded action still checks its own Pricing requirements.
 
+#### Can a generic helper invoke just one layer?
+
+A customer selects an offer before the quantity is known. The same catalog then changes its standard offer. The first order should keep the selected receiver and still see a later edit to its price. Try the [complete proposed caller and installed control](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7839368328).
+
+```cod
+using symbol "std:io" @print
+val symbol @tier:UInt64;
+val symbol @units:UInt64;
+region Shop {}
+cap SelectRate with (@tier);
+cap Price with (@units);
+data Rate { price:UInt64 }
+const proc Rate.(())() -> UInt64 { return self.price * @units }
+
+data Offers[owner G] {
+    action standard:[-> UInt64] with Price in G,
+    action special:[-> UInt64] with Price in G,
+}
+proc (const Offers in G).(())() -> action[-> UInt64] with Price in G ∀[const owner G] {
+    if (@tier == 0:UInt64) { return self.standard }
+    return self.special
+}
+proc selectRate(action offers:[-> action[-> UInt64] with N in G] with M in G)
+    -> action[-> UInt64] with N in G ∀[cap M, cap N, const owner G] {
+    return offers()
+}
+proc order(action rate:[-> UInt64] with N in G) -> UInt64 ∀[cap N, const owner G] {
+    return rate()
+}
+proc demo() -> void {
+    own region g:Shop <- make region {};
+    const ref a = make Rate in g { price <- 115:UInt64 };
+    const ref b = make Rate in g { price <- 75:UInt64 };
+    action full:[-> UInt64] with Price in g = a;
+    action cheap:[-> UInt64] with Price in g = b;
+    const ref r = make Offers in g { standard = full; special = cheap };
+    action list:[-> action[-> UInt64] with Price in g] with SelectRate in g = r;
+    effect @tier <- 0:UInt64;
+    action saved = selectRate(list);
+    r.standard = r.special;
+    action fresh = selectRate(list);
+    a.price <- 119:UInt64;
+    effect @units <- 2:UInt64;
+    behave @print(order(saved));
+    behave @print(order(fresh))
+}
+demo();
+```
+
+The [invocation rule](../spec/Calls.md#head-prerequisites-and-implementation-environments) applies at each layer. Infer M = SelectRate and N = Price. Calling `selectRate(list)` reads the tier and delivers an action with N. Stopping here requires no units. Calling `order(saved)` later needs units and reads the selected receiver's current price. The earlier tier read cannot discharge that requirement.
+
+| When standard is replaced | Saved order | Fresh order |
+| --- | ---: | ---: |
+| Before both selections | 150 | 150 |
+| Between selections | 238 | 150 |
+| After both selections | 238 | 238 |
+
+The installed comparison composed a tier reader and a unary Offers receiver with `>>=`. It produced these answers with an inferred local selector. Writing its nested annotation stopped at the binding. Adding an unused helper with the nested formal stopped at the declaration. The local results leave the generic input and result checks open.
+
+**Two ways to get the cap wrong.** Change only the result of selectRate to `with M`. The body promises M and delivers N. Reject at the return even if no client calls the helper. Alternatively use M at both layers throughout the signature and remove N. The body is consistent, but the call with distinct SelectRate and Price must fail.
+
+To isolate nominal identity, give both caps the same sole symbol. Change the price calculation to read `@tier` and install two there after selecting under zero. The two distinct cap declarations still fail the second check. A fresh variant using one cap consistently at both layers should pass and read the later two. Matching the cap at both layers does not bind a value to future invocations.
+
 #### Which decisions can wait until the next invocation?
 
 [Two invocation layers](https://github.com/e-wrks/cod-seed/tree/b669a296ae40627807b2d5874db64d4e467e5e72/workloads/level-3/nested-forwarding#where-requirements-belong) suffice to select a market now and ask its pricing policy for a total later. Even after eight generic returns, the client can invoke the selector once and the resulting policy once. The [earlier inferred build](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7832322453) lost an incoming requirement after the helper returned. Keep the market supply at the first use and the later tier and quantity supplies at the second. Even when two calls request the same symbol, the earlier installation may have expired.
@@ -873,6 +936,12 @@ Constructing the two actions invokes neither. Zero returns normally and gives `2
 An installed comparison with earlier explicit lists gave both traces. Let the deferred block return 42 after printing 29 on a miss. Both answers become 42, but only ordinary return prints 30. Cleanup replaces the pending transfer before the replacement can run.
 
 Check the [supply at invocation](../spec/Calls.md#incoming-bindings-and-checked-departures). Remove the outer five. Transfer must reject because the local nine expires. Under ordinary return every call of `nextStep` here is covered by the local installation. The installed checker rejects both forms, even with a single direct token read in a smaller synchronous callback. Keep this precision question separate from the lifetime check on the transferred callback.
+
+The [private comparison](https://github.com/e-wrks/cod-seed/tree/430e2c75cbe85a6b9fc163c73eb3d5fc0de81d5e/workloads/level-3/fallback-entry#supply-at-the-callback-entry) ran the proposed caller. Without five, the ordinary version gave `20 0` and `30 29 909`. Transfer still failed, even when cleanup would return 42 in this run. A first ordinary entry under nine did not cover a later transfer. A constant replacement presented under NeedsToken retained the requirement. Presenting that same constant afresh under an empty cap gave 903 without an outer token.
+
+The [bounded proof](https://github.com/e-wrks/cod-seed/tree/430e2c75cbe85a6b9fc163c73eb3d5fc0de81d5e/workloads/level-3/fallback-entry#the-bounded-proof) handles one local first `here` formal. For each scalar requirement, every reference must be accounted for by a covered direct ordinary invocation. Inside a synchronous handler the supply must already cover installation of the handler. A separate argument read, an uncovered branch or a transfer still needs its own proof. Forwarding, delayed use and multiple `here` formals gained no coverage.
+
+To observe preparation separately, replace `nextStep(at)` with `nextStep(record(at))`. Let record print `60:UInt64 + site` and return `site + @token`. Put the replacement in a second owner and have it add seven to the current token. Both paths print 69 once and prepare 18. Ordinary return gives `69 30 29 1816`. Transfer gives `69 29 30 1812`. If cleanup returns 42, the traces become `69 30 29 42` and `69 29 42`. Cancelling entry preserves the effects of preparing the argument.
 
 ### Which choice can forward a result?
 
