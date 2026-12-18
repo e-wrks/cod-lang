@@ -205,9 +205,13 @@ A [head-body `using`](Calls.md#sharing-an-operation-by-using) records a shared o
 
 A [knowhow declaration or implementation block](Calls.md#knowhow-constraints-and-free-operations)
 accepts an optional `export` or `default export` immediately before `knowhow`. Each required
-operation or implementation inside the block independently accepts either prefix immediately
-before `func` or `proc`. These marks have the same effect as publishing the corresponding
-names separately and, for `default export`, adding them to a default group.
+operation or implementation inside the block independently accepts either prefix.
+Place it before `func` or `proc` for an ordinary declaration and before `using` for a
+[shared requirement](Calls.md#required-overloads-of-a-shared-family). These marks have
+the same effect as publishing the corresponding names separately and, for
+`default export`, adding them to a default group. Publishing a shared operation preserves
+the entire publishable family under its original identity. A required signature cannot
+hide other public overloads or expose a private one.
 
 | Marked site | Public entry | What a client selecting just that entry receives |
 | --- | --- | --- |
@@ -215,6 +219,7 @@ names separately and, for `default export`, adding them to a default group.
 | Its `proc cross_cmp(…)` requirement | `cross_cmp` | The operation family for a bare call. A bodyless requirement supplies no implementation. |
 | `knowhow CrossComparable[String,R]` implementing that head | `CrossComparable` | The enriched head, including the implementation for applicable constrained calls. |
 | Its `func cross_cmp(…)` implementation | `cross_cmp` | The operation family with its selected implementation for direct calls. |
+| The `export using proc (==)(…)` requirement of [Eq](libraries/Ordering.md#same-type-equality) | `(==)` | The existing equality family with its visible overloads. Selecting the operator alone supplies no Eq evidence. |
 
 Selecting the head alone introduces no bare operation name. Selecting only the operation
 supplies no head for a client's generic constraint. For example, the

@@ -32,19 +32,18 @@ The default entries above are public. Each bodyless signature admits compatible 
 
 `cod/operators` publishes the standard `Eq` head and its operation. The requirement uses the existing `(==)` family and fixity. Selecting `ordering` alone introduces no `Eq` name.
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** [Share the existing family](../Calls.md#sharing-an-operation-by-using) explicitly. Keep the bodyless signature to state which overload the head requires. The `using` and this signature describe one requirement. A new mixed-type overload leaves it unchanged. Omitting the `using` would declare an independent `Eq::(==)` family. A fixity declaration alone cannot establish the sharing.
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** [Share the existing family and require a same-type comparison](../Calls.md#required-overloads-of-a-shared-family) in one declaration. Omitting `using` would declare an independent `Eq::(==)` family. A fixity declaration alone cannot establish the sharing.
 
 ```cod
 infix left 1200 (==)
 
 export knowhow Eq[T] {
-    using (==)
-    export proc (==)(a:const T in L, b:const T in R) -> bool
+    export using proc (==)(a:const T in L, b:const T in R) -> bool
         ∀[const owner L, const owner R]
 }
 ```
 
-The two readonly loans have independent owners, which can coincide. A `proc` requirement admits either callable kind. Standard function implementations compare the complete spelling for `String` and the integer value for `UInt32` and `UInt64`. The constraint carries these implementations for its own demands. Existing builtin comparisons retain their operand and promotion rules. A mixed-type overload supplies no same-type constraint.
+The two readonly loans have independent owners, which can coincide. A `proc` requirement admits either callable kind. Standard function implementations compare the complete spelling for `String` and the integer value for `UInt32` and `UInt64`. The constraint carries these implementations for its own demands. Existing builtin comparisons retain their operand and promotion rules. A visible mixed-type overload remains available through the shared family. It cannot by itself establish `Eq[T]`, and a proof of `Eq[T]` alone promises no mixed comparison.
 
 Resolve `Eq[T]` in the selected interpretation.
 
