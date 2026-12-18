@@ -303,6 +303,75 @@ Two different implementations can produce 12. A continuation could receive only 
 
 The last row requires the selected target as well as the right owner. Keep it as a control for a generic bind. In the [smaller view example](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime/MiniBind.cod), removing the owner equations still left a stop at the imported operator. [The private entry](https://github.com/e-wrks/cod-seed/tree/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime#why-the-transfer-needs-an-entry) supports a projected loan into a readonly role of a local procedure. Onward transfer from that entry and generic bind over Parsed remain unverified.
 
+#### Can a fixed owner supply the whole intermediate?
+
+A reader returns a saved offset and a loan of the selected tree. Its consumer needs both. The [earlier producer](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/bind-lifetime/Full.inc#L1-L7) read an installed view and promised that the returned loans belonged to G. Isolate the handoff by selecting the tree directly from the reader in G. This proposed test needs no installation, new invocation owners or allocation in the call method.
+
+```cod
+region Arena {}
+data Tree { past:UInt64 }
+view Hit[owner N] {
+    val saved:UInt64,
+    const ref root:const Tree in N,
+}
+data Reader { saved:UInt64, ref chosen:Tree, ref following:Tree }
+data Inspect { ref spare:Tree }
+
+proc (const Reader in G).(())() -> Hit[G] ∀[const owner G] {
+    return { self.saved -> saved, self.chosen -> root }
+}
+
+proc (const Inspect in G).(())(view item:const Hit[G]) -> UInt64 ∀[const owner G] {
+    val tag <- if (item.root is self.spare) { 100:UInt64 } else { 0:UInt64 }
+    return tag + item.saved * 10:UInt64 + item.root.past
+}
+```
+
+Let the inspector recognize the spare by target identity. With `Ordinary` and its Monad implementation in scope, compare the [proposed imported bind](../spec/libraries/Monad.md#invocation-contracts-under-composition) with ordinary named reception. Keep the same receiver owner g throughout.
+
+```cod
+own region g:Arena <- make region {}
+const ref original = make Tree in g { past <- 2:UInt64 }
+const ref spare = make Tree in g { past <- 8:UInt64 }
+const ref reader = make Reader in g {
+    saved <- 1:UInt64
+    chosen = spare
+    following = original
+}
+const ref inspector = make Inspect in g { spare = spare }
+action x:[-> Hit[g]] with Ordinary in g = reader
+action k:[view const Hit[g] -> UInt64] with Ordinary in g = inspector
+action bound = x >>= k
+```
+
+The readonly case gives 118. A later call after the owner sets `reader.chosen` to the original gives 12. Even if both trees have past 2, the two selections must still give 112 and 12. The [scalar trial](https://github.com/e-wrks/cod-seed/tree/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind#evidence-lifetime-and-limits) could lose which tree was delivered. Comparing offsets alone can miss that error.
+
+For the timing test replace only the reader method and supply it through a writable receiver. Keep the consumer readonly. The role `const owner G` grants no allocation authority.
+
+```cod
+proc (Reader in G).(())() -> Hit[G] ∀[const owner G] {
+    defer {
+        self.chosen.past <- 5:UInt64
+        self.chosen = self.following;
+        (self.saved <- 7:UInt64):void
+    }
+    return { self.saved -> saved, self.chosen -> root }
+}
+```
+
+Start afresh. Call bound twice. Expect **115 then 75**. The first delivery saves 1 and selects the spare before cleanup. The consumer reads the spare's updated 5 after cleanup. Reading the tree too early gives 118. Reloading just the selection gives 12, just the bits 175 and both 72. On a separate fresh fixture keep two named [lexical records](../spec/Storage.md#lexical-records) alive at once.
+
+```cod
+view first := x()
+view second := x()
+assert k(second) == 75:UInt64
+assert k(first) == 115:UInt64
+```
+
+Compare each call with `view item := x()` followed by `return k(item)` inside the composite invocation. Overwriting the slots of `first` on the second reception would give 75 twice. Slots may be reused once their lifetimes end. A [regional field](../spec/Storage.md#lexical-records) containing Hit is invalid even though both trees live in g. Reject a consumer that writes through the readonly record or expects a different nominal view with the same fields.
+
+Keep receiver access, acceptance of x alone, generic method matching and execution of the selected bind separate. If a stage cannot represent a writable receiver, retain the readonly comparison and locate the access limit independently.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
