@@ -379,6 +379,31 @@ The [next baseline](https://github.com/e-wrks/cod-seed/tree/e7ba8814/workloads/l
 
 The earlier [`on P` and `from F` proposal](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) is a pinned control. The [later implementation-level list](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/design/ActionReceiverConstraints.md#who-supplies-the-environment) is also a historical control. Today the [cap owns the ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments). Keep released inputs and installed tools available. These sketches describe the experiment, including forms the booter cannot yet check.
 
+### Which supervisor gets the call?
+
+The [shipment entry](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/shipment.cod#L60-L72) never calls [eligibility](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/shipping.cod#L105-L110). Its 31 lines check other work, including the borrowed report and `join`. To test the Boolean edit itself, call the [migrated factory](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/action-syntax-and-pcl/clients/shipping.cod#L105-L110). Select `either` from `monad` and write `both(item, either(customer, supervisor))`. Compare the [explicit calls](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/demo.cod#L71-L77).
+
+The [earlier four calls](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/action-syntax-and-pcl/clients/Eligibility.tail) built a new rule for each policy. This time keep two rules alive. The desk owns item 1, account 2 and a reference field initially selecting team 3. Prepare both rules before supplying the stock, approval and duty values.
+
+```cod
+action saved = eligibility(desk.item, desk.customer, desk.supervisor)
+desk.supervisor = make Supervisor in desk { team <- 9:UInt64 }
+action fresh = eligibility(desk.item, desk.customer, desk.supervisor)
+```
+
+Keep the item in stock and the account unapproved. A nested call shadows `@on_duty` for both rules. Each [supervisor](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/audit.cod#L25-L28) prints 50 plus its team. The last number below is the result encoded by the caller.
+
+| Invocation | Expected trace |
+| --- | --- |
+| saved with duty 0 | `51 52 53 0` |
+| saved inside duty 1 | `51 52 53 1` |
+| fresh inside duty 1 | `51 52 59 1` |
+| saved after restoration | `51 52 53 0` |
+
+Looking up the desk field again changes 53 to 59 without changing any answer. Saving the first duty value keeps 53 but loses the inner success. With stock and preapproval, both rules stop at 52. Out of stock, both stop at 51. Omitting the duty supply must still fail at invocation when it is a published requirement, even on an input that skips the supervisor.
+
+Keep the [false parser and ordinary disjunction](#what-the-second-operator-needs) available in the same program. An ordinary Boolean pair lacking Alternative evidence must fail under `(<|>)`. An empty parser success with false must skip the second reader. This protects both callers when the two operations are visible together.
+
 ## One representation, several method bodies
 
 When the [Dual trial](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/native/Dual.cod.in) named Gate on the definition and Reading in a separate declaration, choice visited 10 and 20. Exchanging the two declarations' roles left just 10. Removing the separate conformance made no difference. The trial looked at the parent written on the definition. There should be no such privileged parent.
