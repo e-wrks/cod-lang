@@ -222,6 +222,12 @@ For an overload family, put the prefix on its first declaration. It marks the wh
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
 
+For a [shared operation](../spec/Calls.md#required-overloads-of-a-shared-family), use
+`using ByWeight[T]::cmp` when the source contract suffices. To state an explicit requirement,
+write `using func` or `using proc` followed by the name and signature. Keep any publication
+prefix first, as in [`export using proc (==)`](../spec/libraries/Ordering.md#same-type-equality).
+List the signatures a generic consumer needs. Other visible overloads stay callable.
+
 In the [method selector proposal](../spec/Modules.md#selecting-method-families), group a
 method with its declaring type or head when the client depends on that relationship.
 For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses

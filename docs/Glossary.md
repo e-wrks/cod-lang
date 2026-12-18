@@ -127,6 +127,8 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 
 A **method family** groups callable methods under one identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
 
+In a knowhow, the [required signatures of a shared family](../spec/Calls.md#required-overloads-of-a-shared-family) state the minimum set of calls an implementation must support. The family can supply further overloads. A caller relying only on the knowhow has evidence for the required subset.
+
 For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance dispatch](../spec/Calls.md#named-instance-dispatch)
 
 In the [knowhow proposal](../spec/Calls.md#knowhow-operation-identity-and-calls), a **knowhow operation** is a receiverless method family declared by a head or explicitly shared with another head or a free family. The **declaring head** contributes to the identity of a fresh family. A **short name** such as `cmp` can denote `ByWeight::cmp`. The bare syntax of a call leaves the family’s identity intact.

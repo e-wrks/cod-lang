@@ -258,6 +258,63 @@ For a stronger test, add a second required operation `weigh` to ByWeight and ful
 
 The [ordering library](../spec/libraries/Ordering.md#same-type-equality) tests the other direction of reuse. The existing free equality family is deliberately shared. A plain declaration under Eq would create a fresh identity. Globally merging families by signature would also merge the two parcel policies. Requiring wrappers for every shared operation would introduce competing definitions where an explicit reference suffices. These are predictions for the proposal.
 
+### One required quote and two callable overloads
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A checkout needs a base price for every item. The parcel desk also offers a quote by service tier. Can the checkout require just the first operation while the desk keeps both? [Required overloads](../spec/Calls.md#required-overloads-of-a-shared-family)
+
+```cod
+# prices.cod
+"""Offer a base quote and a parcel service tier."""
+default { Parcel, Quoted { quote } }
+
+export data Parcel { mass:UInt64 }
+
+export func quote(item:const Parcel in O) -> UInt64 ∀[const owner O] {
+    return 17:UInt64
+}
+
+func quote(item:const Parcel in O, tier:UInt64) -> UInt64 ∀[const owner O] {
+    return 17:UInt64 + tier
+}
+
+export knowhow Quoted[T] {
+    export using proc quote(item:const T in O) -> UInt64 ∀[const owner O]
+}
+
+export knowhow Quoted[Parcel] {}
+```
+
+The implementation block establishes the head for Parcel. Its sole requirement reuses the existing unary function. A `proc` requirement admits a compatible `func`. Publishing the family on its first declaration also publishes the second overload. The [qualified name and the short alias](../spec/Modules.md#selecting-knowhow-implementations) retain both.
+
+```cod
+using "./prices.cod" { Parcel, Quoted { quote as price } }
+
+proc checkout(item:const T in S) -> UInt64 ∀[T, Quoted[T], const owner S] {
+    return Quoted::quote(item)
+}
+
+proc checkDesk(p:const Parcel in P) -> void ∀[const owner P] {
+    val base <- checkout(p)
+    val express <- Quoted::quote(p, 6:UInt64)
+    val repeated <- price(p, 6:UInt64)
+    assert base == 17:UInt64
+    assert express == 23:UInt64
+    assert repeated == 23:UInt64
+}
+```
+
+Predict 17, 23 and 23. Compare these edits independently.
+
+| Edit | Expected result |
+| --- | --- |
+| Remove the tier overload | The implementation and checkout still work. Both tier calls fail at their call sites. |
+| Keep only the tier overload, moving the publication mark with the family | Reject the implementation for the missing unary signature, even with no calls. |
+| Add the tier argument inside generic checkout | Reject for arbitrary T. The unary requirement alone cannot justify this call. |
+| Require the tier signature too with a second `using proc quote` | Check both contracts. The generic tier call now has evidence. Removing the tier overload breaks the implementation. |
+| Make only the tier overload a procedure reading an uncovered effect symbol | Preserve the ordinary pre-2.0 family-wide check, including on the unary call. |
+
+Filtering the family at the head declaration would lose both 23s. Requiring every visible overload would make the generic tier call appear justified for every T and make a library addition change the head's promises. The signature states exactly what the author needs to be able to call. The [standard equality example](../spec/libraries/Ordering.md#same-type-equality) uses the same rule for an operator. The [earlier two-declaration sketch](https://github.com/e-wrks/cod-lang/blob/00ae09e678cbad5406f1d0b9f0630ebb92c15004/spec/libraries/Ordering.md#same-type-equality) required readers to associate two separate entries.
+
 ### Merging type-owned method families
 
 When several `using` or `import` declarations select views of the same nominal data type, the receiving module merges the published contributions by family identity for its public named OO methods, constructors, data call operator and the indexing operations it provides. All names for that type in the receiving world see the merged information. A definition reached by multiple paths with the same interpretation contributes once. Compatible overloads coexist. Conflicting contributions reject the module composition even when no expression uses the disputed method. The diagnostic identifies both definitions. Import order gives neither definition precedence. A separate world retains its own selections.
