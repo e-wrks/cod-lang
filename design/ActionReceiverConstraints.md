@@ -314,6 +314,31 @@ Try ordinary return through a library-owned synchronous rejection boundary. Each
 
 Compare a live wrapper doing the merge under [`if returning ()`](../spec/ResultsAndCleanup.md#inspecting-a-pending-return) with a direct tail transfer to the right child. The former can inspect the completed outcome without binding the payload. The latter retires the wrapper before the outcome exists. Bare `if returning` also matches a pending transfer. Neither test promises that later cleanup succeeds. Check the two groupings, commitment, restoration, reentry and recovery before choosing a library implementation.
 
+### Which rejection survives the next choice?
+
+Take three ready parsers in g with [Alternative evidence for TextParser](../spec/libraries/Monad.md#proposed-capabilities-for-composition). The first can throw Syntax, the second Build. The last succeeds with 0. Construct both groupings before invoking either.
+
+```cod
+action pair:[-> UInt64] with TextParser throwing Syntax | Build in g = first <|> second
+action left = pair <|> last
+action inner = second <|> last
+action right = first <|> inner
+```
+
+Run left and right in fresh sessions with the same input. If first throws Syntax, neither later reader runs. If first rejects empty and second throws Build, last stays idle. An enclosing choice must propagate the same exception. A caller that handles only Syntax still owes Build on invocation, even if today's input succeeds in first. Constructing pair does not run either reader.
+
+Now let first and second expect `x` and `w` respectively on input `z`. Both reject empty. After a successful choice require `y` **outside** the choice. With either grouping the three readers run once each and the choice succeeds with 0. Vary only the scope of [pcl's empty label](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L146-L174) in the right grouping. Start without prior hints.
+
+| Where the empty label applies | Last returns 0 without consuming | Last consumes `z` and returns 0 |
+| --- | --- | --- |
+| Nowhere | Expect `x`, `w`, `y` at 0 | Expect `y` at 1 |
+| Only around inner | Expect `x`, `y` at 0 | Expect `y` at 1 |
+| Around right, before the following token | Expect `y` at 0 | Expect `y` at 1 |
+
+The inner label clears the hint for `w`. The outer choice still owes the hint for `x`. Any implementation that defers merging until the end of the chain must preserve those boundaries. A wrapper that hands off to the last reader and drops its own pending work loses information even though the value, visits and cursor agree.
+
+Finally let first consume `z` before expecting `x`. Its committed failure stops both groupings at 1. Put [attempt](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L11-L28) around first alone. The second reader now starts at 0. The [failure at 1 cannot supply a hint at 0](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L177-L196). Without labels and with an empty last success, the following failure expects only `w` and `y`. These are trial expectations for the composed actions.
+
 ## From a knowhow implementation to execution
 
 Compare a selected OO method and a selected knowhow operation. For each, record the checked identity, prepared entry and any runtime discriminator needed to reach it in one fused world. Two actions can invoke the same receiver entry and still differ in a publicly promised operation.
