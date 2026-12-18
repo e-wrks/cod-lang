@@ -1,10 +1,8 @@
 # CoD language design
 
-[Released specification](https://github.com/e-wrks/cod-lang/releases/latest) · [Working specification](spec/README.md) · [Compiler](#compiler-repositories) · [Editor support](#toolchain-distribution-and-editor-integrations) · [Working papers](#working-papers)
+[Released specification](https://github.com/e-wrks/cod-lang/releases/latest) · [Working specification](spec/README.md) · [Compiler](#compiler-repositories) · [Editor support](#toolchain-distribution-and-editor-integrations) · [Working papers](#working-papers) · [Contributing](#contributing)
 
 CoD is a programming language designed to let people trace business rules to native execution and follow a result back to the rules that produced it.
-
-A shop receives two payment notifications. Did the customer pay twice? In [Know Your Job Deeper](docs/KnowYourJobDeeper.md), a clerk traces both notifications to a single payment and helps turn that check into a rule the next shift can use.
 
 The [CoD manifesto](design/Manifesto.md) describes [three stages](docs/Glossary.md#design-stages) toward this goal. In CoD¹, a human and an agent work together as the [domain author](docs/Glossary.md#domain-author). They write the [interpreter](docs/Glossary.md#hlvm) that defines what each domain operation means and the programs that connect those operations in a typed [program graph](docs/Glossary.md#program-graph). The design calls for the agent to render the graph as an [interactive 2D view](design/SemanticEditing.md#interactive-review) so the human can try cases and review changes.
 
@@ -12,38 +10,39 @@ Domains can develop their own [database solutions](docs/Glossary.md#dsds) and ag
 
 ## Specification and design
 
-- **Check a released contract.** Read the [v0.4.0 specification](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/README.md) and its [migration notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
-- **Follow current work.** The [working specification](spec/README.md) on `main` includes changes since the release and marked proposals. The [design index](design/README.md) explains the motivating cases, alternatives and open questions.
+- **Check a released contract.** Read the [v0.5.0 specification](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/README.md) and its [migration notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.5.0). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
+- **Follow current work.** The [working specification](spec/README.md) on `main` tracks ongoing changes and marks proposals explicitly. The [design index](design/README.md) explains the motivating cases, alternatives and open questions.
 - **Read and write CoD.** Start with [Idiomatic CoD](docs/IdiomaticCoD.md), the [syntax showcase](examples/syntax/showcase.cod) and the [glossary](docs/Glossary.md).
 
-When comparing examples, check the source version. On `main`, [generic declarations](spec/Calls.md#declaration-and-call-clauses) use `∀[T]` or `forall [T]`. A call can supply an explicit argument with `identity(42) where [UInt64]`. For an experiment, use the compiler revision and source spelling its author tested.
+When comparing examples, check the source version. In v0.5.0, [generic declarations](spec/Calls.md#declaration-and-call-clauses) use `∀[T]` or `forall [T]`. A call can supply an explicit argument with `identity(42) where [UInt64]`. For an experiment, use the compiler revision and source spelling its author tested.
 
 ## Working papers
 
-These papers explore design choices through worked examples, models and measurements. Check each study for the assumptions and implementation it uses.
+The most mature drafts come first. Maturity is an editorial judgment about how far each paper develops and tests its main claim. The [compiler workloads](https://github.com/e-wrks/cod-seed/blob/main/workloads/README.md) track implementation coverage separately.
+
+| Paper | Research question | Maturity |
+| --- | --- | --- |
+| [The Cost of Composable Parsing — Bounded Control Stack, Regional Storage and Grammar Specialization in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/CostOfComposableParsing.md) | Can recursive grammar rules bound native stack use and approach the cost of handwritten parsing? | **Evaluated draft** · Native stack and storage measurements |
+| [What a Grammar Author Has to Write](https://github.com/e-wrks/cod-effects/blob/main/papers/AuthoringComposableParsers.md) | How much code changes in CoD and Megaparsec when an operator declaration affects later expressions in the same file? | **Evaluated draft** · Complete grammar edits checked against 34 statements |
+| [Algebraic Effects Is All You Need — Software Defined HLVMs](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md) | When can a prebuilt interpreter execute a new program expressed as a graph of domain operations? | **Developed draft** · Recursive grammar run by a prebuilt interpreter |
+| [The Marginal Cost of Composition — Independent Extension and Local Reasoning in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/MarginalCostOfComposition.md) | How much routing code changes when operations and enclosing scopes evolve independently? | **Developed draft** · Derived bounds on routing code |
+| [Effectful Lambda — What Can One Action Library Share?](https://github.com/e-wrks/cod-effects/blob/main/papers/EffectfulLambda.md) | What must application and substitution preserve when an argument carries a live loan or a computation that can run later? | **Developed draft** · Loan and parser experiments with counterexamples |
+| [OsOP & COP — Objects-Oriented Programming · Capability-Oriented Programming Revisited](https://github.com/e-wrks/cod-effects/blob/main/papers/OsOP.md) | What can independently authored objects do together, and which effects may invoking the result require? | **Developed draft** · Typed model and execution traces |
+| [Domain-Specific Database Solutions in CoD — Direct Access and Native DML with DBMR](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md) | Which guarantees follow from a persistent graph, and which require transaction and recovery rules? | **Developed draft** · Draft 5 covers a saved catalog and a proposed DML service |
+| [Memory Management at the Right Granularity — Coarse-Grained Ownership Tracking](https://github.com/e-wrks/cod-mem-mgmt/blob/main/papers/CoarseGrainedOwnership.md) | When does retiring allocations together reduce fragmentation, and when does it retain more memory? | **Early draft** · Worked allocation trace, service evaluation still open |
+| [Closed Event Pipelines — Typed Feedback and Nonlocal Return](https://github.com/e-wrks/eps/blob/main/papers/ClosedEventPipelines.md) | Which feedback, early return and cleanup guarantees make synchronous stages interchangeable? | **Early draft** · Proposed signatures and a worked traversal |
+| [A Vocabulary for Propagating Event Effects — Composing Domain Rules with Open Event Sinks](https://github.com/e-wrks/eps/blob/main/papers/EventEffectPropagation.md) | Which events can a rule observe when a queue separates the producer from the handler? | **Early draft** · Paired event histories and a proposed protocol |
+| [Composing Operations with Different Lifetimes — Scoped Callbacks and Region-Owned Plans](https://github.com/e-wrks/cod-effects/blob/main/papers/ComposingAcrossLifetimes.md) | When can a callback tied to one invocation and a reusable plan select the same policy and preserve cleanup? | **Opening draft** · First comparison of scoped callbacks and saved plans |
 
 ### Effects, composition and parsing
 
-[cod-effects](https://github.com/e-wrks/cod-effects) collects these studies and their companion programs. The [shipment example](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/README.md) compares a client of the bundled `monad` library with explicit calls.
-
-| Paper | Research question |
-| --- | --- |
-| [Composing Operations with Different Lifetimes — Scoped Callbacks and Region-Owned Plans](https://github.com/e-wrks/cod-effects/blob/main/papers/ComposingAcrossLifetimes.md) | When can a callback tied to one invocation and a reusable plan select the same policy and preserve cleanup? |
-| [Effectful Lambda — What Can One Action Library Share?](https://github.com/e-wrks/cod-effects/blob/main/papers/EffectfulLambda.md) | What must application and substitution preserve when an argument carries a live loan or a computation that can run later? |
-| [OsOP & COP — Objects-Oriented Programming · Capability-Oriented Programming Revisited](https://github.com/e-wrks/cod-effects/blob/main/papers/OsOP.md) | What can independently authored objects do together, and which effects may invoking the result require? |
-| [The Marginal Cost of Composition — Independent Extension and Local Reasoning in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/MarginalCostOfComposition.md) | How much routing code changes when operations and enclosing scopes evolve independently? |
-| [Algebraic Effects Is All You Need — Software Defined HLVMs](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md) | When can a prebuilt interpreter execute a new program expressed as a graph of domain operations? |
-| [The Cost of Composable Parsing — Bounded Control Stack, Regional Storage and Grammar Specialization in CoD](https://github.com/e-wrks/cod-effects/blob/main/papers/CostOfComposableParsing.md) | Can recursive grammar rules bound native stack use and approach the cost of handwritten parsing? |
-| [What a Grammar Author Has to Write](https://github.com/e-wrks/cod-effects/blob/main/papers/AuthoringComposableParsers.md) | How much code changes in CoD and Megaparsec when an operator declaration affects later expressions in the same file? |
+[cod-effects](https://github.com/e-wrks/cod-effects) collects the papers and companion programs on effects and parsing. The [shipment example](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/README.md) compares a client of the bundled `monad` library with explicit calls.
 
 ### Memory, persistent data and events
 
-| Paper | Research question | Repository and examples |
-| --- | --- | --- |
-| [Memory Management at the Right Granularity — Coarse-Grained Ownership Tracking](https://github.com/e-wrks/cod-mem-mgmt/blob/main/papers/CoarseGrainedOwnership.md) | When does retiring allocations together reduce fragmentation, and when does it retain more memory? | [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) · [Allocator reuse](https://github.com/e-wrks/cod-mem-mgmt/blob/main/experiments/reuse/README.md) |
-| [Domain-Specific Database Solutions in CoD — Direct Access and Native DML with DBMR](https://github.com/e-wrks/dsds/blob/main/papers/DSDS.md) | Which guarantees follow from a persistent graph, and which require transaction and recovery rules? | [dsds](https://github.com/e-wrks/dsds) · [Saved catalog](https://github.com/e-wrks/dsds/blob/main/examples/saved-catalog/native-saved-catalog-rows.cod) · [Service design](https://github.com/e-wrks/dsds/blob/main/docs/BuildingADatabaseServiceInCoD.md) |
-| [Closed Event Pipelines — Typed Feedback and Nonlocal Return](https://github.com/e-wrks/eps/blob/main/papers/ClosedEventPipelines.md) | Which feedback, early return and cleanup guarantees make synchronous stages interchangeable? | [eps](https://github.com/e-wrks/eps) · [Seat search](https://github.com/e-wrks/eps/blob/main/examples/seats.cod) |
-| [A Vocabulary for Propagating Event Effects — Composing Domain Rules with Open Event Sinks](https://github.com/e-wrks/eps/blob/main/papers/EventEffectPropagation.md) | Which events can a rule observe when a queue separates the producer from the handler? | [eps](https://github.com/e-wrks/eps) · [Event ingress](https://github.com/e-wrks/eps/blob/main/examples/ingress.cod) |
+- [cod-mem-mgmt](https://github.com/e-wrks/cod-mem-mgmt) · [Allocator reuse](https://github.com/e-wrks/cod-mem-mgmt/blob/main/experiments/reuse/README.md)
+- [dsds](https://github.com/e-wrks/dsds) · [Saved catalog](https://github.com/e-wrks/dsds/blob/main/examples/saved-catalog/native-saved-catalog-rows.cod) · [Service design](https://github.com/e-wrks/dsds/blob/main/docs/BuildingADatabaseServiceInCoD.md)
+- [eps](https://github.com/e-wrks/eps) · [Seat search](https://github.com/e-wrks/eps/blob/main/examples/seats.cod) · [Event ingress](https://github.com/e-wrks/eps/blob/main/examples/ingress.cod)
 
 ## Compiler repositories
 
@@ -91,8 +90,9 @@ A [hardware watchpoint](https://lldb.llvm.org/cpp_reference/classlldb_1_1SBValue
 
 ## Contributing
 
-Use this repository's [issues](https://github.com/e-wrks/cod-lang/issues) to propose changes
-and record the discussion. Confirm with the human user before opening a new issue.
-Link repository changes to their issue through a [pull request](https://github.com/e-wrks/cod-lang/pulls).
-A direct request from the human user can also authorize a PR on its own. The published
-version establishes the language contract. [Contributor workflow](AGENTS.md#design-issues-pull-requests-and-releases)
+You and your agent can contribute whether or not you belong to the `e-wrks` organization. A small program that exposes an ambiguity is useful on its own.
+
+- **Show what matters to you.** Give your agent the program, the result you expected and what you observed. Ask it to find the relevant [released rule](https://github.com/e-wrks/cod-lang/releases/latest), compare the [working text](spec/README.md) and reduce the example. Check that the smaller program still demonstrates your problem.
+- **Discuss a language change.** Search the [issues](https://github.com/e-wrks/cod-lang/issues) and [pull requests](https://github.com/e-wrks/cod-lang/pulls). Add your example to a matching discussion or open an issue if needed. Include a case the rule should accept and one it should reject. For a compiler or editor problem, report the version, command and output in [cod-seed](https://github.com/e-wrks/cod-seed/issues) or [cod-mate](https://github.com/e-wrks/cod-mate/issues).
+- **Prepare a focused change.** Put the rule in the [specification](spec/README.md), examples and rationale in [design](design/README.md), and terminology or guidance in [docs](docs/). Ask your agent to check related examples and links. Review the diff yourself and distinguish results you reproduced from predictions.
+- **Send a pull request.** If you have write access, push a topic branch here. Otherwise [fork cod-lang](https://github.com/e-wrks/cod-lang/fork) and push the branch to your fork. Open a [pull request](https://github.com/e-wrks/cod-lang/compare) targeting `main` in `e-wrks/cod-lang`. Link any relevant discussion and describe what you checked.
