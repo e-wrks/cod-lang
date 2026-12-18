@@ -583,6 +583,54 @@ This tests an explicit common result. [Direct collection](../spec/Calls.md#colle
 
 For this caller, keep the explicit result. [Two, one and zero written adaptations](https://github.com/e-wrks/cod-seed/tree/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results#ready-niladic-leaves) produced identical lowered code for the same targets. The [measured object text](https://github.com/e-wrks/cod-seed/tree/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results#measured-costs-and-first-limits) was 19,813 bytes in each case. The separate checker admitted the bounded declarations. The closed program selected a scalar arm and delivered a view of already available targets. A hidden reader supplying new targets would still need to carry both loans, their actual owners and the promised relationship through cleanup. The comparison establishes neither general native transport nor a cost for that path.
 
+### When a cache miss creates the loan target
+
+A parser can reuse a cached tree or build a new one in the same store. Two misses can produce equal atoms at different targets. The [closed comparison](https://github.com/e-wrks/cod-seed/tree/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/singleton-choice#costs-and-first-missing-evidence) had both targets before the first call. Isolate what a single [bounded result](../spec/ResultsAndCleanup.md#bounded-existential-owners) must deliver when only the caches exist at that point.
+
+Reuse [Tree](#when-the-result-chooses-its-owner) and [sameAtom](#when-an-owner-name-is-already-in-scope). The flags stand for the source selection and cache lookup. The writable inputs establish X and Y. The caller supplies [allocation authority](../spec/Storage.md#owner-qualified-construction) in each actual owner. Each miss builds a leaf without installing it in the cache.
+
+```cod
+proc leaf(hit:bool, ref cached:Tree in O) -> ref const Tree in O ∀[owner O] {
+    if (hit) { return cached }
+    const ref fresh = make Tree in O {
+        next = null
+        atom <- cached.atom
+    }
+    return fresh
+}
+
+proc lookup(useLeft:bool, hit:bool, ref left:Tree in X, ref right:Tree in Y)
+    -> [const owner N within (X,Y)] ref const Tree in N ∀[owner X, owner Y] {
+    if (useLeft) { return leaf(hit, left) }
+    return leaf(hit, right)
+}
+```
+
+Start with two distinct cached trees, both holding 41. Call lookup twice on the left and force a miss each time.
+
+```cod
+const ref a:const Tree in N1 = lookup(true, false, left, right)
+const ref again = a
+const ref b:const Tree in N2 = lookup(true, false, left, right)
+left.atom <- 53:UInt64
+right.atom <- 59:UInt64
+val equal <- N1 is N2 && sameAtom(a, b)
+```
+
+Expect `equal` and `a is again` to be true and `a is b` to be false. Binding `again` performs no lookup. Keep all owners live and repeat the observations after [backing movement](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement). Vary the flags independently.
+
+| First and second selections | Same owner | Same target | Atoms after the writes |
+| --- | --- | --- | --- |
+| Left miss, left miss | Yes | No | 41, 41 |
+| Left hit, left hit | Yes | Yes | 53, 53 |
+| Left hit, left miss | Yes | No | 53, 41 |
+| Left hit, right hit in one store | Yes | No | 53, 59 |
+| Left miss, right miss in separate stores | No | No | 41, 41 |
+
+One fixed target per branch would conflate the first row's two misses even if the branch records the hit flag. Comparing role names would miss the shared owner in the fourth row. In the last row even identical offsets in separate stores identify different trees. A selector for X or Y plus the returned locator can suffice if the selector resolves to the actual live owner. The example prescribes no particular layout.
+
+Keep the [proof at reception](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) independent of the body. With X and Y unconstrained, reusing N1 on the second lookup fails even for two identical calls. A separate N2 and the guard above suffice. Changing only leaf to `const owner O` removes permission to allocate. The readonly result also grants no write access. In a cleanup control, insert `defer { fresh.atom <- 43:UInt64 }` before `return fresh`. A successful miss now reads 43. A cleanup failure that prevents normal delivery must leave the caller without a new loan.
+
 ## Authority, reception and lifetime
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.
