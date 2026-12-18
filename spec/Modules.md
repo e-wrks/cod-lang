@@ -38,6 +38,7 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | Module `{..}` | Every explicitly published entry, including named re-exports. |
 | Named selection or group | The specified public entries under their selected spellings, including the public members carried by a selected type. |
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
+| [Proposed method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
@@ -45,6 +46,26 @@ Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol`, 
 
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and
 publish chosen names. An exported alias preserves the defining identity.
+
+### Selecting method families
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** In a selection, an [abstract type](Storage.md#nominal-declarations-and-construction) or [knowhow head](Calls.md#knowhow-constraints-and-free-operations) can qualify a method list. Select the qualifier and the named families together. Use one or more comma-separated names, with an optional trailing comma, or `{..}` alone for all eligible families. Use the ordinary parenthesized spelling of a named operator, as in `Eq { (==) }`. A selector names a family as a whole. It cannot name an overload, an implementation for particular type arguments or one method body.
+
+| Form | Meaning |
+| --- | --- |
+| `export CrossComparable { cross_cmp }` | Publish the locally bound head and its associated free family. Existing declaration prefixes still apply independently. |
+| `default { Utf8StreamOut { writeUtf8 }, CrossComparable {..} }` | Select the public type and named member, the public head and all its publicly selectable operations by default. |
+| `using "string" Utf8StreamOut { writeUtf8 }` | Use the published type view and check that it supplies the named family. Retain the source interpretation. |
+| `import "./text_order.cod" CrossComparable { cross_cmp }` | Import both entries with the permissions of an explicit import of each. |
+| `export import "./text_order.cod" CrossComparable {..}` | Import and publish that selection in the receiving interpretation. |
+| `export from "./text_order.cod" CrossComparable { cross_cmp }` | Publish that source selection directly. Introduce no local binding or extension permission. |
+
+The same forms apply to either qualifier, including a nested selection in a group. Resolve the qualifier first. For a local `export`, use its associated families eligible for publication there. At a source boundary and in a default group, use the corresponding public table and its public spellings. An exported head can describe a requirement whose free name was never published. Omit such a name from a public wildcard and reject a request for it by name. An unrelated public homonym cannot fill that slot. A wildcard selects only entries of the qualifier. Module `{..}` still ranges over the module.
+
+* **Abstract type.** Check the public named instance and type-qualified families carried by its view, including inherited members. Selecting a name retains the corresponding families with their original call forms. Keep all behavior already carried by the type. A list cannot hide another required member, turn a bodyless requirement into a definition or create a bare free function. Renaming the type changes its qualifier spelling. Method selection leaves the declared member names intact. [Named dispatch](Calls.md#named-instance-dispatch) · [Type-qualified calls](Calls.md#type-qualified-methods)
+* **Knowhow.** Use the canonical free families declared by the head, including the operations of its selected implementations. Bind the selected names for ordinary bare calls. A free family can use its ordinary alias, as in `CrossComparable { cross_cmp as compare_text }`. The head alone continues to bring in no bare operation. The operation alone continues to supply no head. Keep [implementation permission inside a block](#selecting-knowhow-implementations) separate from permission to extend a free family outside it.
+
+Preserve [family identity](#visibility-and-family-identity) and the verb's ordinary permissions through expansion. A repeated path to the same family in an equivalent interpretation contributes once. Distinct declarations keep their identities. Apply ordinary collision rules to the names actually bound. Report a missing, inaccessible or unrelated member at its selector, identify the qualifier and show the canonical origin alongside a renamed spelling. Continue checking independent entries and calls. [Two clients and a façade](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
 
 ### Publication prefixes and module defaults
 
@@ -175,6 +196,8 @@ The production type-level option guard takes a parsed ordinary `CodeBlock`. In `
 A type-level product kind can declare a field of kind `Type` and a prefix projection. A mapping supplied by a particular family retains that family’s nominal identity through aliases. A declaration contributed through a body mixin belongs to the receiving module. Open design work includes the wider quoted-equation and parameterized-module syntax.
 
 ## Selecting knowhow implementations
+
+The [proposed method selector](#selecting-method-families) groups the entries described below. Grouping preserves their separate publication and implementation checks.
 
 A [knowhow declaration or implementation block](Calls.md#knowhow-constraints-and-free-operations)
 accepts an optional `export` or `default export` immediately before `knowhow`. Each required

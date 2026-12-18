@@ -151,6 +151,55 @@ func client(n:const Node in O) -> UInt64 ∀[const owner O] {
 
 If the client extends the free family, it must `import` that family. A named OO extension identifies the exact member family on its imported nominal receiver. A body that uses a private helper retains the interpretation in which that helper was bound. [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity)
 
+### Selecting a writer and a comparison
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A command-line tool compares a spelling with a token, then writes a prefix and a prepared message. Can its imports say which methods belong to which abstraction? The [v0.4.0 selector rules](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Modules.md#public-selectors) already group enum members. Use the [same shape for methods](../spec/Modules.md#selecting-method-families) while retaining each family's invocation rules.
+
+The tool uses the [text adapter and generic comparison](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types). A façade can offer the enriched head and its operation together, and require the writer family by name.
+
+```cod
+# cli.cod
+"""Compare command spellings and stream a diagnostic."""
+default { CrossComparable { cross_cmp }, Utf8StreamOut { writeUtf8 } }
+
+export from "./text_order.cod" CrossComparable { cross_cmp }
+export from "string" Utf8StreamOut { writeUtf8 }
+```
+
+```cod
+# Client
+using "./cli.cod"
+using "./comparison.cod" compare_pair
+using "string" StringBuilder
+
+val direct <- cross_cmp("--ru", Rune["--run"])
+val through_generic <- compare_pair("--ru", Rune["--run"])
+
+proc report(out:Utf8StreamOut in D, prefix:const String in S,
+            detail:const StringBuilder in T) -> void
+    ∀[owner D, const owner S, const owner T] {
+    out.writeUtf8(prefix)
+    out.writeUtf8(detail)
+}
+```
+
+Expect `LT` twice. The generic helper binds its operation in its definition and receives the implementation through the constraint. The direct call needs a lexical binding for the free name. The [writer](../spec/libraries/String.md#building-and-rendering) receives each piece synchronously and in order. With a recording writer, prefix `"flag "` and a builder containing `"--ru"`, expect the bytes of `"flag --ru"`. A readonly destination fails even when both overloads were selected.
+
+Replace only the first client selection in each row. Assume no other provider of the text comparison or of its free name.
+
+| Selection from the façade | Direct call | Generic call | Writer |
+| --- | --- | --- | --- |
+| `using "./cli.cod" { CrossComparable {..}, Utf8StreamOut }` | LT | LT | Both pieces |
+| `using "./cli.cod" { CrossComparable, Utf8StreamOut {..} }` | Missing bare name | LT | Both pieces |
+| `using "./cli.cod" { cross_cmp, Utf8StreamOut }` | LT | Missing evidence | Both pieces |
+| `using "./cli.cod" { CrossComparable { cross_cmp as compare_text }, Utf8StreamOut }` | LT after renaming the call to `compare_text` | LT | Both pieces |
+
+Now publish only the enriched head from the adapter. A wildcard can still select the head. The explicit `cross_cmp` request in the façade must fail, even if a different public helper has that spelling. A separate misspelling of `writeUtf8` should be reported in the same check. Conversely the author of the adapter can replace its two publication marks by a single local `export CrossComparable { cross_cmp }` with the same public entries.
+
+For an extension test, select the adapter with `import "./text_order.cod" CrossComparable { cross_cmp }`. An ordinary further overload of the imported free family has the same permission as with the flat import of both names. Change the verb to `using` and that extension loses permission. Importing just the head still permits fulfilling its requirements in an implementation block. Repeating a selection through the façade leaves the same implementation unique when its interpretation agrees.
+
+Flat selection remains useful when a client wants only the free family. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. These are design predictions. They require no change to the bundled libraries.
+
 ### Merging type-owned method families
 
 When several `using` or `import` declarations select views of the same nominal data type, the receiving module merges the published contributions by family identity for its public named OO methods, constructors, data call operator and the indexing operations it provides. All names for that type in the receiving world see the merged information. A definition reached by multiple paths with the same interpretation contributes once. Compatible overloads coexist. Conflicting contributions reject the module composition even when no expression uses the disputed method. The diagnostic identifies both definitions. Import order gives neither definition precedence. A separate world retains its own selections.

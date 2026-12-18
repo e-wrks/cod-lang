@@ -222,6 +222,13 @@ For an overload family, put the prefix on its first declaration. It marks the wh
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
 
+In the [method selector proposal](../spec/Modules.md#selecting-method-families), group a
+method with its declaring type or head when the client depends on that relationship.
+For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
+visible in one selection. Keep a flat `using "./text_order.cod" cross_cmp` for a client
+that needs only the free operation. Prefer a named member when a missing publication
+should be diagnosed at the selection. [Writer and comparison](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
+
 Use the following layout for every `__modu__.cod`. Apply it also to an ordinary `.cod` file
 when its author intends a particular group of callers to select it with `using` or `import`.
 
