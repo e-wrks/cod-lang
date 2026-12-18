@@ -438,6 +438,31 @@ Change drop's body to call its input. An outstanding factor now exceeds Ordinary
 
 **Where execution starts.** In the [two-call control](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7830860920), preparing the receiver read `@build` and printed 10. Finishing construction of `join(picker)` was marked with 11. Each call then printed 20 at picker entry, 30 at the selected action's entry and 1150 for its answer. Removing both calls and the factor installation kept 10 and 11. Removing the build supply still failed. The [invocation boundary](../docs/Glossary.md#action-composition) applies separately to the composite and each participant.
 
+#### What crossed the bind in the private trial?
+
+In [Forward.cod](https://github.com/e-wrks/cod-seed/blob/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate/Forward.cod#L18-L37), replace drop with a continuation that returns its input. Now **both A and B** of the [same generic operation](../spec/libraries/Monad.md#proposed-capabilities-for-composition) are the whole Pricing action in g. Here is the use after selecting the two receivers.
+
+```cod
+action pick:[-> action[-> UInt64] with Pricing in g] with Ordinary in g = picker
+action k:[action[-> UInt64] with Pricing in g -> action[-> UInt64] with Pricing in g] with Ordinary in g = receiver
+action bound = pick >>= k
+action saved = bound()
+effect @factor <- 10:UInt64
+behave @print(saved())
+```
+
+The [private booter at d234833](https://github.com/e-wrks/cod-seed/tree/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate#what-each-compiler-establishes) ran the unchanged generic body. Calling bound entered pick and k. Calling saved then entered the price calculation and gave 1150. Compare [discard and invocation](https://github.com/e-wrks/cod-seed/blob/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate/cases.py#L43-L55) with a [second bind](https://github.com/e-wrks/cod-seed/blob/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate/cases.py#L98-L109) and the independent forwarding control.
+
+| Continuation | When is a factor needed? | Observation |
+| --- | --- | --- |
+| Discard the input and return 7 | Never | No entry into the price calculation |
+| Call with local factor 2 and return the same selection | During the local call and again when the caller invokes saved | 230, then 1150 under 10 |
+| Return the selection for the caller to bind another step | During the subsequent computation | 1151 with a separate Monad implementation for Pricing. The outer Ordinary evidence alone was insufficient. |
+
+The [private implementation](https://github.com/e-wrks/cod-seed/tree/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate#mechanism-and-cost) received a locator and an invocation tag in two lexical words. The continuation also needed the live owner controller. Some calls could use the receiver's controller, others needed an extra argument. Forwarding used a second destination. Construction added one 32-byte regional request. Five receipts made no further regional request in this client.
+
+**What remains to check.** This experiment uses nominal declarations and inferred incoming requirements. The [literal cap declaration](https://github.com/e-wrks/cod-seed/tree/d23483376451b60abf0fc1d8a7ef1f222ab74376/workloads/level-3/action-intermediate#observations-and-limits) stops at 6:5. An ambient factor still permits a continuation that calls its input. To test the [empty Ordinary ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments), keep tracing outside the candidate bodies. Compare returning f, calling f with a local factor, and calling f with only the caller supplying a factor. Under the proposal only the third fails admission to Ordinary. Calling a forwarded action still checks its own Pricing requirements.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
