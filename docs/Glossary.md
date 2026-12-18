@@ -420,12 +420,15 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 **Composition** constructs a callable from other callables. The `monad` library prepares operands at construction. The composed operations run on invocation.
 
+**Action invocation** enters the selected receiver's `(())` method. Apply that boundary to each action separately. Preparing an operand or running a factory can have its own effects. Returning an action delivers the selection and leaves its invocation for a caller. The checker accounts for incoming requirements before execution. At run time each request uses the applicable binding. One installation can serve several calls.
+
 | Form | Operation |
 | --- | --- |
 | `g · f` | Pass the result of `f` to `g`. |
 | `f $ x`, `f \ x` | Bind the next argument and retain a callable for the remaining inputs. |
 | `g <$> a`, `a <&> g` | Map `g` over the result of ready action `a`. |
 | `a >>= k` | Pass the normal result of `a` to the next action `k`. |
+| `join(select)` | Construct a ready action. Each invocation calls `select` and, on success, invokes the returned action. |
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
 
