@@ -1,4 +1,6 @@
-# Selecting composition by declared capabilities
+<a id="selecting-composition-by-declared-capabilities"></a>
+
+# Selecting composition by declared knowhow requirements
 
 **Design experiment** · [Question #73](https://github.com/e-wrks/cod-lang/issues/73) · [Proposed selection rule](../spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) · [Receiver experiment #72](https://github.com/e-wrks/cod-lang/pull/72)
 
@@ -84,7 +86,7 @@ The [v0.4.0 rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#a
 
 Under the [working relations](../spec/Calls.md#knowhow-relations), `SealMatch[T,T]` always reduces to `SameSeal[T]` in the worked example. Requiring both adds no strength. With independent binders A and B, the pattern does not force that reduction. Requiring both `SealMatch[A,B]` and `SameSeal[A]` adds a requirement to the declaration even if a particular caller gives A and B the same type.
 
-As a control, vary a written label, an unused default, the result destination, a symbol set or the order of proofs without changing the inputs. None can establish a stricter capability set. Preserve ordinary preference for a more specific operand and ordinary ambiguity for crossed preferences. A selected body that fails an effect check cannot fall back to another method.
+As a control, vary a written label, an unused default, the result destination, a symbol set or the order of proofs without changing the inputs. None can establish a stronger set of declared knowhow requirements. Preserve ordinary preference for a more specific operand and ordinary ambiguity for crossed preferences. A selected body that fails an effect check cannot fall back to another method.
 
 ### When the actual types coincide
 
@@ -164,7 +166,7 @@ The [earlier comparison](https://github.com/e-wrks/cod-seed/blob/e7ba8814/worklo
 
 The [cap owns the environment ceiling](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#head-prerequisites-and-implementation-environments). Check each receiver against that ceiling. Operation bodies retain their ordinary inferred requirements. Neither the number of permitted symbols nor the choice of an implementation adds rank. The earlier implementation-level symbol list is a historical control. Adding a local installation cannot change the selected operation. A missing supply after selection must diagnose. Check the pre-2.0 union across the visible family, including an overload that will not run.
 
-In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecomment-7768411382), moving one abstract parent to the inline definition changed choice behavior. Test [separate method bodies](https://github.com/e-wrks/cod-lang/blob/91efb1e/spec/Storage.md#proposed-data-bodies-and-method-bodies) in both orders. Under [named instance dispatch](../spec/Calls.md#named-instance-dispatch), two requirements can already use a single concrete family. This leaves a separate question for a free operator such as `(<|>)`. Which capability does the action promise? Neither the enclosing method body nor the C3 order for type-qualified calls answers it.
+In [the previous trial](https://github.com/e-wrks/cod-lang/issues/71#issuecomment-7768411382), moving one abstract parent to the inline definition changed choice behavior. Test [separate method bodies](https://github.com/e-wrks/cod-lang/blob/91efb1e/spec/Storage.md#proposed-data-bodies-and-method-bodies) in both orders. Under [named instance dispatch](../spec/Calls.md#named-instance-dispatch), two requirements can already use a single concrete family. This leaves a separate question for a free operator such as `(<|>)`. Which operation evidence does the action promise? Neither the enclosing method body nor the C3 order for type-qualified calls answers it.
 
 ### Which operation must the image execute?
 
@@ -181,6 +183,8 @@ After forwarding and movement, a saved call still returned 17 and a fresh read o
 The checked promise fixed the operation at each demand. The [native run](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/observations.txt) retained invocation dispatch without an extra operation lookup. The [separate C model](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/table.c) prices two representations if a distinction survives to runtime. [Durable](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/dispatch/Durable.cod#L16) stopped at construction at 16:24. Revisit additional storage when a caller must recover both distinct promises after reload. Preserve [graph identity rules](https://github.com/e-wrks/cod-lang/blob/2361ac9/spec/Regions.md#executable-identity-in-graph-nodes).
 
 ### When actual owners coincide
+
+The [reader comparison](ParameterUnification.md#which-owner-pattern-is-more-specific) establishes the owner case. Hold that pattern fixed when testing the proposed ordering of knowhow requirements.
 
 Remove the numeric tier from the [fee comparison](https://github.com/e-wrks/cod-lang/blob/5fde2e3d727fc4ca69844b30dc2b1ef594bea69a/design/ParameterUnification.md#when-an-inapplicable-overload-changes-a-call). The earlier compiler rejected the declarations as duplicates. Under the [owner decision](../spec/Calls.md#specificity-of-input-owner-equalities) both are eligible declarations.
 
@@ -233,7 +237,7 @@ For example, in the knowhow design the parser library could require a free opera
 
 A `knowhow` application is a constraint. It supplies no storage type or implicit receiver. The [named capability rule](../spec/Storage.md#named-library-capabilities) applies to standard named OO protocols. In the second design, describe precisely which obligations are free operations. Flag any need to replace a required named protocol as a separate design question.
 
-For each design try a producer that returns either of two parser implementations based on input. Hide the concrete choice from an independently compiled consumer. A promise of invocation alone allows the consumer to call it. Record whether the consumer can also prove the parser capability. If a representation must be exposed, include its full public type and the changes needed to add a new leaf. A nominal promise still needs a way to call its operations with the available evidence.
+For each design try a producer that returns either of two parser implementations based on input. Hide the concrete choice from an independently compiled consumer. A promise of invocation alone allows the consumer to call it. Record whether the consumer also has evidence for the parser operations. If a representation must be exposed, include its full public type and the changes needed to add a new leaf. A nominal promise still needs a way to call its operations with the available evidence.
 
 ### Where the operation lives
 

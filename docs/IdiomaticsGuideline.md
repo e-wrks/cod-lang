@@ -101,6 +101,8 @@ aliasing, name/identity aliasing, ownership transfer and graph transfer. Use the
 throughout. Keep names, formatting and abstraction levels coherent across examples. Similar-looking
 syntax must not erase different contracts.
 
+For a [generic call](Glossary.md#generic-calls-and-implementations), show what the author supplied, what the checker inferred and which obligation remains. For an implementation, change one actual that the public contract lets the caller vary. Two loans from one store can hide a mistaken requirement that both always share an owner. Use [matching, unification and substitution](Glossary.md#binders-and-equations) for the particular steps they describe. In a proof, identify what each [reduction](Glossary.md#reduction-and-equality) rewrites and what observations an equivalence must preserve.
+
 ### 10. Maintain a readable explanatory progression
 
 Introduce concepts when the reader needs them. Use a small set of understandable example contexts
@@ -191,7 +193,7 @@ Preserve early exits, value returns and returns from a single-brace supplied cal
 lexical caller. In a func or full-scope `{{ ... }}`, also check the tail that deletion would expose:
 
 ```cod
-func set_count(ref n:UInt64 in O) where [owner O] {
+func set_count(ref n:UInt64 in O) ∀[owner O] {
     n <- 1:UInt64;
     return
 }
@@ -205,6 +207,12 @@ Use all other confirmed style rules consistently. Bring unconfirmed formatting d
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This
 decision concerns CoD source and does not impose a line-width gate on Markdown prose or links.
 
+### Formatting owner set declarations
+
+**Proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** For an [owner set declaration](../spec/Calls.md#owner-set-parameters) before `proc` or `func`, the planned `ffe` emits one `∃` immediately before the opening bracket. For example, both `[owner set S] proc parse` and `∃[owner set S] proc parse` format as `∃[owner set S] proc parse`. With two sets, emit `∃[owner set S, owner set U]` once.
+
+Use the parsed declaration to identify the bracket. Leave result binders, `action[…]`, `where […]`, indexed reads, comments and literal text alone. Preserve any comment between the marker and bracket. Check both input spellings for the same bindings on reparse and identical output on a second formatting pass.
+
 ### Publication and module documentation
 
 Put `export` directly before each public definition. For a default entry write `default export`
@@ -213,6 +221,13 @@ Apply this independently to a `knowhow` head and each public free operation insi
 For an overload family, put the prefix on its first declaration. It marks the whole family.
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
+
+In the [method selector proposal](../spec/Modules.md#selecting-method-families), group a
+method with its declaring type or head when the client depends on that relationship.
+For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
+visible in one selection. Keep a flat `using "./text_order.cod" cross_cmp` for a client
+that needs only the free operation. Prefer a named member when a missing publication
+should be diagnosed at the selection. [Writer and comparison](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
 
 Use the following layout for every `__modu__.cod`. Apply it also to an ordinary `.cod` file
 when its author intends a particular group of callers to select it with `using` or `import`.
@@ -234,6 +249,17 @@ module overview.
 [Publication and defaults](../spec/Modules.md#publication-prefixes-and-module-defaults) ·
 [Doclet attachment](../spec/Source.md#module-and-definition-doclets) ·
 [Library examples](IdiomaticCoD.md#choose-the-public-interface-for-the-workflow)
+
+### Formatting an argument contract
+
+**Proposal for [action parameters](../spec/Source.md#view-and-argument-contract-binders).** The planned `ffe` writes a single `∃` immediately before the opening bracket of a parameter qualification. Format both input spellings below as the second line.
+
+```cod
+[arg P, A -> P] action k:[P -> B] with M in G
+∃[arg P, A -> P] action k:[P -> B] with M in G
+```
+
+Keep the prefix attached to its parameter when wrapping lines. Preserve the names and both arrows. Write `forall [view A, view B]` as `∀[view A, view B]` at the declaration. Preserve a call's `where […]` suffix. Reparse and format again to check the same scopes and stable output.
 
 ### Formatting case-arm separators
 
@@ -278,6 +304,17 @@ must give identical text. Reparse a valid result to the same case items and cont
 misplaced-expression example, retain the offending bytes and diagnostic and still format the arms.
 An author can express the action as `_ -> { audit(); fallthrough }`. Introducing that control
 flow is an author edit.
+
+### Formatting generic clauses
+
+Use `∀[…]` for a [generic declaration clause](../spec/Source.md#generic-clause-introducers). The planned `ffe` formats both `forall [T]` and `∀[T]` as `∀[T]`. Keep a single space before the introducer when it follows the signature on the same line. Keep comments attached to their original occurrences. Preserve the order of all items.
+
+```cod
+func forall(x:T) -> T ∀[T] { return x }
+val answer <- forall(42) where [UInt64]
+```
+
+Only the declaration introducer normalizes. Preserve the identifier, call clause, type arguments and knowhow heads. Test a comment inside the declaration list and a nested callable signature. Check both input spellings for identical bindings on reparse and stable output on a second pass. A formatter cannot infer a missing introducer from a failed type application.
 
 ## Coverage review
 

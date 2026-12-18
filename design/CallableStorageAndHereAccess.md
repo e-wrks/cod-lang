@@ -1,6 +1,6 @@
 # Callable storage and direct lexical access
 
-Design revision 23 · 2026-12-14 · Confirmed source contract
+Design revision 24 · 2026-12-16 · Confirmed source contract
 
 
 ## Callable value kinds
@@ -89,7 +89,9 @@ A `here` **parameter** bounds the receiver's use. The procedural actual is a lit
 
 The number of borrowed owners is fixed at each source call site. Different sites can supply different bodies to one receiving method. Their entries interpret their own slot layouts. The receiver checks the promised call signature and use boundary once. Each body still resolves every dereference using the current base of the correct actual owner. Recursive and reentrant executions of the same source block can have different live activations. A native slot address cached across lexical backing growth, or a lookup of the most recent activation of a method, can access the wrong storage. [Shared owner information](RegionalAndLexicalStorageRefactor.md#shared-owner-information-from-checked-declarations)
 
-**Native representation is a compiler decision.** For one known function signature and selected implementation, the value can be the compiled entry address. A family can use a dispatch entry and a compatible view can use a typed adapter. Direct calls may eliminate the value. The type checker retains the signature and the selected module world. An entry address grants neither source identity equality nor regional storage eligibility.
+**Where the selection lives matters.** A lexical variable in a register or stack slot outside the graph may hold a compiled entry address. This includes a stack descriptor for a synchronous `here` callback, even when the callback borrows a regional object. A [lexical or regional DCG node](../spec/Regions.md#executable-identity-in-graph-nodes) can identify executable behavior only by tag.
+
+A family can use a dispatch entry and a compatible view can use a typed adapter. Direct calls may eliminate the value. The type checker retains the signature and selected interpretation. An entry address grants neither source identity equality nor regional storage eligibility.
 
 An outlined here body can take an entry and a borrowed activation context. At a given site the compiler knows which declarations are used. At runtime it must identify the instance supplying each slot, including through recursion and synchronous forwarding. A stable lexical owner plus slot offsets can suffice across backing growth. Inlined code or explicit access arguments can suffice elsewhere. The receiver does not require an owner count in its signature, an array of slot addresses or a heap allocation. Passing an escaping frame or caching an address across possible relocation would violate the source rule.
 

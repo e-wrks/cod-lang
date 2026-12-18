@@ -1,6 +1,6 @@
 # Regional and lexical storage: reference-model refactoring
 
-Design revision: 65 · Recorded: 2026-12-08 · Status: one-ADT placement, scoped storage semantics, private regional and lexical backing growth and bounded retention of idle spans selected. Per-site reservation profiling is planned for production. Complete layout, encoding and backend integration remain under review.
+Design revision 66 · 2026-12-16 · One-ADT placement, scoped storage semantics, private regional and lexical backing growth and bounded retention of idle spans selected. Per-site reservation profiling is planned for production. Complete layout, encoding and backend integration remain under review.
 
 
 ## Backed graph pointer layout
@@ -38,13 +38,14 @@ For the catalog acceptance, compile with `--ptr-bits 64`. A report module with `
 
 | Concept | Proposed precise meaning | Independent obligations |
 | --- | --- | --- |
-| Backed graph field | Unsigned `ptr_bits`-wide offset from the backing base. Zero denotes absence for `ptr`. | The target belongs to this backing. Check initialization, nullability and access. |
+| Backed graph reference field | Unsigned `ptr_bits`-wide offset from the backing base. Zero denotes absence for `ptr`. | The target belongs to this backing. Check initialization, nullability and access. |
+| [Executable identity](../spec/Regions.md#executable-identity-in-graph-nodes) | A lexical or regional graph node uses a tag. A lexical variable in a register or stack slot outside the graph may use a native entry address. | Check the destination on each write. Keep the receiver edge separate from the executable selection. |
 | Lexical storage locator | Locate a materialized variable/binding slot using its storage scope and offset; native optimization may replace or eliminate that physical location. | Slot owner and target owner are distinct; locating a ref/ptr slot is not dereferencing its contents. |
 | Lexical ref/ptr contents | A graph field uses the backing’s selected width and targets that same backing. A nongraph local borrow follows its actual target owner. | Every use preserves lifetime, access and target identity. |
 | External regional handle | A host/runtime handle used outside a target region to access an object within it. | Carries the information needed to resolve that region's target; it is not a persistable regional edge or a general lexical pointer. |
 | Target owner | The lifetime authority for the referenced payload. | Separate from the storage/lifetime of the reference binding itself and from intrinsic cleanup responsibility. |
 
-The owner of a binding slot and the owner of its referent are separate facts. Loading a graph field yields an offset in the containing graph. Borrowed inputs and temporary views retain the actual target owner and its supported layout. Their storage in an activation confers no permission to store an external edge in the graph.
+The owner of a binding slot and the owner of its referent are separate facts. Loading a graph reference field yields an offset in the containing graph. Borrowed inputs and temporary views retain the actual target owner and its supported layout. Their storage in an activation confers no permission to store an external edge in the graph.
 
 H-437 fixes sharing of actual-owner identity/address information; the private transport for owner evidence remains open. Resolved native addresses remain temporary implementation values. A raw address, a native address plus separately retained owner/type evidence, and an external regional handle are not automatically interchangeable ABIs. Static evidence may erase some runtime metadata without erasing the language obligations.
 
@@ -55,7 +56,7 @@ H-437 requires the compiler to track every `in o` declaration and arrange shared
 A logical owner context denotes the actual owner and supplies the address-resolution information required by admitted representations. References proven to share that owner reuse this information; each still supplies its own target/place information and access/initialization facts. This is a sharing requirement, not a mandatory heap descriptor, global registry, numeric owner-ID format, fat pointer or exact ABI. Static facts may erase owner data or pass it once for a group of parameters/captures. Metadata may be split across a frame/environment and direct hidden arguments when that preserves the same obligations. Same-owner ADT fields reuse their containing owner association; regional relative edges gain no per-edge owner record. The compiler need not emit a runtime owner check on every access when static evidence already establishes the required facts.
 
 ```text
-proc add_into(dst:u64 in O, src:const u64 in O) where [owner O] {
+proc add_into(dst:u64 in O, src:const u64 in O) ∀[owner O] {
     ref again:const u64 in O = src;
     dst <- dst + again;
 }
@@ -80,7 +81,7 @@ Acceptance compares many references to one owner with references to several owne
 ## Owner-qualified construction
 
 The allocation-access rule applies to lexical and regional owners. A signature
-can declare `where [owner O]` when an input borrows a writable target in O or
+can declare `∀[owner O]` when an input borrows a writable target in O or
 when an independently established result contract returns a reference or
 action receiver in O. Each is enough to declare the allocation requirement.
 For an action result, its outer `in O` names the receiver owner. An owner
@@ -120,22 +121,22 @@ declares a readonly result there. Ordinary ADT placement rules apply.
 ```text
 data Node { value:u64, ptr next:Node }
 proc prepend(ptr head:Node in O, n:u64)
-    -> ref Node in O where [owner O] {
+    -> ref Node in O ∀[owner O] {
     return make Node in O { value <- n; next = head; };
 }
 
 data ShipmentReport { number:UInt64, }
 proc draft_report(source:const ShipmentReport in O)
-    -> ref const ShipmentReport in O where [owner O] {
+    -> ref const ShipmentReport in O ∀[owner O] {
     return make ShipmentReport in O { number <- source.number };
 }
 
-proc update_only(x:u64 in O) where [const owner O] {
+proc update_only(x:u64 in O) ∀[const owner O] {
     x <- 9u64;                  # Allowed: existing target is writable.
     # make u64 in O             # Rejected: O has no allocation access.
 }
 
-proc inspect(x:const u64 in O) -> val u64 where [const owner O] {
+proc inspect(x:const u64 in O) -> val u64 ∀[const owner O] {
     return x;
 }
 # Replacing inspect's const owner O with owner O rejects its signature.
@@ -271,7 +272,7 @@ Another lexical scope is also an other-owner case. Its representation may refer 
 Schematic CoD shows why a reference's contents may need different transport even though the referent is unchanged:
 
 ```text
-proc use_outer(x:u64 in O) where [owner O] {
+proc use_outer(x:u64 in O) ∀[owner O] {
     ref q:u64 in O = x;
     q <- 2u64;
 }
@@ -365,7 +366,7 @@ Verify a forced base change after destination selection, then use an existing bo
 H-430/H-431 establishes explicit consuming replacement and ordinary owned-parameter cleanup. H-432 proposes one lossless intrinsic for both growth and shrinkage. The current candidate signature is:
 
 ```text
-func resize(r:own region:R, new_cap:u64) -> own region:R where [R]
+func resize(r:own region:R, new_cap:u64) -> own region:R ∀[R]
 ```
 
 The schematic signature makes the requested capacity explicit; exact generic/parameter spelling remains subject to source integration. This proposed operation consumes cleanup responsibility for its input and returns a replacement on success. Ordinary allocation can instead grow the backing under the continuing owner. This is a design contract under review, not current parser/compiler support.
@@ -458,7 +459,7 @@ The seed can return the selected whole view in this example from an admitted lex
 
 ```text
 data Node { value:u64, ptr next:Node }
-proc next_of(n:Node in O) -> ptr Node in O where [owner O] {
+proc next_of(n:Node in O) -> ptr Node in O ∀[owner O] {
     return n.next;
 }
 ```

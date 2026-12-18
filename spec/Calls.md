@@ -13,25 +13,208 @@ Resolve a call in the selected module’s interpretation of the callable family.
 | Typed `action` field | A same-owner receiver edge with the interpretation required to call it. Reading it forms a fresh lexical view. |
 | `here` callback | Synchronous access to the specific defining activation, including the live lexical bindings its body uses. |
 
+A lexical holder in a register or stack slot outside the graph may use a native entry address. In a lexically or regionally owned graph node, any stored callable selection uses a [tag for executable identity](Regions.md#executable-identity-in-graph-nodes). The same-owner receiver edge identifies the target object.
+
 An ordinary function-value or functor-value holder cannot be embedded in a region, even inside a generic aggregate. Binding a compatible functor into a typed action field preserves the original receiver selection when the lexical holder is later rebound or expires. For a data field declared `inner:func(A)->B in O`, check every initialization and permitted rebind against the function signature, access and actual owner O. A procedure or a general action view that only promises an action fails this check, even with empty checked and incoming sets. Through a typed action field either callable kind can be invoked in an appropriate procedural context. A `here` callback may run or be forwarded only while its defining activation and its borrowed owners are live. [Callable storage](Storage.md#stored-fields) · [Direct lexical access](#direct-lexical-access)
 
 Writing `own func` or `own proc` on any method opts its named ownerless family into forwarding-receiver construction in the selected family view. A bare name can supply the receiver where the required call contract, actual placement and authority are established. Select the compatible method by ordinary overload rules. A renamed import preserves the selection. An independently established actual owner from a sibling operand can constrain a nested factory. Prepare each forwarding receiver at its written operand, even when a later operand establishes the static constraint. A failed reservation skips subsequent operands. A unique placement and caller-supplied allocation authority are required. A lexical variable containing a runtime-selected ownerless function cannot supply this shorthand.
 
 A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package’s Git repository URL and stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](Regions.md#stable-receiver-identity)
 
-## Declaration and call clauses
+<a id="proposed-receiver-constraints-on-callable-views"></a>
 
-Write `where [item, …]` to declare binders and requirements. This spelling applies to functions and procedures, including methods, constructors, generators and bodyless requirements, to conditional knowhow implementations and to symbol declarations. It leaves the parameter lists of type families and knowhow heads unchanged. A clause contains at least one item. The braces following a complete declaration still delimit its body.
+### Proposed capability contracts for actions
+
+**Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
+
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal cap and any promised operation evidence. Its [capability](../docs/Glossary.md#capability) is the set of effect symbols it may require at invocation. A knowhow implementation supplies joint operations. Check the invocation and evidence on the same selection.
+
+#### Cap declarations and parameters
 
 ```cod
-func hash_of(key:const K in O) -> UInt64 where [K <: Hashable, const owner O] {
+export cap Parsing {
+    using @input_rule,
+    here @reject() -> ⊥,
+}
+export cap Tracing { proc @trace(offset:UInt64) }
+export cap TextParser extends Parsing, Tracing {}
+export cap Ordinary;
+```
+
+A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. The capability is the union of direct declarations, included symbols and the capabilities of every super-cap, counted once per canonical identity. No entries and no parents give the empty set.
+
+Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
+
+Use a qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
+
+Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Never introduce M by writing `with M` or by receiving an action.
+
+For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check knowhow heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
+
+#### Inheriting knowhow implementations through caps
+
+For a demand such as `Alternative[TextParser]`, follow the [knowhow relations](#knowhow-relations) in the selected interpretation. A matching mandatory reduction still redirects the demand first. During ordinary selection include applicable implementations for super-caps reached through `extends`. Mere symbol containment, `using` and a current installation contribute no such candidates. Keep other head arguments and conditional requirements subject to ordinary matching.
+
+* Prefer an applicable explicit implementation for the actual cap over inherited ones. Within the same origin cap keep ordinary implementation specificity. Repeated paths to the same canonical implementation with the same substitution count once.
+* Among inherited candidates prefer a strict descendant's implementation over its ancestor's. Distinct incomparable maxima require explicit resolution, for example an implementation on the joining cap. Report the demand, candidate origins and contributing paths. Neither parent order, path length nor method linearization decides the tie.
+* Use a fallback implementation only if no ordinary implementation applies. Ambiguity or failure of a selected implementation cannot trigger a retry.
+
+Check the inherited operation for the **actual sub-cap**. Preserve that cap wherever the head parameter governs a formal, result, required operation, stored continuation or invocation. Check the implementation body, prerequisite evidence, family-wide incoming requirements and lifetime obligations under that substitution. Keep independently fixed declarations fixed. An implementation that would lose an additional required symbol or return a weaker contract fails this check. Report the affected operation and sub-cap. Do not reinterpret an existing action as a different cap.
+
+For example, an inherited choice on two TextParser actions still gives a TextParser action. It must account for trace even when the parent implementations use only input and rejection. A caller supplying only the parent symbols cannot invoke that result on the strength of the parent declaration. A caller covering TextParser also covers the symbols of Parsing. This inclusion does not change either action's nominal identity. [Two clients and a diamond](../design/ActionReceiverConstraints.md#what-does-a-sub-cap-inherit)
+
+#### Asserting and forwarding a cap
+
+| Proposed form | Contract |
+| --- | --- |
+| `action x = expression` | Preserve an unambiguously established invocation, cap and public evidence. |
+| `action x:[-> A] in G = expression` | Check invocation and placement. Retain the established cap and evidence. |
+| `action x with M = expression` | Assert the declared cap M and infer the invocation. |
+| `action x:[-> A] with M throwing X in G` | Check the cap, invocation, checked ceiling and placement. The same suffix applies to fields and formals. |
+| `-> action[-> B] with M in G` | Check the cap at B on every normal delivery. |
+| `-> action[-> B] with Parser[M] in G` | Additionally require and publish the selected Parser evidence and its mandatory prerequisites. |
+
+Write contextual `with` after the optional invocation signature and before `throwing` and `in`. The trial supersedes the separate action `on` and `from` forms. Preserve other uses of `from`. A procedure declaration alone still supplies no standalone procedure value.
+
+**Admission.** Resolve the declared cap. For a compatible callable receiver, require its [outstanding incoming symbols](#head-prerequisites-and-implementation-environments) to be a subset of the cap's ceiling. Check the argument and result modes, receiver placement, authority, access, loans, lifetime and checked departures independently. A mismatch in any of these remains an error. An effect-free receiver may be explicitly presented under different caps at separate bindings. Neither an effect set, an abstract parent, a Boolean result nor a later call selects a cap. When the presentation is ambiguous require the author to state it. Never silently reinterpret a conflicting established operation promise.
+
+**Applied assertions.** In `with Parser[TextParser]`, resolve the canonical head and the cap, then require unique implementation evidence in the selected module interpretation. In `with Parser[M]` a declared cap parameter and the corresponding generic evidence suffice. Check [mandatory prerequisites](#head-prerequisites-and-implementation-environments) and preserve each promised operation identity. Ordinary operation visibility still applies. A missing, ambiguous or inconsistent proof is an error even at an unused binding. A cap by itself establishes no such proof.
+
+**Publication and forwarding.** Check every delivery against a written result. Otherwise infer a unique common guarantee and diagnose incompatible paths at the producer. A concrete cap-only result need not publish a stronger proof available inside the factory. Transparent generic forwarding preserves established relationships. A helper constrained only by `Monad[M]` may use only the operations it can establish. Its caller retains a separately established Parser promise at the same M through result changes. Preserve operation identities, method-local binders, owner relationships, effects and result contracts. A subsequent imported operation must be checkable from public facts. [Second bind and choice](libraries/Monad.md#proposed-capabilities-for-composition)
+
+**Storage.** Check every initializer and permitted rebind against the same guarantee, invocation, actual owner, access and lifetime. Preserve the selected receiver, operation interpretation and required evidence through a typed field. A prepared action keeps its earlier selection across replacement and backing movement. A fresh read observes the replacement. [Actual-type dispatch](../design/ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence) may still use the concrete receiver. The proposal prescribes no extra object header or runtime dictionary.
+
+#### Owners bound at action invocation
+
+**New private comparison.** Give a receiver-bound action the invocation contract of an ordinary procedure. The outer `in G` identifies the selected receiver's owner. The cap bounds the incoming effects and knowhow evidence establishes the available operations. The bracketed signature governs one call. An action still requires a compatible callable receiver. A procedure declaration alone cannot be passed as a value.
+
+```cod
+action parse:[
+    view Context[S,P,N] -> Parsed[S,N]
+    ∀[const owner S, owner P, owner N]
+] with Parsing in G = reader
+```
+
+The inner [generic declaration clause](https://github.com/e-wrks/cod-lang/blob/ea49095e0877fc0f3da9f057043194ee78b6670c/spec/Calls.md#declaration-and-call-clauses) introduces owner parameters for this invocation signature. Both `forall […]` and `∀[…]` are valid. Require the introducer even in an inner signature. Its binders are visible in its inputs and result. Bind them afresh on every invocation, including a nested call on the same receiver. An enclosing signature can still supply fixed owners. In a factory, the `∀` following its result belongs to the factory. Constructing or storing an action neither binds future owners nor acquires their authority.
+
+* **Calling.** Infer the invocation’s actuals or check [explicit arguments](#explicit-arguments-of-an-action-invocation) against the exposed binders. Preserve their role dependencies and public labels. An invocation cannot replace G, reopen a hidden implementation or manufacture [allocation authority](Storage.md#owner-qualified-construction).
+* **Compatibility.** Require the selected target to serve every owner substitution admitted by the public signature. A target fixed to one owner cannot satisfy a role that the caller is free to vary. Preserve equalities, access, placement, lifetimes, modes and exits. Separate roles may receive the same actual owner without merging their authority. Apply the same checks through a field and an imported result.
+* **Views.** A [view formal](Storage.md#lexical-records) borrows the supplied record for that call. A [view result](ResultsAndCleanup.md#lexical-record-results) initializes fresh caller slots. Returning a compatible fresh result may forward those destinations. Reject escaping slot loans, references into departing storage and a regional capture of a lexical record. Caller slots cannot extend any lifetime.
+* **Delivery.** Check value results at their substituted size and layout. A borrowed result keeps the selected target, actual owner, access and presence. Retain those facts across movement and cleanup. Cancellation, a failed initializer or a checked departure cannot expose a partially delivered result.
+
+For a niladic action, the ordinary input list is empty even when the signature declares owners. An invocation can use a [borrowed view symbol](#borrowing-a-lexical-record). Check the required correspondence with the effective installation at each call, including after shadowing and restoration. Equal binder spellings in independent declarations prove nothing. A writable path such as a qualifying view component and the installer's grant can support allocation in N. Merely mentioning N in a fresh view result cannot. How to express the equations at a public boundary remains open in [#77](https://github.com/e-wrks/cod-lang/issues/77).
+
+#### Explicit arguments of an action invocation
+
+**Working proposal for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Apply the [ordinary matching rules](#declaration-and-call-clauses) to the public binders of the action’s inner invocation signature, including when it exposes several binders. The producer establishes [one public name and position per role](#public-binder-names-on-an-action-result).
+
+Expand the invocation declarations before matching any explicit arguments. Each exposed binder contributes one position, including each invocation owner. Repeated uses, constraints, the fixed receiver owner G and the enclosing factory’s parameters add no positions. Two roles supplied with the same actual still occupy two positions.
+
+* Match positional arguments in public declaration order. An in-position label consumes the same position. After an out-of-order label, require labels for all remaining arguments.
+* Infer omitted arguments where possible. Check each supplied argument against the input facts. An empty clause is invalid. With no exposed binders, omit the clause.
+* Use the contract exposed at the call, including after forwarding, a field read or replacement. In `pick(useA, left, right) where [g] (two) where [n2, s2]`, the first clause belongs to the factory. If the returned action publishes N, S, P in that order, the second clause supplies N and S and leaves P to inference. [Reader examples](../design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply)
+
+#### Public binder names on an action result
+
+**Proposed rule.** A declared action result fixes the public invocation names and order. Check every normal delivery against that contract even if the result is never invoked. Keep the required roles [rigid](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). A consistent permutation of independent implementation binders may satisfy the promise. No renaming can change a result component’s dependency on an input role.
+
+For inference, first establish a common invocation and capability contract across [independent normal completions](ResultsAndCleanup.md#establishing-a-callable-result). Establish binder correspondence by use. Check types, modes, owner equations, authority, lifetimes, repeated uses, result dependencies, checked exits and promised operation evidence. A disagreement in these requirements cannot be repaired by assigning public names.
+
+Infer the public binder list only when each corresponding role has the same public name and position in every source. Otherwise the author must declare the action result, even if all clients omit explicit arguments or use only labels. Do not synthesize names or select an order from a particular return, private implementation or later call.
+
+**Diagnostics.** Locate the conflict at the producer. Point to the competing deliveries and show which role has different names or which roles occupy the same position. Explain where to declare the result and what the author must specify. If a delivery violates a required dependency, identify the component and its required and supplied roles. In that case changing labels or binder order alone cannot help. Continue checking independent errors without inventing a public signature for subsequent calls. [Reader diagnostic](../design/ActionReceiverConstraints.md#which-owner-did-the-caller-supply) · [Root dependencies](../design/ActionReceiverConstraints.md#which-names-can-the-factory-publish)
+
+A transparent relay preserves the published names and order. A separately declared factory contributes its established public result as one source. A field with a written signature exposes its own names and order and checks each write against that contract. These rules introduce no new kind of invocation binder.
+
+#### Structural parameters for an invocation
+
+**Provisional extension of [formal parameter packs](#formal-parameter-packs).** Compare the following declarations with a helper that repeats an application's concrete signature. In `action[P... -> A ∀[W...]] with M throwing X in G` the enclosing helper binds the following parameters.
+
+| Declaration | What the helper binds |
+| --- | --- |
+| `owners W...` | A possibly empty list of invocation owner declarations retaining their role correspondence, public labels, order and authority. Expanding the list determines how many binders the invocation exposes. |
+| `P...` | The ordered ordinary input contracts interpreted in the scope of W. An empty pack gives a niladic call. |
+| `result A[W...]` | One result contract in that scope. Preserve its mode, nominal identity, components, access, presence and each dependency on an owner role. A can use all, some or none of W. |
+| `cap M`, `X`, `const owner G` | The cap, checked departures and receiver owner for the [forwarding helper](../design/ActionReceiverConstraints.md#forwarding-the-invocation-contract). |
+
+The helper binds contracts once. Expansion of W inside each signature introduces the corresponding invocation slots. Expand P and interpret A under that same correspondence. No actual owner for a future call is captured. Repeating A requires the same dependency at each position, even if two roles happen to receive the same actual. An unbound role in a published contract is an error at its declaration.
+
+When checking a supplied receiver, establish the correspondence from the exposed roles and the declared input relationships. Check the result against that correspondence. Never exchange two roles just to fit a result. Preserve the exposed labels and order through forwarding and check the contract on every write, including a replacement before first use. Reject a fixed owner for a freely varying role. Check each use's required authority separately. Keep substitutions local to each candidate. Neither the expected result at a call site nor an installed symbol ranks candidates. [Field comparison](../design/ActionReceiverConstraints.md#replacing-a-reader-before-the-first-call) · [Specificity proposal](https://github.com/e-wrks/cod-lang/blob/fd6e1bf/spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints)
+
+**Scope of the comparison.** Declare the parameter kinds once on the helper as above. Infer their actual contracts at each use of the helper. Preserve public order, labels, fresh roles and empty packs through a second relay. Matching a declared kind does not establish which input supplies a result component. Check that relationship independently. Defer optional elision of the kind declarations. Correspondence without distinguishing inputs, additional effect-symbol requirements and general type polymorphism at invocation remain separate questions.
+
+Preserve the [scope of an existential result](https://github.com/e-wrks/cod-lang/blob/58f9f70376008e571b7d6e6b83daba9cbdc81c38/spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) through a relay. An owner opened when receiving a reader stays fixed for that selection. An owner supplied on each successful invocation belongs inside the result of that invocation. Neither contributes a caller-supplied slot in W.
+
+#### Passability at an action parameter
+
+**Proposal.** In [`∃[arg P, A -> P] action k:[P -> B]`](Source.md#view-and-argument-contract-binders), `arg P` ranges over one complete formal parameter contract. Retain its mode, type, access, presence requirements, owner dependencies and any callable contract. It consumes one ordinary argument. A [formal parameter pack](#formal-parameter-packs) preserves a list of contracts but supplies no proof of passability.
+
+For each candidate, establish the producer's result A under its own contract and match P to the supplied action's actual formal. Keep the enclosing substitutions consistent. The operand supplies the witness P. The caller cannot choose P with `where`, and the checker cannot change k's signature to make a match. Reject an unproved relationship even if the composite will never run. Apply ordinary ambiguity rules. A successful proof gives no extra overload priority.
+
+**Directional check.** Require that after a successful `view a:A := x()`, the expression `a` can supply the single parameter P in an ordinary call `k(a)`. Check this for every delivery permitted by A, under the established owner equations and access rights. This static test executes neither operand. Keep the following distinctions.
+
+| Result A | Formal P | Required check |
+| --- | --- | --- |
+| `UInt8` | `UInt64` | Permit ordinary lossless widening. |
+| `ref UInt64 in N` | `UInt64` | Read initialized bits at argument preparation, after producer cleanup. |
+| `ref UInt64 in N` | `const UInt64 in N` | Lend the selected target under readonly access. |
+| `ref const UInt64 in N` | `UInt64 in N` | Reject the request for writable access. |
+| `ptr const Tree in N` | `const Tree in N` | Reject when presence is unproved. Insert no implicit assertion. |
+| `Hit[N]` | `view const Hit[S]` | Borrow the fresh record synchronously. Require the same nominal declaration and proof of N = S. |
+| A complete action | A compatible action formal | Preserve the selection and invocation contract. Passing it invokes no child. |
+
+Each qualification introduces its own witness. Two actions qualified by `A -> P` and `A -> Q` can use different modes. Check the body with each witness fixed and its passability established. Preserve the actual formal and its correspondence when the implementation retains the continuation in a typed field. A private witness cannot appear free in the public result.
+
+Check each actual use for availability, effects and departures. Two separate proofs do not authorize consuming the same resource twice. Check the final result and all surviving references independently of argument admission. In particular, an ordinary call can borrow the intermediate's slots while [transferring the same call](ResultsAndCleanup.md#explicit-tail-transfer) beyond their lifetime must reject. [One result and two continuations](../design/ActionReceiverConstraints.md#can-two-continuations-take-different-arguments)
+
+<a id="prepared-capability-operations"></a>
+
+#### Prepared knowhow operations
+
+A `knowhow` head names a requirement. A selected implementation establishes evidence for a particular application and its operations. Prepare each needed operation under that evidence in the fused program. As for an OO method, a known target can become a direct call. When executions still need to distinguish selections, the image must supply a way to recover the selected behavior. An invocation entry alone suffices only when it preserves all required distinctions. No particular table layout or per-action allocation is prescribed.
+
+Check all participating operands for a demanded operation under its canonical head and substituted arguments. Coalesce equivalent evidence. Diagnose an incompatible promise regardless of operand position. Preserve ordinary name visibility and written evaluation order. An invocation prepared earlier retains its selection. A fresh operation uses the evidence available at that demand.
+
+For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the cap, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
+
+Any executable identity actually stored in a lexical or regional [graph node](Regions.md#executable-identity-in-graph-nodes) uses a tag. Preserve the separate receiver edge. Durable tags must retain their meaning in a compatible independently compiled reader. Transient activation slots outside the graph may use resolved entries. [Runtime comparison](../design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution)
+
+#### Head prerequisites and implementation environments
+
+A [knowhow head](#knowhow-constraints-and-free-operations) can require other implementations. In `knowhow Parser[cap M] ∀[Monad[M], Alternative[M]]` both prerequisites are mandatory. Parser evidence implies both, subject to visibility. The converse fails. Reject circular prerequisites. Distinguish these obligations from conditions on an individual implementation and [fallback derivation](#knowhow-relations).
+
+**The cap owns the ceiling.** An implementation block cannot declare `with (@s, @t)` after its applied head. That [earlier experiment](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/spec/Calls.md#head-prerequisites-and-implementation-environments) is superseded. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
+
+* **At binding.** Discharge definitely supplied symbols at each use. Apply the [pre-2.0 family-wide rule](#incoming-bindings-and-checked-departures) to the remaining requirements, including transitive calls and visible overloads that will not run. Check containment by canonical symbol identity. Point to an uncovered demand and the cap declaration. A currently active handler at the binding site cannot cover a future use.
+* **At construction.** Check evaluation of operands, factories and any immediate invocations. Constructing or storing an action alone neither incurs its later invocation requirements nor captures or installs any handler.
+* **At invocation.** When only the cap ceiling is available, account for the entire published ceiling, even for a particular effect-free actual. Discharge supplies guaranteed around that use. Resolve active bindings at invocation. An installation that ends before [tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) cannot supply the transferred call. Outward rejection after restoration needs its own supply. Preserve cleanup, checked departures and family-wide checking.
+
+**Invocation through a cap parameter.** If p is known only as an action with cap parameter M, calling p contributes the ceiling of M at that use. Through a generic call, substitute the established cap for M. If it is still a parameter of the enclosing declaration, the obligation remains conditional on that parameter. Account for the supplies guaranteed at each invocation before combining outstanding requirements under the family rule. Two uses of the same cap can have different local supplies. Forwarding p alone contributes no invocation of p. See [the two-charge order](../design/ActionReceiverConstraints.md#what-must-a-generic-caller-supply).
+
+[Admission and invocation examples](../design/ActionReceiverConstraints.md#who-supplies-the-environment)
+
+## Declaration and call clauses
+
+A generic declaration introduces its binders and requirements with `forall [item, …]` or the equivalent `∀[item, …]`. The introducer is mandatory whenever the clause appears, including for one item, a list of requirements alone or a declaration without a result annotation. Omit the entire clause when there are no items. Use `where [actual, …]` only to supply explicit arguments at a call.
+
+```cod
+func identity(x:T) -> T ∀[T] { return x }
+val answer <- identity(42) where [UInt64]
+```
+
+The ASCII declaration `func identity(x:T) -> T forall [T] { return x }` has the same meaning. Keep the clause in the declaration's existing position. The rule covers functions, procedures, methods, constructors, generators, bodyless requirements, conditional knowhow implementations, knowhow relations and symbol declarations. Each nested callable signature with its own generic declaration follows the same rule. Bind its parameters in that signature. Type family and knowhow heads and applications retain their own brackets, as in `data deque[T]`, `deque[UInt64]` and `Comparable[T]`.
+
+A constraint can refer to a binder in the same list. It contributes no additional slot. In the following operation the caller supplies K and the key establishes O.
+
+```cod
+func hash_of(key:const K in O) -> UInt64 ∀[K <: Hashable, const owner O] {
     return key.hash()
 }
 
 val h <- hash_of("A1") where [String -> K]
 ```
 
-The invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
+An invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
 
 | Form | Scope of the explicit arguments |
 | --- | --- |
@@ -43,17 +226,17 @@ The invocation can supply generic arguments with one `where [actual, …]` immed
 
 The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
 
-**Binder positions.** Read the invoked signature's `where` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `where [Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `where [A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
+**Binder positions.** Read the invoked signature's `∀` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `∀[Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `∀[A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
 
 **Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
 
 Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
 
-Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
+Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. In the [action trial](#owners-bound-at-action-invocation) count each exposed invocation binder, including those in an inferred public signature. Its order and labels are public under the [ordinary matching rules](#explicit-arguments-of-an-action-invocation). The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
 
 ## Forwarded lexical placement
 
-A `func` or `proc` can declare `owner there` in its own `where` clause. This particular declaration introduces a placement role for a live full lexical owner. The spelling is contextual. Other owner declarations retain their ordinary meaning. Use `in there` for a target or result in that owner. The declaration must satisfy the ordinary [allocation authority rules](Storage.md#owner-qualified-construction), including a qualifying writable input or an independently declared target or action receiver result. It grants no access to the caller's local names.
+A `func` or `proc` can declare `owner there` in its own `∀` clause. This particular declaration introduces a placement role for a live full lexical owner. The spelling is contextual. Other owner declarations retain their ordinary meaning. Use `in there` for a target or result in that owner. The declaration must satisfy the ordinary [allocation authority rules](Storage.md#owner-qualified-construction), including a qualifying writable input or an independently declared target or action receiver result. It grants no access to the caller's local names.
 
 Bind the role once for each invocation that declares it.
 
@@ -64,7 +247,7 @@ Bind the role once for each invocation that declares it.
 The called signature determines whether the role is present. A call to a declaration with only an ordinary `owner O` continues to use the existing inference rules, even inside a forwarding caller. When invoking through a callable contract, use the role visible in that contract. An already closed placement must still agree with its established actual owner. A single-brace group shares its surrounding scope. An unmarked helper or a fresh `{{ … }}` invocation starts a new scope. A synchronous single-brace supplier uses the placement of its lexical supplier, including when invoked through a helper. Installation of a dynamic symbol cannot change this binding.
 
 ```cod
-func build() -> ref Tree in there where [owner there] {
+func build() -> ref Tree in there ∀[owner there] {
     const ref scratch = make Scratch in here {}
     const ref probe = leaf() where [here -> there]
     inspect(scratch, probe)
@@ -78,13 +261,65 @@ If an unmarked `read` calls `build` and both `leaf` and `assemble` declare the r
 
 ## Formal parameter packs
 
-In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `where [I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
+In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `∀[I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
 
 In an action signature, a final `R...` expands the bound pack into the input list. Match `[I, R... -> A]` against an independently selected action signature by taking its first input as I and binding R to its exact remaining inputs, possibly none. A niladic selection fails this pattern. An already bound pack must agree component by component. The closed signature retains each component’s mode, type, access, owner relationships and callable contract. The pack supplies no actual owner or allocation authority.
 
 In a call method, the final formal `rest:R...` introduces one ordinary formal per component of the bound R. In the body, `rest...` in argument position forwards those formals in order under their original contracts. An empty expansion contributes zero arguments. For example, a bits formal followed by a readonly reference delivers the bits and a loan of the same target. A callback or owner that is only passed through must still satisfy its ordinary call and lifetime obligations. A stored action signature carries its declared formal contracts. This expansion adds no argument defaults and performs no element conversions of its own.
 
 The binder determines the reading of `rest:R...`. When the generic declaration binds `R...`, `rest:R...` has one formal for each component of that specialization’s pack. An element type in `items:T...` declares the existing homogeneous variadic parameter, with its ordinary runtime array expansion and overload rules. A pack of formal contracts has no runtime collection value. See the [residual receiver and forwarding call](libraries/Monad.md#an-ordinary-residual-receiver).
+
+## Owner set parameters
+
+**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A parser can preserve a reader's possible tree owners when adding source bytes and offsets to the result. Choice can combine the bounds of two readers and return an action for later use. Both operations need a name for a finite, nonempty [owner set](../docs/Glossary.md#owner-set-parameter). [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
+
+### Forms and matching
+
+In the following reader, `with Parsing` asserts an existing [cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). It introduces no owner or call slot.
+
+Declare one or more sets before `proc` or `func`. The optional `∃` marks the existential qualification of the operation. Both spellings have the same meaning. [Source forms and formatting](Source.md#delimiters-and-literals)
+
+```cod
+∃[owner set S] proc parse(bytes:const SourceBytes in B,
+    action read:[-> [const owner N within S] ref const Tree in N]
+        with Parsing in G)
+    -> [const owner R within S] Parsed[B,R]
+    ∀[const owner B, const owner G]
+```
+
+| Form | Meaning in the proposal |
+| --- | --- |
+| `[owner set S] proc …`, `∃[owner set S] func …` | Declare S for the operation. Either callable kind permits either spelling of the prefix. |
+| `∃[owner set S, owner set U] proc …` | Collect S and U independently. |
+| `within (X,Y)` | Bound an owner by a nonempty list of established owners. |
+| `within S` | An input reader contributes its whole published bound to S. A result using S promises membership in the collected set. |
+| `within (S \| U)` | Use the union of the established bounds. |
+
+**Scope.** The declaration makes S available in bounds throughout the signature and body. In parse, S relates the reader's published result to the returned root. The [existential owner binders](ResultsAndCleanup.md#declaring-the-result) N and R each scope over their own result. Reject duplicate declarations and references that let an invocation-local owner escape its scope.
+
+**Call interface.** The prefix contributes no position or label to the [call clause](#declaration-and-call-clauses) of the operation or any nested action. Only B and G have slots in parse. Reject a label targeting S even if the proposed argument agrees. Point to the label and explain which input contracts determine the bound. Consistent renaming of S preserves the call interface.
+
+### Collecting producer bounds
+
+For each candidate, first map arguments to formals. Each direct `within S` on a readonly loan produced by an input action contributes the action's entire published bound. An exact owner contributes its singleton. Establish S as the least set containing every contribution, their union. One input preserves its bound. [Two readers](../design/ParameterUnification.md#union-at-choice) may contribute different bounds to the same S. Keep the union independent of argument order, repeated identities and the result the caller wants.
+
+For example, a reader promising X and one promising either X or Y together establish S as the set containing X and Y. The first reader only has to prove that its results belong to S. An implementation that always returns X under a published bound of X and Y still contributes both possibilities. Each invocation may deliver a different member. Repeated uses of an actual owner still require [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
+
+Check result mode, nominal type, access, lifetime, capability and departures independently. Substitute the established bounds into the result contract and check every normal delivery. The returned action retains that guarantee without exposing the declaration's set names. Constructing the action needs no runtime set value or selection of a member. Collection adds no overload preference.
+
+**Limits.** Only the direct producer occurrences above contribute. A receiving annotation, an action's input requirement or an occurrence under union cannot enlarge S. Check such uses against the established bound. A missing contribution is a declaration error. Point to the set and explain which use lacks a direct source. Do not solve for an operand by partitioning a union or subtracting another set.
+
+**Explicit union.** Use `|` between two or more established sets or owners, lifting an owner to its singleton. Ignore order and repetitions. Reject an empty list, unbound name or wrong kind at its use. Keeping [two independent sets](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s) allows an operation to return just one producer's bound.
+
+### Membership and inclusion
+
+Check membership when delivering a target with a known owner. Check inclusion when forwarding a bounded result. Every owner the source can deliver must be admitted by the destination. A proof that each member of S belongs to an established bound U proves inclusion. Mutual inclusion establishes equality of bounds. Use known identities, declared bounds and valid path facts. Distinct names alone prove no inequality. These are static checks with no implicit runtime test.
+
+For example, a result bounded by S can be forwarded under `(S | U)`. A result bounded by `(S | U)` can be forwarded under S only with evidence covering the extra possibilities. A proof about an individual received owner can justify forwarding that loan under a narrower contract. It leaves the producer's general promise intact.
+
+On a failed check, point to the argument or delivery that lacks evidence. Identify the required bound and the supplied owner or bound. For instance, if the supplier promises `(X,Y,Z)` and the receiver requires `(X,Y)`, explain that the supplier may select Z and that its membership in `(X,Y)` is unproved. Report a definite conflict only when the established facts prove it. Preserve later independent diagnostics.
+
+S cannot serve as the owner in `in S`, an allocation destination or an operand of an owner identity test. A successful reception can name one actual owner for an identity test. A set supplies no [allocation grant](Storage.md#owner-qualified-construction), transfer or lifetime extension. A program requiring a shared owner must still establish [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
 
 ## Incoming bindings and checked departures
 
@@ -145,16 +380,16 @@ A symbolic name identifies a declaration across aliases and re-exports. Caller, 
 
 ### Declaring a symbol by kind or by type
 
-A module's symbol declaration gives the name its identity and contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
+A module-level declaration defines a free symbol. Under the [cap proposal](#cap-declarations-and-parameters), a member declaration defines a symbol in its cap. Both supply an identity and a contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
 
 | Declaration | What it establishes |
 | --- | --- |
 | `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
-| `ref symbol @cell:UInt64 in O where [owner O]` | A required borrowed target. A writable installation permits updates to that target. |
-| `ptr symbol @limit:const UInt64 in O where [owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
-| `view symbol @parser:Parser[S,P] where [const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
+| `ref symbol @cell:UInt64 in O ∀[owner O]` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr symbol @limit:const UInt64 in O ∀[owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
 | `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
-| `symbol @adjust:func(UInt64) -> UInt64 in O where [owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
+| `symbol @adjust:func(UInt64) -> UInt64 in O ∀[owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
 | `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
 | `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
 | `region symbol @arena:State` | A scoped whole-region resource. |
@@ -164,7 +399,7 @@ For a procedure, both heads carry the same formal labels, types, modes, result, 
 
 On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
 
-The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r where [region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
+The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r ∀[region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
 
 Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
 
@@ -183,7 +418,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Borrowing a lexical record
 
-Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `where` clause. For example, `view symbol @parser:Parser[S,P] where [const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
+Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `∀` clause. For example, `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
 
 **Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
 
@@ -224,6 +459,8 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
 ### Named instance dispatch
+
+Under the [method selector proposal](Modules.md#selecting-method-families), selecting `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same dispatch and access checks as when selecting the type alone.
 
 For an ordinary `x.m(args)` through an abstract type A, check the operation promised by A and the receiver's [nominal conformance](Storage.md#nominal-declarations-and-construction). Keep the [identity of each requirement](Modules.md#visibility-and-family-identity). A bodyless declaration imposes an obligation and supplies no executable candidate.
 
@@ -272,7 +509,7 @@ In the calls above, prepare the receiver once before the explicit arguments. [In
 
 O in the table denotes the actual owner. A short head introduces no source name for that role. The readonly short form has the same receiver contract as `(const T in O)` with `const owner O`. It cannot allocate through that role or pass it where allocation authority is required. Independently established access and authority remain available even when two roles select the same actual owner.
 
-To name the owner, write `func` or `proc` followed by `(const T in O)` or `(T in O)` and declare O in the ordinary `where` clause. Reject a leading receiver `const` on this explicit form. Check its target access and [allocation authority](Storage.md#owner-qualified-construction) independently. Equivalent short and explicit receiver contracts supply the same member signature when the remaining terms agree.
+To name the owner, write `func` or `proc` followed by `(const T in O)` or `(T in O)` and declare O in the ordinary `∀` clause. Reject a leading receiver `const` on this explicit form. Check its target access and [allocation authority](Storage.md#owner-qualified-construction) independently. Equivalent short and explicit receiver contracts supply the same member signature when the remaining terms agree.
 
 The receiver prefix leaves callable kind, result access, checked failures and [incoming symbol requirements](#incoming-bindings-and-checked-departures) unchanged. For example, `const proc Price.emitStr()` can read the price and write through the installed output stream. Its caller must still meet the [renderer’s requirements](libraries/String.md#building-and-rendering).
 
@@ -330,7 +567,7 @@ For the selected signature, take the first implementation in the linearization. 
 | Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
 | Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
-| Explicit `ref/ptr symbol @x:T in S where [owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| Explicit `ref/ptr symbol @x:T in S ∀[owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | View symbol | [Borrow the lexical record's slots](#borrowing-a-lexical-record) with their declared access and owner relationships. Component writes follow ordinary lexical rules. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |
@@ -361,31 +598,35 @@ Prepare explicit value arguments once in written order, then evaluate requested 
 * **Rank applicable patterns.** Prefer P over Q exactly when P entails every equality required by Q and Q does not entail every equality required by P. Equivalently, P requires a strict superset of the equalities after closure. Renaming a binder or repeating an implied equality gives no distinction for the duplicate check. Neither a count, a result type, an expected destination nor declaration order gives a preference.
 * **Require a unique winner.** Report incomparable best candidates at the call. Identify the conflicting requirements by input position. A more general method cannot resolve that tie. Never insert a runtime owner test to select an overload. Preserve the selected operation through preparation and execution.
 
-Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [worked cases](../design/CapabilitySelection.md#when-actual-owners-coincide) include incomparable patterns of different sizes. The [knowhow comparison](#proposed-specificity-for-declared-knowhow-constraints) requires aligned owner patterns. Neither rule establishes a priority when the owner and knowhow requirements change together.
+Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [reader and crossed patterns](../design/ParameterUnification.md#which-owner-pattern-is-more-specific) show why counting owners fails. When owner and knowhow requirements change together, this rule establishes no priority between them.
 
 ## Knowhow constraints and free operations
 
-A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a `where` clause. It supplies no value type, storage, allocation authority or implicit receiver.
+Under the [method selector proposal](Modules.md#selecting-method-families), `CrossComparable { cross_cmp }` selects both the head and the free operation. Keep the ordinary call `cross_cmp(a,b)`. The selector introduces no receiver, new qualified call form or implementation preference.
+
+A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
 The head and each free operation have independent [publication prefixes](Modules.md#selecting-knowhow-implementations).
 This applies to both a bodyless operation and its definition in an implementation block.
 A mark on either preserves the declared signature, callable-kind ceiling and family identity.
 
-An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `where` for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
+An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `∀[…]` clause for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
 
 At a constrained call, substitute the actual types and resolve the requirement in the selected module interpretation. Apply [reductions before choosing implementations and derivations only as a fallback](#knowhow-relations). Among ordinary implementations, check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
 
 The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering declarations](libraries/Ordering.md#relations-between-the-four-heads).
 
+**Action proposal.** The type parameters in `Head[A, B]` illustrate the ordinary case. A [cap binder](#cap-declarations-and-parameters) instead declares a parameter of the cap kind, as in `knowhow Alternative[cap M]`. Apply the head as `Alternative[TextParser]` in a requirement or implementation. Substitute the declared cap identity in operation signatures. Never substitute a receiver type or a list of symbols for the cap. The keywords that introduce a generic declaration clause leave head parameters and applications in their own brackets.
+
 ### Proposed specificity for declared knowhow constraints
 
 **Independent comparison for [#73](https://github.com/e-wrks/cod-lang/issues/73), pending review.** Keep the [duplicate positional signature rule](#argument-binding-and-defaults) for equal input patterns outside this experiment. The [owner decision](#specificity-of-input-owner-equalities) covers different input equalities separately.
 
-Try admitting two fixed methods of the same family with identical positional input patterns, no defaults and different sets of declared knowhow requirements. Align type, [cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters) and owner binders by position, preserving repeated occurrences, nominal bounds, modes, access and owner relationships. Require the same input pattern in all these respects. No difference in a label, result, incoming symbol, callable kind or body suffices to admit a duplicate. Keep the existing rejection of overlapping positional signatures from omitted defaults.
+Try admitting two fixed methods of the same family with identical positional input patterns, no defaults and different sets of declared knowhow requirements. Align type, [cap](#cap-declarations-and-parameters) and owner binders by position, preserving repeated occurrences, nominal bounds, modes, access and owner relationships. Require the same input pattern in all these respects. No difference in a label, result, incoming symbol, callable kind or body suffices to admit a duplicate. Keep the existing rejection of overlapping positional signatures from omitted defaults.
 
 Compare the sets as follows for such methods and for ordinary conditional implementation blocks with the same implemented head pattern.
 
-1. Form each set from the positive knowhow applications in the declaration. Identify each by its original head and ordered arguments in terms of the aligned binders. Respect parameter kinds. Compare cap arguments by canonical identity, never by symbol sets. Expand synonyms and type family defaults, preserve brands and apply only reductions forced by the declared pattern. For each such application, include the [mandatory prerequisites of its head](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#head-prerequisites-and-implementation-environments) with the same substitution. Repeat transitively, normalizing each application in the declared pattern. Reject circular prerequisites. Count repeated applications once, including those reached by several paths. Keep distinct arguments distinct. Exclude the conditions of a particular implementation and the premises of fallback derivations. Reject duplicate fixed methods with the same resulting set. Distinct ordinary implementation blocks with identical patterns and sets remain tied if they both apply.
+1. Form each set from the positive knowhow applications in the declaration. Identify each by its original head and ordered arguments in terms of the aligned binders. Respect parameter kinds. Compare cap arguments by canonical identity, never by symbol sets. Expand synonyms and type family defaults, preserve brands and apply only reductions forced by the declared pattern. For each such application, include the [mandatory prerequisites of its head](#head-prerequisites-and-implementation-environments) with the same substitution. Repeat transitively, normalizing each application in the declared pattern. Reject circular prerequisites. Count repeated applications once, including those reached by several paths. Keep distinct arguments distinct. Exclude the conditions of a particular implementation and the premises of fallback derivations. Reject duplicate fixed methods with the same resulting set. Distinct ordinary implementation blocks with identical patterns and sets remain tied if they both apply.
 2. Resolve applicability in the [selected module interpretation](Modules.md#selecting-knowhow-implementations) with the actual substitutions and forwarded evidence. After a reduction, require evidence for the target head and its transitive mandatory prerequisites, including when only one candidate remains or a proof is reused. Consequences forced only by actual arguments affect eligibility. Keep them out of the declared sets used for duplicates and rank. [Scanner counterexample](../design/CapabilitySelection.md#what-must-a-reused-proof-establish)
 
    Given equivalent visible declarations, evidence and call facts, use the same candidate checks, ranking and ambiguity rules regardless of how the declarations became visible. An extension can change the available candidates. A rename preserves the family identity and its exposed labels. A definitely absent prerequisite removes a candidate. Keep an undecided demand pending until the necessary arguments are fixed. An ambiguous, circular or invalid proof required for selection is an error. A compiler limitation cannot establish absence. [Two spellings and an extension](../design/CapabilitySelection.md#which-changes-can-affect-the-choice)
@@ -403,31 +644,31 @@ For example, if Parser requires Monad and Alternative, `Parser[M]` is more speci
 The author of any knowhow head can declare how to satisfy a demand for that head using another head. Write the demand on the left. The following declarations belong to a [library that defines `SealMatch`, `SameSeal` and `HasSerial`](../docs/IdiomaticCoD.md#declare-a-relation-in-your-own-library). Two scans of one type use the same operation as a direct request for `SameSeal`. If an implementation of `SameSeal` is missing, the library can compare serial numbers.
 
 ```cod
-knowhow SealMatch[T,T] reduces to SameSeal[T] where [T] {
+knowhow SealMatch[T,T] reduces to SameSeal[T] ∀[T] {
     accepts = same_seal
 }
 
-knowhow SameSeal[T] derives from HasSerial[T] where [T] {
+knowhow SameSeal[T] defaults via HasSerial[T] ∀[T] {
     proc same_seal(a:const T in L, b:const T in R) -> bool
-        where [const owner L, const owner R] {
+        ∀[const owner L, const owner R] {
         return serial(a) == serial(b)
     }
 }
 ```
 
-Both forms start with `knowhow` and an application of the left head. Follow it with exactly one of `reduces to` or `derives from`, one application of the right head, an optional `where [T, …]` and the braced block. The outer clause binds type parameters only. Each must occur on the left and scopes over both applications and the block. Omit the clause for a closed rule. Operation definitions have their own ordinary declaration clauses. [Declaration ownership and visibility](Modules.md#publishing-knowhow-relations)
+Both forms start with `knowhow` and an application of the left head. Follow it with exactly one of `reduces to` or `defaults via`, one application of the right head, an optional `∀[T, …]` and the braced block. The outer clause binds type parameters only. Each must occur on the left and scopes over both applications and the block. Omit the clause for a closed rule. Operation definitions have their own ordinary declaration clauses. [Declaration ownership and visibility](Modules.md#publishing-knowhow-relations)
 
-Match the left pattern against the actual type arguments by identity. Expand synonyms and type family defaults. Match a bound variable to one type, a repeated variable to that same type, and a type application by its family and corresponding arguments. A brand retains its own identity. Numeric promotion, conversions and common storage never establish a match. Keep a demand pending when a generic substitution can still change which rule matches. In particular, two independent binders can receive the same type.
+Match the left pattern against the actual type arguments by identity. Expand synonyms and type family defaults. Match a bound variable to one type, a repeated variable to that same type, and a type application by its family and corresponding arguments. A brand retains its own identity. Numeric promotion, conversions and common storage never establish a match. Keep a demand pending when a generic substitution can still change which rule matches. In particular, two independent binders can receive the same type. A repeated variable in a rule tests an established identity. Matching the rule cannot impose that identity on the demand.
 
-**Reduction.** Write a comma-separated list of `left = right` operation names, using parentheses for symbolic names. Resolve each name against its respective head. Map every left requirement exactly once. After substitution the mapped signature must serve every legal call to the left requirement. Preserve parameter order, argument labels at the call, types, modes, owner relationships, access, result and lifetimes. Match roles by position and permit renaming of local binders. The right requirement must respect the left callable-kind and exception ceilings. Reject a missing, repeated, unknown, ambiguous or incompatible mapping at the declaration. A mapping performs no conversion, argument evaluation or user code of its own.
+**Constraint reduction.** Write a comma-separated list of `left = right` operation names, using parentheses for symbolic names. Resolve each name against its respective head. Map every left requirement exactly once. After substitution the mapped signature must serve every legal call to the left requirement. Preserve parameter order, argument labels at the call, types, modes, owner relationships, access, result and lifetimes. Match roles by position and permit renaming of local binders. The right requirement must respect the left callable-kind and exception ceilings. Reject a missing, repeated, unknown, ambiguous or incompatible mapping at the declaration. A mapping performs no conversion, argument evaluation or user code of its own.
 
-**Derivation.** Supply one ordinary operation definition for every left requirement, as in an implementation block. The right application is a prerequisite for the whole block. Bind calls to its required families to that selected implementation. Other names retain the definition's interpretation. Check the complete specialized body. In a derivation template, `func` requires a function and `proc` gives a ceiling. A `proc` template yields a function exactly when the specialized body satisfies all function rules, including the kinds of the calls it makes. A selected ordinary procedure remains a procedure. Check the resulting operations against the left requirements, preserving incoming symbol requirements, checked departures and cleanup.
+**Fallback implementation (derivation).** Supply one ordinary operation definition for every left requirement, as in an implementation block. The right application is a prerequisite for the whole block. Bind calls to its required families to that selected implementation. Other names retain the definition's interpretation. Check the complete specialized body. In a derivation template, `func` requires a function and `proc` gives a ceiling. A `proc` template yields a function exactly when the specialized body satisfies all function rules, including the kinds of the calls it makes. A selected ordinary procedure remains a procedure. Check the resulting operations against the left requirements, preserving incoming symbol requirements, checked departures and cleanup.
 
 **Resolution order.** Apply these rules at a demand for a constraint or its operation.
 
 1. Follow a matching reduction, substituting into its right application and composing the operation mappings. The right side is a constraint even for a bare call on the left. An ordinary block whose entire head pattern falls under a reduction is invalid. A broader conditional block can serve its other cases. A brand-derived candidate cannot occupy a reduced case. Failure to satisfy the right side is final.
 2. Use an already resolved constraint for the resulting demand when available. Otherwise select among applicable ordinary implementations, including [brand-derived implementations](#deriving-knowhow-for-a-nominal-brand). For an unreduced bare call retain the ordinary visibility and overload rules for that family. A standalone overload cannot satisfy a constraint.
-3. Only when no ordinary implementation applies, take the matching `derives from` declaration. Use the prerequisite already carried by the generic caller if available, otherwise resolve the right demand by these same rules. Use the resulting implementation in the derivation body. If neither route supplies the demand, report the missing requirement.
+3. Only when no ordinary implementation applies, take the matching `defaults via` declaration. Use the prerequisite already carried by the generic caller if available, otherwise resolve the right demand by these same rules. Use the resulting implementation in the derivation body. If neither route supplies the demand, report the missing requirement.
 
 Keep the selected operations and prerequisites through forwarding. A call through a reduction or derivation prepares the original arguments once in written order. Execute only the selected operation or derivation body. Ambiguity, an invalid selected body, an unsatisfied effect requirement or a departure never retries selection. No rule supplies the reverse implication.
 
@@ -442,7 +683,7 @@ For `type B =: T`, derive from the visible implementation block as a unit. Resol
 | `Eq[String]` | `Eq[B]` | Both operands of `(==)` borrow B. A visible `Eq[B]` written for the brand takes precedence. |
 | `Comparable[String]` | `Comparable[B]` | Both parameters of `cmp` borrow B. Its result stays `Ordering`. |
 | A library's own `SameLength[String,String]` | `SameLength[B,B]` | Both explicit positions change together. The block supplies neither mixed direction. |
-| `CrossComparable[String,R] where [R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | A distinct R can still be a Rune array. For R equal to B, reduction requires `Comparable[B]`. |
+| `CrossComparable[String,R] ∀[R <: Iterable[Rune]]` | `CrossComparable[B,R]` with the same constraint | A distinct R can still be a Rune array. For R equal to B, reduction requires `Comparable[B]`. |
 
 Instantiate every operation's declared requirement with that head. The selected implementation supplies its actual kind and body under the [same call rules](#methods-of-a-nominal-brand). Prefer an explicit implementation for the same brand head over its derived counterpart. Ordinary conditional applicability, specificity and ambiguity rules continue to apply. [Separate selection of the head and operation](Modules.md#selecting-knowhow-implementations) still governs constrained and bare calls.
 

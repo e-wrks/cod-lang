@@ -2,6 +2,31 @@
 
 The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
+## When to defer stronger analysis
+
+**Start with the guarantee.** Identify who establishes the fact, its scope and when the caller needs it. Try a declaration checked once at the producer. Preserve what clients may infer, including through forwarding, replacement and cleanup. If an equivalent explicit step costs little and stronger analysis buys no demonstrated benefit, defer that analysis as a routine design decision.
+
+**Keep a static promise visible.** A [factory choosing a reader once](https://github.com/e-wrks/cod-lang/blob/58f9f70376008e571b7d6e6b83daba9cbdc81c38/design/ParameterUnification.md#choosing-a-reader-once) can publish a single hidden owner for that selection. A reader choosing anew on each invocation cannot offer the same proof. A client needing an exact input owner can use a shared-owner overload checked at the producer. An implementation branch behind a weaker public result would leave the client without the required fact.
+
+**Count the author's work.** A [structural relay](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) can state its parameter kinds in one declaration. Both calls in `keep(keep(parse))` still infer their actual contracts. Omitting the kind annotations saves part of that declaration. Repeating the application's types at every use would impose a different cost and warrant review.
+
+**Check every branch under one public promise.** Consider a parser that compares two trees only when they share an owner. Under the [virtual owner proposal](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner), it has received two live loans, a and b, with fixed owners A and B. The author can write the [comparison](ParameterUnification.md#when-an-owner-name-is-already-in-scope) directly.
+
+```cod
+if (A is not B) return false
+return sameAtom(a, b)
+```
+
+The checker must use the equality on the continuing path. It can defer proving the same fact automatically through every [installation and relay](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7814994634). The guard cannot rescue a loan that expired before the test. If returning false would change the caller's intended behavior, that guard is no solution.
+
+When evidence is missing, point to the unproved requirement and distinguish it from a proven conflict. Preserve the specified behavior, including failures. For example, given [the two overloads of route](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7806872424), the author can select one by writing `route(1:UInt64)`. The compiler still owes an [ambiguity diagnostic](../spec/Source.md#numeric-inference-and-text-literals) for `route(1)`. Silently choosing a method would be a correctness defect.
+
+**Compare obligations by proof.** For a distinction the design already admits, use the facts at the call to check applicability. Compare the declared requirements with their mandatory consequences. A stronger requirement entails the weaker one and the reverse fails. Equivalent requirements give no distinction. For [crossed input equalities](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/design/CapabilitySelection.md#when-actual-owners-coincide), exhibit a split admitted on each side alone. Even when both apply, counting equalities cannot resolve the overlap. Preserve the ambiguity. An author can cover the intersection explicitly or consolidate the behaviors in one method if the public promise permits it.
+
+Keep an experimental comparison separate from adopting a new overload distinction. For example, [mandatory prerequisites](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) can distinguish two aligned requirement sets in a trial. Fallback availability can change applicability without adding a declared implication. Neither example establishes a priority between owner equalities and knowhow requirements.
+
+**Record the boundary.** Keep the positive case, counterexample, extra work left to authors and a concrete reason to revisit the decision. Reopen it when a real caller cannot express the operation safely, repeated checks become costly or the planned analysis review begins. A required inference or diagnostic remains a delivery obligation. Bring a proposed change to public obligations, observable outcomes or departures to review.
+
 ## From business rules to execution
 
 - [Semantic editing](SemanticEditing.md#interactive-review) — how a human and an agent maintain a shared rule. The differences shown in an interactive 2D view and in read-only textual code come from the same [changes to the graph](SemanticEditing.md#structural-diff).
@@ -51,6 +76,7 @@ See [callable and effect forms](../spec/Calls.md), [results and deferred cleanup
 - [Function values, here callables and declared place aliases](CallableViewsAndCaptures.md)
 - [Scalar call results and receiving storage](ScalarCallResults.md)
 - [Callable result-type inference](CallableResultInference.md)
+- [Type and owner parameter unification across calls and stored callables](ParameterUnification.md)
 - [CoD symbols, dynamic scope and callable kinds](SymbolicDynamicScope.md)
 - [Global Variables Done Right: Module Worlds and TLS Bindings](GlobalVariablesDoneRight.md)
 - [CoD exception control and regional cleanup](ExceptionControl.md)

@@ -1,6 +1,6 @@
 # Function values, here callables and declared place aliases
 
-Design revision: 141 · Recorded: 2026-12-09 · Status: scoped callable contract; implementation boundaries recorded separately.
+Design revision 142 · 2026-12-16 · Scoped callable contract with implementation boundaries recorded separately.
 
 
 ## Language model: no closure abstraction
@@ -11,7 +11,7 @@ Compiler implementations must preserve source-visible distinctions: independent 
 
 ## Callable views have lexical storage
 
-Function-value and functor-value holders have lexical storage (H-563). A functor value’s receiver may live in a region. Its callable holder follows the lexical storage rule. The compiler can use registers, stack slots or lexical backing. Even an entry address that fits in one word cannot be placed in a regional field or array.
+Function-value and functor-value holders have lexical storage (H-563). A functor value’s receiver may live in a region. Its lexical holder may use a native entry address in a register or stack slot outside the graph. If the holder occupies a node in the lexical backing, the [same tag rule](../spec/Regions.md#executable-identity-in-graph-nodes) applies as in a regional graph.
 
 A regional aggregate or array cannot evade this boundary by embedding a callable-view value directly, through another compound value or through a generic instantiation. Same-owner field references cannot make a lexical callable target regional. Storage eligibility is a type/owner contract, not a special permission inferred because one runtime value is null or has no captures. H-565/H-566 reviews whether callable-bearing ADTs should be admitted specifically in lexical storage; this does not reopen the regional prohibition or automatically qualify such aggregate fields.
 
@@ -29,7 +29,7 @@ A backed data field written `inner:func(A)->B in O` binds a same-owner receiver 
 
 The library checks the two action fields of `data (>>=)` against their declared views. Its ordinary call method has the checked ceiling `throwing X1 | X2` and the incoming requirement `from F1 | F2`. The two sets have distinct kinds. The union preserves checked subtype coverage and canonical symbol identity through aliases. A wider declared view keeps its promise, and the existing handler and local-supply rules apply. The factory’s own construction effects and failures occur when it prepares the composite. Invoking it later runs its methods in the caller’s current context. [Shared operator and independent authors](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#one-library-for-independently-authored-actions)
 
-The bind factory returns its new receiver `in O` with `where [owner O]`.
+The bind factory returns its new receiver `in O` with `∀[owner O]`.
 Its action operands can identify O through readonly loans. The call supplies
 allocation authority for that same actual owner, and the new fields retain
 their declared access to the original receivers. This requirement belongs to
@@ -48,12 +48,14 @@ using "monad" { (·), (<$>), (>>=) }
 proc shelve_with(mapper:func(ReportId)->ArchiveShelf in O,
                  action workflow:[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O)
     -> action[-> ArchiveShelf] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
-    where [owner O] {
+    ∀[owner O] {
     return mapper <$> workflow
 }
 ```
 
 Prepare the written mapper and source operands once, left to right. The source might be an action already held by the caller, a workflow factory call, or a policy call selecting between two actions. The factory requires allocation authority in their shared actual owner. A failed reservation leaves the result unpublished and skips field initialization. The receiver binds the prepared operands. Its later call preserves their checked departures, result mode, access, owner and outstanding incoming requirements. A source failure skips mapping. An action-valued mapper result is delivered to the caller.
+
+The `mapper` parameter can carry a native entry address in a register. At `mapper = mapper`, the factory binds the selected receiver by a same-owner edge. Any executable identity stored in the field uses a tag, whether O is a lexical scope or a region. Calling `self.mapper` can resolve the tag to an entry address in the executing image.
 
 In the archive, `mapper <$> policy(quote)` selects a filing action during operand preparation. Each later call runs that selection under the live invocation bindings. A report that still takes a booking outcome uses `mapper · report`. The resulting procedure calls `report(outcome)` and maps the returned ID. A unary source fails the monad mapping factory’s source check. `mapper <$> shipment(request, limit, report)` constructs the shipment during operand preparation and runs it only when the resulting receiver is called. Both forms can retain distinct archive policies for report 171080 and reach shelves 17 and 99 across lexical holder expiry and relocation of the desk. [Composition layouts](SymbolicDynamicScope.md#function-composition) · [Monad operation families](../spec/libraries/Monad.md#operation-families)
 
@@ -108,7 +110,7 @@ The [callable result rules](CallableResultInference.md#results-of-proc-func-and-
 Runtime target aliasing need not be explicitly declared or individually known during compilation. It remains governed by the language's formal reference, owner, access and lifetime semantics: “not a declared alias relation” does not mean unspecified behavior. Two parameters may receive the same reference, and two checked graph paths may reach the same object. Unique-owner evidence is not unique-target or exclusive-access evidence. Compiler optimizations must preserve permitted overlap, including through readonly paths that coexist with writable ones; this principle supplies no disjoint-memory assumption. Static inference of permitted annotations and capture lists remains available.
 
 ```cod
-proc observe(ref a:u64 in O, ref b:u64 in O) -> u64 where [owner O] {
+proc observe(ref a:u64 in O, ref b:u64 in O) -> u64 ∀[owner O] {
     a <- 1u64;
     b <- 2u64;
     return a;
@@ -135,7 +137,7 @@ Declared place aliases can name ordinary variables, regional fields and addressa
 Use **place alias** for `var a -> slot`: a second name for the same existing storage, with no independently rebindable alias holder. Use **borrowed target** for an ordinary ref/ptr binding. Two references may select the same target while their binding slots remain independent. Module/type/symbol name aliases are compile-time identity mappings, not this storage operation. Do not infer place aliasing merely from equal targets, identical types, a borrowed parameter, a captured reference, or an implementation that temporarily shares a native address.
 
 ```cod
-proc distinguish(ref x:u64 in O, ref y:u64 in O) where [owner O] {
+proc distinguish(ref x:u64 in O, ref y:u64 in O) ∀[owner O] {
     ref p:u64 in O = x;
     ref q:u64 in O = p;  # Independent binding, same initial target.
     ref var a -> p;       # Explicit alias of p's binding slot.
@@ -241,7 +243,7 @@ The static view establishes parameter access and passing modes, results, declare
 
 A lexical function holder can be passed independently, returned to a caller destination, or replaced by `<-`. Preparing a callee or argument fixes the selected value before later arguments can replace its source holder. An explicitly borrowed holder observes updates under its ordinary access contract. Keep destination selection, readiness, cleanup on failure, exceptional exits and selected method evidence intact. A ptr to a holder retains ordinary nullable-target checks. The `is` operator compares designated storage under D-28. Equal machine entries do not establish equal holder identity.
 
-For a statically selected single method a native entry address can suffice. A compiler-generated entry may dispatch among methods or adapt the known signature. A direct call can eliminate the handle altogether. Here calls require access to the right activation across recursion, backing growth, repeated use and synchronous forwarding. [Implementation latitude and acceptance](CallableStorageAndHereAccess.md#what-an-invocation-needs)
+For a statically selected single method a native entry address can suffice in a register or stack slot outside the graph. A compiler-generated entry may dispatch among methods or adapt the known signature. A direct call can eliminate the handle altogether. Here calls require access to the right activation across recursion, backing growth, repeated use and synchronous forwarding. [Implementation latitude and acceptance](CallableStorageAndHereAccess.md#what-an-invocation-needs)
 
 ## Definition mentions and runtime view construction
 

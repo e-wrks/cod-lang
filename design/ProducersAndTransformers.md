@@ -133,7 +133,7 @@ Use ordinary visible operator methods and specificity. An ambiguous best match d
 
 ```cod
 proc (!>)(table:const InvoiceIndex in I, floor:const InvoiceFloor in P)
-    yields u64 where [const owner I, const owner P] {
+    yields u64 ∀[const owner I, const owner P] {
     for val cents <- ordered_totals_from(table, floor.cents) { yield(cents); }
     return;
 }
@@ -148,7 +148,7 @@ A terminal overload can take a bounded traversal and an ordinary typed sink obje
 
 ```cod
 proc ($>)(here rows() yields u64, sink:const InvoiceCount in O)
-    -> u64 where [const owner O] {
+    -> u64 ∀[const owner O] {
     val n:u64 <- 0u64;
     for val amount <- rows() { n <- n + 1u64; }
     return n;
@@ -237,7 +237,7 @@ The `streaming` library provides `mergeOn` for two sorted inputs. It keeps both 
 
 ```cod
 proc audit_order(here left() yields { tick:u64, entry:u64 },
-                 right:JournalCursor in R) yields u64 where [owner R] {
+                 right:JournalCursor in R) yields u64 ∀[owner R] {
     for { val tick <-, val entry <- } := left() {
         for val id <- before(right, tick) { yield(id); }
         yield(entry);
@@ -355,7 +355,7 @@ func InvoiceRule(cents:u64, limit:u64) {
 }
 
 func (const InvoiceRule in R).(())(here rows() yields u64)
-    yields u64 where [const owner R] {
+    yields u64 ∀[const owner R] {
     val left <- self.maximum_rows;
     if (left == 0u64) { return; }
     for val cents <- rows() {
@@ -368,7 +368,7 @@ func (const InvoiceRule in R).(())(here rows() yields u64)
 }
 
 func (|>)(floor:InvoiceFloor in O, cap:const FirstN in C)
-    -> ref InvoiceRule in O where [owner O, const owner C] {
+    -> ref InvoiceRule in O ∀[owner O, const owner C] {
     return make InvoiceRule(floor.cents, cap.limit) in O;
 }
 

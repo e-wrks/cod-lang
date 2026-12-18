@@ -38,6 +38,7 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | Module `{..}` | Every explicitly published entry, including named re-exports. |
 | Named selection or group | The specified public entries under their selected spellings, including the public members carried by a selected type. |
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
+| [Proposed method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
@@ -45,6 +46,26 @@ Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol`, 
 
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and
 publish chosen names. An exported alias preserves the defining identity.
+
+### Selecting method families
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** In a selection, an [abstract type](Storage.md#nominal-declarations-and-construction) or [knowhow head](Calls.md#knowhow-constraints-and-free-operations) can qualify a method list. Select the qualifier and the named families together. Use one or more comma-separated names, with an optional trailing comma, or `{..}` alone for all eligible families. Use the ordinary parenthesized spelling of a named operator, as in `Eq { (==) }`. A selector names a family as a whole. It cannot name an overload, an implementation for particular type arguments or one method body.
+
+| Form | Meaning |
+| --- | --- |
+| `export CrossComparable { cross_cmp }` | Publish the locally bound head and its associated free family. Existing declaration prefixes still apply independently. |
+| `default { Utf8StreamOut { writeUtf8 }, CrossComparable {..} }` | Select the public type and named member, the public head and all its publicly selectable operations by default. |
+| `using "string" Utf8StreamOut { writeUtf8 }` | Use the published type view and check that it supplies the named family. Retain the source interpretation. |
+| `import "./text_order.cod" CrossComparable { cross_cmp }` | Import both entries with the permissions of an explicit import of each. |
+| `export import "./text_order.cod" CrossComparable {..}` | Import and publish that selection in the receiving interpretation. |
+| `export from "./text_order.cod" CrossComparable { cross_cmp }` | Publish that source selection directly. Introduce no local binding or extension permission. |
+
+The same forms apply to either qualifier, including a nested selection in a group. Resolve the qualifier first. For a local `export`, use its associated families eligible for publication there. At a source boundary and in a default group, use the corresponding public table and its public spellings. An exported head can describe a requirement whose free name was never published. Omit such a name from a public wildcard and reject a request for it by name. An unrelated public homonym cannot fill that slot. A wildcard selects only entries of the qualifier. Module `{..}` still ranges over the module.
+
+* **Abstract type.** Check the public named instance and type-qualified families carried by its view, including inherited members. Selecting a name retains the corresponding families with their original call forms. Keep all behavior already carried by the type. A list cannot hide another required member, turn a bodyless requirement into a definition or create a bare free function. Renaming the type changes its qualifier spelling. Method selection leaves the declared member names intact. [Named dispatch](Calls.md#named-instance-dispatch) · [Type-qualified calls](Calls.md#type-qualified-methods)
+* **Knowhow.** Use the canonical free families declared by the head, including the operations of its selected implementations. Bind the selected names for ordinary bare calls. A free family can use its ordinary alias, as in `CrossComparable { cross_cmp as compare_text }`. The head alone continues to bring in no bare operation. The operation alone continues to supply no head. Keep [implementation permission inside a block](#selecting-knowhow-implementations) separate from permission to extend a free family outside it.
+
+Preserve [family identity](#visibility-and-family-identity) and the verb's ordinary permissions through expansion. A repeated path to the same family in an equivalent interpretation contributes once. Distinct declarations keep their identities. Apply ordinary collision rules to the names actually bound. Report a missing, inaccessible or unrelated member at its selector, identify the qualifier and show the canonical origin alongside a renamed spelling. Continue checking independent entries and calls. [Two clients and a façade](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
 
 ### Publication prefixes and module defaults
 
@@ -148,6 +169,26 @@ Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yiel
 
 Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
+#### Cap identity in the action experiment
+
+Publish and import a [cap declaration](Calls.md#cap-declarations-and-parameters) under the ordinary name and identity rules. Renaming a cap or re-exporting it preserves the identity and its ceiling. Resolve symbols in that ceiling by their defining identities. Two equally spelled declarations from different origins can denote distinct caps or symbols. Preserve the spelling at the use and the canonical fully qualified name in alias diagnostics.
+
+A cap can participate in several knowhow applications. Select the evidence for each demand in the receiving module interpretation. Aliases of the same implementation coalesce. A different installation cannot choose an implementation or alter the ceiling. Carry genuinely different permitted interpretations into the fused world. Publishing evidence does not make an otherwise hidden operation visible.
+
+#### Selecting cap members
+
+**Proposal.** An exported [cap](Calls.md#cap-declarations-and-parameters) carries its public member table. Select the cap alone for qualified use. Select `BaseCap { @state }` to bind the cap and that member under its short spelling. Select `SubCap {..}` for the cap and all public members, including inherited and explicitly included symbols. Support these nested selectors in `default`, `using`, `import` and re-export selections. Module `{..}` and cap `{..}` operate on their respective public tables. Preserve the verb's ordinary permissions for each selected entry. A default group grants no visibility by itself.
+
+Member lookup includes inherited and included symbols under their visible names. Preserve the original symbol kind, contract and identity through qualification, selection, aliasing and re-export. A private declaration cannot be exposed by naming it in a public selection. Two paths to the same entry are idempotent. Distinct identities under one requested spelling conflict. Diagnose the competing origins, and use an unambiguous qualification or rename at the selection boundary. Reject conflicting direct declarations. Preserve the written spelling and fully qualified defining identity in diagnostics.
+
+Inside the cap body, `using` contributes to the capability. In the client, a module directive brings names into scope. Neither operation installs a symbol. Only `extends` contributes [inherited knowhow implementations](Calls.md#inheriting-knowhow-implementations-through-caps). Keep these distinct from the rules for [abstract parents](#a-type-in-the-receiving-module-world) and ordinary method dispatch.
+
+#### Method bodies in the action experiment
+
+For the [split declaration trial](Storage.md#proposed-data-bodies-and-method-bodies), a concrete data body contributes no abstract parent list. Take the parent declarations from method bodies at their written positions with the same selection, precedence and [C3](Calls.md#c3-for-type-qualified-calls) rules. A repeated contribution for the same canonical parent adds methods without moving that parent or adding another occurrence. Keep original locations for diagnostics. The written order of independent parents can govern cooperative calls. It never resolves ambiguous knowhow evidence for an action.
+
+Assemble all authorized contributions in the receiving type view before checking requirements. In particular, importing an enriched view through a second alias cannot create a second method. The ordinary distinction between `import` and `using` still controls extension permission. A method published with its type introduces no free callable. [Action experiment](Calls.md#proposed-capability-contracts-for-actions)
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)
@@ -155,6 +196,8 @@ The production type-level option guard takes a parsed ordinary `CodeBlock`. In `
 A type-level product kind can declare a field of kind `Type` and a prefix projection. A mapping supplied by a particular family retains that family’s nominal identity through aliases. A declaration contributed through a body mixin belongs to the receiving module. Open design work includes the wider quoted-equation and parameterized-module syntax.
 
 ## Selecting knowhow implementations
+
+The [proposed method selector](#selecting-method-families) groups the entries described below. Grouping preserves their separate publication and implementation checks.
 
 A [knowhow declaration or implementation block](Calls.md#knowhow-constraints-and-free-operations)
 accepts an optional `export` or `default export` immediately before `knowhow`. Each required
@@ -197,7 +240,7 @@ for the derivation. The same distinction holds through a re-export.
 
 ### Publishing knowhow relations
 
-Declare [`reduces to` and `derives from`](Calls.md#knowhow-relations) in the module that declares the left head. Resolve both heads there. A relation forms part of that contract and has no independent publication prefix, selector or default entry. The same holds for mappings and bodies inside it. A module importing a head can still contribute ordinary implementations. It cannot add, replace or remove the head's relations.
+Declare [`reduces to` and `defaults via`](Calls.md#knowhow-relations) in the module that declares the left head. Resolve both heads there. A relation forms part of that contract and has no independent publication prefix, selector or default entry. The same holds for mappings and bodies inside it. A module importing a head can still contribute ordinary implementations. It cannot add, replace or remove the head's relations.
 
 Every selection of the head or of a required operation carries the corresponding rules, including through aliases and re-exports. Repeated paths to one rule coalesce. Bind mappings by the requirement identities of the two heads. Resolve the free names in a derivation body in the defining module, selecting the required operation families there as usual.
 

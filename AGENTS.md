@@ -47,6 +47,25 @@ delivery, tool changes and working-paper revisions. The
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
   of comparable cost, prefer the form that states the author's intent directly.
+- During design exploration, [defer stronger analysis](design/README.md#when-to-defer-stronger-analysis)
+  as a routine decision when its cost outweighs the demonstrated benefit
+  and a small, checked declaration or branch preserves the caller's intent.
+  State who establishes the fact, when it must hold and what the public
+  contract must guarantee. Prefer an explicit producer contract when
+  clients need a static guarantee. Use author-written branches for behavior
+  within one contract only when all paths preserve the intended outcomes.
+  Protect promised inference, departures and diagnostics. Record a successful case,
+  a counterexample, the cost to callers and a reason to revisit in the
+  relevant issue. Continue without asking for approval of that trade-off.
+  Bring a contract change, a blocked caller or substantial recurring cost
+  to design review.
+- For an admitted overload distinction, check applicability from call facts
+  and compare declared requirements under their mandatory consequences.
+  Require strict implication for a stronger requirement. Equivalent demands
+  add no distinction. Leave incomparable best candidates ambiguous. Never
+  invent a tie breaker from counts, proof paths, private implementations,
+  expected results, runtime tests or source order. Bring a new distinction
+  or a priority between different kinds of requirement to review.
 - Development owns implementation and verification within the design, including
   routine fixes, helper and fixture choices, and delivery. Bring material
   structural or algorithmic choices to the appropriate issue while the
@@ -157,6 +176,11 @@ diagnostics and discussions.
 - When the existing vocabulary cannot express a distinction the design needs,
   raise it with the user as soon as it appears. Give a concrete example and
   propose a glossary entry or revision for discussion before adopting the term.
+- In [generic calls and implementations](docs/Glossary.md#generic-calls-and-implementations),
+  identify the judgment and which parameters may be solved. Use a caller
+  and a counterexample to explain a disputed distinction. Keep [binder correspondence](docs/Glossary.md#binders-and-equations)
+  distinct from renaming. Distinguish mandatory constraint reduction from
+  a fallback implementation and both from overload ranking.
 - Call `data deque[T]` a **type family**, `deque[UInt64]` a **member type**
   or **concrete member type**, and an object of that type an **instance**.
   [Type families](design/DomainLanguageDesign.md#type-families-and-member-types)

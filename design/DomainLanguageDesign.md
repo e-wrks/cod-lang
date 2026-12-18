@@ -9,7 +9,7 @@ Phase: coordinated language/SNN design, implementation planning and validation.
 
 ## Declaration annotations
 
-Type annotations use one colon: `val count:i64`, `ref node:Node in O`, `symbol @limit:u64`, `region arena:Root` and `where [region r:NodeStore]`. Callable result annotations use an arrow, such as `function size(node:Node in O) -> const u64 where [owner O]`. A double colon used for a type annotation receives the migration diagnostic. The exact `::` token introduces a [type-qualified method](../spec/Calls.md#type-qualified-methods) when the qualifier and member occur in that grammar. `<:` remains the separate subtype token; module paths are quoted; UoM and planned fraction syntax retain their existing roles. H-318 covers this source grammar and migration, with no numeric or representation change.
+Type annotations use one colon: `val count:i64`, `ref node:Node in O`, `symbol @limit:u64`, `region arena:Root` and `∀[region r:NodeStore]`. Callable result annotations use an arrow, such as `function size(node:Node in O) -> const u64 ∀[owner O]`. A double colon used for a type annotation receives the migration diagnostic. The exact `::` token introduces a [type-qualified method](../spec/Calls.md#type-qualified-methods) when the qualifier and member occur in that grammar. `<:` remains the separate subtype token; module paths are quoted; UoM and planned fraction syntax retain their existing roles. H-318 covers this source grammar and migration, with no numeric or representation change.
 
 ## Module-world architecture
 
@@ -227,10 +227,10 @@ data Tray <: Counted { used:UInt64 }
 data Tray <: Measured;
 const func Tray.size() -> UInt64 { return self.used }
 
-func count(x:const T in O) -> UInt64 where [T <: Counted, const owner O] {
+func count(x:const T in O) -> UInt64 ∀[T <: Counted, const owner O] {
     return x.size()
 }
-func measure(x:const T in O) -> UInt64 where [T <: Measured, const owner O] {
+func measure(x:const T in O) -> UInt64 ∀[T <: Measured, const owner O] {
     return x.size()
 }
 ```
@@ -395,7 +395,17 @@ Brackets are delimiters. A value expression such as `q[i]` uses indexing. A fami
 
 Consider a rule table that can also parse input directly. `rules[Identifier](input)` selects a rule by its type literal and invokes that result. `rules(input) where [Identifier]` invokes the table's generic call operator. Both calls can be meaningful on the same instance. Attaching the clause to the invocation also works for an expression that first constructs a receiver. A syntax restricted to free names would leave the generic operator inaccessible.
 
-Using square brackets on both sides distinguishes a declaration's parameters from the body that follows. A method can declare `where [T, owner R]` and a caller can choose `where [here -> R]` while T is inferred. Publishing positional arguments means preserving the order of binders across refactoring. Publishing labels means preserving the binder names. Reordering requirements alone keeps the slots unchanged.
+The [dictionary length method](../spec/libraries/Collections.md) shows why the declaration needs an introducer. Compare these signatures independently.
+
+```cod
+export const func dict[K,V].len() -> UInt64 forall [K,V]
+export const func dict[K,V].len() -> UInt64 ∀[K,V]
+export const func dict[K,V].len() -> UInt64 [K,V]
+```
+
+The first two declare K and V on the method. In the third, the type grammar takes the brackets as part of `UInt64[K,V]`. Even a newline and a line comment leave the application intact. A genuine result such as `-> Entry[K,V] ∀[K,V]` needs both lists. Reinterpreting the last list after a failed lookup would make parsing depend on the type environment. Allowing omission in selected positions would also require an author to reconsider the spelling when adding a result type. Require the [introducer](../spec/Source.md#generic-clause-introducers) in every declaration clause.
+
+A method can declare `∀[T, owner R]` and a caller can choose `where [here -> R]` while T is inferred. Publishing positional arguments means preserving the order of binders across refactoring. Publishing labels means preserving the binder names. Reordering requirements alone keeps the slots unchanged.
 
 In an expression annotation, the same nominal type grammar consumes one bracketed argument list after the type name. In `x:T[i]` the annotation target is the type application `T[i]`. The parser commits to this grouping before name resolution. If `T` is an ordinary concrete type, `i` names only a value, or the arity is wrong, report the type error at the written application. To index the annotated expression, write `(x:T)[i]`. In `x:Table[K][i]` the first bracket group completes the annotation and the second indexes the result.
 
@@ -465,10 +475,10 @@ Once a type application determines its member, that member supplies the availabl
 
 #### Element-mode coverage in a shared method
 
-A shared method can state that it accepts any admitted member of a family. In a method’s input pattern, a bare method parameter `E` occupying an element-mode position in `F[E]` binds the actual member’s **mode and underlying type**. Its domain comes from that position of the defining family in the selected revision. The `where` clause introduces the name once.
+A shared method can state that it accepts any admitted member of a family. In a method’s input pattern, a bare method parameter `E` occupying an element-mode position in `F[E]` binds the actual member’s **mode and underlying type**. Its domain comes from that position of the defining family in the selected revision. The `∀` clause introduces the name once.
 
 ```cod
-const func ReportField[E].len() -> UInt64 where [E] {
+const func ReportField[E].len() -> UInt64 ∀[E] {
     return self.size
 }
 ```
@@ -477,9 +487,9 @@ The histogram exporter can call this method on both its counts and its exemplars
 
 | Method input pattern | What the author asks to match |
 | --- | --- |
-| `ReportField[E]` with `where [E]` | Every mode admitted in that position. Forwarding `E` into another mode-aware position preserves both components. |
-| `ReportField[ref T]` with `where [T]` | Required-reference elements only. Here `T` binds the underlying type. Use `ReportField[val T]` for an explicitly value-only method. |
-| `ReportField[E]` with `where [(val \| ref) E]` | An explicitly bounded group. Adding `ptr` to the family leaves this method’s coverage at `val` and `ref`. |
+| `ReportField[E]` with `∀[E]` | Every mode admitted in that position. Forwarding `E` into another mode-aware position preserves both components. |
+| `ReportField[ref T]` with `∀[T]` | Required-reference elements only. Here `T` binds the underlying type. Use `ReportField[val T]` for an explicitly value-only method. |
+| `ReportField[E]` with `∀[(val \| ref) E]` | An explicitly bounded group. Adding `ptr` to the family leaves this method’s coverage at `val` and `ref`. |
 
 The shorthand is specific to matching a method binder in a mode-aware input position. A concrete type application such as `ReportField[UInt64]` still denotes `ReportField[val UInt64]`. An ordinary type-only family parameter continues to take a type. Two mode-aware input patterns that use the same `E` must agree on both components. For example, `ReportField[val Reading]` and `ReportField[ref Reading]` cannot jointly satisfy two `ReportField[E]` inputs. A method expressly relating those two cases can write `ReportField[val T]` and `ReportField[ref T]` to share only the underlying type.
 
@@ -499,11 +509,11 @@ data Maybe[(val | ref | ptr) E]
   | Just { E }
 ```
 
-`bits` constrains an underlying type wherever a parameter is bound. For example, `[bits T]` in a family declaration requires each actual type to support independent bits transfer. In a method, `where [bits T]` imposes that requirement on the method’s own type parameter. A type application supplies the actual type and any declared storage mode. Writing `Maybe[bits T]` at a use site is invalid.
+`bits` constrains an underlying type wherever a parameter is bound. For example, `[bits T]` in a family declaration requires each actual type to support independent bits transfer. In a method, `∀[bits T]` imposes that requirement on the method’s own type parameter. A type application supplies the actual type and any declared storage mode. Writing `Maybe[bits T]` at a use site is invalid.
 
 ```cod
 func first_snapshot(field:const ReportField[ref T] in O) -> val Maybe[val T]
-    where [bits T, const owner O]
+    ∀[bits T, const owner O]
 ```
 
 The fixed `ref T` input binds the underlying type of the selected item. The result stores an independent snapshot. A live inspection can instead return `ptr const T in O` from that same field, including when `T` contains a reference. The result loan keeps its actual owner and access. [Bits classification](ConstructionAndAcquisition.md#bits-classification-and-representation-obligations)
@@ -516,7 +526,7 @@ type SampleSource[T] <: Container[T]
 type SampleSink[T] <: Container[T]
 
 proc forward_one(src:const C in S, dst:D in R, row:UInt64) -> void
-    where [bits T, C <: SampleSource[T], D <: SampleSink[T],
+    ∀[bits T, C <: SampleSource[T], D <: SampleSink[T],
            const owner S, owner R]
 ```
 
@@ -535,7 +545,7 @@ data Receipt
   = Accepted { id:u64, ptr prior:Receipt }
   | Skipped {};
 
-func Accepted(raw:u64) -> ref Receipt in O where [owner O] {
+func Accepted(raw:u64) -> ref Receipt in O ∀[owner O] {
     assert raw != 0u64;
     id <- raw;
     prior = null;
@@ -546,7 +556,7 @@ ref a:Receipt in batch = make Accepted(42u64) in batch;
 ref s:Receipt in batch = make Skipped in batch {};
 ```
 
-The destination owner comes from ordinary `make` placement. The header may omit the result annotation because the constructor declaration already determines the parent sum, reference mode and actual destination owner. An explicit annotation must agree. The body can name the supplied owner with `where [owner O]`. The construction destination supplies this owner even for a fieldless alternative. Writing an ordinary callable result annotation still cannot invent an owner.
+The destination owner comes from ordinary `make` placement. The header may omit the result annotation because the constructor declaration already determines the parent sum, reference mode and actual destination owner. An explicit annotation must agree. The body can name the supplied owner with `∀[owner O]`. The construction destination supplies this owner even for a fieldless alternative. Writing an ordinary callable result annotation still cannot invent an owner.
 
 The selected alternative’s fields enter the ctor as individual initialization places. Here they behave as `init val var id:u64` and `init ptr var prior:Receipt in O`. Field writes, reads of initialized fields and delegation to an `init` helper follow the [place rules](ConstructionAndAcquisition.md#init-destinations-and-declared-place-aliasing). Explicit parameters determine overload matching and can include references to other initialized objects. A parameter with the same name as an implicit field at the same binding level is a duplicate declaration.
 
@@ -723,7 +733,7 @@ In `case flag of { audit(); true -> 1; false -> 0 }`, the sole semicolon after `
 Using the Receipt declaration above, suppose `latest` is writable storage independent of the receipt fields. In this example `audit(n)` records n and returns bool.
 
 ```cod
-proc classify(ptr r:Receipt in O, latest:UInt64 in O) -> UInt64 where [owner O] {
+proc classify(ptr r:Receipt in O, latest:UInt64 in O) -> UInt64 ∀[owner O] {
     return case r of {
         null -> 0:UInt64;
         Accepted { val n <- id, latest <- id } | audit(n) -> n;
@@ -759,7 +769,7 @@ func fee(expedited:bool) -> UInt64 {
     };
 }
 
-func receipt_id(r:const Receipt in O) -> u64 where [const owner O] {
+func receipt_id(r:const Receipt in O) -> u64 ∀[const owner O] {
     return case r of {
         (Accepted { val n <- id }) -> { n };
         (Skipped) -> { 0u64 };
@@ -774,7 +784,7 @@ Where completion cannot be proved, require a final unguarded wildcard arm. Its h
 **Explicit throwing fallback.** As a direct, unguarded catch-all arm, `_ -> throw;`, `() -> throw;` and `(_) -> throw;` each mean `() -> throw UnexpectedCaseError;`. In ordinary construction syntax its body is `{ throw UnexpectedCaseError(); }`. If the scan reaches this arm, construct a fresh built-in unchecked error at its source site with no implicit cause. A throwing path satisfies completion without contributing a value to the result type.
 
 ```cod
-func checked_id(ptr r:const Receipt in O) -> u64 where [const owner O] {
+func checked_id(ptr r:const Receipt in O) -> u64 ∀[const owner O] {
     return case r of {
         (Accepted { val n <- id }) -> { n };
         (Skipped) -> { 0u64 };
@@ -849,11 +859,11 @@ The short declaration head introduces no source name for the receiver’s actual
 
 Receiver access, result access and allocation permission have separate contracts. A writable accessor returning `u64` supplies independent bits. Its receiver qualifier alone supplies no setter or destination for a write to the property. A borrowed result keeps its declared mode, target access and actual owner. `Exception.cause` already selects a nullable readonly target under the receiver’s owner. In contrast, `tip` belongs to the individual catch binding. Passing the matched object to a method supplies the ordinary receiver and its owner. Access to that catch’s incoming tip requires selecting it at the catch binding. [Call results](ScalarCallResults.md) · [Exception cause](ExceptionControl.md#returning-a-locally-caught-exception) · [Catch-binding tip](ExceptionControl.md#the-catch-bindings-readonly-tip-field)
 
-**Explicit receiver owner.** Write `func (T in O).method(...)` or `func (const T in O).method(...)` to associate the receiver with O. The same receiver head applies before `.@name()`. The ordinary `where` clause declares O and its allocation permission. In the following method, the selected exception and its nullable cause have the same actual owner. Another argument declared under P would introduce its own owner constraint.
+**Explicit receiver owner.** Write `func (T in O).method(...)` or `func (const T in O).method(...)` to associate the receiver with O. The same receiver head applies before `.@name()`. The ordinary `∀` clause declares O and its allocation permission. In the following method, the selected exception and its nullable cause have the same actual owner. Another argument declared under P would introduce its own owner constraint.
 
 ```cod
 func (const Exception in O).get_cause() -> ptr const Exception in O
-    where [const owner O] {
+    ∀[const owner O] {
     return self.cause
 }
 ```
@@ -877,7 +887,7 @@ const func Threshold.(())(x:u64, y:u64) -> bool {
     x + y >= self.minimum
 }
 
-func (const Threshold in O).(())() -> ref const u64 in O where [const owner O] {
+func (const Threshold in O).(())() -> ref const u64 in O ∀[const owner O] {
     self.minimum
 }
 ```
@@ -886,7 +896,7 @@ These overloads admit `limit(x)`, `limit(x, y)` and `limit()` respectively. The 
 
 The receiver expression is evaluated once before the explicit arguments. With `limit.minimum` equal to 10 and `strict.minimum` equal to 20, `limit({{ limit = strict; return 12u64 }})` compares 12 against 10. The next `limit(12u64)` compares it against 20. A reserved, uninitialized target cannot supply the receiver. `make Threshold(...)` selects an initializer with field destinations. A direct call uses the initialized instance. Passing it synchronously to a compatible `here` parameter borrows it through the handoff. Binding a compatible `func` as a functor value retains its actual owner for every use. [Function value and functor value](CallableStorageAndHereAccess.md#function-value-and-functor-value)
 
-Use `const func` or `const proc` for a short readonly call operator. Omitting the prefix requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `where [const owner O]` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
+Use `const func` or `const proc` for a short readonly call operator. Omitting the prefix requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `∀[const owner O]` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
 
 For example, this procedure updates the selected Counter. After `count(3u64)` its initial value of 2 has become 5. Calling through `view` would require writable access to the same target.
 
@@ -902,13 +912,13 @@ count(3u64)
 **Diagnostic and rewrite.** The following signature is invalid source:
 
 ```cod
-func (())(self:const Threshold in O, x:u64, y:u64) -> bool where [const owner O];
+func (())(self:const Threshold in O, x:u64, y:u64) -> bool ∀[const owner O];
 ```
 
 Locate the bare operator head and suggest this declaration:
 
 ```cod
-func (const Threshold in O).(())(x:u64, y:u64) -> bool where [const owner O];
+func (const Threshold in O).(())(x:u64, y:u64) -> bool ∀[const owner O];
 ```
 
 Move the receiver type, its access and its owner into the head. Keep the callable kind, remaining arguments in order, result, constraints and any body. Apply this diagnostic to definitions as well as promises, including `proc`. Check the body with the fixed `self` binding after rewriting the head. Any assignment that rebinds `self` still requires a source correction. The explicit owner survives even when the method returns independent bits. Ordinary operators such as `func (+)(...)` and `func (|>)(...)` keep their existing declaration syntax.
@@ -934,7 +944,7 @@ The `x` in the signature belongs to pred. Calling `pred(n)` supplies x inside th
 **Competing data and here overloads.** Consider this overload family on its own. Both declarations can use the same Threshold defined above.
 
 ```cod
-func test(rule:const Threshold in O, n:u64) -> bool where [const owner O];
+func test(rule:const Threshold in O, n:u64) -> bool ∀[const owner O];
 func test(here pred(x:u64) -> bool, n:u32) -> bool;
 
 test(current, 12u32);                  # Ambiguous.
@@ -954,7 +964,7 @@ The call `r(args)` selects the visible `(())` family of the nominal receiver typ
 using "limits.cod" Threshold;
 using "scales.cod" Scale;
 
-func accepts(t:const Threshold in O) -> bool where [const owner O] {
+func accepts(t:const Threshold in O) -> bool ∀[const owner O] {
     t(12u64)
 }
 ```
@@ -967,7 +977,7 @@ Only Threshold’s methods participate in this call. For extension permission an
 const func Receipt.(())() -> u64 { 0u64 }
 const func Accepted.(())() -> u64 { self.id }
 
-func read_id(r:const Receipt in O) -> u64 where [const owner O] { r() }
+func read_id(r:const Receipt in O) -> u64 ∀[const owner O] { r() }
 ```
 
 The `const Accepted` head binds `self` as a readonly reference with the receiver’s actual owner to an initialized Receipt whose active alternative is Accepted. Entering that method establishes the fact needed to read `self.id`, subject to ordinary invalidation if the alternative changes. Both methods belong to Receipt’s call-operator family. Matching uses the alternative’s identity irrespective of which initializer built the receipt. This use in a parameter needs no new nominal subtype or predicate evaluation in overload lookup.
@@ -1362,7 +1372,7 @@ initializer or callable result remains a [runtime text literal](Utf8Strings.md#m
 
 ```cod
 """Checks whether a row contains a node. See AstSlot (planned `e-wrks/cod-seed`)."""
-export func occupied(slot:const AstSlot in O) -> bool where [const owner O] {
+export func occupied(slot:const AstSlot in O) -> bool ∀[const owner O] {
     case slot of { Occupied -> true; Vacant -> false }
 }
 ```

@@ -61,6 +61,8 @@ A `ref` must bind a target. A `ptr` can be null and retains its declared owner a
 
 A repeated owner variable denotes the same actual owner at that call. Two distinct owner variables may identify the same owner. Binding with `=` selects a target. Value or graph transfer with `<-` follows the transfer contract of the destination, including a selected library overload. Forwarding a loan preserves the target, access and lifetime. [Transfer terminology](#payload-transfer-and-place-selection)
 
+Under the [bounded existential owner proposal](ResultsAndCleanup.md#bounded-existential-owners), a fresh owner name on reception binds one actual owner. The [owner set](../docs/Glossary.md#existential-owner-binder) limits which owner the producer can deliver. An identity test can prove that two delivered loans meet a shared owner requirement.
+
 ### Stored fields
 
 | Field | Representation and access |
@@ -81,14 +83,14 @@ view RuneIter[owner O] {
     val utf8_offset:UInt64,
 }
 
-func (const String in O).iter() -> RuneIter[O] where [const owner O] {
+func (const String in O).iter() -> RuneIter[O] ∀[const owner O] {
     return { self -> source, 0:UInt64 -> utf8_offset }
 }
 ```
 
 Declare components by unique name in a comma-separated list. The component forms are `val name:T` for a fixed-size bits payload and `ref name:T in O` or `ptr name:T in O` for a lexical target binding. Ordinary binding and target qualifiers apply. In the example the first `const` fixes the selection of `source`, the second permits only reading the text, and `utf8_offset` remains writable. A nullable binding preserves its owner and access even when absent.
 
-**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] where [const owner O]` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
+**Owner roles.** Declare ordinary type parameters and borrowed owner roles in the view head, for example `view Cursor[C, owner O]` with a `const ref source:const C in O` component. Check the component contracts for each concrete member. In a type use, supply an in-scope owner name in each owner-role position, in declaration order, as in `Cursor[String, T]`. For example, a view declared with `[owner L, owner R]` may be applied as `[T, S]` for two independently borrowed sources, or as `[T, T]` if both are in T. Each component with the same role must select the same actual owner. A signature such as `-> RuneIter[O] ∀[const owner O]` carries its source owner's identity through the call. The owner argument provides neither placement for the record nor authority to allocate in the source. Actual owner equality is a loan check at the use. Renaming a role or calling with a different live owner does not declare a new nominal family or select an overload by owner identity.
 
 **Named reception.** Write `view it := producer()` to introduce a fresh lexical record from an independently established nominal view result. The optional annotation in `view it:RuneIter[O] := producer()` checks the complete type and owner bindings. Evaluate the producer once, with the new name outside its scope. Publish the name only after successful result delivery. A structural result with matching labels, or a distinct view declaration with the same components, cannot initialize this binding implicitly. [Labelled delivery and forwarding](ResultsAndCleanup.md#lexical-record-results)
 
@@ -101,6 +103,14 @@ A [view symbol](Calls.md#borrowing-a-lexical-record) borrows the same slots for 
 The record uses fixed-size lexical slots. Its construction, reception and scope exit require no backing reservation, reuse-manager call or retirement. Registers, stack slots and direct delivery into the caller's slots are permitted. The record requires no contiguous object address. Operations performed by a component initializer or iterator method retain their own allocation and failure behavior. Whole-record `make`, placement `in O`, bits transfer and implicit copying of an existing record are unavailable. To duplicate a position, explicitly deliver new components. To share the position for a call, pass the record to a view formal.
 
 A region cannot store a lexical record or a loan of its slots. The restriction also excludes persisting the record in a DBMR or transporting it inside a region sent over a channel. Apply the restriction through fields, sum arms, array cells and concrete generic members, including a wrapper around a wrapper. It holds even if every source loan points into that same region or a particular arm is inactive. A separately extracted referent may be bound into an ordinary regional field when the field's own owner, access and lifetime checks succeed. [Stored fields](#stored-fields) · [Iterator examples](../design/Utf8Strings.md#two-independent-text-cursors)
+
+### Results admitted by the view kind
+
+**Proposal.** A [`view A` binder](Source.md#view-and-argument-contract-binders) ranges over independently admissible result contracts that can be received losslessly into a fixed group of lexical slots. Preserve the original mode, nominal identity, owner relationships, access and lifetime of each component. In particular, `UInt64` stays a scalar and a labelled singleton retains its label. The kind supplies no implicit conversion between nominal records or from a structural result to a nominal record.
+
+An anonymous lexical record gives names to the freshly received slots of a structural result. Preserve its label-to-contract mapping. A nested lexical record retains its logical component paths and any nominal boundaries. For example, a component `view hit:Hit[N]` exposes `a.hit.saved` and `a.hit.root`. An implementation may flatten the slots while retaining these distinctions. Stop at a reference or pointer binding. Its target stays in its actual owner. An action component such as `action quote:[-> UInt64] with Pricing in G` preserves the complete selection, including its borrowed dependencies.
+
+The record needs no contiguous address. It cannot be placed in a region, implicitly duplicated or expanded into several arguments by layout. An existing record passed to a view formal remains a synchronous borrow. A newly constructed non-bits result still needs a legal destination for that construction. This kind supplies no general object copying, ownership transfer or new placement permission. [Slot initialization](ResultsAndCleanup.md#reception-under-a-view-binder) · [Lifetime example](../design/ActionReceiverConstraints.md#which-loan-survives-the-bind)
 
 ### Owner-qualified construction
 
@@ -223,6 +233,16 @@ An abstract type can inherit from several abstract parents. A concrete data type
 | Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |
 
 A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.
+
+### Proposed data bodies and method bodies
+
+**Trial for [#71](https://github.com/e-wrks/cod-lang/issues/71).** The preceding declarations and [v0.4.0 examples](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Storage.md#nominal-declarations-and-construction) are the comparison. Use a data body without `<:` to define the representation of D. Keep any `extends` storage parent there. Use separate `data D <: A { … }` method bodies to declare abstract parents and supply conforming overloads. A method body cannot add storage. The existing head-only relation is the empty contribution control.
+
+Conforming overloads must be written inside a method body. Several bodies may contribute to the same relation. No one body must implement all its requirements. Within a body a short instance method may omit the enclosing receiver name, including the dot. Preserve the [ordinary receiver rules](Calls.md#short-and-explicit-instance-receivers) for access, owner roles and fixed `self`. Accept an explicit receiver when it agrees with the enclosing receiver. An explicit long receiver can still name an owner role. Omitted `export` follows the publication of the enclosing contribution through the type view. Accept an agreeing explicit mark. No shorthand exposes a private type view or grants foreign extension rights.
+
+Preserve the written grouping and source sites in the concrete syntax tree. In the type [DCG](../docs/Glossary.md#dcg), retain the ordered abstract parent identities and the accumulated method families independently. No abstract parent belongs to the representation definition by privilege. A definition of m in any method body for D contributes to [`D.m`](Modules.md#visibility-and-family-identity). Apply [named instance dispatch](Calls.md#named-instance-dispatch) to the completed view. The enclosing parent gives the method no additional identity or priority. Preserve [receiving-world order](Modules.md#a-type-in-the-receiving-module-world) separately from overload selection.
+
+[Split, shared and conflicting method examples](../design/ActionReceiverConstraints.md#one-representation-several-method-bodies)
 
 ### Named library capabilities
 

@@ -7,13 +7,13 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Topic | Entries |
 | --- | --- |
 | Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
-| Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) |
+| Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
 | Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
 | Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
-| Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Compiler terminology](#design-and-implementation-context) |
+| Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Binders and equations](#binders-and-equations) · [Reduction and equality](#reduction-and-equality) · [Compiler terminology](#design-and-implementation-context) |
 
 ### Project and tools
 
@@ -139,13 +139,41 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 [Named library capabilities](../spec/Storage.md#named-library-capabilities) · [Publishing an adapter](../spec/libraries/String.md#publishing-and-migrating-a-renderer)
 
+#### Capability
+
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **capability** is a set of effect symbols that a computation may require from its invocation environment. This set is the **incoming environment ceiling**. Individual actions may need fewer symbols. A **cap** names a computation family with that capability. Two distinct caps can have equal capabilities. A cap has no instances or storage and grants no installation, allocation authority or target access.
+
+A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A cap can include either by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
+
+**Knowhow evidence** or **operation evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires evidence for that application and its mandatory prerequisites. The same effect-free receiver can be presented under two caps. An empty set of actual effects cannot determine how choice treats false.
+
+In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. `with M` never binds it. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
+
+[Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
+
 #### `knowhow`
 
-A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
+A **`knowhow`** names a constraint and declares required free operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
 
-A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **reduction** (`reduces to`) redirects matching demands before choosing an implementation. A **derivation** (`derives from`) provides a fallback body under a prerequisite. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
+A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **constraint reduction** (`reduces to`) redirects every matching demand before ordinary selection and maps its operations. A **fallback implementation** or **derivation** (`defaults via`) supplies its own bodies using one prerequisite only when no ordinary implementation applies. An ambiguity or a failure of the selected implementation ends the search. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 
 [Contracts](../spec/Calls.md#knowhow-constraints-and-free-operations) · [Implementation selection](../spec/Modules.md#selecting-knowhow-implementations) · [Comparison example](IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
+
+#### Generic calls and implementations
+
+A [generic declaration clause](../spec/Calls.md#declaration-and-call-clauses) such as `∀[T]` (also written `forall [T]`) introduces parameters and can state requirements. A **call clause** such as `where [UInt64]` supplies explicit arguments. In `identity(42) where [UInt64]`, the caller supplies UInt64 for T. Inference can fill omitted slots. Keep the brackets of type family and knowhow applications with their heads.
+
+Consider [`compare_pair(shipping.parcel, warehouse.limit)`](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L27). The [helper](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod) calls `relation(a,b)`, a selected spelling of `cross_cmp`. A [name/identity alias](#three-kinds-of-aliasing) preserves the operation's identity. These questions can arise together.
+
+| Judgment | Question for this caller |
+| --- | --- |
+| **Generic instantiation** | Which arguments specialize the declaration? Here A and B become Parcel and Limit. U and V become the actual owners of the two inputs. Explicit and inferred arguments can give the same signature. |
+| **Argument compatibility** | Can each actual supply the required input with its specified access, owner and lifetime? A readonly loan can serve a reader even when the caller may write. |
+| **Constraint resolution** or **knowhow resolution** | What supplies `CrossComparable[Parcel,Limit]` in this interpretation? |
+| **Implementation checking** | Can the proposed operation serve every call the requirement permits, including two different owners? |
+| **Overload resolution** | Which methods in the effective family apply, and does one win under the preference rules? |
+
+These questions describe obligations. Their order here prescribes no compiler algorithm. [Call clauses](../spec/Calls.md#declaration-and-call-clauses) · [Argument binding](../spec/Calls.md#argument-binding-and-defaults) · [Binders and equations](#binders-and-equations)
 
 #### Bottom type
 
@@ -168,6 +196,22 @@ An **actual owner** is the particular scope, region or other owning resource tha
 **Allocation authority** permits placing new storage under an owner. Target access and responsibility for release are separate permissions and obligations.
 
 [Owner roles](../spec/Regions.md#root-access-and-owner-roles) · [Allocation authority](../spec/Storage.md#owner-qualified-construction) · [Owner constness and allocation](../design/RegionalOwnership.md#owner-constness-and-allocation) · [Lexical owner](#in-here) · [Native handles](../spec/NativeInterop.md#native-handles)
+
+#### Existential owner binder
+
+**Proposed terminology.** In `-> [const owner N within (X,Y)] ref const Tree in N`, N is an **existential owner binder**. A successful return establishes one actual owner for N. The **owner set** consists of the possible actual owners denoted by X and Y. The **owner set bound** `within (X,Y)` requires the selected owner to belong to that set. Two calls with the same bound can deliver loans from different owners.
+
+A **virtual owner** introduced on reception names the selected actual owner even when the caller knows only its bound. Its identity stays fixed for the lifetime of that binding. A test such as `N1 is N2` can establish that two bindings denote the same actual owner on a particular path.
+
+The [scope of the existential binder](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) determines the reception. A binder outside a returned action opens once when receiving that action. A binder inside its invocation result opens on each success.
+
+[Result contract](../spec/ResultsAndCleanup.md#bounded-existential-owners) · [Owner identity tests](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
+
+#### Owner set parameter
+
+**Proposed kind.** In `∃[owner set S] proc`, S names a finite, nonempty set of possible actual owners. The prefix qualifies the operation. Omitting `∃` preserves the meaning. To **collect** S, take the union of the published bounds of the input readers whose results directly say `within S`. An exact owner contributes a singleton. The caller has no argument slot for S. In `-> [const owner N within S] ref const Tree in N`, one successful delivery selects one actual owner N in that set. Two deliveries can select different owners.
+
+An ordered pack of owner declarations would preserve binder positions, labels and per-role permissions. A set bound ignores order and repeated identities and confers no access or allocation authority. [Generic matching](../spec/Calls.md#owner-set-parameters) · [Existential owner binder](#existential-owner-binder)
 
 #### Structural and nominal regions
 
@@ -406,9 +450,17 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 [Callable views](../spec/Calls.md#callable-selection-and-storage) · [Stored fields](../spec/Storage.md#stored-fields) · [Effects composition](IdiomaticCoD.md#effects-composition)
 
+#### View kind, arg kind and passability
+
+In the [bind proposal](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
+
+**`arg P`** binds the complete contract of one formal parameter. **Passability** (`A -> P`) means that a fresh reception of A can supply P under the ordinary argument rules. In `∃[arg P, A -> P] action k:[P -> B]`, k's actual signature supplies P. For instance, a readable `ref UInt64 in N` can supply independent bits to one continuation and a readonly loan to another. Each use retains its own formal. [Parameter qualification](../spec/Calls.md#passability-at-an-action-parameter)
+
 #### Action composition
 
 **Composition** constructs a callable from other callables. The `monad` library prepares operands at construction. The composed operations run on invocation.
+
+**Action invocation** enters the selected receiver's `(())` method. Apply that boundary to each action separately. Preparing an operand or running a factory can have its own effects. Returning an action delivers the selection and leaves its invocation for a caller. The checker accounts for incoming requirements before execution. At run time each request uses the applicable binding. One installation can serve several calls.
 
 | Form | Operation |
 | --- | --- |
@@ -416,6 +468,7 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 | `f $ x`, `f \ x` | Bind the next argument and retain a callable for the remaining inputs. |
 | `g <$> a`, `a <&> g` | Map `g` over the result of ready action `a`. |
 | `a >>= k` | Pass the normal result of `a` to the next action `k`. |
+| `join(select)` | Construct a ready action. Each invocation calls `select` and, on success, invokes the returned action. |
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
 
@@ -751,6 +804,22 @@ A **compiler profile** is the set of forms and operations supported by a given c
 | [Owner](#owner) · [Swarm](#actor-go-process-and-swarm) · [`chan`](#chan-and-packet-region) | [Launch and message transfer](IdiomaticCoD.md#hand-work-to-a-child-or-send-a-packet) |
 
 ## Design and implementation context
+
+### Binders and equations
+
+A **binder** introduces a parameter in a scope. **α-renaming** changes its name and the uses it binds while preserving every binding. **α-equivalence** ignores such spelling differences. A **capture-avoiding substitution** applies a known assignment without letting an inner binder capture a free name in the replacement. For example, substituting U for X in `∀U. C(X,U)` gives `∀V. C(U,V)` with fresh V. The formulas here are discussion notation.
+
+**Matching** solves only for variables in a pattern against a given target. Matching `CrossComparable[?A,?B]` to `CrossComparable[Parcel,Limit]` finds the two types. **Substitution** then applies that answer wherever the parameters occur. **Unification** solves equations that may have **flexible metavariables** on either side. For an ordered pair, `(?A,Limit) = (Parcel,?B)` gives the same answer. A **rigid parameter** must remain arbitrary in the current check.
+
+For [implementation checking](#generic-calls-and-implementations), keep required owner roles L and R rigid. If the parcel uses S and the limit uses T, their uses establish the **binder correspondence** L ↔ S and R ↔ T. Adapting a private list T,S to public L,R requires a **binder permutation** of independent roles. Merely renaming the first binder keeps it first. Public positions and labels remain observable. With only S for both inputs, solving `?S = L` leaves `L = R` unjustified. A call can still supply the same owner twice.
+
+### Reduction and equality
+
+A **reduction** or **rewrite** takes a directed step under a stated rule. **Normalization** seeks a normal form under specified rules. **Conversion** in a calculus relates expressions by its equations, allowing steps in either direction. **Definitional equality** is the equality the system recognizes by definition. State which equations it admits. An ordinary argument conversion such as numeric widening has a separate meaning.
+
+In [ordering](../spec/libraries/Ordering.md#relations-between-the-four-heads), `CrossComparable[T,T] reduces to Comparable[T]` restricts a binary head to its **diagonal**. The head arity drops from two to one. Both sides have one distinct pattern variable. The left pattern is **non-left-linear** because T occurs twice. It tests identity and cannot force independent A and B equal. Reduction need not shrink an expression. The [acyclic graph of heads](../spec/Calls.md#knowhow-relations) gives a decreasing order along declared relations. Circular proofs through bodies or conditions require separate checks.
+
+When comparing models, name the expression being reduced. **Term β** substitutes an argument into a term. In [System F](https://www.cl.cam.ac.uk/teaching/1718/L28/01-lambda-notes.pdf#page=13), applying a polymorphic term to a type can also reduce to a term. **∀-elimination** types the application by instantiating its result type. In [System Fω](https://pauillac.inria.fr/~remy/mpri/cours-fomega.pdf#page=11), **type-operator β** reduces a type expression to a type expression. None of these analogies grants **η-equivalence** between a CoD callable and a forwarding wrapper. Check the receiver, effects, lifetimes and cleanup.
 
 ### Phases, facts and traversals
 

@@ -144,12 +144,61 @@ A client that wants the free name can select it alongside the type. A public fam
 ```cod
 using "./model.cod" { Node, score as rank }
 
-func client(n:const Node in O) -> UInt64 where [const owner O] {
+func client(n:const Node in O) -> UInt64 ∀[const owner O] {
     return rank(n)
 }
 ```
 
 If the client extends the free family, it must `import` that family. A named OO extension identifies the exact member family on its imported nominal receiver. A body that uses a private helper retains the interpretation in which that helper was bound. [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity)
+
+### Selecting a writer and a comparison
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A command-line tool compares a spelling with a token, then writes a prefix and a prepared message. Can its imports say which methods belong to which abstraction? The [v0.4.0 selector rules](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Modules.md#public-selectors) already group enum members. Use the [same shape for methods](../spec/Modules.md#selecting-method-families) while retaining each family's invocation rules.
+
+The tool uses the [text adapter and generic comparison](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types). A façade can offer the enriched head and its operation together, and require the writer family by name.
+
+```cod
+# cli.cod
+"""Compare command spellings and stream a diagnostic."""
+default { CrossComparable { cross_cmp }, Utf8StreamOut { writeUtf8 } }
+
+export from "./text_order.cod" CrossComparable { cross_cmp }
+export from "string" Utf8StreamOut { writeUtf8 }
+```
+
+```cod
+# Client
+using "./cli.cod"
+using "./comparison.cod" compare_pair
+using "string" StringBuilder
+
+val direct <- cross_cmp("--ru", Rune["--run"])
+val through_generic <- compare_pair("--ru", Rune["--run"])
+
+proc report(out:Utf8StreamOut in D, prefix:const String in S,
+            detail:const StringBuilder in T) -> void
+    ∀[owner D, const owner S, const owner T] {
+    out.writeUtf8(prefix)
+    out.writeUtf8(detail)
+}
+```
+
+Expect `LT` twice. The generic helper binds its operation in its definition and receives the implementation through the constraint. The direct call needs a lexical binding for the free name. The [writer](../spec/libraries/String.md#building-and-rendering) receives each piece synchronously and in order. With a recording writer, prefix `"flag "` and a builder containing `"--ru"`, expect the bytes of `"flag --ru"`. A readonly destination fails even when both overloads were selected.
+
+Replace only the first client selection in each row. Assume no other provider of the text comparison or of its free name.
+
+| Selection from the façade | Direct call | Generic call | Writer |
+| --- | --- | --- | --- |
+| `using "./cli.cod" { CrossComparable {..}, Utf8StreamOut }` | LT | LT | Both pieces |
+| `using "./cli.cod" { CrossComparable, Utf8StreamOut {..} }` | Missing bare name | LT | Both pieces |
+| `using "./cli.cod" { cross_cmp, Utf8StreamOut }` | LT | Missing evidence | Both pieces |
+| `using "./cli.cod" { CrossComparable { cross_cmp as compare_text }, Utf8StreamOut }` | LT after renaming the call to `compare_text` | LT | Both pieces |
+
+Now publish only the enriched head from the adapter. A wildcard can still select the head. The explicit `cross_cmp` request in the façade must fail, even if a different public helper has that spelling. A separate misspelling of `writeUtf8` should be reported in the same check. Conversely the author of the adapter can replace its two publication marks by a single local `export CrossComparable { cross_cmp }` with the same public entries.
+
+For an extension test, select the adapter with `import "./text_order.cod" CrossComparable { cross_cmp }`. An ordinary further overload of the imported free family has the same permission as with the flat import of both names. Change the verb to `using` and that extension loses permission. Importing just the head still permits fulfilling its requirements in an implementation block. Repeating a selection through the façade leaves the same implementation unique when its interpretation agrees.
+
+Flat selection remains useful when a client wants only the free family. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. These are design predictions. They require no change to the bundled libraries.
 
 ### Merging type-owned method families
 
@@ -170,14 +219,14 @@ export Threshold;
 
 # checks.cod
 import "./model.cod" Threshold;
-func (const Threshold in O).(())(n:u64) -> bool where [const owner O] {
+func (const Threshold in O).(())(n:u64) -> bool ∀[const owner O] {
     n >= self.minimum
 }
 export Threshold;
 
 # limits.cod
 import "./model.cod" Threshold;
-func (const Threshold in O).(())() -> u64 where [const owner O] {
+func (const Threshold in O).(())() -> u64 ∀[const owner O] {
     self.minimum
 }
 export Threshold;
@@ -185,7 +234,7 @@ export Threshold;
 # app.cod
 using  "./checks.cod" Threshold;
 import "./limits.cod" Threshold;
-func at_limit(t:const Threshold in O) -> bool where [const owner O] {
+func at_limit(t:const Threshold in O) -> bool ∀[const owner O] {
     t(t())
 }
 ```
@@ -232,15 +281,15 @@ Identity merging and helper interpretation remain independent of name lookup. Di
 ```cod
 # base.cod exports Scorable, Node, score and twice.
 # Node conforms to Scorable. The base score is deliberately broader.
-func score(x:Scorable in O) -> u64 where [owner O] { return 1u64; }
-func twice(x:Node in O) -> u64 where [owner O] {
+func score(x:Scorable in O) -> u64 ∀[owner O] { return 1u64; }
+func twice(x:Node in O) -> u64 ∀[owner O] {
     return score(x) + score(x);
 }
 
 # receiver.cod
 import "./base.cod" Node;
 import "./base.cod" twice;
-func score(x:Node in O) -> u64 where [owner O] { return 7u64; }
+func score(x:Node in O) -> u64 ∀[owner O] { return 7u64; }
 # For a Node n: local score(n) is 7; imported twice(n) is 2.
 # The local family has no source-identity connection merely from its spelling.
 ```
@@ -344,7 +393,7 @@ For example, a module can publish a symbolic variable and a symbolic procedure f
 default { var @sout, proc @flush }
 
 using "string" Utf8StreamOut
-default export ref symbol @sout:Utf8StreamOut in O where [owner O]
+default export ref symbol @sout:Utf8StreamOut in O ∀[owner O]
 default export proc symbol @flush() -> void
 ```
 
@@ -354,7 +403,7 @@ Use `var @name` for a symbolic variable resource and `proc @name` for a symbolic
 
 For `var` under `using`, apply the [same identity selection as `symbol from`](#selecting-a-symbolic-variable). A missing dynamic installation cannot make either declaration fail.
 
-A complete definition with an attached `export` already states the kind. For example, `export ref symbol @sout:Utf8StreamOut in O where [owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
+A complete definition with an attached `export` already states the kind. For example, `export ref symbol @sout:Utf8StreamOut in O ∀[owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
 
 A newline between a module path and an explicit selection is ordinary whitespace. Recognize a path-only directive at an unambiguous grammar boundary, with an explicit semicolon available for disambiguation. Preserve multiline named selectors and an ordinary identifier named `default` wherever the contextual declaration does not apply.
 

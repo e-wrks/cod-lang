@@ -1,5 +1,48 @@
 # Reading CoD source
 
+## Cap declarations and binders
+
+**Proposal for [action contracts](Calls.md#cap-declarations-and-parameters).** After an optional publication prefix, write `cap Name`, optionally `extends` and a nonempty comma-separated list of super-caps, then a braced member list. Separate entries with commas and allow a trailing comma. Retain `export cap Ordinary;` as the short empty declaration. This replaces the [earlier list spelling](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/spec/Calls.md#cap-declarations-and-parameters) in the proposal.
+
+```cod
+export val symbol @requestId:UInt64;
+export cap Clock { val @now:UInt64 }
+export cap Logging { proc @log(message:String) }
+export cap Service extends Clock, Logging {
+    using @requestId,
+    here @abort() -> ⊥,
+}
+export cap Monitor {
+    using @requestId,
+    using Clock::@now,
+    using Logging::@log,
+    using Service::@abort,
+}
+```
+
+Inside a cap, a [symbol declaration by kind](Calls.md#declaring-a-symbol-by-kind-or-by-type) omits `symbol`. Keep the kind and the complete contract. An entry `using @s` selects a visible free symbol and `using C::@s` selects an existing member. In a symbol position read `C::@s` as one qualified reference. In a module selector read `C { @s, @t }` or `C {..}` as a [cap member selection](Modules.md#selecting-cap-members). A selection introduces names. It installs no binding.
+
+In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
+
+Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
+
+## View and argument contract binders
+
+**Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
+
+```cod
+proc apply(action x:[-> A] with M in G,
+           ∃[arg P, A -> P] action k:[P -> B] with M in G)
+    -> B ∀[cap M, view A, view B, const owner G] {
+    view a:A := x()
+    return k(a)
+}
+```
+
+Accept `[arg P, A -> P] action k:…` and `∃[arg P, A -> P] action k:…` with the same meaning. Read `arg` contextually at the binder. Preserve ordinary identifier uses. The prefix qualifies this parameter only. The enclosing declaration supplies A, including when its clause follows the result. P binds the one formal contract in k's signature and is local to this qualification. It adds no explicit argument slot.
+
+In the prefix, `A -> P` requires passability. Inside the action signature, `P -> B` separates the input from the result. At a call, `where [UInt64 -> A]` supplies a named generic actual. Keep these readings determined by the enclosing syntax. [Formatter guidance](../docs/IdiomaticsGuideline.md#formatting-an-argument-contract)
+
 ## Expected enum members
 
 Resolve a bare expression name in ordinary lexical scope first. An existing binding must type-check. Ambiguity or inaccessibility is an error. If the name has no binding, a single independently established concrete enum value type E supplies its member table. A missing member is an error at the spelling in E. Aliases preserve the canonical member identity.
@@ -19,12 +62,22 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - `#` begins a line comment outside a literal. `//` is reserved for the fixed-width fraction syntax. A line break between tokens has the same grammatical role as horizontal whitespace. Inside a multiline string the line break is content.
 - Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions.
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
-- Use `where […]` for a declaration's binders and requirements and for an invocation's explicit generic arguments. The preceding declaration or call determines the role. A braced or unbracketed clause is invalid. [Declarations and calls](Calls.md#declaration-and-call-clauses)
+- Use `forall […]` or `∀[…]` for a declaration's binders and requirements. Use `where […]` for an invocation's explicit generic arguments. Each clause requires its own introducer and a nonempty bracketed list. [Declaration and call clauses](Calls.md#declaration-and-call-clauses)
+- **Proposed result prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. No new reserved word is needed.
+- **Proposed owner set kind.** Write `[owner set S] proc` or `∃[owner set S] proc`, and likewise for `func`. The [operation prefix](Calls.md#owner-set-parameters) contains a nonempty comma-separated list of `owner set` declarations. Read `set` contextually. Keep any publication prefix before this group and any `own` with the callable head. The group adds no call arguments. In an owner bound, `within S` uses a set and `within (S | U)` uses a union. The result prefix after `->` still binds actual owners.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
 
-After the closing bracket of a knowhow head, `reduces to` and `derives from` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
+After the closing bracket of a knowhow head, `reduces to` and `defaults via` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
+
+### Generic clause introducers
+
+Read the complete word `forall` contextually in the declaration clause position before `[`. In a name position it remains an ordinary identifier. After a result arrow, a type named `forall` can take its own type arguments. For example, `func forall(x:T) -> T forall [T] { return x }` names a function and declares T. In `forall(42) where [UInt64]` the first word names that function. In an expression using a table named forall, `forall[i]` is an indexed read. The token `∀` (U+2200) introduces the same clause. It has no operator family or precedence. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
+
+A bare bracket group never declares parameters in a generic clause position. Consume the result type with its own type arguments first. In `export const func dict[K,V].len() -> UInt64 [K,V]`, the result is written as `UInt64[K,V]`. Diagnose the invalid type application there. Replacing the space with a newline or comment preserves that parse. Never retry a failed type application as a declaration. Write `-> UInt64 ∀[K,V]` to declare the parameters. [Dictionary example](../design/DomainLanguageDesign.md#brackets-in-generic-type-heads)
+
+Reject `where` introducing a declaration and `forall` or `∀` introducing call arguments. Point to the misplaced introducer and suggest the correct form. Reject a missing introducer even where the brackets cannot extend a type. Retain later independent diagnostics. An empty, unbracketed or braced list is invalid. Braces around the body and default expressions retain their roles.
 
 ## Type literals
 
@@ -98,6 +151,8 @@ A double-quoted literal explicitly annotated with `Rune` denotes its single deco
 
 ## Symbolic tokens and operations
 
+**Proposed declaration marker.** Recognize `∃` (U+2203) as a separate token before the [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
+
 A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. Reject it as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
@@ -107,6 +162,7 @@ A symbolic token is the longest contiguous run of characters from `! $ % & * + -
 | `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
 | `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
+| `N1 is N2`, `N1 is not N2` (proposed) | With two owner names, compare the actual owners alone. The result supplies [branch facts](ResultsAndCleanup.md#receiving-and-testing-an-owner) under the same precedence and negation rules as reference identity. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
 | `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
@@ -158,7 +214,7 @@ infix left 500 (>>=)
 | 200 | `!>`, `<!`, `$>`, `<$` | One source and one consumer can attach to the same middle. [Pipeline endpoints](../design/ProducersAndTransformers.md#processor-composition-and-source-attachment) |
 | 300 | `\|>`, `<\|` | Forward groups left and reverse groups right. Parenthesize mixed directions. |
 | 500 | `>>=`, `<&>` | Left. `p >>= k <&> f` maps the result of the bind. |
-| 600 | `<\|>` | Left. Deferred Boolean disjunction. |
+| 600 | `<\|>` | Left. Deferred Boolean disjunction in v0.4.0. The [action trial](libraries/Monad.md#choice-and-sequencing-in-the-trial) keeps this fixity for Alternative. |
 | 700 | `<$>` | Left. Mapper first. |
 | 800 | `$` | Right. Bind the next formal to a value. |
 | 900 | `·` | Right. Compose unary stages. |
