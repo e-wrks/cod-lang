@@ -557,6 +557,45 @@ Two further edits distinguish checking the [receiver and its public contract](..
 
 On the installed checked booter the cap declarations stop at the first name. An older explicit-list control gives 230 and 1150, and the two audit results above when all lists and supplies agree. Removing the receiver's list while presenting an effect-free Scale under a nonempty list stops at the binding. Compare that outcome with the proposed subset check. Keep [the earlier nominal bind](#what-crossed-the-bind-in-the-private-trial) separate.
 
+**Private result.** The [checked booter at 4ed6c89](https://github.com/e-wrks/cod-seed/tree/4ed6c8999bf6a4f5c10a48b75309d996c349aab2/workloads/level-3/cap-admission#two-checks) ran the example verbatim. It gave 230 and 1150 and rejected the unused presentation to Ordinary after removal of the inner installation. The effect-free receiver qualified under both caps. Both audit variants gave the expected results. Keeping only the sample call requires no customer factor. Keeping the bill requires one even when the receiver returns a constant. The [nominal control](https://github.com/e-wrks/cod-seed/tree/4ed6c8999bf6a4f5c10a48b75309d996c349aab2/workloads/level-3/cap-admission#historical-comparison-and-measured-cost) with an ambient factor gave 1150 twice after the inner installation was removed.
+
+One diagnostic needs attention. Add an audit read to Scale but keep Pricing limited to factor. The price binding violates the ceiling. With both prints present, an uncovered startup use can hide the more specific error. Identify the binding, uncovered symbol and cap declaration even if there is a later call. The private trial rejected all these inputs. It covered local concrete caps, a single owner, a field and an ordinary formal, both for niladic actions returning UInt64.
+
+#### Can one helper keep both caps?
+
+The sample calls a price internally. An order clerk now wants to keep a quote while the sample switches to a cheaper price. The clerk also wants to pass the sample itself through the same helper. The proposed [cap parameter](../spec/Calls.md#cap-declarations-and-parameters) should let one body do both without calling its argument.
+
+```cod
+proc keep(action p:[-> UInt64] with M in G)
+    -> action[-> UInt64] with M in G ∀[cap M, const owner G] {
+    return p
+}
+```
+
+In [the caller above](#what-can-an-empty-cap-admit), keep the declarations through the construction of sample. Replace the rest of demo with these statements.
+
+```cod
+const ref replacement = make Scale in g { n <- 75:UInt64 }
+action cheap:[-> UInt64] with Pricing in g = replacement
+const ref other = make Sample in g { price = cheap }
+action quoted = keep(keep(price));
+sample.price = other.price;
+r.n <- 119:UInt64;
+action live = keep(sample.price);
+action test:[-> UInt64] with Ordinary in g = sample;
+action preview = keep(test);
+behave @print(preview());
+effect @factor <- 10:UInt64;
+behave @print(bill(quoted));
+behave @print(bill(live))
+```
+
+Expect **150, 1190, 750**. The preview calls Sample with a local factor of two after the field changes. The saved quote still selects r and reads its new price of 119. The fresh read selects the replacement at 75. The two bills require the customer's factor. Preview alone needs none. Reading sample.price before the field change in place of price should preserve all three answers. Moving just that field read past the write changes the middle answer to 750.
+
+Check the same body with M inferred as Ordinary and as Pricing. Give a third cap the same ceiling as Pricing and pass a selection established under that cap through keep. The [published identity](../spec/Calls.md#asserting-and-forwarding-a-cap) must still prevent using that result for a Pricing formal. Forwarding the selection creates an independent binding. It grants no permission to retarget the original slot, extend the receiver's lifetime or invoke without the required supplies.
+
+The [concrete private profile](https://github.com/e-wrks/cod-seed/tree/4ed6c8999bf6a4f5c10a48b75309d996c349aab2/workloads/level-3/cap-admission#where-the-compiler-checks-the-contract) stops at a cap parameter. There is an earlier independent limit. In the original demo, insert `action quoted = price` and bill quoted. Both an inferred and a written local binding stop, while reading sample.price into quoted works. The installed explicit-list control also permits one or two calls of a concrete identity helper in place of the failing local binding. Track this difference separately from solving for M.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
