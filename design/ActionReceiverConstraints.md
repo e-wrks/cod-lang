@@ -506,7 +506,56 @@ behave @print(second())
 
 Expect 22 and 52. Rebinding x leaves the receiver selected by first intact. Changing the prices through the original receivers to 11 and 19 before ordering should give 34 and 58. Stopping after preparing second needs no quantity. Invoking either plan needs it. A supply that ends before invocation cannot cover that call.
 
-The installed checker accepts the two plans with a fresh local binding or a write to r.item followed by a fresh read. It stops at the local rebind. The private inferred comparison accepts the rebind under an early supply but requires that supply even if x is never invoked. Separate the work of evaluating the right operand from the invocation requirements of the delivered action. For `x = chooseMarket()` the market reader runs immediately. Tier and quantity still belong to later steps. Check compatibility at the write even if the client stops there. See [callable selection](../spec/Calls.md#callable-selection-and-storage) and [incoming bindings](../spec/Calls.md#incoming-bindings-and-checked-departures).
+The installed checker accepts the two plans with a fresh local binding or a write to r.item followed by a fresh read. It stops at the local rebind. The [earlier inferred checker](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7833187604) required units at the rebind even for an unused result. The [private correction](https://github.com/e-wrks/cod-seed/tree/36220a437746507d400b0aa05ca649d2c154bd7f/workloads/level-3/action-rebinding#when-each-input-is-due) gives both pairs of answers above. A saved selection, the first plan, the second plan and a fresh invocation of x give 21, 22, 52 and 51 after leaving the replacement scope.
+
+In [the catalog test](https://github.com/e-wrks/cod-seed/tree/36220a437746507d400b0aa05ca649d2c154bd7f/workloads/level-3/action-rebinding#a-call-during-assignment), `x = chooseMarket()` runs the market reader immediately. The result needs tier to select a quote. Only calling the quote needs quantity. A failure during the market call or its cleanup leaves the previous selection intact. Giving the new quote a different requirement exposed a second error. An earlier build printed zero when that requirement went unsupplied. The correction rejects the call, including through join. See [callable selection](../spec/Calls.md#callable-selection-and-storage) and [incoming bindings](../spec/Calls.md#incoming-bindings-and-checked-departures).
+
+**Limit of inferring a mutable local.** Give [the two quotes different inputs](https://github.com/e-wrks/cod-seed/blob/36220a437746507d400b0aa05ca649d2c154bd7f/workloads/level-3/action-rebinding/clients.py#L251-L262), units and count. Even when the client calls first before the write and stops just after it, the inferred checker requires both. An independent read of r.item for first works with units alone. Binding an alias from x retains the extra demand. Revisit tracking individual writes when only x is available or the repeated reads become costly. Keep this loss of precision separate from a caller deliberately relying on a published ceiling.
+
+#### What can an empty cap admit?
+
+A customer wants a sample price and a later bill. The sample sets a factor of two. The bill uses the customer's current factor of ten. Both invoke the same stored price selection. The proposed [cap contract](../spec/Calls.md#head-prerequisites-and-implementation-environments) gives the sample an empty ceiling and the price one permitted input.
+
+```cod
+using symbol "std:io" @print
+val symbol @factor:UInt64;
+region Shop {}
+cap Ordinary;
+cap Pricing with (@factor);
+
+data Scale { n:UInt64 }
+const proc Scale.(())() -> UInt64 { return self.n * @factor }
+
+data Sample[owner G] { action price:[-> UInt64] with Pricing in G }
+proc (const Sample in G).(())() -> UInt64 ∀[const owner G] {
+    effect @factor <- 2:UInt64
+    return self.price()
+}
+
+proc bill(action price:[-> UInt64] with Pricing in G) -> UInt64 ∀[const owner G] {
+    return price()
+}
+proc demo() -> void {
+    own region g:Shop <- make region {}
+    const ref r = make Scale in g { n <- 115:UInt64 }
+    action price:[-> UInt64] with Pricing in g = r
+    const ref sample = make Sample in g { price = price }
+    effect @factor <- 10:UInt64
+    action test:[-> UInt64] with Ordinary in g = sample;
+    behave @print(test());
+    behave @print(bill(price))
+}
+demo();
+```
+
+Expect **230, then 1150**. No tracing operation occurs in either receiver. The customer's installation surrounds both binding and invocation of test. Remove only the installation inside Sample. That edit must fail admission to Ordinary even if the caller discards test. The caller's current installation can cover a call, but it cannot change which receivers qualify for Ordinary.
+
+Two further edits distinguish checking the [receiver and its public contract](../spec/Calls.md#asserting-and-forwarding-a-cap).
+
+* Let Scale return self.n. Its empty incoming set fits Pricing. Calling through bill still needs the published factor when only Pricing is known. Remove the customer's supply and keep the call to bill to expose this obligation.
+* Add a second symbol `@audit` to Pricing while leaving Scale unchanged. Sample must now discharge both requirements of its field to qualify for Ordinary. The caller must cover both for bill. Give Sample audit zero and the customer audit one. The answers stay 230 and 1150. Adding `+ @audit` to Scale then changes only the bill to 1151.
+
+On the installed checked booter the cap declarations stop at the first name. An older explicit-list control gives 230 and 1150, and the two audit results above when all lists and supplies agree. Removing the receiver's list while presenting an effect-free Scale under a nonempty list stops at the binding. Compare that outcome with the proposed subset check. Keep [the earlier nominal bind](#what-crossed-the-bind-in-the-private-trial) separate.
 
 ### Which choice can forward a result?
 
