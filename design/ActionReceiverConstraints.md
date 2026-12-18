@@ -775,7 +775,39 @@ The probe returns zero normally or requests rejection. A normal zero reaches the
 * Remove the installation in Attempt. The outstanding requirement prevents presentation as Ordinary even when unused and surrounded by a live handler. Present a fresh Attempt under Reader instead. With the outer installation active, the first rejection should leave demo immediately with 99.
 * Keep the two installations and check cleanup on the way out. An immediate trace inside a helper contributes its own requirements. Account for those separately when checking the [incoming ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments).
 
-An installed control with explicit lists and direct calls of test gave both expected sequences. The named tag records the field value on each entry. No intervening operation changes the field in this caller. Reading the field directly inside the handler is a separate execution limit. A snapshot would change the meaning if the field could change between installation and rejection.
+The [private booter](https://github.com/e-wrks/cod-seed/tree/7d6f2ab971e9192cc1b3c57954ea9ac09451af6f/workloads/level-3/cap-handler#native-comparison) ran this caller unchanged. Five call sites shared one `run`. The unused Ordinary presentation failed when Attempt omitted its installation, even under an ambient handler. Under a fresh Reader presentation the first miss instead left demo with 99. Inserting a call under a third installation gave 77 and then 99. An expired installation could not cover the later call.
+
+[Deferred prints](https://github.com/e-wrks/cod-seed/tree/7d6f2ab971e9192cc1b3c57954ea9ac09451af6f/workloads/level-3/cap-handler#cleanup-and-kinds-of-supply) show the order of completion. The child run, Attempt and the enclosing run printed `10 20 10` before each of 41, 1 and 43. The direct call of saved gave `10 99`. Three more Attempts around the original changed the first answer to 44. Only the innermost addition was skipped. Each enclosing Attempt received an ordinary result and added one.
+
+An [installed control](https://github.com/e-wrks/cod-seed/tree/7d6f2ab971e9192cc1b3c57954ea9ac09451af6f/workloads/level-3/cap-handler#installed-comparison) with explicit lists and direct calls of test gave both expected sequences. The named tag records the field value on each entry. No intervening operation changes the field in this caller. Reading the field directly inside the handler is a separate execution limit. A snapshot would change the meaning if the field could change between installation and rejection.
+
+#### Does handler order matter?
+
+Suppose Probe now reads `@token` and requests rejection on nine. Both calls below provide everything Probe needs. Can the order of the two wrappers be chosen on that basis alone?
+
+```cod
+cap Reader with (@token, @reject);
+cap NeedsToken with (@token);
+cap CanReject with (@reject);
+
+proc feed(action p:[-> UInt64] with M in G, v:UInt64) -> UInt64 ∀[cap M, const owner G] {
+    effect @token <- v;
+    return run(p) + 10:UInt64
+}
+proc guard(action p:[-> UInt64] with M in G) -> UInt64 ∀[cap M, const owner G] {
+    effect @reject = () => { return 41:UInt64 };
+    return run(p) + 1:UInt64
+}
+```
+
+In the [complete caller](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7837938026), `caught` applies guard to the saved Reader and still needs the token. The other action, `fed`, applies feed to that same Reader with a stored token and still needs a rejection destination. Use the same value for the stored token and `v`.
+
+| Call | Token zero | Token nine | Where execution continues on rejection |
+| --- | ---: | ---: | --- |
+| `feed(caught,v)` | 11 | 51 | The inner guard returns 41 to feed, which adds ten. |
+| `guard(fed)` | 11 | 41 | The outer guard returns 41 to its caller. Both additions are skipped. |
+
+The installed control with earlier explicit lists gave these answers. Replace ten by zero. Both misses now give 41, yet cleanup still runs first in guard for the first call and first in feed for the second. A ceiling tells the caller which supplies must be available. It cannot justify exchanging the wrappers. Check each receiver against its own declared cap even when the final caller supplies both symbols.
 
 ### Which choice can forward a result?
 
