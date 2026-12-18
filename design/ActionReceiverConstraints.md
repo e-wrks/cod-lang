@@ -719,7 +719,63 @@ No customer quantity is installed. Estimate installs three units around its firs
 
 Remove just one local installation. The presentation as Ordinary must now fail even when the customer has installed eleven and never calls test. Present a fresh Estimate as Price instead, keeping the eleven at invocation. With the first supply missing the totals should be 270 and 426. With the second missing they should be 248 and 392. The choice of which call lost its installation is observable.
 
-The installed explicit-list control produced these totals by calling test directly. Passing the empty-list selection to a separate helper stopped at generic instantiation. The proposed generic reentry still needs verification. These checks concern invocation on a finite receiver graph in one owner. They give no termination or depth guarantee.
+The installed explicit-list control produced these totals by calling test directly. Passing the empty-list selection to a separate helper stopped at generic instantiation. The [private invocation compiler](https://github.com/e-wrks/cod-seed/tree/c1e6ed7fc4eeea19fb7e708268f7e448a9dc2a99/workloads/level-3/cap-reentry#native-result-on-216b763) ran both proposed callers unchanged. It needed no additional patch for reentry. A depth-two estimate entered charge eleven times. Removing either supply prevented the unused Ordinary presentation. A fresh Price presentation still required a customer quantity when invoked through charge, even with both local supplies present.
+
+**What the caller shares.** Put the previous cart head in both fields of each new Bundle. Each iteration allocates one receiver. Each invocation still calls both children. Each layer doubles the product visits per invoice. At depth seven, the two invoice calls in one estimate reached the product 256 times and gave a total of 5,292 before the price edit and 9,828 afterwards. See the [cost comparison](https://github.com/e-wrks/cod-seed/tree/c1e6ed7fc4eeea19fb7e708268f7e448a9dc2a99/workloads/level-3/cap-reentry#reuse-and-measured-cost). The shared selection can observe different supplies on its two visits. These finite tests establish no general stack or termination guarantee.
+
+#### Which activation receives a rejection?
+
+A value symbol lets a child read a quantity. A [bottom-returning here symbol](../spec/Calls.md#bottom-returning-here-symbols) lets it leave the supplying activation with a result. Does a single call helper preserve the active destination on a nested call and restore the caller's destination on exit? Try this proposed client.
+
+```cod
+using symbol "std:io" @print
+here symbol @reject() -> ⊥;
+region Grammar {}
+cap Reader with (@reject);
+cap Ordinary;
+
+data Probe { miss:bool }
+const proc Probe.(())() -> UInt64 {
+    if (self.miss) { behave @reject() }
+    return 0:UInt64
+}
+proc run(action p:[-> UInt64] with M in G) -> UInt64 ∀[cap M, const owner G] {
+    return p()
+}
+data Attempt[owner G] {
+    action step:[-> UInt64] with Reader in G,
+    tag:UInt64,
+}
+proc (const Attempt in G).(())() -> UInt64 ∀[const owner G] {
+    val tag <- self.tag;
+    effect @reject = () => { return tag };
+    return run(self.step) + 1:UInt64
+}
+proc demo() -> UInt64 {
+    own region g:Grammar <- make region {};
+    const ref r = make Probe in g { miss <- true };
+    action saved:[-> UInt64] with Reader in g = r;
+    const ref a = make Attempt in g { step = saved; tag <- 41:UInt64 };
+    action test:[-> UInt64] with Ordinary in g = a;
+    effect @reject = () => { return 99:UInt64 };
+    behave @print(run(test));
+    r.miss <- false;
+    behave @print(run(test));
+    a.tag <- 43:UInt64;
+    r.miss <- true;
+    behave @print(run(test));
+    return run(saved) + 1:UInt64
+}
+behave @print(demo());
+```
+
+The probe returns zero normally or requests rejection. A normal zero reaches the addition and gives one. Rejection returns directly from the current Attempt invocation and skips that addition. The subsequent call of saved bypasses Attempt, so the restored installation returns from demo and skips its addition. Expect **41, 1, 43, 99**. No installation exists when saved and test are constructed.
+
+* Remove the outer installation and replace the last call with `return 7:UInt64`. Expect 41, 1, 43, 7. Restore the call without its installation. Reject even if Probe always returns zero. Its Reader contract still permits rejection.
+* Remove the installation in Attempt. The outstanding requirement prevents presentation as Ordinary even when unused and surrounded by a live handler. Present a fresh Attempt under Reader instead. With the outer installation active, the first rejection should leave demo immediately with 99.
+* Keep the two installations and check cleanup on the way out. An immediate trace inside a helper contributes its own requirements. Account for those separately when checking the [incoming ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments).
+
+An installed control with explicit lists and direct calls of test gave both expected sequences. The named tag records the field value on each entry. No intervening operation changes the field in this caller. Reading the field directly inside the handler is a separate execution limit. A snapshot would change the meaning if the field could change between installation and rejection.
 
 ### Which choice can forward a result?
 
