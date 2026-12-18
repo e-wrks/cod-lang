@@ -807,7 +807,72 @@ In the [complete caller](https://github.com/e-wrks/cod-lang/issues/77#issuecomme
 | `feed(caught,v)` | 11 | 51 | The inner guard returns 41 to feed, which adds ten. |
 | `guard(fed)` | 11 | 41 | The outer guard returns 41 to its caller. Both additions are skipped. |
 
-The installed control with earlier explicit lists gave these answers. Replace ten by zero. Both misses now give 41, yet cleanup still runs first in guard for the first call and first in feed for the second. A ceiling tells the caller which supplies must be available. It cannot justify exchanging the wrappers. Check each receiver against its own declared cap even when the final caller supplies both symbols.
+The [private generic caller](https://github.com/e-wrks/cod-seed/tree/a2499c01953e3f646fa9a67876f66f202e4d7102/workloads/level-3/handler-order#what-ran-on-the-private-booter) and the earlier explicit lists gave these answers. Each missing inner installation rejected the corresponding unused presentation even under both ambient supplies. An outer omission allowed construction and failed on use. Replacing ten by zero made both answers 41. The [cleanup order](https://github.com/e-wrks/cod-seed/tree/a2499c01953e3f646fa9a67876f66f202e4d7102/workloads/level-3/handler-order#equal-answers-still-expose-the-order) still differed.
+
+Watch the token during the exit. Install five around the calls and let feed install nine. Print `40:UInt64 + @token` in the rejection body, defer printing `20:UInt64 + @token` in guard and defer printing 30 in feed. Include the trace requirements in the marked contracts.
+
+| Outer call | Rejection body | First cleanup | Second cleanup | Answer |
+| --- | ---: | --- | --- | ---: |
+| feed | 49 | guard sees nine and prints 29 | feed prints 30 | 51 |
+| guard | 49 | feed prints 30 and restores five on exit | guard sees five and prints 25 | 41 |
+
+Both rejection bodies run with nine. The extra reads in the outer guard need a token that survives feed. Omitting five leaves only the first call covered. A cap ceiling describes the supplies owed at a call. It cannot justify exchanging the wrappers.
+
+#### Which token reaches the fallback?
+
+Let the failed probe report the offending token. A replacement action reads the current token. Report both numbers in one result. Here is a proposed caller with the callback supplied by demo, which stays live across the [explicit transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer).
+
+```cod
+using symbol "std:io" @print
+here symbol @reject(site:UInt64) -> ⊥;
+val symbol @token:UInt64;
+region Grammar {}
+cap Reader with (@token, @reject);
+cap NeedsToken with (@token);
+
+data Probe {}
+const proc Probe.(())() -> UInt64 {
+    if (@token == 9:UInt64) { behave @reject(@token) }
+    return @token
+}
+
+data Replacement {}
+const proc Replacement.(())() -> UInt64 { return @token }
+
+proc recover(action q:[-> UInt64] with N in F, at:UInt64) -> UInt64 ∀[cap N, const owner F] {
+    behave @print(30:UInt64);
+    return at * 100:UInt64 + q()
+}
+proc attempt(here nextStep(at:UInt64) -> UInt64, action p:[-> UInt64] with M in G, v:UInt64) -> UInt64 ∀[cap M, const owner G] {
+    effect @token <- v;
+    effect @reject = (at) => { effect return nextStep(at) };
+    defer { behave @print(20:UInt64 + @token) }
+    return p()
+}
+
+proc demo() -> void {
+    own region g:Grammar <- make region {};
+    const ref r = make Probe in g {};
+    action saved:[-> UInt64] with Reader in g = r;
+    const ref b = make Replacement in g {};
+    action other:[-> UInt64] with NeedsToken in g = b;
+    effect @token <- 5:UInt64;
+    behave @print(attempt((pos) => {{ return recover(other,pos) }},saved,0:UInt64));
+    behave @print(attempt((pos) => {{ return recover(other,pos) }},saved,9:UInt64))
+}
+demo();
+```
+
+Constructing the two actions invokes neither. Zero returns normally and gives `20 0`. On nine, the argument `at` has already been prepared when cleanup starts. Marker 29 comes from attempt. Marker 30 comes from recover just before invoking the replacement.
+
+| Body of the installed handler | Miss trace | Which token the replacement reads |
+| --- | --- | --- |
+| `return nextStep(at)` | `30 29 909` | Nine, while attempt is active. The result bits are saved before cleanup. |
+| `effect return nextStep(at)` | `29 30 905` | Five, restored before entry. The prepared nine still reaches the callback. |
+
+An installed comparison with earlier explicit lists gave both traces. Let the deferred block return 42 after printing 29 on a miss. Both answers become 42, but only ordinary return prints 30. Cleanup replaces the pending transfer before the replacement can run.
+
+Check the [supply at invocation](../spec/Calls.md#incoming-bindings-and-checked-departures). Remove the outer five. Transfer must reject because the local nine expires. Under ordinary return every call of `nextStep` here is covered by the local installation. The installed checker rejects both forms, even with a single direct token read in a smaller synchronous callback. Keep this precision question separate from the lifetime check on the transferred callback.
 
 ### Which choice can forward a result?
 
