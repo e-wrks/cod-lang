@@ -625,6 +625,58 @@ At a call of choose, both action arguments must establish the same cap and actua
 
 Run the selector once under each policy and save both results. Restore the sample's original field. Change the original price to 119 and the replacement to 83. The replacement method subtracts three before multiplying. Under factor ten, expect **1190 and 800**. Rereading the restored field gives 1190 twice. Losing the discount method while retaining its receiver would give 830 for the second bill. The installed explicit-list version gives 1190 and 800. It checks the execution order but cannot establish nominal cap agreement.
 
+**Private result.** The [two-offer comparison](https://github.com/e-wrks/cod-seed/tree/c5b4b2bcf47a0f6ad924d95e0738753eae705f95/workloads/level-3/cap-agreement#what-the-two-procedures-check) ran both procedures unchanged. It gave 238 for the restored sample, then 1190 and 800. At factor two the same choices in reverse order gave 160 and 238. The selector reads the policy while choose's installation is live. The receipt retains its own pricing requirement.
+
+With independent N or H on fresh, the inner call rejected even with no client or identical actuals. Keep the independent declarations and pass `selectQuote(old,old)`. That works even when fresh actually has another cap or owner. Using fresh again in either argument restores the corresponding disagreement. This isolates the equality required by the application. The wrapper itself can accept independent inputs. The [private compiler](https://github.com/e-wrks/cod-seed/tree/c5b4b2bcf47a0f6ad924d95e0738753eae705f95/workloads/level-3/cap-agreement#compiler-evidence) also forwarded an abstract cap through the one-argument helper. Invoking the action under that abstract cap still stopped.
+
+#### What must a generic caller supply?
+
+An order has two charges. The first call installs the item quantity. The second installs the number of boxes. The library knows the invocation signature of both actions. Each cap determines what its call may need. Try this proposed client under the [invocation rule](../spec/Calls.md#head-prerequisites-and-implementation-environments).
+
+```cod
+using symbol "std:io" @print
+val symbol @units:UInt64;
+val symbol @boxes:UInt64;
+region Shop {}
+cap Items with (@units);
+cap Freight with (@boxes);
+
+data Product { rate:UInt64 }
+const proc Product.(())() -> UInt64 { return self.rate * @units }
+data Parcel { rate:UInt64 }
+const proc Parcel.(())() -> UInt64 { return self.rate * @boxes }
+
+proc charge(action p:[-> UInt64] with M in G) -> UInt64 ∀[cap M, const owner G] {
+    return p()
+}
+proc order(action goods:[-> UInt64] with A in G, action shipping:[-> UInt64] with B in G)
+    -> UInt64 ∀[cap A, cap B, const owner G] {
+    val subtotal <- 0:UInt64;
+    {{
+        effect @units <- 2:UInt64;
+        subtotal <- charge(goods)
+    }};
+    {{
+        effect @boxes <- 3:UInt64;
+        subtotal <- subtotal + charge(shipping)
+    }};
+    return subtotal
+}
+```
+
+Use an item rate of 7 and a parcel rate of 11. Bind item under Items and box under Freight in one owner. When needed, the customer supplies five units and four boxes. Each row can be checked as a separate caller.
+
+| Arguments to order | First call | Second call | Required from customer | Total |
+| --- | ---: | ---: | --- | ---: |
+| item, box | 7 × 2 | 11 × 3 | Neither | 47 |
+| box, item | 11 × 4 | 7 × 5 | Both | 79 |
+| item, item | 7 × 2 | 7 × 5 | Units | 49 |
+| box, box | 11 × 4 | 11 × 3 | Boxes | 77 |
+
+The first two rows use the same caps and the same local installations. Pooling either set before matching the individual calls loses the difference. In the third row both calls use Items. The installation in the first full scope has expired by the second call. The customer still owes units there.
+
+In an installed explicit-list comparison, separate concrete helpers for the item and parcel and a matching order declaration for each row gave the table above. Returning just the two rates while keeping the lists gave 18, 18, 14 and 22. The same nine of sixteen supply combinations passed in both versions. A missing supply rejected even when the receiver did no symbol read. The generic version asks for the same outcomes with one definition of charge and one of order.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.

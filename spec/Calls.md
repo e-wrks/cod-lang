@@ -144,6 +144,8 @@ A [knowhow head](#knowhow-constraints-and-free-operations) can require other imp
 * **At construction.** Check evaluation of operands, factories and any immediate invocations. Constructing or storing an action alone neither incurs its later invocation requirements nor captures or installs any handler.
 * **At invocation.** When only the cap ceiling is available, account for the entire published ceiling, even for a particular effect-free actual. Discharge supplies guaranteed around that use. Resolve active bindings at invocation. An installation that ends before [tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) cannot supply the transferred call. Outward rejection after restoration needs its own supply. Preserve cleanup, checked departures and family-wide checking.
 
+**Invocation through a cap parameter.** If p is known only as an action with cap parameter M, calling p contributes the ceiling of M at that use. Through a generic call, substitute the established cap for M. If it is still a parameter of the enclosing declaration, the obligation remains conditional on that parameter. Account for the supplies guaranteed at each invocation before combining outstanding requirements under the family rule. Two uses of the same cap can have different local supplies. Forwarding p alone contributes no invocation of p. See [the two-charge order](../design/ActionReceiverConstraints.md#what-must-a-generic-caller-supply).
+
 [Admission and invocation examples](../design/ActionReceiverConstraints.md#who-supplies-the-environment)
 
 ## Declaration and call clauses
