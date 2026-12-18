@@ -26,16 +26,19 @@ default export knowhow CrossEq[A,B] {
 }
 ```
 
-The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The free families `cmp`, `cross_cmp` and `cross_eq` retain distinct identities. The [relations below](#relations-between-the-four-heads) determine which operation supplies a call when the operand types coincide.
+The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The selected names `cmp`, `cross_cmp` and `cross_eq` denote `Comparable::cmp`, `CrossComparable::cross_cmp` and `CrossEq::cross_eq` respectively under the [operation identity proposal](../Calls.md#knowhow-operation-identity-and-calls). The [relations below](#relations-between-the-four-heads) determine which operation supplies a call when the operand types coincide.
 
 ## Same-type equality
 
 `cod/operators` publishes the standard `Eq` head and its operation. The requirement uses the existing `(==)` family and fixity. Selecting `ordering` alone introduces no `Eq` name.
 
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** [Share the existing family](../Calls.md#sharing-an-operation-by-using) explicitly. Keep the bodyless signature to state which overload the head requires. The `using` and this signature describe one requirement. A new mixed-type overload leaves it unchanged. Omitting the `using` would declare an independent `Eq::(==)` family. A fixity declaration alone cannot establish the sharing.
+
 ```cod
 infix left 1200 (==)
 
 export knowhow Eq[T] {
+    using (==)
     export proc (==)(a:const T in L, b:const T in R) -> bool
         ∀[const owner L, const owner R]
 }
@@ -106,7 +109,7 @@ For a direct `cross_eq(a,b)` or a constraint `CrossEq[A,B]`, first test the actu
 
 The derived operation preserves the comparison's callable kind, owner requirements and effects. A `func` caller can use a function comparison. A procedure comparison requires a context that admits procedure calls.
 
-A generic body with a resolved `CrossEq[A,B]` constraint uses and forwards that choice, including the particular comparison when derived. Otherwise apply the [resolution order](../Calls.md#knowhow-relations) after substitution. For distinct types, the fallback reuses any comparison already selected for `CrossComparable[A,B]`. When both arguments denote T, the two constraints reduce to `Eq[T]` and `Comparable[T]` respectively. An applicable ordinary `Eq[T]` implementation still takes priority over the fallback. Nested calls do not search again for an implementation already supplied. A bare `cross_eq` call still needs the free family in the body's definition world. [Selecting the head and operation](../Modules.md#selecting-knowhow-implementations)
+A generic body with a resolved `CrossEq[A,B]` constraint uses and forwards that choice, including the particular comparison when derived. Otherwise apply the [resolution order](../Calls.md#knowhow-relations) after substitution. For distinct types, the fallback reuses any comparison already selected for `CrossComparable[A,B]`. When both arguments denote T, the two constraints reduce to `Eq[T]` and `Comparable[T]` respectively. An applicable ordinary `Eq[T]` implementation still takes priority over the fallback. Nested calls do not search again for an implementation already supplied. A bare `cross_eq` call still needs the selected operation family in the body's definition world. [Selecting the head and operation](../Modules.md#selecting-knowhow-implementations)
 
 A nominal brand can inherit implementations for mixed pairs by [brand substitution](../Calls.md#deriving-knowhow-for-a-nominal-brand). For `type Code =: String`, a selected `CrossEq[Code,String]` can compare a Code to raw text. Two Code operands always request `Eq[Code]`. A generic text adapter with second parameter `R <: Iterable[Rune]` still works for Code and a Rune array.
 

@@ -217,7 +217,7 @@ Use the parsed declaration to identify the bracket. Leave result binders, `actio
 
 Put `export` directly before each public definition. For a default entry write `default export`
 in that order. Keep the mark with the definition, after its doclet and before any `own`.
-Apply this independently to a `knowhow` head and each public free operation inside the block.
+Apply this independently to a `knowhow` head and each published operation inside the block.
 For an overload family, put the prefix on its first declaration. It marks the whole family.
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
@@ -226,7 +226,7 @@ In the [method selector proposal](../spec/Modules.md#selecting-method-families),
 method with its declaring type or head when the client depends on that relationship.
 For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
 visible in one selection. Keep a flat `using "./text_order.cod" cross_cmp` for a client
-that needs only the free operation. Prefer a named member when a missing publication
+that needs only the operation. Prefer a named member when a missing publication
 should be diagnosed at the selection. [Writer and comparison](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
 
 Use the following layout for every `__modu__.cod`. Apply it also to an ordinary `.cod` file

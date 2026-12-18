@@ -53,17 +53,17 @@ publish chosen names. An exported alias preserves the defining identity.
 
 | Form | Meaning |
 | --- | --- |
-| `export CrossComparable { cross_cmp }` | Publish the locally bound head and its associated free family. Existing declaration prefixes still apply independently. |
+| `export CrossComparable { cross_cmp }` | Publish the locally bound head and its associated operation family. Existing declaration prefixes still apply independently. |
 | `default { Utf8StreamOut { writeUtf8 }, CrossComparable {..} }` | Select the public type and named member, the public head and all its publicly selectable operations by default. |
 | `using "string" Utf8StreamOut { writeUtf8 }` | Use the published type view and check that it supplies the named family. Retain the source interpretation. |
 | `import "./text_order.cod" CrossComparable { cross_cmp }` | Import both entries with the permissions of an explicit import of each. |
 | `export import "./text_order.cod" CrossComparable {..}` | Import and publish that selection in the receiving interpretation. |
 | `export from "./text_order.cod" CrossComparable { cross_cmp }` | Publish that source selection directly. Introduce no local binding or extension permission. |
 
-The same forms apply to either qualifier, including a nested selection in a group. Resolve the qualifier first. For a local `export`, use its associated families eligible for publication there. At a source boundary and in a default group, use the corresponding public table and its public spellings. An exported head can describe a requirement whose free name was never published. Omit such a name from a public wildcard and reject a request for it by name. An unrelated public homonym cannot fill that slot. A wildcard selects only entries of the qualifier. Module `{..}` still ranges over the module.
+The same forms apply to either qualifier, including a nested selection in a group. Resolve the qualifier first. For a local `export`, use its associated families eligible for publication there. At a source boundary and in a default group, use the corresponding public table and its public spellings. An exported head can describe a requirement whose operation name was never published. Omit such a name from a public wildcard and reject a request for it by name. An unrelated public homonym cannot fill that slot. A wildcard selects only entries of the qualifier. Module `{..}` still ranges over the module.
 
 * **Abstract type.** Check the public named instance and type-qualified families carried by its view, including inherited members. Selecting a name retains the corresponding families with their original call forms. Keep all behavior already carried by the type. A list cannot hide another required member, turn a bodyless requirement into a definition or create a bare free function. Renaming the type changes its qualifier spelling. Method selection leaves the declared member names intact. [Named dispatch](Calls.md#named-instance-dispatch) · [Type-qualified calls](Calls.md#type-qualified-methods)
-* **Knowhow.** Use the canonical free families declared by the head, including the operations of its selected implementations. Bind the selected names for ordinary bare calls. A free family can use its ordinary alias, as in `CrossComparable { cross_cmp as compare_text }`. The head alone continues to bring in no bare operation. The operation alone continues to supply no head. Keep [implementation permission inside a block](#selecting-knowhow-implementations) separate from permission to extend a free family outside it.
+* **Knowhow.** Use the [canonical operation family](Calls.md#knowhow-operation-identity-and-calls) under its declaring head or the original identity of an explicitly shared family. Bind selected short names for bare calls. A client can write `CrossComparable { cross_cmp as compare_text }`. Importing a head and importing an operation grant [different permissions](#selecting-knowhow-implementations).
 
 Preserve [family identity](#visibility-and-family-identity) and the verb's ordinary permissions through expansion. A repeated path to the same family in an equivalent interpretation contributes once. Distinct declarations keep their identities. Apply ordinary collision rules to the names actually bound. Report a missing, inaccessible or unrelated member at its selector, identify the qualifier and show the canonical origin alongside a renamed spelling. Continue checking independent entries and calls. [Two clients and a façade](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
 
@@ -197,7 +197,11 @@ A type-level product kind can declare a field of kind `Type` and a prefix projec
 
 ## Selecting knowhow implementations
 
-The [proposed method selector](#selecting-method-families) groups the entries described below. Grouping preserves their separate publication and implementation checks.
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** The [method selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
+
+A method name declared inside a head belongs to that head. Two heads may publish `cmp` independently. Keep both qualified entries. An unqualified selection of `cmp` requires a unique published family. Selecting only `ByWeight` and `ByVolume` permits their public `ByWeight::cmp` and `ByVolume::cmp` without binding either short name. A grouped list, default or wildcard that would bind both distinct families under one short name conflicts. Cite the two defining heads and suggest qualification or distinct aliases before overload resolution. Preserve both the written spelling and the canonical qualified origin through renamed re-exports. Check later independent errors.
+
+A [head-body `using`](Calls.md#sharing-an-operation-by-using) records a shared operation requirement. A module-level `using` selects names and their source interpretation. Neither grants extension permission. A head alias retains the original operations. Two aliases of the same operation in equivalent interpretations denote one family. Preserve different permitted interpretations in the fused program.
 
 A [knowhow declaration or implementation block](Calls.md#knowhow-constraints-and-free-operations)
 accepts an optional `export` or `default export` immediately before `knowhow`. Each required
@@ -208,32 +212,38 @@ names separately and, for `default export`, adding them to a default group.
 | Marked site | Public entry | What a client selecting just that entry receives |
 | --- | --- | --- |
 | `knowhow CrossComparable[A,B]` | `CrossComparable` | The constraint and its required signatures. |
-| Its `proc cross_cmp(…)` requirement | `cross_cmp` | The free family for a bare call. A bodyless requirement supplies no implementation. |
+| Its `proc cross_cmp(…)` requirement | `cross_cmp` | The operation family for a bare call. A bodyless requirement supplies no implementation. |
 | `knowhow CrossComparable[String,R]` implementing that head | `CrossComparable` | The enriched head, including the implementation for applicable constrained calls. |
-| Its `func cross_cmp(…)` implementation | `cross_cmp` | The free family with its selected implementation for direct calls. |
+| Its `func cross_cmp(…)` implementation | `cross_cmp` | The operation family with its selected implementation for direct calls. |
 
-Selecting the head alone introduces no bare operation name. Selecting only the free family
+Selecting the head alone introduces no bare operation name. Selecting only the operation
 supplies no head for a client's generic constraint. For example, the
 [ordering vocabulary](libraries/Ordering.md#public-module) publishes both. A CLI adapter
 can publish only `cross_cmp`. A client of that adapter can call
 `cross_cmp("--ru", Rune["--run"])` but needs a selected enriched head to satisfy a generic
 `CrossComparable[String,array[Rune]]` demand.
 
-An `import` of a head authorizes fulfilling its listed operations inside the block.
-Each fulfilled family is bound in the implementing module. Writing a prefix grants no
+An `import` of a head authorizes implementing its own requirements inside the block.
+Resolve definitions against the head's slots even when another head has a homonym.
+An explicit import of an operation family retains the ordinary permission for a
+standalone overload, subject to the source family's rules. Such an overload cannot
+by itself establish a knowhow implementation. A shared requirement confers no
+additional permission to define a body on its source family. An [explicit requirement](Calls.md#sharing-an-operation-by-using)
+for a free family defined alongside its head retains the head’s existing in-block permission.
+The head provides qualified lookup in the implementing module. Writing a prefix grants no
 extension permission. The block must implement every requirement, even when it publishes
-only one free family. A head carries the module's selected interpretation as a whole,
+only one operation family. A head carries the module's selected interpretation as a whole,
 even when a mark appears on just one of several implementation blocks. A dependency's
 private import contributes nothing to an unrelated client.
 
-A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated free family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.
+A renamed re-export of the enriched head carries the same contract and implementation. Renaming the associated operation family preserves its identity too. For example a façade can publish `export import "./text_order.cod" cross_cmp as compare_text`; clients selecting the façade's enriched head and `compare_text` may use the new spelling. The contract checks the canonical family identity. Competing implementations brought into one interpretation obey the [knowhow selection rules](Calls.md#knowhow-constraints-and-free-operations). Separate clients can select different interpretations.
 
 For [same-type equality](libraries/Ordering.md#same-type-equality), an import of `Eq` from `cod/operators` authorizes the `(==)` implementation inside the block. Export the enriched head for generic clients and the operator for direct calls. An ordinary standalone overload remains callable under its own selection. Selecting only that overload cannot discharge an `Eq[T]` constraint.
 
 A selected `Comparable` head can supply the comparison for derived `Eq` without bringing the name `cmp` into scope. A direct comparison through `(==)` needs the operator family. Selecting only `cmp` provides no comparison head for derivation.
 
 For [cross-type equality](libraries/Ordering.md#cross-type-equality), a client can select the
-text adapter's `CrossComparable` head and the free operation `cross_eq` from `ordering`.
+text adapter's `CrossComparable` head and the operation `cross_eq` from `ordering`.
 The head supplies the comparison without introducing the bare name `cross_cmp`. Selecting
 only the adapter's `cross_cmp` allows a direct comparison but supplies no comparison head
 for the derivation. The same distinction holds through a re-export.
@@ -244,6 +254,6 @@ Declare [`reduces to` and `defaults via`](Calls.md#knowhow-relations) in the mod
 
 Every selection of the head or of a required operation carries the corresponding rules, including through aliases and re-exports. Repeated paths to one rule coalesce. Bind mappings by the requirement identities of the two heads. Resolve the free names in a derivation body in the defining module, selecting the required operation families there as usual.
 
-For a bare call the caller needs the left operation. For a constraint the client needs the head through the ordinary selection or forwarding rules. Resolve the right requirement in the same selected interpretation as the demand, using its canonical identity. A rule grants neither a bare name on the right nor access to any private implementation. Selecting only a free operation on the right cannot satisfy its head. A caller can supply a selected head under an alias without importing its bare operations.
+For a bare call the caller needs the left operation. For a constraint the client needs the head through the ordinary selection or forwarding rules. Resolve the right requirement in the same selected interpretation as the demand, using its canonical identity. A rule grants neither a bare name on the right nor access to any private implementation. Selecting only an operation on the right cannot satisfy its head. A caller can supply a selected head under an alias without importing its bare operations.
 
 For example, `cross_eq` from `ordering` can use a selected `Eq[Code]` on two values of Code. The caller need not select `(==)`. Conversely, a standalone `(==)` overload alone cannot supply the required `Eq[Code]`. The four [ordering rules](libraries/Ordering.md#relations-between-the-four-heads) are ordinary library declarations.

@@ -129,6 +129,8 @@ A **method family** groups callable methods under one identity. Its visible meth
 
 For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance dispatch](../spec/Calls.md#named-instance-dispatch)
 
+In the [knowhow proposal](../spec/Calls.md#knowhow-operation-identity-and-calls), a **knowhow operation** is a receiverless method family declared by a head or explicitly shared with another head or a free family. The **declaring head** contributes to the identity of a fresh family. A **short name** such as `cmp` can denote `ByWeight::cmp`. The bare syntax of a call leaves the family’s identity intact.
+
 [Family identity](../spec/Modules.md#visibility-and-family-identity) · [Callable selection](../spec/Calls.md#callable-selection-and-storage)
 
 #### Nominal conformance
@@ -153,7 +155,7 @@ In `action[-> A] with M in G`, M names a cap, A the invocation result and G the 
 
 #### `knowhow`
 
-A **`knowhow`** names a constraint and declares required free operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
+A **`knowhow`** names a constraint and declares or shares required operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
 
 A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **constraint reduction** (`reduces to`) redirects every matching demand before ordinary selection and maps its operations. A **fallback implementation** or **derivation** (`defaults via`) supplies its own bodies using one prerequisite only when no ordinary implementation applies. An ambiguity or a failure of the selected implementation ends the search. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 
