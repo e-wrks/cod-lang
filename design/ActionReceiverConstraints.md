@@ -677,6 +677,50 @@ The first two rows use the same caps and the same local installations. Pooling e
 
 In an installed explicit-list comparison, separate concrete helpers for the item and parcel and a matching order declaration for each row gave the table above. Returning just the two rates while keeping the lists gave 18, 18, 14 and 22. The same nine of sixteen supply combinations passed in both versions. A missing supply rejected even when the receiver did no symbol read. The generic version asks for the same outcomes with one definition of charge and one of order.
 
+The [private booter at 216b763](https://github.com/e-wrks/cod-seed/tree/216b763f7d1e09f498b4ed12d70fa360f3c123e9/workloads/level-3/cap-invocation#customer-matrix) checked and ran the 43-line proposal unchanged. Both supply matrices matched the concrete versions. Replacing the invocation in charge with a constant 17 produced four totals of 34 without customer quantities. Keeping the invocation and making only the receivers constant preserved the published requirements. Ordinary reads in charge and requirements of an unused overload of a fee called by charge remained in force.
+
+The [checker](https://github.com/e-wrks/cod-seed/tree/216b763f7d1e09f498b4ed12d70fa360f3c123e9/workloads/level-3/cap-invocation#what-the-compiler-retains) followed each invocation back to the corresponding call. The M of the first call reaches A and the M of the second reaches B. Each edge checks the installations at that call. The resulting program shared one order body and one charge body. Overloading the generic charge procedure itself still reached a separate implementation limit.
+
+#### Can a composite call the same helper again?
+
+The [bundle client](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7836576373) repeatedly builds a new price computation out of two existing ones. Each receiver stores its children in the same live owner. A bundle invokes its included child under a fixed quantity and its extra child after restoration. The receiver's result is a number. The [installed concrete version](https://github.com/e-wrks/cod-effects/blob/d20f4e13170bec3a6e6789fe0b6a9f40dc331362/papers/examples/BundledOrders.md) ran at nine depths through 64. In the proposed version the factory binds each composite as Price and both child calls go through the same generic charge.
+
+Now use a single saved invoice for two estimates. Can the outer receiver promise the empty cap Ordinary while its child requires a quantity? Add the following receiver to the proposed client and use the cap declarations below.
+
+```cod
+cap Ordinary;
+cap Price with (@units);
+
+data Estimate[owner G] { action invoice:[-> UInt64] with Price in G }
+proc (const Estimate in G).(())() -> UInt64 ∀[const owner G] {
+    val first <- 0:UInt64;
+    {{
+        effect @units <- 3:UInt64;
+        first <- charge(self.invoice)
+    }};
+    effect @units <- 5:UInt64;
+    return first + charge(self.invoice)
+}
+```
+
+After saving the two-layer invoice, replace the billing steps with the following calls.
+
+```cod
+const ref pair = make Estimate in g { invoice = invoice };
+action test:[-> UInt64] with Ordinary in g = pair;
+behave @print(1:UInt64);
+behave @print(charge(test));
+a.rate <- 13:UInt64;
+b.rate <- 17:UInt64;
+behave @print(charge(test))
+```
+
+No customer quantity is installed. Estimate installs three units around its first call to charge and five around its second. Each invokes the same saved invoice, which reenters charge for its children. At depth two, expect 80 + 102 = 182. Edit the rates from 7 and 11 to 13 and 17. Expect 128 + 162 = 290 on the same estimate.
+
+Remove just one local installation. The presentation as Ordinary must now fail even when the customer has installed eleven and never calls test. Present a fresh Estimate as Price instead, keeping the eleven at invocation. With the first supply missing the totals should be 270 and 426. With the second missing they should be 248 and 392. The choice of which call lost its installation is observable.
+
+The installed explicit-list control produced these totals by calling test directly. Passing the empty-list selection to a separate helper stopped at generic instantiation. The proposed generic reentry still needs verification. These checks concern invocation on a finite receiver graph in one owner. They give no termination or depth guarantee.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
