@@ -289,6 +289,20 @@ For a borrowed final result, give probe and the synchronous continuation result 
 
 Count entries independently of the result. Producer failure, including failed cleanup, prevents reception and continuation entry. With an unhandled wrapper cleanup failure the ordinary continuation has already run, while the pending transfer never enters its target. Neither path publishes an answer. Preserve the previous destination value. [Explicit transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) · [Existing movement control](https://github.com/e-wrks/cod-seed/blob/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-2/tail-transfer/Loans.cod)
 
+#### Which tree reached the continuation?
+
+The [private transfer trial](https://github.com/e-wrks/cod-seed/tree/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime#ordinary-calls-and-lifetime) produced 12 for both ordinary calls, rejected transferring the borrowed item and produced 13 for the transferred parts. A synchronously returned tree loan observed 3 and then 4. The [failure traces](https://github.com/e-wrks/cod-seed/tree/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime#failures-and-live-selections) distinguish a call that completed before wrapper cleanup from a prepared call cancelled by that cleanup.
+
+Two different implementations can produce 12. A continuation could receive only the scalar and read the node in the installed context again. Keep the owner N, byte consumed and saved offset 1 fixed. Select another tree in N as the delivered root. The [concrete receiver](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime/Receiver.inc) lends the actual Parsed record. The [scalar adapter](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime/Scalar.inc) uses the imported bind but reads the original node.
+
+| Delivered root | Ordinary score and concrete receiver | Transferred parts | Imported scalar adapter |
+| --- | ---: | ---: | ---: |
+| Original node, revised to 2 and then 3 | 12 | 13 | 12 |
+| Another tree with past 8 | 18 | 18 | 12 |
+| Same other tree, written through a separate alias during producer cleanup (5) and wrapper cleanup (6) | 15 | 16 | 12 |
+
+The last row requires the selected target as well as the right owner. Keep it as a control for a generic bind. In the [smaller view example](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime/MiniBind.cod), removing the owner equations still left a stop at the imported operator. [The private entry](https://github.com/e-wrks/cod-seed/tree/4dfe42f3d70225160f6d086b4959591f22ea0499/workloads/level-3/bind-lifetime#why-the-transfer-needs-an-entry) supports a projected loan into a readonly role of a local procedure. Onward transfer from that entry and generic bind over Parsed remain unverified.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. Construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
