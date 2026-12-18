@@ -458,7 +458,18 @@ proc pick(first:bool,
 }
 ```
 
-Both input promises must establish the same O. With that proof the [shared pattern wins](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/spec/Calls.md#specificity-of-input-owner-equalities). Without it only the independent pattern applies. Requesting an exact result cannot select the overload. The cost is one extra declaration and a second checked body. Revisit automatic recovery if real factories repeatedly need to duplicate this work. No proof from a private body may silently strengthen a wider public contract.
+Both input promises must establish the same O. With that proof the [shared pattern wins](../spec/Calls.md#specificity-of-input-owner-equalities). Without it only the independent pattern applies. Requesting an exact result cannot select the overload. The cost is one extra declaration and a second checked body. Revisit automatic recovery if real factories repeatedly need to duplicate this work. No proof from a private body may silently strengthen a wider public contract.
+
+### Which owner pattern is more specific?
+
+The [input equality rule](../spec/Calls.md#specificity-of-input-owner-equalities) gives `pick` a unique winner because every pair that satisfies the shared overload also satisfies the independent one. A pair in different owners distinguishes the converse. More inputs can give two incomparable patterns.
+
+| Patterns | Only the first matches | Only the second matches | All owners proved equal |
+| --- | --- | --- | --- |
+| `(X,X,Y)` and `(X,Y,Y)` | red, red, blue | red, blue, blue | Ambiguous unless a stricter method such as `(O,O,O)` wins |
+| `(A,A,A,B)` and `(C,D,E,E)` | red, red, red, blue | red, blue, blue, blue | Ambiguous even though the first pattern uses fewer owner parameters |
+
+Each split disproves one implication. Adding a fully independent method leaves the two best candidates tied. If the public guarantee is the same and the author intends to choose behavior by actual identity, one method with independent owners and explicit `is` branches can handle the overlap. In `pick`, the caller needs the static guarantee before invoking the result, so the shared-owner overload still matters.
 
 ### Union at choice
 
