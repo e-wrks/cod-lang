@@ -455,6 +455,33 @@ action done = changed <|> fallback
 
 With `Parser[TextParser]` already established at the caller, done succeeds on false without entering fallback. The first bind returns an integer action and the second a Boolean action. A helper with only `Monad[M]` cannot call `(<|>)` in its own body. Repeat with Ordinary, its own continuations and only Monad evidence. Both binds still work. Choice now needs missing evidence and `either` can express retry. The cap parameter is a static identity, while the result type belongs to the invocation. The [Haskell helper](https://github.com/e-wrks/cod-seed/blob/6407c8df/workloads/level-3/action-capabilities/host/Twice.hs) can do the latter. Its `pure` lifts a value. The earlier native `Unit` returns a scalar. Preserve this distinction and check the [shipment](https://github.com/e-wrks/cod-effects/blob/ffc03b6/applications/monad/shipping.cod), including the borrowed intermediate and explicit `join`. The ordinary library unit should not change identity after a parser import.
 
+### Can a choice feed both binds?
+
+An application reads a flag followed by a required `r`. It wants the [same helper](#the-single-parameter-test) between two choices. Prepare all the actions in g before installing a session. The caller has Parser evidence for TextParser. The helper knows only Monad.
+
+```cod
+action flag = want_a <|> want_b
+action changed = twice(flag, read_r, as_bit)
+action result = changed <|> fallback
+```
+
+Each reader consumes its named letter on a match and rejects empty on a miss. `want_a` returns false and `want_b` returns true. On success `read_r` maps false to 0 and true to 7. The final step `as_bit` succeeds without consuming and returns whether the number is nonzero. The fallback consumes any one byte and returns true.
+
+| Input | Change | Expected entries with byte offsets | Answer |
+| --- | --- | --- | --- |
+| `r` | None | a(0), b(0), fallback(0) | true at 1 |
+| `r` | Replace only `want_b` with empty success returning false | a(0), empty(0), read_r(0), as_bit(1) | false at 1 |
+| `ar` | None | a(0), read_r(1), as_bit(2) | false at 2 |
+| `br` | None | a(0), b(0), read_r(1), as_bit(2) | true at 2 |
+| `ab` | None | a(0), read_r(1) | Committed failure expecting r at 1 |
+| `ab` | Use `attempt(changed)` as the left operand | a(0), read_r(1), fallback(0) | true at 1 |
+
+The first two rows distinguish a rejection from an answer at the same cursor. In the [private scalar control](https://github.com/e-wrks/cod-seed/blob/cc0b75692084bdeae59f0f1b138e40faa5c742b5/workloads/level-3/choice-exits/Flag.inc#L1-L9) a reader can return false after recording either outcome. Passing that scalar unconditionally to `read_r` after **both** readers miss would let it consume `r` and produce a spurious success. In the [proposed protocol](../spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), the rejected choice leaves through `@reject` without delivering a Boolean. Keep the test if a library translates between the two protocols.
+
+Now try `(changed <* need_y) <|> fallback` on `ar`. Despite the empty final success of `as_bit`, the missing y must commit at 2. Wrapping the entire left operand in `attempt` permits fallback at 0. This tests the second bind even when the unextended expression returned the correct bit.
+
+The [earlier two binds](https://github.com/e-wrks/cod-seed/blob/54bf28124e6a6bd621eb699fd23258feb4229e20/workloads/level-3/generic-action-architecture/PacketsTwice.diff) ran after a [guarded payload](https://github.com/e-wrks/cod-seed/blob/54bf28124e6a6bd621eb699fd23258feb4229e20/workloads/level-3/generic-action-architecture/native/Packets.cod) that already propagated rejection and tracked consumption. The [ordinary body](https://github.com/e-wrks/cod-seed/blob/54bf28124e6a6bd621eb699fd23258feb4229e20/workloads/level-3/generic-action-architecture/native/Ordinary.cod#L7-L9) calls the continuation on any normal return. Compare it with a parser implementation that preserves commitment through [each continuation](https://github.com/e-wrks/cod-seed/blob/cc0b75692084bdeae59f0f1b138e40faa5c742b5/booter/library/pcl/Choice.cod#L75-L84). Keep the operation selection inside `twice` independent of parser vocabulary. Record any extra boundary needed to compose the actual readers.
+
 ## One grammar across the library boundary
 
 Use an independently compiled `monad`, a parser library and an application. Require one generic helper above and one imported choice family. Compare the [manifest](https://github.com/e-wrks/cod-seed/tree/f4a54cc/workloads/level-3/declarative) and its copy and reorder edits with Megaparsec 9.8.3. The target fragments assume initialized rule operands. Keep the grammar's AST result type independent of its parser receivers.
