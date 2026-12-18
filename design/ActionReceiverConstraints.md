@@ -448,6 +448,21 @@ The [next baseline](https://github.com/e-wrks/cod-seed/tree/e7ba8814/workloads/l
 
 The earlier [`on P` and `from F` proposal](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) is a pinned control. The [later implementation-level list](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/design/ActionReceiverConstraints.md#who-supplies-the-environment) is also a historical control. Today the [cap owns the ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments). Keep released inputs and installed tools available. These sketches describe the experiment, including forms the booter cannot yet check.
 
+### What did this reader do?
+
+Keep the effect-free reader p from the example above. Invoke `parsed` directly, then invoke it again as the right operand of `retried`. On input `y`, x expects `x` and misses. Let fallback print 30 and return true. Start the first call with an empty success. In this variation of the [private caller](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/workloads/level-3/boolean-retry/Common.cod#L40-L62), both calls must return false without printing 30.
+
+```cod
+action parsed = p <|> fallback
+action retried = x <|> parsed
+```
+
+At 15c7a1d the first call passed. The second entered fallback, returned true and left an empty failure at 0. Changing p to return true still entered fallback. [Ordered choice](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/booter/library/pcl/Choice.cod#L220-L248) restored the cursor and hints before retry. The pure method left the previous failure in the session's outcome field. A second reader that always writes its own outcome hides the error.
+
+Now give the fallback y a method that consumes the input. Compare `(x <|> p) <|> y` and `x <|> (p <|> y)`. Both entered y at 15c7a1d. A following failure expected only z at 1. The required observation is x and z at 0, with y idle. A private probe [establishing empty success](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/booter/library/pcl/Choice.cod#L50-L55) on entry to each choice child recovered that observation. Keep prior hints and commitment at the enclosing boundary. An actual rejection, consumption or checked departure by the child must still take effect.
+
+Check the [continuation](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/workloads/level-3/shared-bind/Boundary.inc#L17-L21) of [the two binds](#can-a-choice-feed-both-binds) too. On `ar`, let the middle reader consume r and then try an optional x at 2. Replace the final step with a pure nonzero test. The miss on a subsequent required y must remain committed at 2 and expect x and y. A [sequence](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/booter/library/pcl/Choice.cod#L75-L116) that treats the pure step as consuming can lose x even if the answer and visits agree. This is a prediction for independent review.
+
 ### Which supervisor gets the call?
 
 The [shipment entry](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/shipment.cod#L60-L72) never calls [eligibility](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/shipping.cod#L105-L110). Its 31 lines check other work, including the borrowed report and `join`. To test the Boolean edit itself, call the [migrated factory](https://github.com/e-wrks/cod-seed/blob/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/action-syntax-and-pcl/clients/shipping.cod#L105-L110). Select `either` from `monad` and write `both(item, either(customer, supervisor))`. Compare the [explicit calls](https://github.com/e-wrks/cod-effects/blob/1aabc5c2841e4bda44caa509d21312463cf190c0/applications/monad/demo.cod#L71-L77).
@@ -472,6 +487,8 @@ Keep the item in stock and the account unapproved. A nested call shadows `@on_du
 Looking up the desk field again changes 53 to 59 without changing any answer. Saving the first duty value keeps 53 but loses the inner success. With stock and preapproval, both rules stop at 52. Out of stock, both stop at 51. Omitting the duty supply must still fail at invocation when it is a published requirement, even on an input that skips the supervisor.
 
 Keep the [false parser and ordinary disjunction](#what-the-second-operator-needs) available in the same program. An ordinary Boolean pair lacking Alternative evidence must fail under `(<|>)`. An empty parser success with false must skip the second reader. This protects both callers when the two operations are visible together.
+
+In the [private supervisor trial](https://github.com/e-wrks/cod-seed/tree/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/workloads/level-3/boolean-retry#observations), both the factory and the explicit expression ran all 64 ordered policy pairs. Consulting the replacement supervisor changed 16 second-call traces with every answer unchanged. Retaining the first duty changed eight answers. [Eleven missing supplies](https://github.com/e-wrks/cod-seed/tree/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/workloads/level-3/boolean-retry#what-changed-and-what-remains-open) admitted by the earlier compiler all rejected after the checker followed the selected methods of prepared actions. Constructing an idle rule still needed no duty supply. The [shared caller](https://github.com/e-wrks/cod-seed/blob/15c7a1d9aa56c7bc814dffb3226cdfa423915c3d/workloads/level-3/boolean-retry/Common.cod#L8-L20) used two nominal declarations. Parent-free presentation and explicit receiver type annotations remain outside that result.
 
 ## One representation, several method bodies
 

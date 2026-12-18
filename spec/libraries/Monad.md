@@ -68,6 +68,8 @@ In the parser trial, use [ordinary result forwarding](../ResultsAndCleanup.md#le
 
 ### Choice and sequencing in the trial
 
+Judge each parser child by its own invocation. A child that returns normally without performing a parser operation contributes an empty success, including when it returns false or zero. A preceding child's outcome cannot decide whether this one succeeded or consumed input. The enclosing operation remains responsible for earlier consumption, eligible hints and any permitted restoration. [A pure reader after a miss](../../design/ActionReceiverConstraints.md#what-did-this-reader-do)
+
 In `pcl`, `x >>= k` enters k exactly once when x delivers a successful parse, including false or zero. If x rejects or throws, skip k. Preserve consumption by either step, including when k succeeds empty or rejects empty after x consumed input. Apply eligible hints across the step. Wrapping the composed parser in `attempt` can restore its entry state on rejection. These obligations belong to the parser implementation of bind. A [helper using only Monad](../../design/ActionReceiverConstraints.md#can-a-choice-feed-both-binds) can use that operation twice without inspecting parser state.
 
 Keep one `(<|>)` family in `monad` with its [existing fixity](../Source.md#standard-operator-vocabulary). In the trial it requires `Alternative[M]`. For each A in the operation's declared domain, both ready operands and the resulting action have the same M and A. A is chosen afresh at each application. No additional result constraint is allowed. A caller with [`Parser[M]`](../Calls.md#head-prerequisites-and-implementation-environments) can use choice before and after mapping Boolean to integer. Combining different A or different M requires an explicit conversion.
