@@ -467,7 +467,7 @@ The [private implementation](https://github.com/e-wrks/cod-seed/tree/d2348337645
 
 [Two invocation layers](https://github.com/e-wrks/cod-seed/tree/b669a296ae40627807b2d5874db64d4e467e5e72/workloads/level-3/nested-forwarding#where-requirements-belong) suffice to select a market now and ask its pricing policy for a total later. Even after eight generic returns, the client can invoke the selector once and the resulting policy once. The [earlier inferred build](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7832322453) lost an incoming requirement after the helper returned. Keep the market supply at the first use and the later tier and quantity supplies at the second. Even when two calls request the same symbol, the earlier installation may have expired.
 
-The [next client](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md) wants a third stopping point. Choose a market, choose a quote from its current rates, then leave quantity open until the order is placed. Each choice returns a ready action. Compare these expressions on **one** catalog in the same live owner. The nested form is a proposed test.
+The [order client](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md) wants a third stopping point. Choose a market, choose a quote from its current rates, then leave quantity open until the order is placed. Each choice returns a ready action. Compare these expressions on **one** catalog in the same live owner. The two explicit calls to join compose the three steps into a single ready order.
 
 ```cod
 action chooseMarket = route >>= catalog
@@ -484,7 +484,29 @@ action fixedQuote = chosen >>= fee
 
 Select home and its standard quote at 115. Change that price to 119. Now switch to the away market and special tier with ten units. Expect 551, 751 and 1191 for live, fixedMarket and fixedQuote. The final plan still calls its selected receiver. Saving the earlier price bits would give 1151.
 
-The [installed control](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#running-control) gives all three answers by duplicating the market decision in the caller. This works only while that branch agrees with the catalog. For the [counterexample](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#a-change-the-duplicate-branch-misses), keep the final market at home. Replace home with away before the first selection. The early choices must see the replacement. Moving that write to after the first selection should change only subsequent reads of the catalog. The duplicated branch gives identical answers for both orders. The [single catalog edit](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#a-single-catalog-for-all-three-paths) stops at the nested method result even without a caller.
+The [first installed control](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#running-control) repeats the market decision in the caller. Keep the final market at home. Replace home with away before the first selection, then move the write just after that selection. The control misses the early replacement. [A second installed version](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7832708649) keeps a reference to the selected Rates and passes both orders. Changing just the decision inside the catalog method still leaves the early client following the old policy. Its knowledge of the concrete fields is observable.
+
+The [private inferred trial](https://github.com/e-wrks/cod-seed/tree/afbe6ad4ff318c9295458344d14409ea434fb12b/workloads/level-3/three-stops#what-each-call-fixes) passes both orders through the catalog method. Replacing before selection gives 551, 551, 751. Replacing just afterwards gives 551, 751, 1191. A helper can select a market under a temporary supply, return the selected action and retire. Calling that result selects a quote under the current tier. Only the quote reads quantity. If the helper already selected the quote, the client can omit both market and tier. An [earlier attempt](https://github.com/e-wrks/cod-seed/tree/afbe6ad4ff318c9295458344d14409ea434fb12b/workloads/level-3/three-stops#what-changed-privately) accepted a missing quantity after saving the result of one join and printed zero. The correction rejects that call. Keep the inner requirements attached to every delivered selection, including one obtained through a join.
+
+The comparison covers one receiver owner, local niladic actions and a scalar final result. The installed checker still stops at the [nested method result](https://github.com/e-wrks/cod-effects/blob/f799a0113cfc4d7d1c4e3ef62bfa2d68aa3b72ec/papers/examples/ThreeStops.md#a-single-catalog-for-all-three-paths). General cap substitution remains open.
+
+#### What does rebinding a local action require?
+
+A caller prepares an order with a quote at 7, changes its local selection to a quote at 17 and prepares another order. Both prices are per unit. The fee adds one to each subtotal.
+
+```cod
+action x = r.item
+action first = x >>= fee
+x = s.item
+action second = x >>= fee
+effect @units <- 3:UInt64
+behave @print(first())
+behave @print(second())
+```
+
+Expect 22 and 52. Rebinding x leaves the receiver selected by first intact. Changing the prices through the original receivers to 11 and 19 before ordering should give 34 and 58. Stopping after preparing second needs no quantity. Invoking either plan needs it. A supply that ends before invocation cannot cover that call.
+
+The installed checker accepts the two plans with a fresh local binding or a write to r.item followed by a fresh read. It stops at the local rebind. The private inferred comparison accepts the rebind under an early supply but requires that supply even if x is never invoked. Separate the work of evaluating the right operand from the invocation requirements of the delivered action. For `x = chooseMarket()` the market reader runs immediately. Tier and quantity still belong to later steps. Check compatibility at the write even if the client stops there. See [callable selection](../spec/Calls.md#callable-selection-and-storage) and [incoming bindings](../spec/Calls.md#incoming-bindings-and-checked-departures).
 
 ### Which choice can forward a result?
 
