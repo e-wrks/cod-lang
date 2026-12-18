@@ -594,7 +594,36 @@ Expect **150, 1190, 750**. The preview calls Sample with a local factor of two a
 
 Check the same body with M inferred as Ordinary and as Pricing. Give a third cap the same ceiling as Pricing and pass a selection established under that cap through keep. The [published identity](../spec/Calls.md#asserting-and-forwarding-a-cap) must still prevent using that result for a Pricing formal. Forwarding the selection creates an independent binding. It grants no permission to retarget the original slot, extend the receiver's lifetime or invoke without the required supplies.
 
-The [concrete private profile](https://github.com/e-wrks/cod-seed/tree/4ed6c8999bf6a4f5c10a48b75309d996c349aab2/workloads/level-3/cap-admission#where-the-compiler-checks-the-contract) stops at a cap parameter. There is an earlier independent limit. In the original demo, insert `action quoted = price` and bill quoted. Both an inferred and a written local binding stop, while reading sample.price into quoted works. The installed explicit-list control also permits one or two calls of a concrete identity helper in place of the failing local binding. Track this difference separately from solving for M.
+The [first concrete profile](https://github.com/e-wrks/cod-seed/tree/4ed6c8999bf6a4f5c10a48b75309d996c349aab2/workloads/level-3/cap-admission#where-the-compiler-checks-the-contract) stopped at a cap parameter and at a local binding from price. The [private forwarding comparison](https://github.com/e-wrks/cod-seed/tree/7ab1efc22be8e726275d6669b0883768ada5957e/workloads/level-3/cap-forwarding#what-determines-the-price) ran the proposed caller unchanged. It gave 150, 1190, 750 and the expected 150, 750, 750 after moving the field read. Moving a local binding left the middle answer at 1190. An effect-free price still required the factor at a Pricing call. The third cap passed its own formal and failed the Pricing formal.
+
+An [early implementation](https://github.com/e-wrks/cod-seed/tree/7ab1efc22be8e726275d6669b0883768ada5957e/workloads/level-3/cap-forwarding#implementation-and-bounds) combined all the requirements of keep's callers through its formal and result. That charged preview for the customer's factor. Keeping the substitution for each call separate allowed four calls to share [one 163-byte procedure](https://github.com/e-wrks/cod-seed/tree/7ab1efc22be8e726275d6669b0883768ada5957e/workloads/level-3/cap-forwarding#cost-of-forwarding). The cap stayed static. The selected receiver and method still crossed the return.
+
+**Restoring the field.** After the preview, assign `sample.price = quoted` and preview again before billing. The second preview gives 238. The saved live quote still bills 750. Here price and quoted select the same receiver. Assigning price directly still stops at the field write, even through a fresh local binding. Assigning `keep(price)` works at the cost of an extra call. Use quoted when it is already available and still denotes the desired selection. Revisit the direct write if a caller has only the original selection or repeatedly needs that extra call.
+
+#### When must two cap arguments agree?
+
+An order can honor a previous quote or use a new discount. A [caller with two offers](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7835160210) needs both to give one result contract. The following helpers are proposed. The caller establishes the policy during selection. It supplies the price factor later.
+
+```cod
+proc selectQuote(
+    action offered:[-> UInt64] with M in G,
+    action current:[-> UInt64] with M in G)
+    -> action[-> UInt64] with M in G ∀[cap M, const owner G] {
+    if (@honor == 1:UInt64) { return offered }
+    return current
+}
+proc choose(useOffer:UInt64,
+    action old:[-> UInt64] with M in G,
+    action fresh:[-> UInt64] with M in G)
+    -> action[-> UInt64] with M in G ∀[cap M, const owner G] {
+    effect @honor <- useOffer;
+    return selectQuote(old,fresh)
+}
+```
+
+At a call of choose, both action arguments must establish the same cap and actual owner. In the body of choose, its M and G are rigid. The fresh parameters of selectQuote can be instantiated with those roles. Renaming its parameters preserves the [correspondence](https://github.com/e-wrks/cod-lang/blob/5fde2e3d727fc4ca69844b30dc2b1ef594bea69a/docs/Glossary.md#binders-and-equations). Change the `fresh` formal of choose to use an independent cap N and declare N. The inner call would require M and N to agree. No such equality is established. Reject it even if today's callers all supply Pricing twice. The same argument applies to independently bound receiver owners.
+
+Run the selector once under each policy and save both results. Restore the sample's original field. Change the original price to 119 and the replacement to 83. The replacement method subtracts three before multiplying. Under factor ten, expect **1190 and 800**. Rereading the restored field gives 1190 twice. Losing the discount method while retaining its receiver would give 830 for the second bill. The installed explicit-list version gives 1190 and 800. It checks the execution order but cannot establish nominal cap agreement.
 
 ### Which choice can forward a result?
 
