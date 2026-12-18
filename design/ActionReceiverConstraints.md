@@ -410,6 +410,32 @@ Use `action report = scoreAndScale(x, k, scale)` with a fresh writable fixture. 
 
 Either approach must relate the producer's result to the continuation's one formal. A [formal pack](../spec/Calls.md#formal-parameter-packs) can preserve that formal's mode. Inferring an independent pack alone gives no proof that a fresh Hit can supply it. Keep the nominal type, actual owner, access and lifetime checks at the handoff. The comparison leaves the spelling and implementation of that relation open.
 
+#### Can one intermediate be an action with its own cap?
+
+In [filing for a quote](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/action-syntax-and-pcl/clients/shipping.cod#L18-L42), the policy selects a ready action. The caller explicitly uses `join` to run the selected filing. Suppose the next participant wants to return the action, ignore it, or run it with a local supply.
+
+**Proposed comparison.** Let a complete action contract occupy one generic argument or result position. This is the suggested scalar treatment for matching. Retain [action reception and storage](../spec/Calls.md#callable-selection-and-storage). The selection borrows its receiver. It has no implicit conversion to independent bits.
+
+```cod
+using "monad" { Ordinary, Monad, (>>=) }
+val symbol @factor:UInt64;
+cap Pricing with (@factor);
+
+action pick:[-> action[-> UInt64] with Pricing in g] with Ordinary in g = picker
+action drop:[action[-> UInt64] with Pricing in g -> UInt64] with Ordinary in g = discard
+action test = pick >>= drop
+```
+
+In [the bind comparison](../spec/libraries/Monad.md#invocation-contracts-under-composition), M is Ordinary, A is the entire `action[-> UInt64] with Pricing in g` and B is UInt64. The outer call to test invokes pick and drop once each on success. Let drop return 7 without calling its input. This path needs no factor. Resolving `Monad[Ordinary]` supplies no `Monad[Pricing]` evidence, and the caller needs none to pass the selection.
+
+Change drop's body to call its input. An outstanding factor now exceeds Ordinary's empty ceiling. Supplying the factor **inside** that body can discharge it. With a receiver multiplying 115 by the current factor, local supplies of 10 and 2 should give 1150 and 230. Merely supplying it around construction cannot justify an invocation after restoration.
+
+**What the type preserves.** Check the [complete invocation contract](../spec/Calls.md#structural-parameters-for-an-invocation), nominal cap, promised operations, checked departures, actual receiver owner, access and lifetime through each substitution. A generic relay can forward this selection without learning how to call it. A local receiver cannot escape by instantiating A. A typed field still needs a same-owner selection. Equal result types and equal incoming symbol sets cannot erase different cap identities. An action can occupy one position even when its invocation has several inputs or fresh owner roles.
+
+**The effect and the action.** A request such as `behave @reject()` lets a surrounding [synchronous handler](../spec/Calls.md#bottom-returning-here-symbols) interpret rejection. [Algebraic effects](https://arxiv.org/abs/1312.1399) concern operations and their laws, with handlers supplying interpretations. Passing the computation as one argument is a separate question. The [CoD paper](https://github.com/e-wrks/cod-effects/blob/5c56c3ed9a206e944b23128c9ce3507f54b923e6/papers/AlgebraicEffectsIsAllYouNeed.md#the-cod-parser-as-an-application-of-the-parsing-hlvm) distinguishes a saved rule from each run's environment. Forwarding an action does not save the current rejection destination.
+
+**Installed controls.** On 1259b0c, put two typed identity calls around the action in [Active.cod](https://github.com/e-wrks/cod-seed/blob/1259b0c55853a4838c57dacbc60ad5883f509dd4/workloads/level-2/callback-transfers/Active.cod) before installing any handler. The same selection gave 41, 42 and 99. Removing the final handler left an unsupplied request at the call of test. Returning 7 instead of making that call gave 41, 42 and 7. These runs use the earlier `from (@reject)` form. With a factor-dependent action the installed [join](https://github.com/e-wrks/cod-seed/blob/1259b0c55853a4838c57dacbc60ad5883f509dd4/booter/library/monad/__modu__.cod#L70-L83) ran both steps. Using that selected action as the intermediate of the ordinary bind reached a generic instantiation limit. Neither result proves the proposed cap substitution.
+
 ### Which choice can forward a result?
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
