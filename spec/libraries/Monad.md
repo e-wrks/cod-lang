@@ -28,14 +28,15 @@ At construction, prepare written operands once in source order. Thus `g · f` pr
 
 ## Proposed capabilities for composition
 
-**Trial [#71](https://github.com/e-wrks/cod-lang/issues/71).** Compare the [released operators](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) with a library using [action capabilities](../Calls.md#proposed-capability-contracts-for-actions). The sketches show independent value results. Borrowed intermediates retain their access and actual owner.
+**Proposal [#71](https://github.com/e-wrks/cod-lang/issues/71).** Compare the [released operators](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) with a library using [action capabilities](../Calls.md#proposed-capability-contracts-for-actions). One implementation of `Monad[M]` must support both independent bits and synchronous borrowing of freshly received lexical records.
 
 ```cod
 export knowhow Monad[cap M] {
-    export proc (>>=)(action x:[-> A] with M throwing X in G,
-                      action k:[A -> B] with M throwing Y in G)
+    export proc (>>=)(
+        action x:[-> A] with M throwing X in G,
+        ∃[arg P, A -> P] action k:[P -> B] with M throwing Y in G)
         -> action[-> B] with M throwing X | Y in G
-        ∀[A, B, X, Y, owner G]
+        ∀[view A, view B, X, Y, owner G]
 }
 
 export knowhow Alternative[cap M] {
@@ -48,7 +49,7 @@ export knowhow Alternative[cap M] {
 
 The head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. An application such as `Monad[TextParser]` supplies the cap. Only the implementation evidence supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
 
-For the ordinary case use `export cap Ordinary;` with an empty ceiling and supply `Monad[Ordinary]` in `monad`. The parser library can provide `Monad[TextParser]` and `Alternative[TextParser]` under one cap. Their bodies retain ordinary inferred requirements. Check each participating action against the cap and each invocation against its supplies. A generic client declaring `∀[cap M, A, B, C, Monad[M], owner G]` can bind twice using M without knowing Parser. A caller with Parser evidence can [use choice on the returned action](../../design/ActionReceiverConstraints.md#the-single-parameter-test). Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
+For the ordinary case use `export cap Ordinary;` with an empty ceiling and supply `Monad[Ordinary]` in `monad`. The parser library can provide `Monad[TextParser]` and `Alternative[TextParser]` under one cap. Their bodies retain ordinary inferred requirements. Check each participating action against the cap and each invocation against its supplies. The [generic client twice](../../design/ActionReceiverConstraints.md#the-single-parameter-test) uses only Monad evidence. A caller with Parser evidence can still use choice on the returned action. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
 
 ### Invocation contracts under composition
 
@@ -56,9 +57,14 @@ For the ordinary case use `export cap Ordinary;` with an empty ceiling and suppl
 
 **Bind.** In the `(())` invocation of the receiver produced by `x >>= k`, prepare A's [logical result destinations](../ResultsAndCleanup.md#structural-results-and-receiving-lists) in that invocation's lexical scope. Invoke x once. Only after successful reception pass the initialized result to k under [ordinary argument rules](../Calls.md#argument-binding-and-defaults). A view formal can borrow the intermediate record synchronously. A returned loan to a surviving target in N can outlive the record. Reject a loan escaping from its lexical slots. Forward k's compatible final result to the original caller's destination.
 
-For a [view intermediate with one fixed owner](../../design/ActionReceiverConstraints.md#can-a-fixed-owner-supply-the-whole-intermediate), check the producer's fresh result against the consumer's view formal. The concrete pair `[-> Hit[G]]` and `[view const Hit[G] -> UInt64]` requires one fresh lexical reception and a synchronous readonly borrow. A shared nominal type does not permit a bits transfer of Hit. The independent value signature above illustrates the scalar case.
+At construction, check [passability](../Calls.md#passability-at-an-action-parameter) for k's actual formal P. The implementation must accept each such P, retain the selected k under that contract and keep the witness private. It cannot impose a single input mode or let the caller supply P. At invocation the Ordinary receiver can express the handoff as follows.
 
-**Open question.** Does evidence for `Monad[M]` alone authorize [a readonly view borrow followed by a value argument](../../design/ActionReceiverConstraints.md#can-one-monad-handle-a-view-and-a-value-in-the-same-chain)? The answer determines which implementations qualify and which requirements a generic caller must declare. The trial has separate signatures for the two cases. Neither signature by itself establishes both.
+```cod
+view a:A := self.first()
+return self.next(a)
+```
+
+For [`(read >>= score) >>= scale`](../../design/ActionReceiverConstraints.md#can-one-monad-handle-a-view-and-a-value-in-the-same-chain), the first result is `Hit[G]` and the first P is `view const Hit[G]`. Lend the [fresh slots](../ResultsAndCleanup.md#reception-under-a-view-binder) for the call. The second result and its continuation's input are both `UInt64`. Pass independent bits. Require no second knowhow or change of provider between these steps. An implementation supporting only the scalar step fails the proposed requirement.
 
 **Proposed action intermediate.** Compare binding A to [one complete action contract](../../design/ActionReceiverConstraints.md#can-one-intermediate-be-an-action-with-its-own-cap). For A equal to `action[-> UInt64] with Pricing in G`, the continuation has one action input. Receiving the selection neither invokes it nor installs its symbols. Check its retained receiver and invocation contract under the [action rules](../Calls.md#asserting-and-forwarding-a-cap). If the continuation calls it, account for Pricing's ceiling after local supplies and check the continuation's own cap. Do not infer equality of the inner and outer caps from the bind.
 

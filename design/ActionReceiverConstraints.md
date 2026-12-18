@@ -406,9 +406,71 @@ Use `action report = scoreAndScale(x, k, scale)` with a fresh writable fixture. 
 
 **Why swapping signatures fails.** The [private adaptation](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind/cases.py#L134-L138) changed `[A -> B]` to `[view const A -> B]` in the requirement, the implementation and the stored continuation field. Of the eight combinations, only the version with all three edits ran the Hit client. In the other direction the [scalar control](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/bind-lifetime/cases.py#L153-L156) under Ordinary multiplies 2 by ten. It gave 20 under the value declaration. With the view declaration it stopped at the scalar bind even when both clients were present in either order. Neither run exercised the mixed chain.
 
-**Open contract.** Should `Monad[M]` alone suffice here? It could require every implementation to support both handoffs. A provider that can sequence only independent bits would then fail to meet that requirement. Alternatively the library could require additional evidence for the view case. The scalar provider could still supply Monad, but the helper above would need to publish the additional requirement. Changing the provider between steps would evade the caller's question.
+**Design decision for [bind-modes](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7830339878).** One [`Monad[M]`](../spec/libraries/Monad.md#proposed-capabilities-for-composition) suffices. Both steps receive once and apply the continuation's ordinary parameter rules. Requiring extra evidence for the first step would allow scalar-only providers to qualify but would expose the distinction in every generic caller of this chain. The chosen requirement excludes such providers. The [private trial](https://github.com/e-wrks/cod-seed/tree/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind#native-paths) establishes the fixed-owner handoff only. The new signatures and the mixed chain still need verification.
 
-Either approach must relate the producer's result to the continuation's one formal. A [formal pack](../spec/Calls.md#formal-parameter-packs) can preserve that formal's mode. Inferring an independent pack alone gives no proof that a fresh Hit can supply it. Keep the nominal type, actual owner, access and lifetime checks at the handoff. The comparison leaves the spelling and implementation of that relation open.
+#### What does fresh reception initialize?
+
+Give the same writable scalar to two fields. One field records a value and the other observes a live target. This example uses the working declaration spelling with the [released lexical record rules](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#lexical-record-results).
+
+```cod
+view Observation[owner N] {
+    val saved:UInt64,
+    const ref live:const UInt64 in N,
+}
+
+proc observe(n:UInt64 in N) -> Observation[N] ∀[const owner N] {
+    defer { (n <- 42:UInt64):void }
+    return { n -> saved, n -> live }
+}
+
+val n:UInt64 <- 17:UInt64
+view a := observe(n)
+assert a.saved == 17:UInt64
+assert a.live == 42:UInt64
+```
+
+Prepare saved as `val saved:UInt64 <- n` and live as `const ref live:const UInt64 in N = n`. Reading both fields before cleanup would give 17 twice. Reading the source again for both fields after cleanup would give 42 twice. Keep the result hidden until successful delivery.
+
+Under the [proposed generalization](../spec/ResultsAndCleanup.md#reception-under-a-view-binder), `view a:A := x()` also works when A is a scalar, a loan, an action selection or a labelled structural result. In the last case `a` names the received components as an anonymous lexical record. The [earlier return-only design](ConstructionAndAcquisition.md#product-shape-and-permitted-uses) required a receiving list. Keep that form for explicit selection of outputs. Preserve nested paths such as `a.hit.root` when flattening lexical storage. A matching layout alone cannot initialize another nominal view or split one argument into several.
+
+#### Can two continuations take different arguments?
+
+Suppose x returns a writable loan of a counter in N. One continuation increments its own bits and the other increments the caller's counter. Both are ordinary legal uses of the received result. Give each parameter its own [existential qualification](../spec/Calls.md#passability-at-an-action-parameter).
+
+```cod
+proc example(
+    action x:[-> A] with M in G,
+    ∃[arg P, A -> P] action f:[P -> UInt64] with M in G,
+    ∃[arg Q, A -> Q] action g:[Q -> UInt64] with M in G,
+    choose:bool)
+    -> UInt64 ∀[cap M, view A, const owner G] {
+    view a:A := x()
+    if (choose) { return f(a) }
+    return g(a)
+}
+```
+
+Start at 41 on each run. Set A to `ref UInt64 in N`, P to `UInt64` and Q to `UInt64 in N`. Both branches return 42. Only g leaves 42 in the original counter. Change A to `ref const UInt64 in N`. Passing the value to f still works, but the call of example must reject the writable Q even if choose is always true. A readonly Q would be admissible.
+
+A single input projection of A would force both continuations to share a formal. An unconstrained [formal pack](../spec/Calls.md#formal-parameter-packs) would retain their modes without establishing that either can accept `a`. Here each supplied action fixes its own formal. A proof for one use does not justify another use after consumption or invalidation.
+
+#### Which loan survives the bind?
+
+```cod
+proc selected(view a:const Observation[N]) -> ref const UInt64 in N
+    ∀[const owner N] {
+    return a.live
+}
+
+proc invalid(view a:const Observation[N]) -> ref const UInt64 in N
+    ∀[const owner N] {
+    return a.saved
+}
+```
+
+The first loan designates the selected counter. It can survive the composite invocation if its actual target, access and lifetime permit. Reject the second loan at the return. The slot holding 17 belongs to the intermediate record. A result annotation naming N cannot extend that slot's lifetime. [Earlier slot rejection](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d66e8c246ed2386b2e9f079d3/workloads/level-3/view-bind/cases.py#L123-L127)
+
+**Local safety argument.** Assume ordinary calls track all borrowed dependencies. Independent bits keep none. A loan retains its selected target and necessary lifetime evidence. A callable retains its receiver and borrowed dependencies. A record retains the union of the dependencies of its components. Taking a loan of a slot adds that slot itself. By induction on the components, flattening preserves this information if it preserves each leaf and its logical path. At each exit, including cleanup replacement, reject any surviving result or stored reference that still depends on a retiring slot. This argument relies on ordinary alias and lifetime checking. A full soundness proof for the language remains outside this comparison.
 
 #### Can one intermediate be an action with its own cap?
 
@@ -1188,14 +1250,17 @@ The proposed [`Monad[M]`](../spec/libraries/Monad.md#proposed-capabilities-for-c
 ```cod
 using "monad" { Monad, (>>=) }
 
-export proc twice(action x:[-> A] with M throwing X in G,
-                  action k:[A -> B] with M throwing Y in G,
-                  action h:[B -> C] with M throwing Z in G)
+export proc twice(
+    action x:[-> A] with M throwing X in G,
+    ∃[arg P, A -> P] action k:[P -> B] with M throwing Y in G,
+    ∃[arg Q, B -> Q] action h:[Q -> C] with M throwing Z in G)
     -> action[-> C] with M throwing X | Y | Z in G
-    ∀[cap M, A, B, C, X, Y, Z, Monad[M], owner G] {
-    return x >>= k >>= h
+    ∀[cap M, view A, view B, view C, X, Y, Z, Monad[M], owner G] {
+    return (x >>= k) >>= h
 }
 ```
+
+In [the mixed chain](#can-one-monad-handle-a-view-and-a-value-in-the-same-chain), `twice(read, score, scale)` infers A = `Hit[G]` and P = `view const Hit[G]`. B, Q and C are `UInt64`. The last result needs no additional input witness. Check the same cap and evidence throughout. Compare both calls with the concrete `scoreAndScale` above.
 
 The helper imports no parser vocabulary. Its caller can still use a separately established choice operation at C. Test Boolean to integer to Boolean, then stop at integer. Integer parser choice can return 0 or 7 depending on order. An ordinary integer intermediate can still sequence. It has no implicit choice. A return to Boolean permits an explicit `either` again. Test a mixed pair in both orders, a missing implementation, a receiver presenting incompatible meanings and a changed result annotation. Neither incoming symbols nor the expected result select a policy.
 

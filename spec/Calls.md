@@ -124,6 +124,28 @@ When checking a supplied receiver, establish the correspondence from the exposed
 
 Preserve the [scope of an existential result](https://github.com/e-wrks/cod-lang/blob/58f9f70376008e571b7d6e6b83daba9cbdc81c38/spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) through a relay. An owner opened when receiving a reader stays fixed for that selection. An owner supplied on each successful invocation belongs inside the result of that invocation. Neither contributes a caller-supplied slot in W.
 
+#### Passability at an action parameter
+
+**Proposal.** In [`∃[arg P, A -> P] action k:[P -> B]`](Source.md#view-and-argument-contract-binders), `arg P` ranges over one complete formal parameter contract. Retain its mode, type, access, presence requirements, owner dependencies and any callable contract. It consumes one ordinary argument. A [formal parameter pack](#formal-parameter-packs) preserves a list of contracts but supplies no proof of passability.
+
+For each candidate, establish the producer's result A under its own contract and match P to the supplied action's actual formal. Keep the enclosing substitutions consistent. The operand supplies the witness P. The caller cannot choose P with `where`, and the checker cannot change k's signature to make a match. Reject an unproved relationship even if the composite will never run. Apply ordinary ambiguity rules. A successful proof gives no extra overload priority.
+
+**Directional check.** Require that after a successful `view a:A := x()`, the expression `a` can supply the single parameter P in an ordinary call `k(a)`. Check this for every delivery permitted by A, under the established owner equations and access rights. This static test executes neither operand. Keep the following distinctions.
+
+| Result A | Formal P | Required check |
+| --- | --- | --- |
+| `UInt8` | `UInt64` | Permit ordinary lossless widening. |
+| `ref UInt64 in N` | `UInt64` | Read initialized bits at argument preparation, after producer cleanup. |
+| `ref UInt64 in N` | `const UInt64 in N` | Lend the selected target under readonly access. |
+| `ref const UInt64 in N` | `UInt64 in N` | Reject the request for writable access. |
+| `ptr const Tree in N` | `const Tree in N` | Reject when presence is unproved. Insert no implicit assertion. |
+| `Hit[N]` | `view const Hit[S]` | Borrow the fresh record synchronously. Require the same nominal declaration and proof of N = S. |
+| A complete action | A compatible action formal | Preserve the selection and invocation contract. Passing it invokes no child. |
+
+Each qualification introduces its own witness. Two actions qualified by `A -> P` and `A -> Q` can use different modes. Check the body with each witness fixed and its passability established. Preserve the actual formal and its correspondence when the implementation retains the continuation in a typed field. A private witness cannot appear free in the public result.
+
+Check each actual use for availability, effects and departures. Two separate proofs do not authorize consuming the same resource twice. Check the final result and all surviving references independently of argument admission. In particular, an ordinary call can borrow the intermediate's slots while [transferring the same call](ResultsAndCleanup.md#explicit-tail-transfer) beyond their lifetime must reject. [One result and two continuations](../design/ActionReceiverConstraints.md#can-two-continuations-take-different-arguments)
+
 #### Prepared capability operations
 
 A `knowhow` head names a requirement. A selected implementation establishes evidence for a particular application and its operations. Prepare each needed operation under that evidence in the fused program. As for an OO method, a known target can become a direct call. When executions still need to distinguish selections, the image must supply a way to recover the selected behavior. An invocation entry alone suffices only when it preserves all required distinctions. No particular table layout or per-action allocation is prescribed.

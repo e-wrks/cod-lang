@@ -6,6 +6,23 @@
 
 Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
 
+## View and argument contract binders
+
+**Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
+
+```cod
+proc apply(action x:[-> A] with M in G,
+           ∃[arg P, A -> P] action k:[P -> B] with M in G)
+    -> B ∀[cap M, view A, view B, const owner G] {
+    view a:A := x()
+    return k(a)
+}
+```
+
+Accept `[arg P, A -> P] action k:…` and `∃[arg P, A -> P] action k:…` with the same meaning. Read `arg` contextually at the binder. Preserve ordinary identifier uses. The prefix qualifies this parameter only. The enclosing declaration supplies A, including when its clause follows the result. P binds the one formal contract in k's signature and is local to this qualification. It adds no explicit argument slot.
+
+In the prefix, `A -> P` requires passability. Inside the action signature, `P -> B` separates the input from the result. At a call, `where [UInt64 -> A]` supplies a named generic actual. Keep these readings determined by the enclosing syntax. [Formatter guidance](../docs/IdiomaticsGuideline.md#formatting-an-argument-contract)
+
 ## Expected enum members
 
 Resolve a bare expression name in ordinary lexical scope first. An existing binding must type-check. Ambiguity or inaccessibility is an error. If the name has no binding, a single independently established concrete enum value type E supplies its member table. A missing member is an error at the spelling in E. Aliases preserve the canonical member identity.

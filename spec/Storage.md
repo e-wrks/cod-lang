@@ -102,6 +102,14 @@ The record uses fixed-size lexical slots. Its construction, reception and scope 
 
 A region cannot store a lexical record or a loan of its slots. The restriction also excludes persisting the record in a DBMR or transporting it inside a region sent over a channel. Apply the restriction through fields, sum arms, array cells and concrete generic members, including a wrapper around a wrapper. It holds even if every source loan points into that same region or a particular arm is inactive. A separately extracted referent may be bound into an ordinary regional field when the field's own owner, access and lifetime checks succeed. [Stored fields](#stored-fields) · [Iterator examples](../design/Utf8Strings.md#two-independent-text-cursors)
 
+### Results admitted by the view kind
+
+**Proposal.** A [`view A` binder](Source.md#view-and-argument-contract-binders) ranges over independently admissible result contracts that can be received losslessly into a fixed group of lexical slots. Preserve the original mode, nominal identity, owner relationships, access and lifetime of each component. In particular, `UInt64` stays a scalar and a labelled singleton retains its label. The kind supplies no implicit conversion between nominal records or from a structural result to a nominal record.
+
+An anonymous lexical record gives names to the freshly received slots of a structural result. Preserve its label-to-contract mapping. A nested lexical record retains its logical component paths and any nominal boundaries. For example, a component `view hit:Hit[N]` exposes `a.hit.saved` and `a.hit.root`. An implementation may flatten the slots while retaining these distinctions. Stop at a reference or pointer binding. Its target stays in its actual owner. An action component such as `action quote:[-> UInt64] with Pricing in G` preserves the complete selection, including its borrowed dependencies.
+
+The record needs no contiguous address. It cannot be placed in a region, implicitly duplicated or expanded into several arguments by layout. An existing record passed to a view formal remains a synchronous borrow. A newly constructed non-bits result still needs a legal destination for that construction. This kind supplies no general object copying, ownership transfer or new placement permission. [Slot initialization](ResultsAndCleanup.md#reception-under-a-view-binder) · [Lifetime example](../design/ActionReceiverConstraints.md#which-loan-survives-the-bind)
+
 ### Owner-qualified construction
 
 `make T in here` selects the current full lexical owner. In an operation declaring [`owner there`](Calls.md#forwarded-lexical-placement), `make T in there` selects that invocation's bound lexical owner. Both are explicit placements. Check each against any independently required owner. A caller-scope result with a contract that already specifies the immediate caller continues to use that scope unless the signature explicitly declares the forwarding role.
