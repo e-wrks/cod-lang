@@ -520,11 +520,66 @@ The [invocation rule](../spec/Calls.md#head-prerequisites-and-implementation-env
 | Between selections | 238 | 150 |
 | After both selections | 238 | 238 |
 
-The installed comparison composed a tier reader and a unary Offers receiver with `>>=`. It produced these answers with an inferred local selector. Writing its nested annotation stopped at the binding. Adding an unused helper with the nested formal stopped at the declaration. The local results leave the generic input and result checks open.
+The installed comparison composed a tier reader and a unary Offers receiver with `>>=`. It produced these answers with an inferred local selector. Writing its nested annotation stopped at the binding. Adding an unused helper with the nested formal stopped at the declaration.
 
 **Two ways to get the cap wrong.** Change only the result of selectRate to `with M`. The body promises M and delivers N. Reject at the return even if no client calls the helper. Alternatively use M at both layers throughout the signature and remove N. The body is consistent, but the call with distinct SelectRate and Price must fail.
 
 To isolate nominal identity, give both caps the same sole symbol. Change the price calculation to read `@tier` and install two there after selecting under zero. The two distinct cap declarations still fail the second check. A fresh variant using one cap consistently at both layers should pass and read the later two. Matching the cap at both layers does not bind a value to future invocations.
+
+The [private compiler](https://github.com/e-wrks/cod-seed/tree/7b7f1921693f42d11591927972e1b21864cfa0e2/workloads/level-3/nested-caps#results-from-the-private-compiler) ran the generic caller unchanged. All three rows held. Invoking the first selection again with three units gave 357. Even a discarded selection needed tier. In the shared-symbol case a helper installed zero while selecting. Restoring three gave 357 and 225. Without a later or restored supply the orders failed. Changing only the helper's result to M failed inside the helper. The consistent all-M variant rejected the two distinct caps at the calls, including with equal ceilings.
+
+**A limit on written formals.** With the two empty cap declarations below, the generic selectRate declaration above passes. Fixing either cap and removing its binder, or fixing both, hits a [declaration check](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7841208508) even without a caller.
+
+```cod
+cap SelectRate;
+cap Price;
+proc selectRate(action offers:[-> action[-> UInt64] with Price in G] with SelectRate in G)
+    -> action[-> UInt64] with Price in G ∀[const owner G] {
+    return offers()
+}
+```
+
+The private nested path checks a parameter at each layer. A field holding the selector needs a separate test.
+
+#### What does a live order promise?
+
+A customer wants to keep the selected price for one order and let a second order consult the catalog each time. The [released join](../spec/libraries/Monad.md#operation-families) does the latter. Try an explicit presentation of a receiver that performs the same two calls. Keep the definitions of Rate, Offers, selectRate and order above.
+
+```cod
+cap Invoice with (@tier, @units);
+data Checkout[owner G] {
+    action offers:[-> action[-> UInt64] with Price in G] with SelectRate in G,
+}
+proc (const Checkout in G).(())() -> UInt64 ∀[const owner G] {
+    action chosen = selectRate(self.offers);
+    return order(chosen)
+}
+```
+
+In the [complete caller](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7840609348), construct the receiver and bind its action before installing either symbol.
+
+```cod
+const ref work = make Checkout in g { offers = list };
+action live:[-> UInt64] with Invoice in g = work;
+effect @tier <- 0:UInt64;
+action saved = selectRate(list);
+effect @units <- 2:UInt64;
+behave @print(order(live));
+r.standard = r.special;
+a.price <- 119:UInt64;
+behave @print(order(saved));
+behave @print(order(live));
+effect @units <- 3:UInt64;
+behave @print(order(live));
+behave @print(order(saved))
+```
+
+An installed control using the library's bind and join gave **230, 238, 150, 225, 357**. Each live order entered the selector once. Each order for saved read the original receiver's current price without selecting again.
+
+* Omit either tier or units from Invoice. Reject the unused presentation even under both supplies. Install tier inside Checkout before selecting and a fresh presentation under Price should work. The caller still owes units.
+* Add audit to Invoice alone. Compare `live()` and `order(live)` with no audit supplied. Both should reject under the [published ceiling](../spec/Calls.md#head-prerequisites-and-implementation-environments). Constructing live remains possible. Widening the historical explicit list gave 230 directly but stopped through a formal with that same list. Keep those observations separate from the new cap check.
+
+This example uses one author-declared cap for the composite. It neither infers a nominal identity from two sets of symbols nor supplies a Monad implementation.
 
 #### Which decisions can wait until the next invocation?
 
