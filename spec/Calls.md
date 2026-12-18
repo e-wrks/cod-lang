@@ -218,7 +218,7 @@ An invocation can supply generic arguments with one `where [actual, …]` immedi
 
 | Form | Scope of the explicit arguments |
 | --- | --- |
-| `read(input) where [Expr]`, `source.read(input) where [Expr]`, `Reader::read(input) where [Expr]` | The invoked free, dotted or type-qualified operation. |
+| `read(input) where [Expr]`, `source.read(input) where [Expr]`, `Reader::read(input) where [Expr]` | The invoked free, dotted, type-qualified or [knowhow-qualified](#knowhow-operation-identity-and-calls) operation. |
 | `rules[i](input) where [Expr]` | The invocation of the indexed result. |
 | `build() where [here -> there] (input) where [Expr]` | The first clause applies to the factory. The second applies to the returned callable. |
 | `visit(items) where [Item] (item) => { observe(item) }` | The call receiving the trailing supplier. |
@@ -546,7 +546,7 @@ Write `func T::m(args) -> R` or `proc T::m(args) -> R` to declare a named method
 | `super(A)::m(args)` | Require A to be a strict ancestor of the type declaring the enclosing body. Start a fresh qualified lookup at A, as in `A::m(args)`. This explicitly chooses that ancestor’s chain. |
 | `super::m(args)` in an instance member or constructor of a product | Start a qualified call at the lexical direct storage parent. The call can run before parent initialization if its written operands are ready. Only a successful constructor `super(args)` establishes parent readiness. |
 
-For the named ancestor form in an instance member or constructor, A must be a strict storage ancestor. A free helper has no lexical type for either super form. A type-qualified body has no instance for `super.m(args)`. An instance-qualified dotted call and a bare free call each keep their own candidate families. Each `::` call requires a type member and never looks for a free fallback.
+For the named ancestor form in an instance member or constructor, A must be a strict storage ancestor. A free helper has no lexical type for either super form. A type-qualified body has no instance for `super.m(args)`. An instance-qualified dotted call and a bare free call each keep their own candidate families. Each `::` call with a type qualifier requires a type member and never looks for a free fallback.
 
 Resolve the member family in the selected type view. Among its applicable visible signatures select by the ordinary rules on the **explicit arguments**, including ordinary specificity and ambiguity. Apply the type order below to implementations of the **selected signature**. A later parent’s narrower argument overload can win. C3 cannot decide between incomparable argument signatures, merge independently defined families by spelling, or repair a failed access, callable-kind, owner or effects check. Check the selected body against the demanded contract. For a super call the candidates start at the specified point. A missing required body or successor is a located error on demand. The ordinary family-wide effect checks, written operand order, failure and cleanup rules apply. Qualifying a call by T supplies no allocation authority. An inherited factory delivers its declared result type.
 
@@ -600,27 +600,60 @@ Prepare explicit value arguments once in written order, then evaluate requested 
 
 Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [reader and crossed patterns](../design/ParameterUnification.md#which-owner-pattern-is-more-specific) show why counting owners fails. When owner and knowhow requirements change together, this rule establishes no priority between them.
 
-## Knowhow constraints and free operations
+<a id="knowhow-constraints-and-free-operations"></a>
 
-Under the [method selector proposal](Modules.md#selecting-method-families), `CrossComparable { cross_cmp }` selects both the head and the free operation. Keep the ordinary call `cross_cmp(a,b)`. The selector introduces no receiver, new qualified call form or implementation preference.
+## Knowhow constraints and operation families
 
-A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** The [v0.4.0 contract](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#knowhow-constraints-and-free-operations) describes free operations. The [first selector draft](https://github.com/e-wrks/cod-lang/blob/a139cd089d45a60bf517b5c619b3c1a205938820/spec/Modules.md#selecting-method-families) grouped their names. This revision gives a newly declared operation a family identity under its declaring head. A selected short name such as `cross_cmp` still uses ordinary call syntax.
 
-The head and each free operation have independent [publication prefixes](Modules.md#selecting-knowhow-implementations).
+A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares required operation families by signature or refers to existing ones by `using`. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
+
+The head and each operation have independent [publication prefixes](Modules.md#selecting-knowhow-implementations).
 This applies to both a bodyless operation and its definition in an implementation block.
 A mark on either preserves the declared signature, callable-kind ceiling and family identity.
 
-An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `∀[…]` clause for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply all required operations with bodies under their declared family identities. The head import authorizes those contributions inside the block. It does not authorize extensions of unrelated free families. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
+An implementation module imports the existing head and writes `knowhow Head[types…] { … }`, optionally with an outer `∀[…]` clause for conditional applicability. The bound head identifies an implementation block even when some arguments are type parameters. Supply bodies for the head’s own requirements and establish each explicitly shared requirement under its original identity. Importing the head authorizes implementation of its own requirements inside that block. Sharing an operation grants no right to extend its source family. Duplicate or missing requirements and incompatible implementations are errors. A third module may supply an ordinary implementation for two external types. Neither operand needs a new nominal parent. Only the module defining the head may declare its [reductions and derivations](Modules.md#publishing-knowhow-relations).
 
 At a constrained call, substitute the actual types and resolve the requirement in the selected module interpretation. Apply [reductions before choosing implementations and derivations only as a fallback](#knowhow-relations). Among ordinary implementations, check conditional constraints and select one most-specific applicable implementation using ordinary specificity. Equivalent paths to the same implementation coalesce. Distinct equally applicable implementations or incomparable best candidates are ambiguous. An unresolved requirement is an error at the demand. The declaration alone and a same-spelled unrelated operation supply no implementation. Check each selected operation in its real callable context. A `func` may use a conditional implementation only where the selected body and every operation it calls are function-callable. A `proc` may call an eligible function or procedure. A procedure-only cursor does not make a function body that invokes its methods well-typed.
 
-The generic body binds the free family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering declarations](libraries/Ordering.md#relations-between-the-four-heads).
+The generic body binds the operation family in its definition world. Its named constraint carries the selected implementation for that specialization through nested constrained calls. Ordinary lookup of other names stays in the defining interpretation. The constraint requires no runtime dictionary allocation. See [module selection](Modules.md#selecting-knowhow-implementations) and the [ordering declarations](libraries/Ordering.md#relations-between-the-four-heads).
 
 **Action proposal.** The type parameters in `Head[A, B]` illustrate the ordinary case. A [cap binder](#cap-declarations-and-parameters) instead declares a parameter of the cap kind, as in `knowhow Alternative[cap M]`. Apply the head as `Alternative[TextParser]` in a requirement or implementation. Substitute the declared cap identity in operation signatures. Never substitute a receiver type or a list of symbols for the cap. The keywords that introduce a generic declaration clause leave head parameters and applications in their own brackets.
+
+### Knowhow operation identity and calls
+
+A fresh operation belongs to the canonical declaring head and operation name. Overloads of that name within one head share a family. Different heads introduce distinct families even with identical signatures in one module. An application such as `ByWeight[Parcel]` specifies the demand on the family. Neither application nor specialization creates another family. Preserve the defining identity through head aliases, operation aliases and re-exports.
+
+* `ByWeight::cmp(a,b)` selects the visible operation through the head. Infer the applicable head arguments and method arguments from the call and available constraints under the ordinary rules. Keep an unresolved demand visible. Qualification supplies no evidence. It cannot fall through to a free homonym.
+* `cmp(a,b)` and `compareWeight(a,b)` use the family bound to that name by declaration or [selection](Modules.md#selecting-method-families). An alias of a qualified operation selects that same family. Resolve the name before considering overloads. Requiring both `ByWeight[T]` and `ByVolume[T]` cannot choose between two short bindings of `cmp`.
+* `Monad::(>>=)(x,k)` names an operator explicitly. Selecting the same operator for `x >>= k` preserves its fixity and family. Keep the written operand order, its single preparation and the ordinary invocation rules.
+
+These are receiverless calls. A knowhow head supplies no type receiver, implicit operand or `super` chain. Resolve the qualifier by declaration kind. [Type-qualified methods](#type-qualified-methods) keep their existing dispatch. In either spelling of a knowhow operation, use the same applicable constraints, [relations](#knowhow-relations), eligibility and ranking, callable kind, checked exits and family-wide incoming requirements. A competing head's effects cannot enter this check just because a name matches.
+
+### Sharing an operation by using
+
+```cod
+knowhow FreightOrder[T] {
+    using ByWeight[T]::cmp
+    proc surcharge(x:const T in O) -> UInt64 ∀[const owner O]
+}
+```
+
+In a head body, `using H[args]::m` refers to the visible operation of that application. Check arity and kinds. Substitute the supplied head arguments into the required signatures, preserving their local binders without capture. `FreightOrder::cmp` now denotes the family of `ByWeight::cmp`. A bare `using f` or `using (op)` can likewise refer to a visible, independently declared free family. Resolve the source in the defining interpretation before introducing its member spelling. An unresolved, ambiguous, inaccessible or cyclic reference is an error at the entry.
+
+**Signature selection for this draft.** A member reference takes the source's required signatures for that member. A free-family reference alone requires one unambiguous declared contract after substitution. Where several contracts are possible, write the participating bodyless signatures under the same name alongside `using`, as in [same-type equality](libraries/Ordering.md#same-type-equality). They specify the obligations on the shared family. They introduce no new family or implementation. Check the declared modes, owners, results, callable kind, effects and departures. Never infer a set of requirements by collecting the currently applicable overloads. A short name can still resolve ordinary calls to the entire selected family.
+
+An implementing block must establish a unique compatible operation for every shared signature under the actual substitution. For a referenced member reuse its established selection or resolve it with ordinary permissions. Reject a missing or competing provider, an incompatible signature or a fresh body that would replace the referenced member. Compare canonical selections under the same substitution and interpretation. Two paths to one selection count once. Never resolve a cycle through the demand being established.
+
+For a free family, distinguish a reference alone from an explicit requirement declared alongside it. The latter retains ordinary in-block implementation permission when the head and free family have the same defining module. Thus an author importing `Eq` can still define `(==)` inside [`knowhow Eq[AsciiBinCode]`](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code). For a foreign free family, any new contribution requires independent extension permission. An existing compatible operation can discharge the slot in a declared implementation. A standalone overload never constructs evidence for the whole head on its own.
+
+Sharing one operation does not imply either complete head. A client with only `FreightOrder[T]` may use its shared comparison. A demand for another operation of `ByWeight[T]` still requires the corresponding evidence. State a whole-head prerequisite as `∀[ByWeight[T]]`. Such a prerequisite alone adds no member spelling. An operation mapping in a reduction redirects a matching demand only. It leaves the original families distinct. [Parcels and counterexamples](../design/ModuleWorlds.md#two-orders-for-the-same-parcels)
 
 ### Proposed specificity for declared knowhow constraints
 
 **Independent comparison for [#73](https://github.com/e-wrks/cod-lang/issues/73), pending review.** Keep the [duplicate positional signature rule](#argument-binding-and-defaults) for equal input patterns outside this experiment. The [owner decision](#specificity-of-input-owner-equalities) covers different input equalities separately.
+
+Resolve [the operation family](#knowhow-operation-identity-and-calls) before comparing methods. Opening both `ByWeight::cmp` and `ByVolume::cmp` under one short name is a binding conflict. Two paths to the same shared operation in the same interpretation supply one family.
 
 Try admitting two fixed methods of the same family with identical positional input patterns, no defaults and different sets of declared knowhow requirements. Align type, [cap](#cap-declarations-and-parameters) and owner binders by position, preserving repeated occurrences, nominal bounds, modes, access and owner relationships. Require the same input pattern in all these respects. No difference in a label, result, incoming symbol, callable kind or body suffices to admit a duplicate. Keep the existing rejection of overlapping positional signatures from omitted defaults.
 
@@ -667,7 +700,7 @@ Match the left pattern against the actual type arguments by identity. Expand syn
 **Resolution order.** Apply these rules at a demand for a constraint or its operation.
 
 1. Follow a matching reduction, substituting into its right application and composing the operation mappings. The right side is a constraint even for a bare call on the left. An ordinary block whose entire head pattern falls under a reduction is invalid. A broader conditional block can serve its other cases. A brand-derived candidate cannot occupy a reduced case. Failure to satisfy the right side is final.
-2. Use an already resolved constraint for the resulting demand when available. Otherwise select among applicable ordinary implementations, including [brand-derived implementations](#deriving-knowhow-for-a-nominal-brand). For an unreduced bare call retain the ordinary visibility and overload rules for that family. A standalone overload cannot satisfy a constraint.
+2. Use an already resolved constraint for the resulting demand when available. Otherwise select among applicable ordinary implementations, including [brand-derived implementations](#deriving-knowhow-for-a-nominal-brand). For an unreduced direct call through either spelling retain the ordinary visibility and overload rules for that family. A standalone overload cannot satisfy a constraint.
 3. Only when no ordinary implementation applies, take the matching `defaults via` declaration. Use the prerequisite already carried by the generic caller if available, otherwise resolve the right demand by these same rules. Use the resulting implementation in the derivation body. If neither route supplies the demand, report the missing requirement.
 
 Keep the selected operations and prerequisites through forwarding. A call through a reduction or derivation prepares the original arguments once in written order. Execute only the selected operation or derivation body. Ambiguity, an invalid selected body, an unsatisfied effect requirement or a departure never retries selection. No rule supplies the reverse implication.
