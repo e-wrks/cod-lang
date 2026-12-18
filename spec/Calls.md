@@ -236,6 +236,8 @@ Resolve the operation in the call’s selected module interpretation. The writte
 
 ### Named instance dispatch
 
+Under the [method selector proposal](Modules.md#selecting-method-families), selecting `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same dispatch and access checks as when selecting the type alone.
+
 For an ordinary `x.m(args)` through an abstract type A, check the operation promised by A and the receiver's [nominal conformance](Storage.md#nominal-declarations-and-construction). Keep the [identity of each requirement](Modules.md#visibility-and-family-identity). A bodyless declaration imposes an obligation and supplies no executable candidate.
 
 1. **Receiver.** Use the actual concrete type D of the prepared receiver to find the visible implementation family `D.m` in the call's selected interpretation. Include eligible inherited implementations under the ordinary storage inheritance and [brand](#methods-of-a-nominal-brand) rules. Changing only the abstract view cannot choose a different implementation for the same admitted call.
@@ -364,6 +366,8 @@ Select using the declared signatures, supplied operands, constraints and default
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
 
 ## Knowhow constraints and free operations
+
+Under the [method selector proposal](Modules.md#selecting-method-families), `CrossComparable { cross_cmp }` selects both the head and the free operation. Keep the ordinary call `cross_cmp(a,b)`. The selector introduces no receiver, new qualified call form or implementation preference.
 
 A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares the complete set of required ordinary **free** operation families, each with a bodyless signature. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
