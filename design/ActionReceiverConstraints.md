@@ -467,7 +467,17 @@ The [same caller with two binds](#can-a-choice-feed-both-binds) exposes two inde
 
 Second, on `ar` let the middle reader consume r, then try optional x at 2. A later required y fails. In the [independent comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7829056660), deleting only the [explicit success write](https://github.com/e-wrks/cod-seed/blob/579ebbdb93eb4bb13dccd51eb993d763e2814bfa/workloads/level-3/shared-bind/Reader.cod#L42-L47) from the last step changed the expected tokens from x and y to y alone. The visits and committed failure at 2 were identical. A pure nonzero test lost x too.
 
-[Sequencing](https://github.com/e-wrks/cod-seed/blob/579ebbdb93eb4bb13dccd51eb993d763e2814bfa/booter/library/pcl/Choice.cod#L75-L121) has to retain the preceding step's consumption and hints before the next step starts. The pure continuation contributes an empty success. This lets the sequence carry x forward and then retain commitment. Resetting the outcome before sequencing inspects it could erase a real rejection or consumption. The correction to choice alone leaves both sequencing cases open at this pin.
+The [private comparison at 7944c95](https://github.com/e-wrks/cod-seed/tree/7944c95e36458366d87329c3fd28a293fd51332b/workloads/level-3/boolean-retry/advance#two-points-of-entry) varied the two entries independently with one compiler executable.
+
+| Where the library establishes empty success | Fresh bind on `r` after x misses | Expected tokens after the pure conversion on `ar` |
+| --- | --- | --- |
+| First step only | Reads r | y |
+| Continuation only | Skips the reader | x, y |
+| Both steps | Reads r | x, y |
+
+The order matters. [Sequencing](https://github.com/e-wrks/cod-seed/blob/7944c95e36458366d87329c3fd28a293fd51332b/booter/library/pcl/Choice.cod#L75-L131) checks the previous outcome and saves consumption and live hints. Only then does the continuation start with empty success. A pure conversion leaves the hints eligible. The sequence retains the earlier commitment. Moving the second initialization before that check let fallback 60 run on `ar`. A rejecting reader still records failure before invoking `@reject`.
+
+On a [checked departure](https://github.com/e-wrks/cod-seed/tree/7944c95e36458366d87329c3fd28a293fd51332b/workloads/level-3/boolean-retry/advance#exception-observations) the earlier and corrected libraries ran cleanup, skipped fallback and preserved the caller's 88. The session's residual outcome differed on two throws. Restoring the previous field on exceptional exit from the continuation reproduced the earlier log. Restoring at both entries overwrote the inner restoration. Keep this observation separate from normal result delivery. Revisit the field's contract when a recovery caller depends on it.
 
 ### Which supervisor gets the call?
 
