@@ -148,6 +148,26 @@ Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yiel
 
 Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
 
+#### Cap identity in the action experiment
+
+Publish and import a [cap declaration](Calls.md#cap-declarations-and-parameters) under the ordinary name and identity rules. Renaming a cap or re-exporting it preserves the identity and its ceiling. Resolve symbols in that ceiling by their defining identities. Two equally spelled declarations from different origins can denote distinct caps or symbols. Preserve the spelling at the use and the canonical fully qualified name in alias diagnostics.
+
+A cap can participate in several knowhow applications. Select the evidence for each demand in the receiving module interpretation. Aliases of the same implementation coalesce. A different installation cannot choose an implementation or alter the ceiling. Carry genuinely different permitted interpretations into the fused world. Publishing evidence does not make an otherwise hidden operation visible.
+
+#### Selecting cap members
+
+**Proposal.** An exported [cap](Calls.md#cap-declarations-and-parameters) carries its public member table. Select the cap alone for qualified use. Select `BaseCap { @state }` to bind the cap and that member under its short spelling. Select `SubCap {..}` for the cap and all public members, including inherited and explicitly included symbols. Support these nested selectors in `default`, `using`, `import` and re-export selections. Module `{..}` and cap `{..}` operate on their respective public tables. Preserve the verb's ordinary permissions for each selected entry. A default group grants no visibility by itself.
+
+Member lookup includes inherited and included symbols under their visible names. Preserve the original symbol kind, contract and identity through qualification, selection, aliasing and re-export. A private declaration cannot be exposed by naming it in a public selection. Two paths to the same entry are idempotent. Distinct identities under one requested spelling conflict. Diagnose the competing origins, and use an unambiguous qualification or rename at the selection boundary. Reject conflicting direct declarations. Preserve the written spelling and fully qualified defining identity in diagnostics.
+
+Inside the cap body, `using` contributes to the capability. In the client, a module directive brings names into scope. Neither operation installs a symbol. Only `extends` contributes [inherited knowhow implementations](Calls.md#inheriting-knowhow-implementations-through-caps). Keep these distinct from the rules for [abstract parents](#a-type-in-the-receiving-module-world) and ordinary method dispatch.
+
+#### Method bodies in the action experiment
+
+For the [split declaration trial](Storage.md#proposed-data-bodies-and-method-bodies), a concrete data body contributes no abstract parent list. Take the parent declarations from method bodies at their written positions with the same selection, precedence and [C3](Calls.md#c3-for-type-qualified-calls) rules. A repeated contribution for the same canonical parent adds methods without moving that parent or adding another occurrence. Keep original locations for diagnostics. The written order of independent parents can govern cooperative calls. It never resolves ambiguous knowhow evidence for an action.
+
+Assemble all authorized contributions in the receiving type view before checking requirements. In particular, importing an enriched view through a second alias cannot create a second method. The ordinary distinction between `import` and `using` still controls extension permission. A method published with its type introduces no free callable. [Action experiment](Calls.md#proposed-capability-contracts-for-actions)
+
 ## Compile-time selection of ordinary statements
 
 The production type-level option guard takes a parsed ordinary `CodeBlock`. In `'unless (opt "no-bounds-checks") {'` followed by ordinary statements and `'}'`, an absent option selects the statements. A selected block participates in ordinary checking in the receiving world. Parsing retains original locations even for an unselected block. Type-level juxtaposition associates to the left and single `$` application associates to the right. The bootstrap profile strips the quoted wrapper and checks the ordinary statements under both option settings. A library’s explicit logical bounds guard therefore still runs in that profile. [Bounds and indexed destinations](libraries/Collections.md#bounds-and-indexed-destinations)

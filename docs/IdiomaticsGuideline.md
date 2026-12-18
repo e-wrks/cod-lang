@@ -237,6 +237,17 @@ module overview.
 [Doclet attachment](../spec/Source.md#module-and-definition-doclets) ·
 [Library examples](IdiomaticCoD.md#choose-the-public-interface-for-the-workflow)
 
+### Formatting an argument contract
+
+**Proposal for [action parameters](../spec/Source.md#view-and-argument-contract-binders).** The planned `ffe` writes a single `∃` immediately before the opening bracket of a parameter qualification. Format both input spellings below as the second line.
+
+```cod
+[arg P, A -> P] action k:[P -> B] with M in G
+∃[arg P, A -> P] action k:[P -> B] with M in G
+```
+
+Keep the prefix attached to its parameter when wrapping lines. Preserve the names and both arrows. Write `forall [view A, view B]` as `∀[view A, view B]` at the declaration. Preserve a call's `where […]` suffix. Reparse and format again to check the same scopes and stable output.
+
 ### Formatting case-arm separators
 
 The first direct arm selects the style for its own `case`. Apply that style to every direct arm,

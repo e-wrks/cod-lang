@@ -6,6 +6,8 @@ An explicit result or an independently established compatible declaration suppli
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return. A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
+**Proposed action results.** A declared result supplies the public invocation names and order and constrains every delivery. For inference, first establish a common invocation and capability contract. Require a written result if any corresponding role differs in [public name or position](Calls.md#public-binder-names-on-an-action-result). Diagnose the conflict at the producer independently of any later call.
+
 ## Explicit tail transfer
 
 Write `effect return k(args)` to give a call the current invocation’s return destination after cleanup. The two keywords introduce a statement. Its operand must be a call, including a method call or the invocation of a synchronous `here` parameter. `effect return k` with a bare callable and `effect return k(x) + 1` are invalid. An ordinary `return k(x)` evaluates the call before the returning invocation’s cleanup.
@@ -173,6 +175,24 @@ const func RuneIter[O].fork() -> RuneIter[O] ∀[const owner O] {
 ```
 
 After `view other := it.fork()`, both records read the originally selected text. Advancing either updates only its own offset. A bare `return it` or `view other := it` cannot silently fork the named record. No component can acquire stronger access during delivery. [Lexical record declaration and reception](Storage.md#lexical-records)
+
+## Reception under a view binder
+
+**Proposal.** Generalize [named reception](Storage.md#lexical-records) to `view a:A := x()` for [results admitted by the view kind](Storage.md#results-admitted-by-the-view-kind). Omit the annotation when the result is independently established. This declares fresh bindings. It adds neither `a := y()` on an existing record nor `view b := a` to duplicate one. The ordinary [receiving list](#receiving-destinations-and-overlap) still supports explicit operations on existing destinations.
+
+Prepare the logical destinations in the receiving activation. Evaluate x once with the new name out of scope. Prepare result expressions once in written order. The declared result mode of each component fixes its initialization. In `expression -> label`, the arrow identifies the component.
+
+| Result component | Fresh initialization |
+| --- | --- |
+| Independent bits | Use the semantics of `val f:T <- expression`. Save the converted bits during result preparation. |
+| Required reference | Use `ref f:T in N = expression` with the declared qualifiers. Retain the selected target, owner and access. |
+| Nullable pointer | Use `ptr f:T in N = expression` with the declared qualifiers. Retain absence when null. |
+| Action, function value or functor value | Use the corresponding callable declaration with `=`. Preserve the selection, contract and borrowed dependencies. No implicit invocation occurs. |
+| Nominal or anonymous lexical record | Initialize its labelled components recursively, retaining each nested contract. |
+
+Apply the ordinary validity checks for the chosen operation. A failed binding cannot retry as a payload write. A reference result never requests a read of its payload merely to fill a reference slot. A later by-value argument can read that target after delivery. [Same source, two modes](../design/ActionReceiverConstraints.md#what-does-fresh-reception-initialize)
+
+Publish `a` only after the producer's required cleanup succeeds and its pending result survives. Cancellation exposes no partially initialized name. Respect all abandoned-result obligations. An owning result requires its own release and consumption rules. Void supplies no implicit argument to a unary continuation. The [bind proposal](libraries/Monad.md#invocation-contracts-under-composition) does not infer an ownership policy or a niladic call from a slot count.
 
 ## Receiving destinations and overlap
 

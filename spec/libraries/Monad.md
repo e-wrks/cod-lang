@@ -15,6 +15,8 @@ Select these composition and construction families by name from `monad`. Their f
 | `pure` | `pure[val A]` saves independent bits. `pure[ref A]` retains the target and returns a borrow with its permitted access on each invocation. |
 | `join` | Invoke the selecting action, then invoke the selected same-owner action. A departure from the selecting action skips the second invocation. |
 
+The following table gives the [released Boolean operations](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families). The [private trial](#choice-and-sequencing-in-the-trial) spells Boolean disjunction `either(p, q)`.
+
 | Boolean action | Behavior when invoked with no arguments |
 | --- | --- |
 | `both(p, q)` | Call p. On false return false, otherwise invoke q and return its result. |
@@ -23,6 +25,82 @@ Select these composition and construction families by name from `monad`. Their f
 Both Boolean operands are prepared at construction. A departure from p bypasses q. Both stages contribute to the declared invocation contract.
 
 At construction, prepare written operands once in source order. Thus `g · f` prepares g before f, although a later invocation calls f first. Respect each stage’s declared input and result mode, checked departures and incoming symbols. Preserve checked ceilings and incoming requirements independently. A quote failure bypasses booking, filing and mapping downstream of that failure. A successful report uses the bindings active at invocation. [Composition](#function-and-procedure-layouts-of-composition) · [Typed action fields and bind](../Calls.md#callable-selection-and-storage)
+
+## Proposed capabilities for composition
+
+**Proposal [#71](https://github.com/e-wrks/cod-lang/issues/71).** Compare the [released operators](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/libraries/Monad.md#operation-families) with a library using [action capabilities](../Calls.md#proposed-capability-contracts-for-actions). One implementation of `Monad[M]` must support both independent bits and synchronous borrowing of freshly received lexical records.
+
+```cod
+export knowhow Monad[cap M] {
+    export proc (>>=)(
+        action x:[-> A] with M throwing X in G,
+        ∃[arg P, A -> P] action k:[P -> B] with M throwing Y in G)
+        -> action[-> B] with M throwing X | Y in G
+        ∀[view A, view B, X, Y, owner G]
+}
+
+export knowhow Alternative[cap M] {
+    export proc (<|>)(action x:[-> A] with M throwing X in G,
+                      action y:[-> A] with M throwing Y in G)
+        -> action[-> A] with M throwing X | Y in G
+        ∀[A, X, Y, owner G]
+}
+```
+
+The head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. An application such as `Monad[TextParser]` supplies the cap. Only the implementation evidence supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
+
+For the ordinary case use `export cap Ordinary;` with an empty ceiling and supply `Monad[Ordinary]` in `monad`. The parser library can provide `Monad[TextParser]` and `Alternative[TextParser]` under one cap. Their bodies retain ordinary inferred requirements. Check each participating action against the cap and each invocation against its supplies. The [generic client twice](../../design/ActionReceiverConstraints.md#the-single-parameter-test) uses only Monad evidence. A caller with Parser evidence can still use choice on the returned action. Prepare both operands once in written order. Retain the invocation requirements of the selected actions, including through the required method and a generic relay. Invoke the continuation on normal completion only. If B is itself an action, deliver it as the result. `join` explicitly runs that answer. Keep ordinary `pure` stable when a client imports a parser library.
+
+### Inheriting a sequencing or choice operation
+
+**Proposal.** A cap's capability bounds the effect symbols its actions may require. An [inherited knowhow implementation](../Calls.md#inheriting-knowhow-implementations-through-caps) must serve the actual cap. For `TextParser extends Parsing, Tracing`, a selected `Alternative[Parsing]` inherited by TextParser takes two TextParser actions and returns another under TextParser. A second choice can rely on that identity. A bind must likewise preserve the sub-cap through stored actions and both applications of [twice](../../design/ActionReceiverConstraints.md#the-single-parameter-test). An implementation cannot silently narrow the ceiling by forgetting trace.
+
+A second cap that includes all the same symbols through `using` needs its own evidence. Keep the normal rules for mandatory head prerequisites, free operation visibility, owner authority, checked departures and discharge of each incoming requirement. An inherited implementation supplies no dynamic installation.
+
+### Invocation contracts under composition
+
+**Proposed extension.** A composition fixes the receiver owner G at construction. Keep the [invocation owner declarations](../Calls.md#structural-parameters-for-an-invocation) open on the result. Each invocation establishes fresh actuals and checks both children under the corresponding substitution. Even a niladic action can expose two invocation owners. Match [explicit generic arguments](../Calls.md#explicit-arguments-of-an-action-invocation) in the resulting action’s public order and by its public labels. Check each child under its own binder correspondence. Require a caller that can supply each child's needs after local installations. Preserve the authority of each role separately. An allocating producer and a readonly consumer can use the same N. A readonly outer promise alone cannot justify the allocation.
+
+**Bind.** In the `(())` invocation of the receiver produced by `x >>= k`, prepare A's [logical result destinations](../ResultsAndCleanup.md#structural-results-and-receiving-lists) in that invocation's lexical scope. Invoke x once. Only after successful reception pass the initialized result to k under [ordinary argument rules](../Calls.md#argument-binding-and-defaults). A view formal can borrow the intermediate record synchronously. A returned loan to a surviving target in N can outlive the record. Reject a loan escaping from its lexical slots. Forward k's compatible final result to the original caller's destination.
+
+At construction, check [passability](../Calls.md#passability-at-an-action-parameter) for k's actual formal P. The implementation must accept each such P, retain the selected k under that contract and keep the witness private. It cannot impose a single input mode or let the caller supply P. At invocation the Ordinary receiver can express the handoff as follows.
+
+```cod
+view a:A := self.first()
+return self.next(a)
+```
+
+For [`(read >>= score) >>= scale`](../../design/ActionReceiverConstraints.md#can-one-monad-handle-a-view-and-a-value-in-the-same-chain), the first result is `Hit[G]` and the first P is `view const Hit[G]`. Lend the [fresh slots](../ResultsAndCleanup.md#reception-under-a-view-binder) for the call. The second result and its continuation's input are both `UInt64`. Pass independent bits. Require no second knowhow or change of provider between these steps. An implementation supporting only the scalar step fails the proposed requirement.
+
+**Proposed action intermediate.** Compare binding A to [one complete action contract](../../design/ActionReceiverConstraints.md#can-one-intermediate-be-an-action-with-its-own-cap). For A equal to `action[-> UInt64] with Pricing in G`, the continuation has one action input. Receiving the selection neither invokes it nor installs its symbols. Check its retained receiver and invocation contract under the [action rules](../Calls.md#asserting-and-forwarding-a-cap). If the continuation calls it, account for Pricing's ceiling after local supplies and check the continuation's own cap. Do not infer equality of the inner and outer caps from the bind.
+
+An ordinary `return k(item)` calls k while the wrapper is live. An [explicit tail transfer](../ResultsAndCleanup.md#explicit-tail-transfer) prepares the call once. Only a transfer that survives cleanup and restoration enters k after retirement. The original destination remains available without resuming its caller or allocating a second result. A prepared argument that still borrows the departing record prevents that transfer. [Two continuation inputs](../../design/ActionReceiverConstraints.md#what-can-a-continuation-keep)
+
+Preserve the mode of each [prepared argument](../../design/ActionReceiverConstraints.md#one-offset-as-bits-and-as-a-loan). An independent scalar argument retains the bits read before cleanup. A loan of a tree retains its target, owner and permitted access through any backing move. Passing those two arguments can permit transfer where borrowing the intermediate view itself would fail. The two-argument example uses a different continuation. Keep the original view borrow valid whenever the stated contract still requires it.
+
+**Choice.** Both operands of `(<|>)` have zero ordinary inputs. They can still declare invocation owners. Compare two `action[-> A ∀[W...]]` contracts with the same result dependencies and compatible requirements. Expose the common invocation contract and the union of their checked departures. Reject two unary actions even when their input contracts match. A separate adapter can prepare a ready computation. It must justify each use of a retained input, including after retry. Restoring a parser checkpoint cannot undo an ownership transfer.
+
+In the parser trial, use [ordinary result forwarding](../ResultsAndCleanup.md#lexical-record-results) through a library-owned [synchronous exit](../Calls.md#bottom-returning-here-symbols) for `@reject`. Keep the chosen result pending until required processing and cleanup succeed. A rejected branch publishes nothing. If both reject, propagate the combined rejection without fabricating an A. A checked exception propagates without retry. Never require storage of a lexical result in a regional receiver.
+
+### Choice and sequencing in the trial
+
+Judge each parser child by its own invocation. A child that returns normally without performing a parser operation contributes an empty success, including when it returns false or zero. A preceding child's outcome cannot decide whether this one succeeded or consumed input. The enclosing operation remains responsible for earlier consumption, eligible hints and any permitted restoration. [A pure reader after a miss](../../design/ActionReceiverConstraints.md#what-did-this-reader-do)
+
+In `pcl`, `x >>= k` enters k exactly once when x delivers a successful parse, including false or zero. If x rejects or throws, skip k. Preserve consumption by either step, including when k succeeds empty or rejects empty after x consumed input. Apply eligible hints across the step. Wrapping the composed parser in `attempt` can restore its entry state on rejection. These obligations belong to the parser implementation of bind. A [helper using only Monad](../../design/ActionReceiverConstraints.md#can-a-choice-feed-both-binds) can use that operation twice without inspecting parser state.
+
+Keep one `(<|>)` family in `monad` with its [existing fixity](../Source.md#standard-operator-vocabulary). In the trial it requires `Alternative[M]`. For each A in the operation's declared domain, both ready operands and the resulting action have the same M and A. A is chosen afresh at each application. No additional result constraint is allowed. A caller with [`Parser[M]`](../Calls.md#head-prerequisites-and-implementation-environments) can use choice before and after mapping Boolean to integer. Combining different A or different M requires an explicit conversion.
+
+The `pcl` implementation invokes the left parser first. An empty rejection permits the right parser at the choice's entry state. A success, including false or zero, or a committed failure finishes the choice. On an empty right success merge eligible hints from the left failure at the same cursor. A consuming right success skips that merge. Preserve grouping, diagnostic merging, recovery and checked departures. `attempt` can make a consumed failure recoverable before choice observes it. [Choice and hint examples](../../design/ActionReceiverConstraints.md#which-choice-can-forward-a-result)
+
+In the private library replace Boolean `p <|> q` with `either(p, q)`, an ordinary peer of `both`. Keep the same preparation, ownership, invocation and failure behavior as the released Boolean disjunction. Change `both(item, customer <|> supervisor)` to `both(item, either(customer, supervisor))`. Select `either` explicitly for the ordinary Boolean case. The same effect-free false receiver presented under TextParser succeeds immediately in parser choice. Presented under Ordinary it enters the second operand of `either`. The [two assertions](../../design/ActionReceiverConstraints.md#what-the-second-operator-needs) require no change to the receiver. A Boolean result supplies no evidence for `Alternative`. Do not keep a Boolean fallback overload or add a `Predicate` head.
+
+Update explicit uses of the [old Boolean receiver type family](https://github.com/e-wrks/cod-seed/blob/1259b0c55853a4838c57dacbc60ad5883f509dd4/booter/library/monad/__modu__.cod#L102-L118) as well as calls. The trial names that family `either`. A prepared disjunction retains the receivers selected at construction. Each invocation uses the current supplies. Rebinding an operand's source leaves the [saved rule](../../design/ActionReceiverConstraints.md#which-supervisor-gets-the-call) unchanged.
+
+Test `*>` and `<*` as ordinary parser combinators. Run the first parser before the second and enter the second only after success. Return the right value for `*>` and the left for `<*` after both succeed. Preserve commitment, hints, placement and cleanup. Use explicit grouping for mixed expressions. Keep mapping and `pure` as library operations. This experiment requires only `(<|>)` on Alternative. A local empty failure can disable a grammar branch if needed. General applicative application, an `Applicative` hierarchy and a generic `empty` factory are deferred.
+
+Test [explicit argument binding](#binding-one-argument) with `size >>= take \ limit`. The residual accepts the future size. Preserve its family and invocation requirements through the bind where the target has that contract. Binding alone supplies no parser evidence. No automatic currying is required.
+
+[The generic helper](../../design/ActionReceiverConstraints.md#the-single-parameter-test) · [Declarative grammar and acceptance](../../design/ActionReceiverConstraints.md#one-grammar-across-the-library-boundary)
 
 ## Binding one argument
 

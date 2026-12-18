@@ -139,9 +139,21 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 [Named library capabilities](../spec/Storage.md#named-library-capabilities) · [Publishing an adapter](../spec/libraries/String.md#publishing-and-migrating-a-renderer)
 
+#### Capability
+
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **capability** is a set of effect symbols that a computation may require from its invocation environment. This set is the **incoming environment ceiling**. Individual actions may need fewer symbols. A **cap** names a computation family with that capability. Two distinct caps can have equal capabilities. A cap has no instances or storage and grants no installation, allocation authority or target access.
+
+A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A cap can include either by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
+
+**Knowhow evidence** or **operation evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires evidence for that application and its mandatory prerequisites. The same effect-free receiver can be presented under two caps. An empty set of actual effects cannot determine how choice treats false.
+
+In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. `with M` never binds it. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
+
+[Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
+
 #### `knowhow`
 
-A **`knowhow`** names a constraint on one or more types and declares required free operations. An **implementation block** supplies them for particular type arguments, possibly under further constraints. Selection depends on the visible [module world](#module-world-and-tls-world).
+A **`knowhow`** names a constraint and declares required free operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
 
 A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **constraint reduction** (`reduces to`) redirects every matching demand before ordinary selection and maps its operations. A **fallback implementation** or **derivation** (`defaults via`) supplies its own bodies using one prerequisite only when no ordinary implementation applies. An ambiguity or a failure of the selected implementation ends the search. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 
@@ -430,9 +442,17 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 [Callable views](../spec/Calls.md#callable-selection-and-storage) · [Stored fields](../spec/Storage.md#stored-fields) · [Effects composition](IdiomaticCoD.md#effects-composition)
 
+#### View kind, arg kind and passability
+
+In the [bind proposal](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
+
+**`arg P`** binds the complete contract of one formal parameter. **Passability** (`A -> P`) means that a fresh reception of A can supply P under the ordinary argument rules. In `∃[arg P, A -> P] action k:[P -> B]`, k's actual signature supplies P. For instance, a readable `ref UInt64 in N` can supply independent bits to one continuation and a readonly loan to another. Each use retains its own formal. [Parameter qualification](../spec/Calls.md#passability-at-an-action-parameter)
+
 #### Action composition
 
 **Composition** constructs a callable from other callables. The `monad` library prepares operands at construction. The composed operations run on invocation.
+
+**Action invocation** enters the selected receiver's `(())` method. Apply that boundary to each action separately. Preparing an operand or running a factory can have its own effects. Returning an action delivers the selection and leaves its invocation for a caller. The checker accounts for incoming requirements before execution. At run time each request uses the applicable binding. One installation can serve several calls.
 
 | Form | Operation |
 | --- | --- |
@@ -440,6 +460,7 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 | `f $ x`, `f \ x` | Bind the next argument and retain a callable for the remaining inputs. |
 | `g <$> a`, `a <&> g` | Map `g` over the result of ready action `a`. |
 | `a >>= k` | Pass the normal result of `a` to the next action `k`. |
+| `join(select)` | Construct a ready action. Each invocation calls `select` and, on success, invokes the returned action. |
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
 
