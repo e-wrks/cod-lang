@@ -1455,7 +1455,17 @@ Write each branch as a complete rule. On `frame dispatch = notice` the inline ru
 action frame = reference <|> inlineFrame
 ```
 
-On `frame dispatch [x]:ABCD` both arms reject. Report the bad length at `x` even though the reference rule failed earlier. A final rule accepting any line would swallow this error. Put recovery around the complete declaration so that a malformed line leaves a diagnostic and the next declaration can still succeed. Keep tentative tree writes in scratch until a branch wins. Use a fresh session and output owner to run the same grammar again. [Earlier manifest caller](https://github.com/e-wrks/cod-seed/blob/e3b437dd31ccb048583ffd81f06d387aba63b0aa/workloads/level-3/transfer-manifest/Manifest.cod#L10-L19) · [Direct lexical access](../spec/Calls.md#direct-lexical-access)
+On `frame dispatch [x]:ABCD` both arms reject. Report the bad length at `x` even though the reference rule failed earlier. Adding a final rule that accepts any line would swallow this error. With the [next pcl API](../spec/libraries/Parser.md#committing-to-a-production), commit as soon as the production is known. In the length reader, write
+
+```cod
+named("frame", "frame name")
+lexeme("[")
+cut()
+```
+
+Now read the length and the closing bracket. Keep `frameLength >>= payload` intact. The cut covers a malformed payload even after the length reader returns. In the reference reader, put `cut()` after `lexeme("=")`. The common prefix remains open to either rule.
+
+Put recovery around the complete declaration so that a malformed line leaves a diagnostic and the next declaration can still succeed. Keep tentative tree writes in scratch until a branch wins. Use a fresh session and output owner to run the same grammar again. [Earlier manifest caller](https://github.com/e-wrks/cod-seed/blob/e3b437dd31ccb048583ffd81f06d387aba63b0aa/workloads/level-3/transfer-manifest/Manifest.cod#L10-L19) · [Direct lexical access](../spec/Calls.md#direct-lexical-access)
 
 Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
 
