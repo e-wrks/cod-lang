@@ -256,6 +256,18 @@ module overview.
 [Doclet attachment](../spec/Source.md#module-and-definition-doclets) ·
 [Library examples](IdiomaticCoD.md#choose-the-public-interface-for-the-workflow)
 
+### Naming the cap of a local action
+
+In the [action proposal](../spec/Source.md#cap-qualified-local-actions), write `Parsing::action` together when the reader supplies a unique invocation and the author chooses its cap. Keep a composed action bare when its public contract already establishes the choice.
+
+```cod
+Parsing::action frameLength = make InlineFrame(limit) in g
+Parsing::action payload = make Body(false) in g
+action countedFrame = frameLength >>= payload
+```
+
+Use a [written contract](../spec/Calls.md#asserting-and-forwarding-a-cap) such as `action read:[-> bool] with Parsing in G` for a field that must preserve a particular signature across replacements. Keep an explicit operation promise such as `with Parser[M]` when a client needs that evidence.
+
 ### Formatting an argument contract
 
 **Proposal for [action parameters](../spec/Source.md#view-and-argument-contract-binders).** The planned `ffe` writes a single `∃` immediately before the opening bracket of a parameter qualification. Format both input spellings below as the second line.

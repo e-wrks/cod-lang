@@ -6,6 +6,22 @@ The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). W
 
 The [verification baseline](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7851271137) separates the proposed contracts from compiler coverage. The [earlier comparisons](https://github.com/e-wrks/cod-lang/blob/3c30624460bcc1f657beeb613aac6987b0f61abd/design/ActionReceiverConstraints.md) retain the exact historical sources and observations. In these examples, `using @s` in a cap includes the existing symbol. A member declaration would introduce a distinct identity.
 
+## Reading a grammar under one cap
+
+An inline frame gives its payload length before the bytes. The body reader needs that number to know where to stop. The grammar author can name the [cap](../spec/Calls.md#asserting-and-forwarding-a-cap) once on each independent reader and let the bind carry it forward.
+
+```cod
+Parsing::action frameLength = make InlineFrame(limit) in g
+Parsing::action payload = make Body(false) in g
+action countedFrame = frameLength >>= payload
+```
+
+Read the first line as “declare frameLength under Parsing.” The first two lines put the same cap on the left, yet frameLength takes no arguments and payload takes one UInt64. Each receiver supplies its own invocation contract. The selected implementation of `Monad[Parsing]` supplies the bind. Without that evidence the first two lines can still succeed and the third must fail.
+
+The left qualifier also helps distinguish two questions. In `Parsing::@reject`, which symbol can a handler supply? In `Parsing::action`, which effects may the caller have to cover? The grammar can be assembled before the parsing session exists. If a reader needs a symbol outside the ceiling, reject its binding even in a session that happens to supply it. A handler active only during construction cannot cover rejection during a later invocation.
+
+The [source rule](../spec/Source.md#cap-qualified-local-actions) leaves the opening parenthesis of a call with its callee. An earlier [comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7864294352) needed nine extra separators for a parenthesized qualifier. The [decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7864852763) keeps the cap in the same position as in a symbol reference and leaves the single colon available for a written invocation signature.
+
 ## One grammar, fresh owners on each call
 
 The [first choice trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) ran one imported choice at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [later reader](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-owner-supplies-a-result) delivered three independent fields and a six-word view in separate calls. The [imported choice](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod) still used a one-word payload. These observations cover different paths.

@@ -450,6 +450,8 @@ A **functor value** (`func … in O`) binds a function call operator to an initi
 
 An **action** is a receiver-bound callable with a declared signature, permitted checked failures and required dynamic bindings. A **ready action** takes no further arguments and still needs invocation.
 
+In the proposal, a **cap-qualified local binding** such as `Parsing::action frameLength = reader` declares frameLength under the [cap](#capability) Parsing. The initializer determines the invocation contract. The name belongs to the local block. A qualified symbol such as `Parsing::@reject` instead selects a member of the cap. [Asserting and forwarding a cap](../spec/Calls.md#asserting-and-forwarding-a-cap)
+
 A **callable view** is held in lexical storage. An action view borrows its receiver. A typed action field retains a same-owner receiver and its call interpretation. Reading it yields a fresh view.
 
 [Callable views](../spec/Calls.md#callable-selection-and-storage) · [Stored fields](../spec/Storage.md#stored-fields) · [Effects composition](IdiomaticCoD.md#effects-composition)

@@ -26,6 +26,18 @@ In a knowhow head parameter list or a generic declaration clause, `cap M` binds 
 
 Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
 
+## Cap-qualified local actions
+
+**[Decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7864852763) in the action proposal.** At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` is contextual and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.
+
+```cod
+Parsing::action frameLength = make InlineFrame(limit) in g
+Parsing::action payload = make Body(false) in g
+action countedFrame = frameLength >>= payload
+```
+
+Keep `::` together as [one token](#symbolic-tokens-and-operations). Ordinary whitespace and comments may separate the tokens. The name and `=` distinguish the declaration from a [qualified call](Calls.md#type-qualified-methods) such as `T::action()`. In `Parsing::@reject` the right side names a member symbol. In `M::action x = …` there is no member lookup for `action`.
+
 ## View and argument contract binders
 
 **Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
@@ -153,7 +165,9 @@ A double-quoted literal explicitly annotated with `Rune` denotes its single deco
 
 **Proposed declaration marker.** Recognize `∃` (U+2203) as a separate token before the [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
 
-A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions. Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. In the [operation identity proposal](Calls.md#knowhow-operation-identity-and-calls) it also selects a knowhow operation. Read `K::m(a,b)` or `K::(op)(a,b)` as a qualified call, and `using K[T]::m` inside a head as a shared requirement. Resolve the qualifier by its declaration. Keep [cap member symbols](#cap-declarations-and-binders) distinct by their `@` spelling. Reject it as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
+A symbolic token is the longest contiguous run of characters from `! $ % & * + - . / : < = > \ | ·`. Whitespace, identifiers and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions.
+
+Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. In the [operation identity proposal](Calls.md#knowhow-operation-identity-and-calls) it also selects a knowhow operation. Read `K::m(a,b)` or `K::(op)(a,b)` as a qualified call, and `using K[T]::m` inside a head as a shared requirement. Resolve the qualifier by its declaration. The action proposal uses `::` for [cap member symbols](#cap-declarations-and-binders) and [local action declarations](#cap-qualified-local-actions). Reject `::` as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
 | --- | --- |
