@@ -167,15 +167,34 @@ A concrete ADT may declare an effectful `.(())`, receive fresh callbacks for eac
 
 Constructing `p <|> q` can allocate a grammar node while evaluating neither parser on input. The builder needs writable authority for the actual `G` of both children. A dynamically selected builder for another grammar must fail that test. The retained value cannot refer to an operator-local temporary. The booter compiles the operator declarations required by the grammar builder. The parser library supplies ordered-choice semantics for its rule operands. Bootstrap acceptance does not depend on user-defined fixity or migration of the booter grammar. The documented frontend probes still identify missing OO receiver and ordinary `here` execution paths. [Callable field placement](CallableViewsAndCaptures.md#callable-views-have-lexical-storage) · [Existing builder authority example](ProducersAndTransformers.md#a-regional-functor-returned-by-an-overload) · Frontend evidence (planned `e-wrks/cod-seed`) · [Bootstrap and production split](../docs/DesignTopics.md#production-parser-combinators)
 
+### Keeping the current session private
+
+The library owns the protocol for installing the current parse context. The grammar owns its draft. The [declarations](../spec/Source.md#cap-declarations-and-binders) below put those requirements in different modules.
+
+```cod
+# Parser library
+export cap Parsing {
+    view @active:Context[S, P] ∀[const owner S, owner P],
+    export here @reject() -> ⊥,
+}
+
+# Grammar module, after selecting Parsing
+cap Manifest extends Parsing { using @draft }
+```
+
+In the library, `during` prepares a context, writes `effect Parsing::@active = current` and invokes its callback. A client can install the rejection destination through `Parsing::@reject` or `Manifest::@reject`. The [public selector](../spec/Modules.md#selecting-cap-members) `Parsing {..}` gives the client only `@reject` alongside the cap. Neither qualification nor a named selector gives it `@active`.
+
+The checker must still account for all three symbols when invoking a rule under Manifest. With the draft and rejection destination supplied, invoking the rule inside `during` has the required context. Move just the invocation past the return from `during` and the requirement is uncovered. Installing a different symbol named `@active` in the grammar cannot fix it. A diagnostic can identify the original requirement and direct the author to the public supplier.
+
+The [earlier boundary](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/pcl/Boundary.cod#L8-L18) declares private `@active` and public `@reject` as free symbols. An alternative declaration in that module, `export cap Parsing { using @active, using @reject }`, preserves their visibility and original identities. Direct declarations as above create new member identities. Update the library's reads and installations together when moving a symbol into the cap.
+
 ### Stateless rules as operands
 
 The [manifest reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L20-L83) declares four empty procedure receivers and one empty function receiver. The [owned callable decision](../spec/Calls.md#owned-callables) lets the grammar declare each rule once and use its name directly.
 
-The library knows how to read input. Only the application knows about `@draft`. Under the [cap inheritance proposal](../spec/Calls.md#inheriting-knowhow-implementations-through-caps), use Manifest throughout the inner grammar. The [outer reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L102-L120) installs the draft around the call. A rule that uses only the library's environment could instead be declared under Parsing.
+The library knows how to read input. Only the application knows about `@draft`. Under the [cap inheritance proposal](../spec/Calls.md#inheriting-knowhow-implementations-through-caps), use the [Manifest cap above](#keeping-the-current-session-private) throughout the inner grammar. The [outer reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L102-L120) installs the draft around the call. A rule that uses only the library's environment could instead be declared under Parsing.
 
 ```cod
-cap Manifest extends Parsing { using @draft }
-
 Manifest::functor readCopy() -> bool {
     named("copy", "copy name")
     keyword("from")

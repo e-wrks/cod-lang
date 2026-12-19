@@ -222,6 +222,12 @@ For an overload family, put the prefix on its first declaration. It marks the wh
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
 
+In a [cap body](../spec/Source.md#cap-declarations-and-binders), put `export` before the
+kind of each directly declared symbol that clients need to name. For example, write
+`export here @reject() -> ⊥` for a public rejection destination. Keep a context supplied
+only by the library private. Include an existing symbol with `using` to retain its identity
+and visibility. [Parser example](../design/ParserCombinatorLibSupport.md#keeping-the-current-session-private)
+
 For a [shared operation](../spec/Calls.md#required-overloads-of-a-shared-family), use
 `using ByWeight[T]::cmp` when the source contract suffices. To state an explicit requirement,
 write `using func` or `using proc` followed by the name and signature. Keep any publication

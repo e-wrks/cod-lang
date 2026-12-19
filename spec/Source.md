@@ -6,21 +6,27 @@
 
 ```cod
 export val symbol @requestId:UInt64;
-export cap Clock { val @now:UInt64 }
-export cap Logging { proc @log(message:String) }
+export cap Clock { export val @now:UInt64 }
+export cap Logging { export proc @log(message:String) }
 export cap Service extends Clock, Logging {
     using @requestId,
-    here @abort() -> ⊥,
+    val @sequence:UInt64,
+    export here @abort() -> ⊥,
 }
 export cap Monitor {
     using @requestId,
     using Clock::@now,
     using Logging::@log,
+    using Service::@sequence,
     using Service::@abort,
 }
 ```
 
-Inside a cap, a [symbol declaration by kind](Calls.md#declaring-a-symbol-by-kind-or-by-type) omits `symbol`. Keep the kind and the complete contract. An entry `using @s` selects a visible free symbol and `using C::@s` selects an existing member. In a symbol position read `C::@s` as one qualified reference. In a module selector read `C { @s, @t }` or `C {..}` as a [cap member selection](Modules.md#selecting-cap-members). A selection introduces names. It installs no binding.
+**[Member visibility decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874481085).** Inside a cap, a direct [symbol declaration by kind](Calls.md#declaring-a-symbol-by-kind-or-by-type) omits `symbol`. Keep the kind and the complete contract. The declaration is private to the defining module by default. To make a member public through the cap, prefix its kind with `export`. This applies independently to each declaration. In Service, clients can name `Service::@abort` but cannot name `Service::@sequence`. Both belong to the capability.
+
+An entry `using @s` includes a visible free symbol and `using C::@s` includes an existing member. These entries preserve the original identity and visibility. In a symbol position read `C::@s` as one qualified reference. In a module selector read `C { @s, @t }` or `C {..}` as a [cap member selection](Modules.md#selecting-cap-members). A selection introduces names. It installs no binding.
+
+Monitor can include `Service::@sequence` because both declarations are in the same module. Clients of Monitor still cannot name that symbol. Moving Monitor to a client module would make that inclusion fail.
 
 In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
 

@@ -770,10 +770,10 @@ default { BaseCap { @state }, Service {..} }
 
 export val symbol @requestId:UInt64;
 export cap BaseCap {
-    val @state:Int64,
-    here @abort() -> ⊥,
+    export val @state:Int64,
+    export here @abort() -> ⊥,
 }
-export cap Tracing { proc @trace(offset:UInt64) }
+export cap Tracing { export proc @trace(offset:UInt64) }
 export cap Service extends BaseCap, Tracing {
     using @requestId,
 }
@@ -783,7 +783,7 @@ export cap Monitor {
     using BaseCap::@abort,
     using Tracing::@trace,
 }
-export cap Audit { val @state:Int64 }
+export cap Audit { export val @state:Int64 }
 ```
 
 In a client of this module, select the caps explicitly for qualified use.
@@ -802,6 +802,8 @@ proc demo() -> Int64 {
 ```
 
 Predict 17. Service inherits the state symbol, Monitor includes the same abort symbol and Audit defines a different state symbol. Remove the first installation. The Audit installation cannot satisfy readBase. Replace the first qualifier by Monitor and 17 returns again. A [default selection](../spec/Modules.md#selecting-cap-members) gives `@state` once through BaseCap and Service. Opening Audit under the same short spelling conflicts. Selecting just Audit keeps `Audit::@state` distinct.
+
+Remove only `export` on BaseCap's `@state`. The defining module can still read and install the symbol. Its named default selection now fails. After removing that selection, the client's `BaseCap::@state` read and installations through either `Service::@state` or `Monitor::@state` still fail. The wildcard on Service now skips the name. Both caps retain the same state requirement. An installation of `Audit::@state` satisfies neither. [Private parser context](ParserCombinatorLibSupport.md#keeping-the-current-session-private)
 
 Let BaseCap supply the only visible `Monad` implementation. A demand for `Monad[Service]` can inherit it. A demand for `Monad[Monitor]` still needs independent evidence despite the identical capability. For Service, require the inherited bind to preserve Service on both action operands, the stored selections and the result. A helper that installs only state and abort cannot cover a child's trace and request identifier. Check those remaining obligations even if the parent implementation never mentions them. If an implementation promises an empty ceiling after covering just the parent, reject that specialization.
 

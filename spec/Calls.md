@@ -62,18 +62,20 @@ See [owned callables and forwarding receivers](../design/CallableStorageAndHereA
 ```cod
 export cap Parsing {
     using @input_rule,
-    here @reject() -> ⊥,
+    export here @reject() -> ⊥,
 }
-export cap Tracing { proc @trace(offset:UInt64) }
+export cap Tracing { export proc @trace(offset:UInt64) }
 export cap TextParser extends Parsing, Tracing {}
 export cap Ordinary;
 ```
 
-A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set.
+A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles.
+
+Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set. Include private symbols in this calculation. Adding or removing [`export` on a member](Source.md#cap-declarations-and-binders) changes the client's access to the name. It leaves admission and invocation requirements unchanged.
 
 Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
 
-Use a qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
+Use a visible qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
 
 Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Neither `M::action` nor `with M` introduces M. Receiving an action cannot introduce M either.
 
