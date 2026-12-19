@@ -10,7 +10,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
-| Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
+| Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [Cap and capability](#capability) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
 | Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
 | Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Binders and equations](#binders-and-equations) · [Reduction and equality](#reduction-and-equality) · [Compiler terminology](#design-and-implementation-context) |
@@ -145,13 +145,15 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 #### Capability
 
-In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **capability** is a set of effect symbols that a computation may require from its invocation environment. This set is the **incoming environment ceiling**. Individual actions may need fewer symbols. A **cap** names a computation family with that capability. Two distinct caps can have equal capabilities. A cap has no instances or storage and grants no installation, allocation authority or target access.
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **cap** is a nominal declaration that establishes an **incoming environment ceiling** for actions declared under it. Its **capability** is the set of effect symbols those actions may require at invocation. Individual actions may need fewer symbols. Distinct caps can have identical capabilities.
+
+A cap has no instances or storage. It installs no handler and grants no allocation authority or target access.
 
 A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A cap can include either by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
 
 **Knowhow evidence** or **operation evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires evidence for that application and its mandatory prerequisites. The same effect-free receiver can be presented under two caps. An empty set of actual effects cannot determine how choice treats false.
 
-In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. `with M` never binds it. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
+In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. Both `M::action` and `with M` refer to an existing cap or cap parameter. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
 
 [Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
 

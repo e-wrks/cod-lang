@@ -27,7 +27,7 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 **Proposal [#71](https://github.com/e-wrks/cod-lang/issues/71).** For the published baseline, see [v0.5.0](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#callable-selection-and-storage). Later examples using `action … from F` describe the baseline.
 
-**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal cap and any promised operation evidence. Its [capability](../docs/Glossary.md#capability) is the set of effect symbols it may require at invocation. A knowhow implementation supplies joint operations. Check the invocation and evidence on the same selection.
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** A [cap](../docs/Glossary.md#capability) is a nominal declaration that establishes the incoming environment ceiling for actions declared under it. Its **capability** is the set of effect symbols those actions may require at invocation. Check the invocation contract, cap identity and any promised operation evidence on the same selection. A selected knowhow implementation supplies the evidence for a joint operation.
 
 #### Cap declarations and parameters
 
@@ -41,7 +41,7 @@ export cap TextParser extends Parsing, Tracing {}
 export cap Ordinary;
 ```
 
-A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. The capability is the union of direct declarations, included symbols and the capabilities of every super-cap, counted once per canonical identity. No entries and no parents give the empty set.
+A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set.
 
 Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
 
@@ -179,7 +179,7 @@ A `knowhow` head names a requirement. A selected implementation establishes evid
 
 Check all participating operands for a demanded operation under its canonical head and substituted arguments. Coalesce equivalent evidence. Diagnose an incompatible promise regardless of operand position. Preserve ordinary name visibility and written evaluation order. An invocation prepared earlier retains its selection. A fresh operation uses the evidence available at that demand.
 
-For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the cap, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
+For the trial, inference and transparent generic forwarding preserve an established public promise. A written contract `with TextParser` retains the invocation and exposes the cap without promising knowhow evidence. This applies to locals, formals, fields and results. An explicit `with Alternative[TextParser]` also requires and preserves evidence for choice. A private call in a factory cannot silently enrich its exported result.
 
 Any executable identity actually stored in a lexical or regional [graph node](Regions.md#executable-identity-in-graph-nodes) uses a tag. Preserve the separate receiver edge. Durable tags must retain their meaning in a compatible independently compiled reader. Transient activation slots outside the graph may use resolved entries. [Runtime comparison](../design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution)
 

@@ -2,6 +2,8 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+**Updated action proposal.** To declare a local action under a cap and infer the invocation, write `Parsing::action frameLength = reader`. This replaces `action frameLength with Parsing = reader` in the [v0.5.0 proposal](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#asserting-and-forwarding-a-cap). The [cap](Calls.md#cap-declarations-and-parameters) sets the incoming environment ceiling. A [written signature](Calls.md#asserting-and-forwarding-a-cap) still uses `with Parsing`.
+
 **Source change since [v0.4.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0).** The [released declaration](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#formal-parameter-packs) used `where {…}`. For this working specification, migrate that form and the [intermediate `where […]` declaration](https://github.com/e-wrks/cod-lang/blob/9e12d92/spec/Calls.md#declaration-and-call-clauses) to `forall […]` or `∀[…]`. Keep explicit calls such as `identity(42) where [UInt64]` unchanged. Preserve the list contents, binder order and labels, body braces and default expressions. Neither earlier declaration spelling is a compatibility alias. See [declaration and call clauses](Calls.md#declaration-and-call-clauses), [forwarded lexical placement](Calls.md#forwarded-lexical-placement) and [type literals](Source.md#type-literals).
 
 | Chapter | What to look up |
