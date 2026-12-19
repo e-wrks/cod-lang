@@ -128,6 +128,14 @@ For a view formal, view receiver or [view symbol](Calls.md#borrowing-a-lexical-r
 
 A typed null pointer retains its owner and target qualifier for this check. An `owner O` declaration permits allocation with caller-supplied authority. A `const owner O` declaration forbids allocation even when the caller holds that authority. Readonly access through either declaration still permits independently authorized aliases. A [short readonly instance head](Calls.md#short-and-explicit-instance-receivers) gives the unnamed receiver role the permissions of `const owner O`.
 
+### Read-only singleton results
+
+**[Decided result contract for the proposed singleton operation](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874118145).** For a stateless [owned callable](Calls.md#owned-callables) T in a regional or lexical owner O, singleton construction always returns `ref const T in O`. This holds on first construction and on reuse. No caller acquires a writable path to the singleton, including by rebinding, passing or returning the reference. Keep the actual owner and its lifetime.
+
+The [target qualifier](#binding-access-and-placement) is mandatory. A caller can use `ref r:const T in O` for a rebindable slot or `const ref r:const T in O` for a fixed one. Reject `const ref r:T in O` because it would allow writes through r. A read-only receiver can still invoke its `const proc` under the required dynamic bindings.
+
+This rule leaves ordinary construction unchanged. The [explicit spelling and representation](../design/CallableStorageAndHereAccess.md#sharing-a-stateless-receiver) remain open.
+
 ## Relocation and publication
 
 An ordinary stored regional edge identifies a target within the same actual owner. Backing growth preserves target identity without rewriting those edges. A later access must find the object through the owner’s current backing. A loan has only its original lifetime. A new backing address cannot extend it. For example, a retained action selecting a report still reads that same report after a desk move, even if another field has since been rebound to a different report. [Backing growth and replacement](Regions.md#graph-edges-and-backing-movement)
