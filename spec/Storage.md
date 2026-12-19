@@ -15,6 +15,8 @@ The defining module can give disjoint groups of member types different fields, c
 | An element-mode parameter such as `(val \| ref \| ptr) E` | `ReadingColumn[ptr Reading]` | The element mode together with the element type. An unqualified concrete element type uses its existing value-mode default. |
 | A callable-kind parameter `(func \| proc) K` | `(·)[func, A, B, C]` once A, B and C are concrete | One compile-time kind, written `func` or `proc`. A narrower head matches that argument exactly. |
 
+[`functor`](Source.md#owned-callable-declarations) classifies a declaration. Its invocation contributes `func` or `proc` where a callable kind is required. Reject `functor` as an actual for K.
+
 A generic use can forward the bound K in the corresponding argument position. The callable kind contributes to canonical member identity, including across compilation and import aliases. Member selection needs no per-instance kind field. Each member’s actual owner and authority to allocate in it are established separately. The author declares the fields and call methods of each specialization. The kind of the selected member is independent of whether its constructor method is written as a function or a procedure. [Ordinary monad composition](libraries/Monad.md#function-and-procedure-layouts-of-composition)
 
 ### Member type inference in make by ctor
@@ -130,9 +132,9 @@ A typed null pointer retains its owner and target qualifier for this check. An `
 
 ### Read-only singleton results
 
-For a stateless [owned callable](Calls.md#owned-callables) T, [`make ℩ T in O`](Source.md#singleton-construction) returns `ref const T in O`. All successful requests for the same declared type in the same live actual owner select one target. This includes requests at different sites, through aliases and through bare operands. Distinct declarations or distinct actual owners have distinct targets.
+For a [type T declared by `functor`](Calls.md#owned-callables), [`make ℩ T in O`](Source.md#singleton-construction) returns `ref const T in O`. All successful requests for the same declared type in the same live actual owner select one target. This includes requests at different sites, through aliases and through bare operands. Distinct declarations or distinct actual owners have distinct targets.
 
-Check allocation authority on every request, including reuse. The first successful request establishes a fully initialized receiver. A failure publishes no partial receiver. Every caller gets [read-only target access](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874118145), including the first. No caller acquires a writable path by rebinding, passing or returning the reference.
+A direct invocation makes no singleton request. Check allocation authority on every request, including reuse. The first successful request establishes a fully initialized receiver. A failure publishes no partial receiver. Every caller gets [read-only target access](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874118145), including the first. No caller acquires a writable path by rebinding, passing or returning the reference.
 
 An owner can be a region or a full lexical scope. Recursive activations have distinct `here` owners. Requests through [`in there`](Calls.md#forwarded-lexical-placement) select the same target when they refer to the same caller owner and type. A loan cannot extend the owner's lifetime.
 

@@ -874,7 +874,7 @@ A writable accessor can change its receiver. Two evaluated reads of `counter.nex
 
 #### Functor receivers and callback arguments
 
-A functor is a here callable when its receiver supplies a compatible call operator to a here parameter. A direct call such as `limit(12u64)` invokes that operator on the data receiver. The selected method retains its own func/proc permissions. The here use grants bounded access to the receiver and carries no permission for its method body to read arbitrary caller locals.
+A receiver with a compatible call operator can serve as a here argument. A direct call such as `limit(12u64)` invokes that operator on the data receiver. The selected method retains its function or procedure permissions. The here use grants bounded access to the receiver and carries no permission for its method body to read arbitrary caller locals.
 
 Declare a data call operator with an OO receiver head followed by `.(())`. This grammar applies to both `func` and `proc`, in signature-only declarations and in definitions. The head introduces `self` as a fixed reference to the initialized receiver, with the [same slot and target qualifiers as other OO members](#receivers-in-field-accessors-and-member-methods). It is the first internal dispatch argument. The parameter list after `.(())` contains only the caller’s explicit arguments. An explicit formal named `self` would duplicate the binding.
 
@@ -957,7 +957,7 @@ The first declaration accepts the receiver directly as data and needs numeric wi
 
 #### Type-level call-operator lookup
 
-The call `r(args)` selects the visible `(())` family of the nominal receiver type at the call site. Each applicable method competes only within that family. A direct functor-to-here argument uses the same lookup at its supplying site. Synchronous forwarding preserves the bound receiver and the family selected at the supplying site. Invocation follows ordinary method dispatch within that family.
+For an object r, `r(args)` selects the visible `(())` family of its nominal receiver type at the call site. Each applicable method competes only within that family. A direct functor-to-here argument uses the same lookup at its supplying site. Synchronous forwarding preserves the bound receiver and the family selected at the supplying site. Invocation follows ordinary method dispatch within that family. A [direct call on a `functor` declaration](../spec/Calls.md#owned-callables) instead uses its declared invocation without obtaining an object.
 
 ```cod
 # Each module publishes a data type with a call operator accepting u64.

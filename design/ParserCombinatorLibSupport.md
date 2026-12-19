@@ -207,6 +207,8 @@ data Plan[owner G] { action read:[-> bool] with Manifest in G }
 region Grammar { ref plan:const Plan }
 ```
 
+For a direct test, `isEmpty(0)` gives true and `isEmpty(3)` gives false without a grammar owner. An immediate `readCopy()` under Manifest uses the current session and draft. Calling the same rule through the grammar must see the supplies active at that later call. Both calls need the complete Manifest ceiling. A naked `readCopy()` outside those supplies cannot borrow an earlier run's environment.
+
 Declare readNote, readReference and readRoute under Manifest in the same way. In the grammar factory, keep constructors for the limit and payload policy.
 
 ```cod

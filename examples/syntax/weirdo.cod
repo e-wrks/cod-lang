@@ -14,7 +14,7 @@ val samples <- 1.5..=2.5 by 5e-1
 val difference <- offset - -1
 val ratio:Int64 // Int32 <- (1:Int64) // (3:Int32)
 val quotient <- 6/3
-## Both archive functions opt in to forwarding receivers (showcase §12).
+## Both operands select declared functors in the desk (showcase §12).
 func locate_report in desk = shelf_for_batch·filing_batch
 
 

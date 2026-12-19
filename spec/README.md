@@ -2,7 +2,7 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-**Owned callables in the next revision.** [Declare a stateless receiver](Source.md#owned-callable-declarations) with `functor isEmpty(n:UInt64) -> bool { … }` for a function or `Parsing::functor readCopy() -> bool { … }` for a procedure under a cap. In `frame <|> readCopy`, the [bare name](Calls.md#owned-callables) selects the [read-only singleton](Source.md#singleton-construction) in the grammar owner.
+**Owned callables in the next revision.** A [`functor` declaration](Source.md#owned-callable-declarations) supports [direct calls and owned operands](Calls.md#owned-callables). `readCopy()` enters the procedure directly. In `frame <|> readCopy` the same name selects a [read-only singleton](Source.md#singleton-construction) in the grammar owner. The [v0.5.1 family markers](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) are removed. Review [overloaded families](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) and [persisted selections](Regions.md#stable-receiver-identity) before migrating.
 
 **Cap member visibility.** When updating a [v0.5.1 example](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Source.md#cap-declarations-and-binders), put `export` before each directly declared member that clients should name. Private members still count toward the [complete ceiling](Modules.md#selecting-cap-members).
 
