@@ -438,7 +438,7 @@ A **formal** declares an input contract. An **actual** supplies an operand. A **
 
 #### Owned callable
 
-An **owned callable** is a [receiver](#receiver) with a call operator. Its owner determines the object's lifetime. In `action copy in g = readCopy`, g owns the receiver and copy borrows it. Dropping the binding does not release the receiver.
+An **owned callable** is a [receiver](#receiver) with a call operator. Its owner determines the object's lifetime. In `action copy in g = readCopy`, g owns the [singleton receiver](../spec/Storage.md#read-only-singleton-results) for readCopy and copy borrows it. Dropping the binding does not release the receiver.
 
 In the next revision, `functor` is the declaration keyword for a stateless owned callable. The unqualified declaration supplies a function call operator. The cap-qualified declaration supplies a procedure call operator. Only the former can supply a [functor value](#functor-value).
 

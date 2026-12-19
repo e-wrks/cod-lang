@@ -30,7 +30,9 @@ Singleton construction has a [read-only result](../spec/Storage.md#read-only-sin
 
 Use the actual owner to reason about sharing. Two calls to a helper can select the same caller scope through [`in there`](../spec/Calls.md#forwarded-lexical-placement). Recursive activations have distinct `here` owners. The same principle distinguishes grammar regions g and h.
 
-**Open [spelling and scope](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874094497).** Decide separately whether two bare occurrences in a composition must designate one target. The [declaration syntax](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135) promises no particular allocation count. Revisit physical sharing with the DBMR type table. Check construction failures, identity after relocation and [persisted call selections](../spec/Regions.md#executable-identity-in-graph-nodes) after reopening a grammar.
+The [explicit form](../spec/Source.md#singleton-construction) uses inverted iota to designate the one receiver of this type in the selected owner. In a grammar, write `frame <|> readCopy` and let frame supply the placement. Preparing another choice with readCopy in the same grammar selects that same receiver. Each composition still prepares its own choice and checks its own operands.
+
+**Deferred with the DBMR type table.** The [decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874291511) fixes target identity and access. It leaves the physical representation and allocation count open. Check construction failures, identity after relocation and [persisted call selections](../spec/Regions.md#executable-identity-in-graph-nodes) after reopening a grammar.
 
 ### Forwarding receivers for named callables
 

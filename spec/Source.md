@@ -55,6 +55,18 @@ After an optional `export`, read `functor Name(` or `M::functor Name(`. Continue
 
 Recognize the head by tokens, independently of whitespace and line breaks. The name between `functor` and `(` distinguishes a declaration from a call such as `T::functor()`. Keep `functor` available as an ordinary identifier elsewhere. See [construction and invocation](Calls.md#owned-callables) and the [manifest grammar](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands).
 
+### Singleton construction
+
+**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874291511).** Write `make ℩ T in O` to obtain the [read-only singleton](Storage.md#read-only-singleton-results) of a stateless owned callable in a particular owner. T must resolve to a type declared by `functor` or `M::functor`, including through a renamed selection. The explicit form requires `in O`. It takes no constructor arguments or initializer.
+
+```cod
+const ref a = make ℩ readCopy in g
+const ref b = make ℩ readCopy in g
+assert a is b
+```
+
+Normally use the [bare name](Calls.md#owned-callables) in a composition. For example, when frame establishes g, `frame <|> readCopy` selects the same right operand as `frame <|> (make ℩ readCopy in g)`.
+
 ## View and argument contract binders
 
 **Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
@@ -181,6 +193,8 @@ For either kind of [String-backed brand](Storage.md#string-backed-brands) B, `"A
 A double-quoted literal explicitly annotated with `Rune` denotes its single decoded Unicode scalar. Apply ordinary escape processing first. `"a":Rune`, `"界":Rune` and `"\u{1F680}":Rune` are valid. `"":Rune`, `"ab":Rune` and `"e\u{301}":Rune` reject at the literal. The last example has two scalars even when displayed as one character. The unannotated literal keeps its ordinary text interpretation. An explicit [conversion to UInt32](Storage.md#rune-scalar-values) extracts the scalar value of a Rune. Single quotes retain their [type-level code meaning](Modules.md#compile-time-selection-of-ordinary-statements).
 
 ## Symbolic tokens and operations
+
+Recognize `℩` (U+2129, turned Greek small letter iota) as a separate token. Use it only after `make` in [singleton construction](#singleton-construction). It has no operator family, precedence or word alias. Keep it distinct from the letter `ι` (U+03B9). The identifier `singleton` keeps its ordinary meaning.
 
 **Proposed declaration marker.** Recognize `∃` (U+2203) as a separate token before the [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
 

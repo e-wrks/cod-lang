@@ -1215,9 +1215,13 @@ action frame = (frameLength >>= payload) <&> isEmpty
 action rule = frame <|> readCopy
 ```
 
+`isEmpty` and `readCopy` each select their own [singleton](../spec/Storage.md#read-only-singleton-results)
+in g. Write the name directly in a composition. Spell out `make ℩ readCopy in g` when you
+need the reference itself. Each call still reads its own input.
+
 If neither operand establishes the owner, write `action rule in g = readCopy <|> readRoute`.
-To reuse one selection, bind it once with `action copy in g = readCopy`. A rule that retains a
-limit still needs storage for it. Construct that receiver with `make InlineFrame(limit) in g`.
+To name the selection, write `action copy in g = readCopy`. A rule that retains a limit still
+needs storage for it. Construct that receiver with `make InlineFrame(limit) in g`.
 [Complete choice and failure cases](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands)
 
 ### Retain an archive policy in its owner

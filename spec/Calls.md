@@ -32,17 +32,18 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 Check the body under the corresponding method rules. The receiver is read-only. The declaration captures no enclosing activation and adds no implicit storage for invocation arguments. In the qualified form, check [admission under M](#asserting-and-forwarding-a-cap) at the declaration, even when unused. Preserve M through selection and publication. A later supply cannot repair a declaration whose requirements exceed M. A procedure under an empty cap still cannot supply a function call operator.
 
-**Construction.** In a position requiring a compatible receiver, a bare name of the declared type supplies an instance when the call contract, actual owner and allocation authority are established. Check placement as for explicit construction in that owner. Keep the [type-literal reading](Source.md#type-literals) for a formal expecting the type itself. An enclosing binding or another operand can establish the owner. Require a unique solution and diagnose a conflict or missing placement at the use. For two unplaced operands, `action rule in g = readCopy <|> readRoute` supplies the owner for the whole expression. Never choose a cap, owner or overload from the current dynamic installations.
+**Construction.** In a position requiring a compatible receiver, the bare name of a type T declared by either form supplies [`make ℩ T in O`](Source.md#singleton-construction) in the established owner O. Apply the same [target access and authority checks](Storage.md#read-only-singleton-results) as for the explicit request. Keep the [type-literal reading](Source.md#type-literals) for a formal expecting the type itself.
 
-For `Parsing::functor readCopy() -> bool { … }`, these bindings show alternative ways to prepare the rule in g.
+An enclosing binding or another operand can establish the owner. Require a unique solution and diagnose a conflict or missing placement at the use. For two unplaced operands, `action rule in g = readCopy <|> readRoute` supplies the owner for the whole expression. Never choose a cap, owner or overload from the current dynamic installations.
+
+For `Parsing::functor readCopy() -> bool { … }`, both bindings select the same read-only receiver in g.
 
 ```cod
 action copy in g = readCopy
-# Or write the construction explicitly.
-Parsing::action selected = make readCopy in g {}
+Parsing::action selected = make ℩ readCopy in g
 ```
 
-In `frame <|> readCopy`, the selected [choice operation](libraries/Monad.md#proposed-capabilities-for-composition) can establish g from frame. Check both operands under the same cap and require the operation evidence separately. Preserve written operand order and ordinary construction failure. Preparing a rule never enters its body. Using an existing bound action retains its selection.
+In `frame <|> readCopy`, the selected [choice operation](libraries/Monad.md#proposed-capabilities-for-composition) can establish g from frame. Check both operands under the same cap and require the operation evidence separately. Preserve written operand order and ordinary construction failure. Preparing a rule never enters its body. Sharing its receiver never caches an invocation result. Using an existing bound action retains its selection, including an ordinary explicitly constructed instance.
 
 **Invocation.** Call the prepared receiver, for example `copy()`. The declaration provides no receiverless `readCopy()` procedure. Resolve supplies at each invocation. A lexical action or functor value borrows the selected receiver within its lifetime. The binding acquires no independent release obligation. Apply the ordinary [graph storage and identity rules](Regions.md#executable-identity-in-graph-nodes) to a stored selection.
 
