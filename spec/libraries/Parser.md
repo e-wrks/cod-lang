@@ -31,18 +31,19 @@ The manifest renderer’s direct selection of `expect` becomes selection of the 
 
 **Agreed for the next library revision.** A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
 
-`ParseState` has a writable field `visible:UInt64`. `fresh_run` initializes it to zero. When constructing `ParseState` directly, include `visible <- 0` for an empty vocabulary. The grammar determines which of its data are visible at each value. For an append-only operator table, `session.state.visible` counts the visible rows. The cursor, number of published results and number of registered diagnostics have independent meanings.
+`ParseState` has a writable field `visible:UInt64`. `fresh_run` initializes it to zero. When constructing `ParseState` directly, include `visible <- 0` for an empty vocabulary. The grammar determines which of its data are visible at each value. For an append-only operator table, `session.state.visible` counts the visible rows. A grammar with several tables can use it as an index into its own saved states. The cursor, number of published results and number of registered diagnostics have independent meanings.
 
-A **checkpoint** saves the state at entry to a speculative parse. Each nested parse starts with the enclosing layer's current value of `visible`. A successful child leaves its value for its parent. The parent's entry checkpoint remains valid. Restoring a checkpoint also restores `visible`, even if the byte offset did not change. The library manages these layers.
+A **checkpoint** saves the state at entry to a speculative parse. Each nested parse starts with the enclosing layer's current value of `visible`. A successful child ordinarily leaves its value for its parent. The parent's entry checkpoint remains valid. Restoring a checkpoint also restores `visible`, even if the byte offset did not change. The library manages these layers.
 
 | Boundary | Effect on the grammar's visible state |
 | --- | --- |
 | `attempt` | Retain a successful child's changes. Restore entry on rejection. |
-| `ordered_choice`, `choice_of_three` and the choice in `repeat_until` | Start a retry with the entry value. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or cursor cannot revive its grammar edits. |
-| `optional` | Retain the matched child's changes. Absence leaves the entry value. |
-| `look_ahead` | Inspect the input without publishing grammar edits. |
+| `ordered_choice` and `choice_of_three` | Start a retry with the entry value. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or cursor cannot revive its grammar edits. |
+| `optional` | Retain the matched child's changes. Restore entry on absence or failure. |
+| `look_ahead` | Restore the entry value on both success and failure. |
+| `repeat_to_end` and `repeat_until` | Checkpoint each item. Keep earlier successes when an item fails or violates the progress check. Discard that item's changes. The closer in `repeat_until` follows the same rule as the first alternative of an ordered choice. |
 | `with_recovery` and `with_line_recovery` | On failure give the recovery rule the original failure and its recovery cursor, with the grammar state from before the failed construct. Keep the recovery rule's changes on success. Discard them if recovery fails. |
 
-The grammar must keep the data needed by each live checkpoint intact. Finish initializing a new row before advancing the visible count. A discarded row may be reused only when no surviving result depends on it. Restoring visibility does not reclaim storage, reverse an ownership transfer, or undo other writes or I/O.
+The same byte offset can occur in several layers. Passing an offset to `move_cursor` or `restore_choice_entry` alone leaves `visible` unchanged. A successful lookup or a diagnostic can outlive a branch. Keep the data needed by live checkpoints and surviving results intact. Finish initializing a new row before advancing the visible count. Restoring visibility does not reclaim storage, reverse an ownership transfer, or undo other writes or I/O.
 
 These rules preserve the [choice and sequencing policy](Monad.md#choice-and-sequencing-in-the-trial). A committed failure can prevent retry while leaving the previous vocabulary available to recovery. Successful false and zero results still select a branch. Checked departures propagate as before. [Operator example](../../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse) · [Nested rollback](../../design/ParserCombinatorLibSupport.md#when-a-complete-declaration-must-disappear)

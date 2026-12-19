@@ -1463,7 +1463,7 @@ Use [transactional parsing state](../spec/libraries/Parser.md#transactional-pars
 const ref table = infix_table(file.bytes, file.rows, run.state.visible)
 ```
 
-Once a new declaration and its terminator have succeeded, append its checked spelling span and fixity. Here `row` is the draft, and the grammar has reserved space for the next entry.
+Inside the statement's recovery boundary, append a new definition once its spelling and fixity are known. Here `row` is the draft, and the grammar has reserved space for the next entry.
 
 ```cod
 const ref rows = file.rows
@@ -1475,7 +1475,7 @@ rows[i].associativity <- row.direction
 run.state.visible <- i + 1
 ```
 
-The next statement can use the new operator immediately. If an enclosing `attempt` fails, the earlier prefix becomes visible again. Keep those earlier rows intact. Editing an existing row in place would also change what the parent sees after rollback. A fixed vocabulary shared by every run can stay in the readonly grammar.
+If the terminator fails, recovery sees the earlier vocabulary. If it succeeds, the next statement can use the operator. An enclosing `attempt` can still restore its own earlier prefix. Keep those earlier rows intact. Editing an existing row in place would also change what the parent sees after rollback. A fixed vocabulary shared by every run can stay in the readonly grammar.
 
 ## Treat absence as part of the interface
 

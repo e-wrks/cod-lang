@@ -105,7 +105,9 @@ Try a statement followed by EOF inside `attempt`. The declaration succeeds, so t
 
 The [decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7867180922) gives each speculative branch a layer. The operator reader can represent a layer with the number of visible rows. Keeping the prefix intact makes the saved count sufficient, even if the next alternative overwrites a discarded row. An accepted expression increases the number of published statements without defining an operator, so those counts must remain independent.
 
-On `infixr 9 (**) junk`, recovery can report the unexpected suffix and skip the rest of the line. The next `a ** b` must still diagnose an unknown operator. A later valid declaration can introduce `**`. Keeping the error at its original offset cannot make the rejected definition visible. The same distinction applies when a failed alternative supplies the farther diagnostic. [Writing the operator reader](../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse)
+Now replace the second line with `infixr 9 (**) junk`. Let the declaration make its row visible before the enclosing statement checks the terminator. The [repetition test](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7867277286) must stop at byte 27 with just `+` visible. Rolling back the whole loop would lose `+`. Keeping the second row would make a later `a ** b` parse with a rejected definition. This places the checkpoint at each item.
+
+With line recovery, retain the error at `junk` and continue. The next `a ** b` must diagnose an unknown operator. A later valid declaration can introduce `**`. Selecting an error for its position never makes the corresponding grammar edits visible. [Writing the operator reader](../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse)
 
 ## How the combinators route control
 
