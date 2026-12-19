@@ -25,9 +25,9 @@ A persisted forwarding receiver identifies its selection by a stable tag derived
 
 ### Proposed capability contracts for actions
 
-**Experiment [#71](https://github.com/e-wrks/cod-lang/issues/71).** This revises the [receiver-only trial](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/spec/Calls.md#proposed-receiver-constraints-on-callable-views). It leaves [v0.4.0](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#callable-selection-and-storage) and the installed compilers unchanged. Later examples using `action … from F` describe the baseline.
+**Proposal [#71](https://github.com/e-wrks/cod-lang/issues/71).** For the published baseline, see [v0.5.0](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#callable-selection-and-storage). Later examples using `action … from F` describe the baseline.
 
-**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** An action has an invocation contract, a nominal cap and any promised operation evidence. Its [capability](../docs/Glossary.md#capability) is the set of effect symbols it may require at invocation. A knowhow implementation supplies joint operations. Check the invocation and evidence on the same selection.
+**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** A [cap](../docs/Glossary.md#capability) is a nominal declaration that establishes the incoming environment ceiling for actions declared under it. Its **capability** is the set of effect symbols those actions may require at invocation. Check the invocation contract, cap identity and any promised operation evidence on the same selection. A selected knowhow implementation supplies the evidence for a joint operation.
 
 #### Cap declarations and parameters
 
@@ -41,13 +41,13 @@ export cap TextParser extends Parsing, Tracing {}
 export cap Ordinary;
 ```
 
-A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. The capability is the union of direct declarations, included symbols and the capabilities of every super-cap, counted once per canonical identity. No entries and no parents give the empty set.
+A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles. Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set.
 
 Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
 
 Use a qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
 
-Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Never introduce M by writing `with M` or by receiving an action.
+Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Neither `M::action` nor `with M` introduces M. Receiving an action cannot introduce M either.
 
 For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check knowhow heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
 
@@ -69,12 +69,16 @@ For example, an inherited choice on two TextParser actions still gives a TextPar
 | --- | --- |
 | `action x = expression` | Preserve an unambiguously established invocation, cap and public evidence. |
 | `action x:[-> A] in G = expression` | Check invocation and placement. Retain the established cap and evidence. |
-| `action x with M = expression` | Assert the declared cap M and infer the invocation. |
+| `M::action x = expression` | Bind x locally under the declared cap M and infer the invocation. |
 | `action x:[-> A] with M throwing X in G` | Check the cap, invocation, checked ceiling and placement. The same suffix applies to fields and formals. |
 | `-> action[-> B] with M in G` | Check the cap at B on every normal delivery. |
 | `-> action[-> B] with Parser[M] in G` | Additionally require and publish the selected Parser evidence and its mandatory prerequisites. |
 
-Write contextual `with` after the optional invocation signature and before `throwing` and `in`. The trial supersedes the separate action `on` and `from` forms. Preserve other uses of `from`. A procedure declaration alone still supplies no standalone procedure value.
+**Cap-qualified local binding.** In `Parsing::action frameLength = make InlineFrame(limit) in g`, the author chooses Parsing. Resolve the qualifier to a declared cap or a bound cap parameter. Infer a unique invocation contract from the initializer, including any roles bound at invocation. Check the selection at the binding even if the client never invokes it. An ambiguous invocation or a conflict with an established cap or operation promise is an error. A unique call method alone cannot infer a nominal cap.
+
+The [declaration](Source.md#cap-qualified-local-actions) binds frameLength in the enclosing block. It adds no member to Parsing. Preparing the initializer has its ordinary effects. The binding leaves invocation for a later call and installs no handler. At each call account for the public ceiling under the [supplies at that call](#head-prerequisites-and-implementation-environments), even when this particular receiver is silent.
+
+Use the qualified form when the cap is the only assertion on a local binding. It replaces the [earlier local spelling](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#asserting-and-forwarding-a-cap). For a written signature or an applied assertion, keep contextual `with` after the optional invocation signature and before `throwing` and `in`. Fields, formals and results retain their existing contracts. Other uses of `from` remain unchanged. A procedure declaration alone still supplies no standalone procedure value.
 
 **Admission.** Resolve the declared cap. For a compatible callable receiver, require its [outstanding incoming symbols](#head-prerequisites-and-implementation-environments) to be a subset of the cap's ceiling. Check the argument and result modes, receiver placement, authority, access, loans, lifetime and checked departures independently. A mismatch in any of these remains an error. An effect-free receiver may be explicitly presented under different caps at separate bindings. Neither an effect set, an abstract parent, a Boolean result nor a later call selects a cap. When the presentation is ambiguous require the author to state it. Never silently reinterpret a conflicting established operation promise.
 
@@ -175,7 +179,7 @@ A `knowhow` head names a requirement. A selected implementation establishes evid
 
 Check all participating operands for a demanded operation under its canonical head and substituted arguments. Coalesce equivalent evidence. Diagnose an incompatible promise regardless of operand position. Preserve ordinary name visibility and written evaluation order. An invocation prepared earlier retains its selection. A fresh operation uses the evidence available at that demand.
 
-For the trial, inference and transparent generic forwarding preserve an established public promise. A concrete, explicit `with Family` boundary retains the invocation and exposes only the cap, consistently for locals, formals, fields and results. An explicit `with Alternative[Family]` also requires and preserves that operation evidence. A private call in a factory cannot silently enrich its exported result.
+For the trial, inference and transparent generic forwarding preserve an established public promise. A written contract `with TextParser` retains the invocation and exposes the cap without promising knowhow evidence. This applies to locals, formals, fields and results. An explicit `with Alternative[TextParser]` also requires and preserves evidence for choice. A private call in a factory cannot silently enrich its exported result.
 
 Any executable identity actually stored in a lexical or regional [graph node](Regions.md#executable-identity-in-graph-nodes) uses a tag. Preserve the separate receiver edge. Durable tags must retain their meaning in a compatible independently compiled reader. Transient activation slots outside the graph may use resolved entries. [Runtime comparison](../design/ActionReceiverConstraints.md#from-a-knowhow-implementation-to-execution)
 
@@ -183,7 +187,7 @@ Any executable identity actually stored in a lexical or regional [graph node](Re
 
 A [knowhow head](#knowhow-constraints-and-free-operations) can require other implementations. In `knowhow Parser[cap M] ∀[Monad[M], Alternative[M]]` both prerequisites are mandatory. Parser evidence implies both, subject to visibility. The converse fails. Reject circular prerequisites. Distinguish these obligations from conditions on an individual implementation and [fallback derivation](#knowhow-relations).
 
-**The cap owns the ceiling.** An implementation block cannot declare `with (@s, @t)` after its applied head. That [earlier experiment](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/spec/Calls.md#head-prerequisites-and-implementation-environments) is superseded. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
+**The cap owns the ceiling.** An implementation block cannot declare its own incoming ceiling. Infer each operation body's requirements normally. Adding an unrelated implementation or changing its body cannot edit the cap or redefine which actions it admits. Unused symbols are allowed on the cap, including ones needed only by independently authored future actions.
 
 * **At binding.** Discharge definitely supplied symbols at each use. Apply the [pre-2.0 family-wide rule](#incoming-bindings-and-checked-departures) to the remaining requirements, including transitive calls and visible overloads that will not run. Check containment by canonical symbol identity. Point to an uncovered demand and the cap declaration. A currently active handler at the binding site cannot cover a future use.
 * **At construction.** Check evaluation of operands, factories and any immediate invocations. Constructing or storing an action alone neither incurs its later invocation requirements nor captures or installs any handler.
@@ -641,11 +645,29 @@ knowhow FreightOrder[T] {
 
 In a head body, `using H[args]::m` refers to the visible operation of that application. Check arity and kinds. Substitute the supplied head arguments into the required signatures, preserving their local binders without capture. `FreightOrder::cmp` now denotes the family of `ByWeight::cmp`. A bare `using f` or `using (op)` can likewise refer to a visible, independently declared free family. Resolve the source in the defining interpretation before introducing its member spelling. An unresolved, ambiguous, inaccessible or cyclic reference is an error at the entry.
 
-**Signature selection for this draft.** A member reference takes the source's required signatures for that member. A free-family reference alone requires one unambiguous declared contract after substitution. Where several contracts are possible, write the participating bodyless signatures under the same name alongside `using`, as in [same-type equality](libraries/Ordering.md#same-type-equality). They specify the obligations on the shared family. They introduce no new family or implementation. Check the declared modes, owners, results, callable kind, effects and departures. Never infer a set of requirements by collecting the currently applicable overloads. A short name can still resolve ordinary calls to the entire selected family.
+#### Required overloads of a shared family
+
+**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A signature on `using` states a **minimum requirement**. The referenced method family must cover every required signature under the actual substitution. Its other visible overloads remain available. [One required quote and two callable overloads](../design/ModuleWorlds.md#one-required-quote-and-two-callable-overloads)
+
+| Entry inside a knowhow declaration | Required contract |
+| --- | --- |
+| `using H[T]::m` | Take the source member's required signatures after substituting the head arguments. |
+| `using f` or `using (op)` | Reuse the unambiguous declared contract of the free family. If the intended contract is unclear, request an explicit signature here. |
+| `using func f(…) -> R` | Require the written signature with a function implementation. |
+| `using proc f(…) -> R` | Require the written signature with a compatible function or procedure implementation. |
+
+In either explicit form, the name can also be a parenthesized operator or a qualified operation such as `H[T]::m`. Follow the ordinary bodyless signature rules, including any generic declaration clause. Place an optional [publication prefix](Modules.md#selecting-knowhow-implementations) before `using`, as in `export using proc (==)(…)`. Repeat the explicit form for each distinct required overload of the same family. The declaration supplies no body. A plain `proc` or `func` declaration without `using` still declares an operation of the current head. Do not pair adjacent declarations to infer sharing.
+
+Check the two judgments separately.
+
+* **Implementation checking.** Establish each required signature even if no client calls it. Check argument modes, labels, owner relationships, results, callable kind, effects and departures. A compatible implementation can be more general. Additional overloads need no corresponding requirement. A generic client given only the head may rely on the signatures it promises. Any further call needs its own justification.
+* **Call resolution.** A shared name denotes the original family in the selected interpretation. Retain all visible overloads for ordinary lookup, applicability and ranking, including through qualification, a short alias or a re-export. Preserve already established evidence for a constrained call. Listing a signature neither filters the candidate set nor gives that signature priority. Retain [family-wide effect checking](#incoming-bindings-and-checked-departures), including requirements contributed by other overloads.
+
+An extra overload can affect an ordinary call or its incoming requirements. It adds no obligation to the head merely by joining the family. For a missing or incompatible required overload, point to the implementation, cite the `using` signature and identify the canonical family. For an ordinary call with no applicable overload, diagnose the call itself.
 
 An implementing block must establish a unique compatible operation for every shared signature under the actual substitution. For a referenced member reuse its established selection or resolve it with ordinary permissions. Reject a missing or competing provider, an incompatible signature or a fresh body that would replace the referenced member. Compare canonical selections under the same substitution and interpretation. Two paths to one selection count once. Never resolve a cycle through the demand being established.
 
-For a free family, distinguish a reference alone from an explicit requirement declared alongside it. The latter retains ordinary in-block implementation permission when the head and free family have the same defining module. Thus an author importing `Eq` can still define `(==)` inside [`knowhow Eq[AsciiBinCode]`](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code). For a foreign free family, any new contribution requires independent extension permission. An existing compatible operation can discharge the slot in a declared implementation. A standalone overload never constructs evidence for the whole head on its own.
+For a free family, an explicit signature on `using` retains ordinary in-block implementation permission when the head and free family have the same defining module. Thus an author importing `Eq` can still define `(==)` inside [`knowhow Eq[AsciiBinCode]`](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code). For a foreign free family, any new contribution requires independent extension permission. An existing compatible operation can discharge the slot in a declared implementation. A standalone overload never constructs evidence for the whole head on its own.
 
 Sharing one operation does not imply either complete head. A client with only `FreightOrder[T]` may use its shared comparison. A demand for another operation of `ByWeight[T]` still requires the corresponding evidence. State a whole-head prerequisite as `∀[ByWeight[T]]`. Such a prerequisite alone adds no member spelling. An operation mapping in a reduction redirects a matching demand only. It leaves the original families distinct. [Parcels and counterexamples](../design/ModuleWorlds.md#two-orders-for-the-same-parcels)
 

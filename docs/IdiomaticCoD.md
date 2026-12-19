@@ -18,6 +18,7 @@ update the guide and the showcase together. Look up language terms in the
 
 - [Model the states your program can observe](#model-the-states-your-program-can-observe), including [domain-specific row numbers](#give-row-numbers-a-domain)
 - [Make storage and access visible](#make-storage-and-access-visible)
+  - [Give a region named entry points](#give-a-region-named-entry-points) · [Borrowing and ownership handoff](#keep-borrowing-separate-from-responsibility-for-a-region)
   - [Regional counter fields](#share-a-regional-counter-or-take-a-snapshot), [arrays and axes](#choose-an-array-by-its-index-domain), [reuse](#decide-when-a-spare-slot-can-change-occupants), [swarm handoffs and packets](#hand-work-to-a-child-or-send-a-packet)
 - [Choose a storage parent and a receiver interface](#choose-a-storage-parent-and-a-receiver-interface)
 - [Use knowhow to compare independently authored types](#use-knowhow-to-compare-independently-authored-types)
@@ -431,6 +432,51 @@ applicable fixed one-index free method for each, and there are no other applicab
 [Builtin element access](../design/CollectionsAndBuiltinContainers.md#fold-and-array-access)
 [Multidimensional subscripts](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 [Dispatch by call spelling](../design/DomainLanguageDesign.md#when-a-dotted-call-uses-a-free-callable)
+
+### Give a region named entry points
+
+How does the next user of a grammar find its plan after the builder returns? Give the
+structural region a [root](Glossary.md#region-and-root) for that entry point. Do this by
+default even for a graph that will live only in RAM.
+
+```cod
+data Plan { maximum:UInt64 }
+region Grammar { ref plan:const Plan }
+
+func prepare_grammar(limit:UInt64) -> own region :Grammar {
+    return make region {
+        plan = make Plan { maximum <- limit }
+    }
+}
+
+proc check_grammar() -> void {
+    own region grammar:Grammar <- prepare_grammar(3)
+    assert grammar.plan.maximum == 3
+}
+```
+
+Here the plan holds just the maximum payload length. The caller receives one owner and
+reads 3 through `grammar.plan.maximum`. The root must be initialized before the builder
+can deliver the region. As the plan grows, it can reach the reader graph through its own
+fields. Add another root when callers need a second independent entry point.
+
+**When responsibility moves**, pass or return the whole `own region`. A recipient can find
+the plan through the schema without a separate `ref` from the builder. **When a reader only
+needs the plan**, lend it `grammar.plan` for the call. The grammar owner remains responsible
+for release. Input, scratch and result storage can each have their own lifetime.
+
+For a [DBMR](Glossary.md#dbmr), a later process opens the image against the expected root
+schema. It has no access to a reference local to the builder. Named roots give it a way in.
+Publication and reopening still require a compatible persistent layout and valid stored
+selections.
+
+An empty structural region is legal. Reserve it for work such as temporary scratch where
+all users already have their loans and nobody needs to recover an entry from the owner.
+
+[Root access](../spec/Regions.md#root-access-and-owner-roles) ·
+[Construction](../spec/Storage.md#region-construction-options) ·
+[Publication](../spec/Regions.md#publishing-a-private-graph) ·
+[Reopening](../spec/Regions.md#dbmr-acquisition-modes)
 
 ### Keep borrowing separate from responsibility for a region
 

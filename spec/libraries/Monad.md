@@ -47,7 +47,7 @@ export knowhow Alternative[cap M] {
 }
 ```
 
-The head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. An application such as `Monad[TextParser]` supplies the cap. Only the implementation evidence supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
+Each head binds one [cap parameter](../Calls.md#cap-declarations-and-parameters) M. In `Monad[TextParser]`, the input actions and the result of `(>>=)` are all under TextParser. The selected implementation supplies the operation. A and B belong to `(>>=)`. Each use can instantiate those binders independently. One `Monad[M]` must support every admitted application of its method. Selecting separate `Monad[M,A,B]` implementations for individual result pairs would give a different contract.
 
 Under the [operation identity proposal](../Calls.md#knowhow-operation-identity-and-calls) the library publishes `Monad::(>>=)` and `Alternative::(<|>)` for selection under their established operator spellings. Keep the existing fixities. A family from an unrelated head using the same token cannot add a candidate to either operation. The cap argument determines the demand on that head. It never identifies the operator by itself.
 
@@ -100,7 +100,7 @@ Update explicit uses of the [old Boolean receiver type family](https://github.co
 
 Test `*>` and `<*` as ordinary parser combinators. Run the first parser before the second and enter the second only after success. Return the right value for `*>` and the left for `<*` after both succeed. Preserve commitment, hints, placement and cleanup. Use explicit grouping for mixed expressions. Keep mapping and `pure` as library operations. This experiment requires only `(<|>)` on Alternative. A local empty failure can disable a grammar branch if needed. General applicative application, an `Applicative` hierarchy and a generic `empty` factory are deferred.
 
-Test [explicit argument binding](#binding-one-argument) with `size >>= take \ limit`. The residual accepts the future size. Preserve its family and invocation requirements through the bind where the target has that contract. Binding alone supplies no parser evidence. No automatic currying is required.
+Test [explicit argument binding](#binding-one-argument) with `size >>= take \ limit`. The residual accepts the future size. Preserve its invocation requirements and any established cap through the bind. Binding alone supplies no parser evidence. No automatic currying is required.
 
 [The generic helper](../../design/ActionReceiverConstraints.md#the-single-parameter-test) · [Declarative grammar and acceptance](../../design/ActionReceiverConstraints.md#one-grammar-across-the-library-boundary)
 

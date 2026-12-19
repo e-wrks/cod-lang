@@ -103,6 +103,21 @@ own region incoming:Stock <- make region Stock {
 own region inventory:Stock <- accept_stock(incoming)
 val available <- remaining_stock(inventory)
 
+## The returned owner carries the grammar's entry point.
+data Plan { maximum:UInt64 }
+region Grammar { ref plan:const Plan }
+
+func prepare_grammar(limit:UInt64) -> own region :Grammar {
+    return make region {
+        plan = make Plan { maximum <- limit }
+    }
+}
+
+proc check_grammar() -> void {
+    own region grammar:Grammar <- prepare_grammar(3)
+    assert grammar.plan.maximum == 3
+}
+
 
 # 03 — Enums, Sum Types, and Default Exports
 

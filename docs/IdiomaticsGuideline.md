@@ -1,6 +1,6 @@
 # Idiomatics guideline
 
-Guideline revision: 13 · Updated: 2026-12-12
+Guideline revision: 14 · Updated: 2026-12-19
 
 
 ## Purpose and reader
@@ -222,6 +222,12 @@ For an overload family, put the prefix on its first declaration. It marks the wh
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
 
+For a [shared operation](../spec/Calls.md#required-overloads-of-a-shared-family), use
+`using ByWeight[T]::cmp` when the source contract suffices. To state an explicit requirement,
+write `using func` or `using proc` followed by the name and signature. Keep any publication
+prefix first, as in [`export using proc (==)`](../spec/libraries/Ordering.md#same-type-equality).
+List the signatures a generic consumer needs. Other visible overloads stay callable.
+
 In the [method selector proposal](../spec/Modules.md#selecting-method-families), group a
 method with its declaring type or head when the client depends on that relationship.
 For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
@@ -249,6 +255,18 @@ module overview.
 [Publication and defaults](../spec/Modules.md#publication-prefixes-and-module-defaults) ·
 [Doclet attachment](../spec/Source.md#module-and-definition-doclets) ·
 [Library examples](IdiomaticCoD.md#choose-the-public-interface-for-the-workflow)
+
+### Naming the cap of a local action
+
+In the [action proposal](../spec/Source.md#cap-qualified-local-actions), write `Parsing::action` together when the reader supplies a unique invocation and the author chooses its cap. Keep a composed action bare when its public contract already establishes the choice.
+
+```cod
+Parsing::action frameLength = make InlineFrame(limit) in g
+Parsing::action payload = make Body(false) in g
+action countedFrame = frameLength >>= payload
+```
+
+Use a [written contract](../spec/Calls.md#asserting-and-forwarding-a-cap) such as `action read:[-> bool] with Parsing in G` for a field that must preserve a particular signature across replacements. Keep an explicit operation promise such as `with Parser[M]` when a client needs that evidence.
 
 ### Formatting an argument contract
 
@@ -333,6 +351,18 @@ normative guidance or examples.
 | Traversal and composition | Express observation, feedback, early completion and synchronous forwarding using confirmed generator, here and composition contracts. |
 | Modules and public interfaces | Choose publication, reuse and extension operations while preserving identity, meaningful dependency groups and definition documentation. |
 | Source presentation | Apply the 100-column limit and confirmed separator, layout, naming and comment rules consistently. |
+
+### Choosing region roots
+
+Prefer [named roots](IdiomaticCoD.md#give-a-region-named-entry-points) for the entry points
+of a structural region, including a RAM-only graph. For an ownership handoff, show how the
+recipient reaches the graph from the `own region` alone. For a DBMR, check that a reader can
+start from the declared roots without the builder's local references. Check publication and
+persistent compatibility separately.
+
+Keep narrow borrows for calls that need access only. An empty schema can suit scratch with
+no entry to recover. This is guidance for authors. It adds no root requirement to the
+[language](../spec/Regions.md#root-access-and-owner-roles) or to opaque nominal regions.
 
 ### Selecting a symbolic procedure family
 
