@@ -189,7 +189,7 @@ const proc (<$>)[A, B, X1, X2, F].(())() -> B throwing X1 | X2 from F {
 }
 ```
 
-**Migration from v0.2.0.** Replace a unary `mapper <$> report` with `mapper · report`. For an immediate result, write `mapper(report(outcome))`. A policy that returns an action must receive its quote before that action can be supplied to `<$>`. A named mapper can use the ordinary `own` shorthand when the expected contract and owner are established. [Released unary form](https://github.com/e-wrks/cod-lang/blob/v0.2.0/spec/libraries/Monad.md#one-mapped-receiver-family) · [Forwarding receivers](../Calls.md#callable-selection-and-storage)
+**Migration from v0.2.0.** Replace a unary `mapper <$> report` with `mapper · report`. For an immediate result, write `mapper(report(outcome))`. A policy that returns an action must receive its quote before that action can be supplied to `<$>`. A plain `functor` can supply a mapper when the contract and owner are established. [Released unary form](https://github.com/e-wrks/cod-lang/blob/v0.2.0/spec/libraries/Monad.md#one-mapped-receiver-family) · [Owned callables](../Calls.md#owned-callables)
 
 ## Function and procedure layouts of composition
 

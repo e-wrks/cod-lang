@@ -1183,7 +1183,7 @@ own statements permission to access dynamic bindings. The choice of braces also 
 and exception destinations; choose those boundaries deliberately.
 
 A named procedure is directly callable. A local, ordinary parameter or result cannot hold a
-procedure value. An eligible name can initialize an action by constructing a forwarding receiver.
+procedure value. A cap-qualified `functor` can initialize an action in its receiver’s owner.
 For delayed business work, keep the operation's data and dispatch to a named procedure in the
 delivery context. A synchronous callback uses `here` while that context is still live.
 
@@ -1208,7 +1208,9 @@ Manifest::functor readCopy() -> bool {
 functor isEmpty(n:UInt64) -> bool { return n == 0 }
 ```
 
-In the grammar builder, use the procedure as an alternative and the function as a mapper.
+Use `isEmpty(0)` directly, or write `func test = isEmpty` to pass the function on.
+Call `readCopy()` directly under the current Manifest supplies. Neither call needs a grammar
+owner. In the grammar builder, use the procedure as an alternative and the function as a mapper.
 
 ```cod
 action frame = (frameLength >>= payload) <&> isEmpty
@@ -1226,21 +1228,22 @@ needs storage for it. Construct that receiver with `make InlineFrame(limit) in g
 
 ### Retain an archive policy in its owner
 
-For an immediate lookup, call `shelf_for_batch(filing_batch(id))`. When a report action should
-apply those policies later, the archive module can offer them as owner-bound receivers. Use
-`own` on one method of each family that clients may wrap. The supervisor procedure follows the
-same rule and reads the duty and print bindings when the action runs.
+For an immediate lookup, call `shelf_for_batch(filing_batch(id))`. For a workflow that applies
+the policies later, use those same names as operands. The supervisor needs the current duty
+and output bindings at each call. Include both in its cap.
 
 ```cod
-export own func filing_batch(id:ReportId) -> FilingBatch {
-    ((id:UInt64) / 1000):FilingBatch
+export functor filing_batch(id:ReportId) -> FilingBatch {
+    return ((id:UInt64) / 1000):FilingBatch
 }
 
-export own func shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
-    ((batch:UInt64) / 10):ArchiveShelf
+export functor shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
+    return ((batch:UInt64) / 10):ArchiveShelf
 }
 
-export own proc consult_supervisor(team:UInt64) -> bool {
+export cap Supervision { using @on_duty, using @print }
+
+export Supervision::functor consult_supervisor(team:UInt64) -> bool {
     behave @print(50 + team)
     return @on_duty != 0
 }
@@ -1264,18 +1267,11 @@ If a policy takes a quote and returns a ready filing action, write `locate <$> p
 This selects the action now and runs it on invocation. A later `check(team)` consults the duty
 binding installed for that call. The receivers stay usable through valid borrows while the desk lives.
 
-When using a version of `filing_batch` that omits `own`, an application can supply its own
-forwarding receiver.
-
-```cod
-data BatchOfReport {}
-const func BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
-```
-
-Use `make BatchOfReport in desk {}` where an explicit receiver is needed. The shorthand for a
-marked declaration has the same observable construction and allocation-failure behavior.
+If a library exposes only an ordinary overloaded function, give the desired signature a name
+in the client. For example, `functor batchFor(id:ReportId) -> FilingBatch { return filing_batch(id) }`
+selects the overload accepting a report ID. Use `batchFor` in the composition.
 [Effects Composition](#effects-composition) ·
-[Named callable wrappers](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables) ·
+[Migrating a named family](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) ·
 [Function composition](../design/SymbolicDynamicScope.md#function-composition) ·
 [Mapping a report action](../design/CallableViewsAndCaptures.md#mapping-a-report-action)
 

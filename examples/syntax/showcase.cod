@@ -494,19 +494,23 @@ const proc BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
 ## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
 using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
 
-export own func filing_batch(id:ReportId) -> FilingBatch {
+export functor filing_batch(id:ReportId) -> FilingBatch {
     return ((id:UInt64) / 1000:UInt64):FilingBatch
 }
 
-export own func shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
+export functor shelf_for_batch(batch:FilingBatch) -> ArchiveShelf {
     return ((batch:UInt64) / 10:UInt64):ArchiveShelf
 }
 
-export own proc consult_supervisor(team:UInt64) -> bool {
+export cap Supervision { using @on_duty, using @print }
+
+export Supervision::functor consult_supervisor(team:UInt64) -> bool {
     behave @print(50:UInt64 + team)
     return @on_duty != 0:UInt64
 }
 
+## A direct call and a stored policy use the same declarations.
+val shelf <- shelf_for_batch(filing_batch(id))
 func locate in desk = shelf_for_batch · filing_batch
 action shelve_report = locate · report
 action shelve_shipment = locate <$> shipment(request, limit, report)
@@ -524,10 +528,6 @@ using "monad" { both, (<|>), (<&>) }
 
 action approved = both(item, customer <|> supervisor)
 action displayed = approved <&> approval_label  # A rejected item still gets a label.
-
-## Explicit alternative for a version of filing_batch without the marker.
-data BatchOfReport {}
-const func BatchOfReport.(())(id:ReportId) -> FilingBatch { filing_batch(id) }
 
 proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
               report:const ReportRequest in O)

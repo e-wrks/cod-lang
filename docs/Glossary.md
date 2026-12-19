@@ -440,7 +440,7 @@ A **formal** declares an input contract. An **actual** supplies an operand. A **
 
 An **owned callable** is a [receiver](#receiver) with a call operator. Its owner determines the object's lifetime. In `action copy in g = readCopy`, g owns the [singleton receiver](../spec/Storage.md#read-only-singleton-results) for readCopy and copy borrows it. Dropping the binding does not release the receiver.
 
-In the next revision, `functor` is the declaration keyword for a stateless owned callable. The unqualified declaration supplies a function call operator. The cap-qualified declaration supplies a procedure call operator. Only the former can supply a [functor value](#functor-value).
+**`functor`** is an intrinsic declaration kind for a stateless type with one body that supports direct calls and invocation through a read-only receiver. The body has no implicit `self`. The [callable kind](#functions-and-procedures) is function for `functor` and procedure for `M::functor`. Only the plain form can supply a [function value](#function-value) or a [functor value](#functor-value). For example, `isEmpty(0)` invokes the function directly and `counted <&> isEmpty` prepares its receiver for later use.
 
 [Declarations](../spec/Source.md#owned-callable-declarations) · [Construction and invocation](../spec/Calls.md#owned-callables)
 
@@ -487,12 +487,6 @@ In the [bind proposal](../spec/libraries/Monad.md#invocation-contracts-under-com
 | `join(select)` | Construct a ready action. Each invocation calls `select` and, on success, invokes the returned action. |
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)
-
-#### Forwarding receiver
-
-A **forwarding receiver** is a data object whose call operator forwards to a selected named callable. Writing `own` on any method of an eligible named ownerless family lets a bare name construct such a receiver when its contract, placement and authority are established.
-
-[Forwarding receivers](../design/CallableStorageAndHereAccess.md#forwarding-receivers-for-named-callables)
 
 #### Closure
 

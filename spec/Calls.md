@@ -17,20 +17,22 @@ A lexical holder in a register or stack slot outside the graph may use a native 
 
 An ordinary function-value or functor-value holder cannot be embedded in a region, even inside a generic aggregate. Binding a compatible functor into a typed action field preserves the original receiver selection when the lexical holder is later rebound or expires. For a data field declared `inner:func(A)->B in O`, check every initialization and permitted rebind against the function signature, access and actual owner O. A procedure or a general action view that only promises an action fails this check, even with empty checked and incoming sets. Through a typed action field either callable kind can be invoked in an appropriate procedural context. A `here` callback may run or be forwarded only while its defining activation and its borrowed owners are live. [Callable storage](Storage.md#stored-fields) · [Direct lexical access](#direct-lexical-access)
 
-Writing `own func` or `own proc` on any method opts its named ownerless family into forwarding-receiver construction in the selected family view. A bare name can supply the receiver where the required call contract, actual placement and authority are established. Select the compatible method by ordinary overload rules. A renamed import preserves the selection. An independently established actual owner from a sibling operand can constrain a nested factory. Prepare each forwarding receiver at its written operand, even when a later operand establishes the static constraint. A failed reservation skips subsequent operands. A unique placement and caller-supplied allocation authority are required. A lexical variable containing a runtime-selected ownerless function cannot supply this shorthand.
-
-A persisted forwarding receiver identifies its selection by a stable tag derived from the defining package’s Git repository URL and stable branch, the fully qualified defining name and the semantic kind. The kind distinguishes relevant method interpretations, concrete arguments and call contracts. Reordering declarations or renaming an import preserves identity. A reader must also have compatible layout and behavior for the selected contract. The booter design uses direct stable tags with conflict and compatibility checks. The production toolchain owns the full per-image type table. [Stable tag contract](Regions.md#stable-receiver-identity)
-
 ### Owned callables
 
-**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135).** An [owned callable](../docs/Glossary.md#owned-callable) is an object with a call operator. Its actual owner determines its lifetime. The [two declaration forms](Source.md#owned-callable-declarations) provide shorthand for the stateless case.
+**[Decision for v0.5.2](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874863424).** A [`functor` declaration](Source.md#owned-callable-declarations) introduces a named stateless receiver type with one invocation contract and one body. The same declaration supports a direct call and a call through an [owned callable](../docs/Glossary.md#owned-callable).
 
-| Declaration head | Receiver type | Call operator |
+| Declaration | Direct call | Read-only receiver in O |
 | --- | --- | --- |
-| `functor F(…)` | `data F {}` | `const func F.(())(…)` |
-| `M::functor F(…)` | `data F {}` | `const proc F.(())(…)` with the declared cap M |
+| `functor isEmpty(n:UInt64) -> bool` | `isEmpty(0)` calls a function | `counted <&> isEmpty` prepares a function receiver for the mapper |
+| `Manifest::functor readCopy() -> bool` | `readCopy()` calls a procedure under Manifest | `frame <\|> readCopy` prepares a procedure receiver under Manifest |
 
-Check the body under the corresponding method rules. The receiver is read-only. The declaration captures no enclosing activation and adds no implicit storage for invocation arguments. In the qualified form, check [admission under M](#asserting-and-forwarding-a-cap) at the declaration, even when unused. Preserve M through selection and publication. A later supply cannot repair a declaration whose requirements exceed M. A procedure under an empty cap still cannot supply a function call operator.
+**Body.** Check the body as a function or procedure under its written contract. It has no implicit `self`, receiver owner or capture of an enclosing activation. A rule that needs a receiver field or target identity can use an explicit `data` declaration and `(())` method. Invocation binders belong to each call. Both entries preserve argument modes, labels, checked departures, [forwarded placement](#forwarded-lexical-placement), result lifetimes, control destinations and cleanup. There is one logical invocation, including for a recursive call.
+
+**Procedure requirements.** Check [admission](#asserting-and-forwarding-a-cap) at the declaration even when unused. At either entry require the complete [cap ceiling](#head-prerequisites-and-implementation-environments), including private symbols and unused permissions. A caller's supplies can discharge that invocation. They cannot repair a declaration that exceeds the cap. An empty cap still gives a procedure.
+
+**Direct use.** Resolve the name in the selected [type view](Modules.md#visibility-and-family-identity). When it names this declaration, `F(args)` invokes the declared body without obtaining a receiver, choosing an owner or requiring allocation authority for F. The explicit arguments and body retain their ordinary effects and owner obligations. This call has no static receiver and adds no free overload candidate. A nearer lexical binding keeps its own call rules.
+
+A plain declaration can also supply a [function value](../docs/Glossary.md#function-value), as in `func test = isEmpty`. A cap-qualified declaration cannot supply a function value or a standalone procedure value. An existing function value cannot acquire a receiver by being passed to an owned formal.
 
 **Construction.** In a position requiring a compatible receiver, the bare name of a type T declared by either form supplies [`make ℩ T in O`](Source.md#singleton-construction) in the established owner O. Apply the same [target access and authority checks](Storage.md#read-only-singleton-results) as for the explicit request. Keep the [type-literal reading](Source.md#type-literals) for a formal expecting the type itself.
 
@@ -45,9 +47,11 @@ Parsing::action selected = make ℩ readCopy in g
 
 In `frame <|> readCopy`, the selected [choice operation](libraries/Monad.md#proposed-capabilities-for-composition) can establish g from frame. Check both operands under the same cap and require the operation evidence separately. Preserve written operand order and ordinary construction failure. Preparing a rule never enters its body. Sharing its receiver never caches an invocation result. Using an existing bound action retains its selection, including an ordinary explicitly constructed instance.
 
-**Invocation.** Call the prepared receiver, for example `copy()`. The declaration provides no receiverless `readCopy()` procedure. Resolve supplies at each invocation. A lexical action or functor value borrows the selected receiver within its lifetime. The binding acquires no independent release obligation. Apply the ordinary [graph storage and identity rules](Regions.md#executable-identity-in-graph-nodes) to a stored selection.
+**Receiver use.** Invoking the selected read-only call operator enters the same body. For example, `copy()` retains the receiver in g while `readCopy()` needs no g. Both see the current dynamic installations. A lexical action or functor value borrows its selected receiver within the owner's lifetime. The binding acquires no independent release obligation. Apply the ordinary [graph storage and identity rules](Regions.md#executable-identity-in-graph-nodes) to a stored selection.
 
-See [owned callables and forwarding receivers](../design/CallableStorageAndHereAccess.md#declaring-an-owned-callable) for the distinction from marking an existing callable family.
+**Selection.** Check a bare declaration independently for each candidate. A function formal can select the plain entry, a compatible owned formal needs an established owner and authority, and `Type[F]` selects the type literal. These readings confer no overload priority. Diagnose a remaining tie. A typed local or an explicit singleton request can distinguish the intended argument.
+
+Ordinary `func` and `proc` families supply no implicit receiver. A family with several overloads or extensions can keep its direct calls and use a [separately declared adapter](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) for a required owned signature.
 
 <a id="proposed-receiver-constraints-on-callable-views"></a>
 

@@ -71,7 +71,7 @@ Preserve [family identity](#visibility-and-family-identity) and the verb's ordin
 
 On a definition with one publishable name, `export` has the same effect as a separate
 `export name`. The combined prefix `default export` also selects that entry by default.
-Both prefixes precede any `own` marker and the leading `const` of a
+Both prefixes precede the complete `functor` or `M::functor` head and the leading `const` of a
 [short readonly instance head](Calls.md#short-and-explicit-instance-receivers).
 A mark on a method applies to its published family.
 Repeated marks for the same entry are idempotent. A plain definition adds no publication mark.
@@ -132,6 +132,8 @@ A type carries its public named OO member families, call operators, constructors
 For a named instance family `T.m`, use the canonical identity of the declaring receiver type and the member name. Resolve aliases and re-exports before comparing identities. Inheriting a declaration along several paths preserves one family. Independent declarations of `A.m` and `B.m` on distinct abstract types introduce distinct families, even with identical signatures. Methods declared on D under that name contribute to `D.m` across all permitted extensions in the selected view. A [call through either abstraction](Calls.md#named-instance-dispatch) can use that same concrete family.
 
 A public type view may carry its standard conformance and associated member implementation, including through an explicit re-export from an adapter. The author of a foreign-type extension imports the type with the necessary permission; a consumer can select the published view with `using`. Ordinary selection of that view admits its members and declared relations without activating them. Equivalent contributions merge by identity. Conflicting methods for the same signature in selected views use the ordinary conflict diagnostic even if the type has two local aliases. An unrelated unselected adapter contributes nothing to the world. [Public path exception renderer](libraries/Paths.md#standard-path-diagnostic)
+
+Selecting a [`functor` type](Calls.md#owned-callables) carries its direct invocation and its receiver contract together. Renaming or re-exporting the type preserves both, including the defining cap identity. A direct call uses the declared signature. This selection adds no free family or permission to extend one. Apply ordinary name conflicts to an unrelated declaration of the same spelling. An independently written receiver method cannot supply a direct entry for the type.
 
 A free callable has its own name binding. For a bare call or a reference to the family by name, use a local binding or a written `using` or `import` whose expanded selection includes the family at that spelling. Named selections, groups, publisher defaults and module `{..}` all qualify. Selecting a type or symbol alone introduces no bare free callable names, even for a factory returning the type. A rename selects the whole family at the local spelling. Only an eligible `import` of the family grants permission to extend it. A [named dotted call](Calls.md#named-dotted-calls) can discover a public free family through its receiver.
 

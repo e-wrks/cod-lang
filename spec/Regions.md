@@ -60,7 +60,9 @@ Keep the source image readonly. Construct the destination privately under the ne
 
 ## Stable receiver identity
 
-For a persisted forwarding receiver, hash a canonical encoding of the defining package's Git repository URL and stable branch, the fully qualified defining name and a semantic kind. The kind distinguishes the generated receiver and the selection it forwards, including concrete arguments, callable contract and observably different method interpretations. Encode single-overload families by the same rule. Renaming a selection, reordering declarations or moving the `own` mark within the family preserves identity. The source occurrence, actual owner instance and native address do not participate.
+For a persisted [`functor` receiver selection](Calls.md#owned-callables), hash a canonical encoding of the defining package's Git repository URL and stable branch, the fully qualified defining name and the semantic kind. Distinguish the receiver declaration, concrete arguments, call contract including any cap identity and observably different method interpretations. Renaming a selection or reordering declarations preserves identity. The use site, actual owner instance and native address do not participate. The graph edge separately identifies the target.
+
+A [v0.5.1 forwarding receiver](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Regions.md#stable-receiver-identity) has a different semantic kind. A matching name and signature cannot authorize retagging it as a `functor` receiver. Preserve the compatible old reader or [migrate the graph](#migrating-a-dbmr-between-stable-branches). Reject an unresolved required selection before graph access.
 
 The package author maintains structural compatibility on the stable branch. Reading requires a compatible layout and an available call interpretation. Producer and reader must agree on the encoding and hash for a supported format.
 

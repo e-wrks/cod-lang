@@ -46,7 +46,7 @@ Keep `::` together as [one token](#symbolic-tokens-and-operations). Ordinary whi
 
 ## Owned callable declarations
 
-**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135).** Use the contextual word `functor` to declare an empty receiver type and its call operator. The unqualified form gives the receiver a function call operator. A cap qualifier gives it a procedure call operator under that cap.
+**[Decision for v0.5.2](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874863424).** `functor` is an intrinsic declaration kind. It introduces a stateless type whose declared operation is available directly and through its read-only call operator. Its [callable kind](../docs/Glossary.md#functions-and-procedures) is `func` for the plain form and `proc` for the cap-qualified form.
 
 ```cod
 functor isEmpty(n:UInt64) -> bool { return n == 0 }
@@ -57,9 +57,11 @@ Parsing::functor readCopyKeyword() -> bool {
 }
 ```
 
-After an optional `export`, read `functor Name(` or `M::functor Name(`. Continue with the ordinary formals, result, checked departures, invocation binders and body of the corresponding call operator. Resolve `M` as a cap. The declared name introduces a type in the enclosing module. It introduces no member of M. Publication and renaming follow the ordinary [type and method visibility rules](Modules.md#visibility-and-family-identity).
+After an optional [publication prefix](Modules.md#publication-prefixes-and-module-defaults), read `functor Name(` or `M::functor Name(`. Use the ordinary formals, result, checked departures, invocation binders and body of the corresponding function or procedure. Resolve M as a cap. The name binds one nominal type in the enclosing module. Its receiver has no fields. A second declaration of that type is a duplicate. A declaration introduces neither a member of M nor a separate free family. Apply the [direct and owned invocation rules](Calls.md#owned-callables).
 
-Recognize the head by tokens, independently of whitespace and line breaks. The name between `functor` and `(` distinguishes a declaration from a call such as `T::functor()`. Keep `functor` available as an ordinary identifier elsewhere. See [construction and invocation](Calls.md#owned-callables) and the [manifest grammar](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands).
+Reject the [v0.5.1 family markers](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) `own func` and `own proc` at `own`, including after a publication prefix. Keep the resource qualifier in `own region`, `own handle` and `own exception`. Ordinary identifiers such as `own(n)` retain their meaning.
+
+Recognize the head by tokens, independently of whitespace and line breaks. The name between `functor` and `(` distinguishes a declaration from a call such as `T::functor()`. Keep `functor` available as an ordinary identifier elsewhere. In a type position use the declared name. In a call position `Name(args)` invokes its operation. Ordinary construction still requires `make`. See [construction and invocation](Calls.md#owned-callables) and the [manifest grammar](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands).
 
 ### Singleton construction
 
@@ -111,7 +113,7 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
 - Use `forall […]` or `∀[…]` for a declaration's binders and requirements. Use `where […]` for an invocation's explicit generic arguments. Each clause requires its own introducer and a nonempty bracketed list. [Declaration and call clauses](Calls.md#declaration-and-call-clauses)
 - **Proposed result prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. No new reserved word is needed.
-- **Proposed owner set kind.** Write `[owner set S] proc` or `∃[owner set S] proc`, and likewise for `func`. The [operation prefix](Calls.md#owner-set-parameters) contains a nonempty comma-separated list of `owner set` declarations. Read `set` contextually. Keep any publication prefix before this group and any `own` with the callable head. The group adds no call arguments. In an owner bound, `within S` uses a set and `within (S | U)` uses a union. The result prefix after `->` still binds actual owners.
+- **Proposed owner set kind.** Write `[owner set S] proc` or `∃[owner set S] proc`, and likewise for `func`. The [operation prefix](Calls.md#owner-set-parameters) contains a nonempty comma-separated list of `owner set` declarations. Read `set` contextually. Keep any publication prefix before this group. The group adds no call arguments. In an owner bound, `within S` uses a set and `within (S | U)` uses a union. The result prefix after `->` still binds actual owners.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
 The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
@@ -128,7 +130,7 @@ Reject `where` introducing a declaration and `forall` or `∀` introducing call 
 
 ## Type literals
 
-In a position requiring a compatible callable receiver, a bare [owned callable declaration](#owned-callable-declarations) can supply the [receiver in its required owner](Calls.md#owned-callables). A type-literal operand such as a parameter of type `Type[readCopy]` still selects the literal. Check each candidate under its own formal contract. Neither reading supplies an overload priority.
+For a [`functor` declaration](#owned-callable-declarations), a formal expecting `Type[readCopy]` selects the literal. A compatible callable position can select a function value or a receiver in its required owner. Apply the [selection rules](Calls.md#owned-callables) to each candidate independently.
 
 In an ordinary type-literal operand position, a name resolving to a type T denotes the sole value of the intrinsic type `Type[T]`. A type parameter denotes its actual type after substitution. A type family must select a member, including any declared defaults. An unapplied family with required arguments is invalid. For example, `vector[UInt8]` as an operand denotes the literal for the same member as `vector[UInt8,UInt32]`. All ordinary requirements for a valid, visible type still apply. A knowhow constraint is ineligible.
 
