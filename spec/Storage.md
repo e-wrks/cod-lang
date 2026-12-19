@@ -130,11 +130,15 @@ A typed null pointer retains its owner and target qualifier for this check. An `
 
 ### Read-only singleton results
 
-**[Decided result contract for the proposed singleton operation](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874118145).** For a stateless [owned callable](Calls.md#owned-callables) T in a regional or lexical owner O, singleton construction always returns `ref const T in O`. This holds on first construction and on reuse. No caller acquires a writable path to the singleton, including by rebinding, passing or returning the reference. Keep the actual owner and its lifetime.
+For a stateless [owned callable](Calls.md#owned-callables) T, [`make ℩ T in O`](Source.md#singleton-construction) returns `ref const T in O`. All successful requests for the same declared type in the same live actual owner select one target. This includes requests at different sites, through aliases and through bare operands. Distinct declarations or distinct actual owners have distinct targets.
+
+Check allocation authority on every request, including reuse. The first successful request establishes a fully initialized receiver. A failure publishes no partial receiver. Every caller gets [read-only target access](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874118145), including the first. No caller acquires a writable path by rebinding, passing or returning the reference.
+
+An owner can be a region or a full lexical scope. Recursive activations have distinct `here` owners. Requests through [`in there`](Calls.md#forwarded-lexical-placement) select the same target when they refer to the same caller owner and type. A loan cannot extend the owner's lifetime.
 
 The [target qualifier](#binding-access-and-placement) is mandatory. A caller can use `ref r:const T in O` for a rebindable slot or `const ref r:const T in O` for a fixed one. Reject `const ref r:T in O` because it would allow writes through r. A read-only receiver can still invoke its `const proc` under the required dynamic bindings.
 
-This rule leaves ordinary construction unchanged. The [explicit spelling and representation](../design/CallableStorageAndHereAccess.md#sharing-a-stateless-receiver) remain open.
+Ordinary `make T in O {}` constructs a separate instance. A singleton request never selects such an instance. Preserve the singleton's target identity across backing movement. The [storage representation](../design/CallableStorageAndHereAccess.md#sharing-a-stateless-receiver) remains open.
 
 ## Relocation and publication
 
@@ -236,6 +240,7 @@ An abstract type can inherit from several abstract parents. A concrete data type
 
 | Form | Completion contract |
 | --- | --- |
+| [`make ℩ T in O`](#read-only-singleton-results) for a stateless owned callable | Establish the singleton on first success and reuse it thereafter. Return a read-only reference. |
 | Bare `make DCtor [in o]` for a fieldless sum alternative with zero initializer overloads | Shorthand for make by init with empty braces. Complete the selected alternative. Allocation still requires its ordinary owner capability and may fail. |
 | Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Required field initialization and constructor obligations must be satisfied before readable publication. |
 | Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |

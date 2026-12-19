@@ -204,7 +204,9 @@ return make region g:Grammar {
 
 The later operand message establishes g for readNote. Prepare readNote first. A failed preparation skips the remaining operands of that expression. Each subsequent choice keeps g and Manifest. Reading `copy spare from first` invokes readCopy only if the preceding alternatives reject ordinarily. Its successful false result skips readRoute. A committed frame failure also skips readCopy.
 
-Check a second grammar in h. A bare readCopy can be prepared there too. An action already bound in g cannot serve as the h operand. With neither owner established, `action pair = readCopy <|> readRoute` needs placement. Write `action pair in g = readCopy <|> readRoute`. A cap supplies no allocation authority.
+The two uses of isEmpty select [one receiver in g](../spec/Storage.md#read-only-singleton-results). The [two consecutive lines](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/frames.manifest#L4-L5) `frame ok [0]:` and `note tip 3:界` must still give true then false. The mapper runs on each delivered length. Sharing the receiver saves the grammar author from managing a separate binding.
+
+Check a second grammar in h. A bare readCopy selects the singleton there. An action already bound in g cannot serve as the h operand. With neither owner established, `action pair = readCopy <|> readRoute` needs placement. Write `action pair in g = readCopy <|> readRoute`. A cap supplies no allocation authority.
 
 These are source targets for the next revision. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
 

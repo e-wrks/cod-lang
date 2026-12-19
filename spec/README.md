@@ -2,7 +2,7 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-**Owned callables in the next revision.** [Declare a stateless receiver](Source.md#owned-callable-declarations) with `functor isEmpty(n:UInt64) -> bool { … }` for a function or `Parsing::functor readCopy() -> bool { … }` for a procedure under a cap. A [bare name as an operand](Calls.md#owned-callables) can supply the receiver in a known owner.
+**Owned callables in the next revision.** [Declare a stateless receiver](Source.md#owned-callable-declarations) with `functor isEmpty(n:UInt64) -> bool { … }` for a function or `Parsing::functor readCopy() -> bool { … }` for a procedure under a cap. In `frame <|> readCopy`, the [bare name](Calls.md#owned-callables) selects the [read-only singleton](Source.md#singleton-construction) in the grammar owner.
 
 **Updated action proposal.** To declare a local action under a cap and infer the invocation, write `Parsing::action frameLength = reader`. This replaces `action frameLength with Parsing = reader` in the [v0.5.0 proposal](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#asserting-and-forwarding-a-cap). The [cap](Calls.md#cap-declarations-and-parameters) sets the incoming environment ceiling. A [written signature](Calls.md#asserting-and-forwarding-a-cap) still uses `with Parsing`.
 
