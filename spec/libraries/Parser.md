@@ -26,3 +26,23 @@ A client may also select a public child directly. In `pcl/Diagnostics.cod`, move
 The snapshot method has the signature `export func (const Diagnostic in P).snapshot_failure() -> ref const Diagnostic in P ∀[owner P]`. The [explicit receiver](../Calls.md#short-and-explicit-instance-receivers) reads the diagnostic through readonly `self`. Its declared result in P permits the caller to supply [allocation authority](../Storage.md#owner-qualified-construction) through P. Using `const owner P` would reject the allocation.
 
 The manifest renderer’s direct selection of `expect` becomes selection of the child’s `Diagnostic` interpretation and a call to `issue.expect(kind, spelling)`. Allocation helpers `diagnostic_scratch` and `continuation_label` create a distinct object using an established owner. `merge_choice_failure` applies choice policy to the two branch errors. These are independently selected operations. In `pcl/Fixities.cod`, `unique_fixities` checks spellings and rows before a table is constructed and likewise remains free. Child visibility introduces no additional bare names in the root. [Direct manifest caller](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/workloads/level-3/transfer-manifest/RenderedBytes.cod)
+
+## Transactional parsing state
+
+**Agreed for the next library revision.** A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
+
+`ParseState` has a writable field `visible:UInt64`. `fresh_run` initializes it to zero. When constructing `ParseState` directly, include `visible <- 0` for an empty vocabulary. The grammar determines which of its data are visible at each value. For an append-only operator table, `session.state.visible` counts the visible rows. The cursor, number of published results and number of registered diagnostics have independent meanings.
+
+A **checkpoint** saves the state at entry to a speculative parse. Each nested parse starts with the enclosing layer's current value of `visible`. A successful child leaves its value for its parent. The parent's entry checkpoint remains valid. Restoring a checkpoint also restores `visible`, even if the byte offset did not change. The library manages these layers.
+
+| Boundary | Effect on the grammar's visible state |
+| --- | --- |
+| `attempt` | Retain a successful child's changes. Restore entry on rejection. |
+| `ordered_choice`, `choice_of_three` and the choice in `repeat_until` | Start a retry with the entry value. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or cursor cannot revive its grammar edits. |
+| `optional` | Retain the matched child's changes. Absence leaves the entry value. |
+| `look_ahead` | Inspect the input without publishing grammar edits. |
+| `with_recovery` and `with_line_recovery` | On failure give the recovery rule the original failure and its recovery cursor, with the grammar state from before the failed construct. Keep the recovery rule's changes on success. Discard them if recovery fails. |
+
+The grammar must keep the data needed by each live checkpoint intact. Finish initializing a new row before advancing the visible count. A discarded row may be reused only when no surviving result depends on it. Restoring visibility does not reclaim storage, reverse an ownership transfer, or undo other writes or I/O.
+
+These rules preserve the [choice and sequencing policy](Monad.md#choice-and-sequencing-in-the-trial). A committed failure can prevent retry while leaving the previous vocabulary available to recovery. Successful false and zero results still select a branch. Checked departures propagate as before. [Operator example](../../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse) · [Nested rollback](../../design/ParserCombinatorLibSupport.md#when-a-complete-declaration-must-disappear)

@@ -33,7 +33,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules), including [Hashable](libraries/Collections.md#hashable-keys) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
 | `containers/maybe` | [Tagged optional values](libraries/Collections.md#public-modules) |
-| `pcl` | [Parser operations and public receiver members](libraries/Parser.md) |
+| `pcl` | [Parser operations and public receiver members](libraries/Parser.md) and [transactional parsing state](libraries/Parser.md#transactional-parsing-state) |
 | `os/path` | [Path types and component alternatives](libraries/Paths.md#path-and-component-types), [operations](libraries/Paths.md#operations) and [root traversal modes](libraries/Paths.md#root-traversal) |
 
 A rule in these chapters describes the observable behavior of a conforming program. Compiler coverage is a separate question. A compiler supporting a subset must preserve the specified behavior of programs it accepts and diagnose unsupported forms. An explicitly open question remains open at publication. Subsequent changes to this specification follow the [design issue, PR and release process](../AGENTS.md#design-issues-pull-requests-and-releases).

@@ -1453,6 +1453,30 @@ For `frame dispatch = notice`, the inline branch looks for `[`, rewinds, and rep
 
 Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
 
+### Keep operator declarations local to a parse
+
+Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.
+
+Use [transactional parsing state](../spec/libraries/Parser.md#transactional-parsing-state) for the part of the vocabulary that changes during a run. Here `run` is the session. The result region holds the spelling bytes and a writable array of fixity rows, both accessible through `file`. Build the table for each statement with the current prefix.
+
+```cod
+const ref table = infix_table(file.bytes, file.rows, run.state.visible)
+```
+
+Once a new declaration and its terminator have succeeded, append its checked spelling span and fixity. Here `row` is the draft, and the grammar has reserved space for the next entry.
+
+```cod
+const ref rows = file.rows
+val i <- run.state.visible
+rows[i].first <- row.first
+rows[i].past <- row.past
+rows[i].rank <- row.rank
+rows[i].associativity <- row.direction
+run.state.visible <- i + 1
+```
+
+The next statement can use the new operator immediately. If an enclosing `attempt` fails, the earlier prefix becomes visible again. Keep those earlier rows intact. Editing an existing row in place would also change what the parent sees after rollback. A fixed vocabulary shared by every run can stay in the readonly grammar.
+
 ## Treat absence as part of the interface
 
 When a missing stock entry means the item is unavailable, return that ordinary business outcome.
