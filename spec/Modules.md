@@ -179,7 +179,7 @@ A cap can participate in several knowhow applications. Select the evidence for e
 
 #### Selecting cap members
 
-**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874481085).** A [cap](Calls.md#cap-declarations-and-parameters) carries two kinds of information across a module boundary.
+**[Decision for the v0.5.2 action proposal](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874481085).** A [cap](Calls.md#cap-declarations-and-parameters) carries two kinds of information across a module boundary.
 
 | Information | What crosses the boundary |
 | --- | --- |
