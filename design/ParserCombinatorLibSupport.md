@@ -1,6 +1,6 @@
 # Parser combinator lib support
 
-Research WIP · revision 13 · 2026-12-14
+Research WIP · revision 14 · 2026-12-19
 
 Can a reusable grammar be ordinary CoD data, while an effectful call on each rule delivers one of Megaparsec's four outcomes to its caller? The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
@@ -90,7 +90,24 @@ Check a long mutual transfer chain ending in a forwarded callback, then a deeply
 
 G, I, P and N describe roles. Their names alone imply no inequality between actual owners. For the independently releasable results workload, the driver supplies separate output owners by construction. A regional AST stores ordinary graph edges only to targets in its own backing. A borrowed diagnostic needs a live owner or a copy for later use. [Owner equality and regional edges](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters)
 
-A checkpoint must restore the logical input remainder, offset, position state and delayed-error collection. Grammar-table updates included in speculative parsing need a branch-local overlay or a documented commit point. Define which AST roots, diagnostic-list entries and semantic actions become visible on success. Restoring a dynamic binding restores the selection of its target. It does not undo writes already made to that target or external I/O. A first implementation may keep unpublished allocations until run teardown, roll back publication marks and restrict speculative actions to parser-managed effects. A reclaiming implementation owes the same visible behavior and must first prove all delivered values remain live. Two particular survivors are the original error returned by `try` and the successful AST returned by `lookAhead` after restoring the cursor. [Full parser and position state](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/State.hs#L38-L111)
+Restoring an entry checkpoint restores the logical input remainder, offset, position state, delayed-error collection and [participating grammar state](../spec/libraries/Parser.md#transactional-parsing-state). A grammar may keep unpublished allocations until run teardown. Reclaiming them earlier requires proof that surviving results remain live. Two examples are the original error returned by `try` and the successful AST returned by `lookAhead` after restoring the cursor. [Full parser and position state](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/State.hs#L38-L111)
+
+### When a complete declaration must disappear
+
+Consider an input to the [operator reader](https://github.com/e-wrks/cod-seed/tree/06f5f0a0397a2c815e1d97ccc5c78f0977776f9a/workloads/level-3/operator-declarations). This small language makes a declaration effective on the following line. CoD source itself uses [module-level fixities](../spec/Source.md#user-defined-infix-fixity).
+
+```text
+infixl 6 (+)
+a + b + c
+```
+
+Try a statement followed by EOF inside `attempt`. The declaration succeeds, so the enclosing rule can already see `+`. EOF fails. The file reader then starts over. In the [original probe](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7867076390), the cursor and published count returned to zero while the file still reported one definition. Both runs grouped the expression as `(a + b) + c`. Only the first declaration's classification exposed the leak. The retry reported reuse of its own spelling at byte 10.
+
+The [decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7867180922) gives each speculative branch a layer. The operator reader can represent a layer with the number of visible rows. Keeping the prefix intact makes the saved count sufficient, even if the next alternative overwrites a discarded row. An accepted expression increases the number of published statements without defining an operator, so those counts must remain independent.
+
+Now replace the second line with `infixr 9 (**) junk`. Let the declaration make its row visible before the enclosing statement checks the terminator. The [repetition test](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7867277286) must stop at byte 27 with just `+` visible. Rolling back the whole loop would lose `+`. Keeping the second row would make a later `a ** b` parse with a rejected definition. This places the checkpoint at each item.
+
+With line recovery, retain the error at `junk` and continue. The next `a ** b` must diagnose an unknown operator. A later valid declaration can introduce `**`. Selecting an error for its position never makes the corresponding grammar edits visible. [Writing the operator reader](../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse)
 
 ## How the combinators route control
 
