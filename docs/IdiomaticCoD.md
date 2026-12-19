@@ -1222,8 +1222,43 @@ in g. Write the name directly in a composition. Spell out `make ℩ readCopy in 
 need the reference itself. Each call still reads its own input.
 
 If neither operand establishes the owner, write `action rule in g = readCopy <|> readRoute`.
-To name the selection, write `action copy in g = readCopy`. A rule that retains a limit still
-needs storage for it. Construct that receiver with `make InlineFrame(limit) in g`.
+To name the selection, write `action copy in g = readCopy`.
+
+### Keep configuration on the receiver
+
+Ask what the rule must remember between calls. `isEmpty` receives a length on each call.
+`readCopy` sees the current parser session and draft through dynamic bindings. Both are
+stateless. The frame reader remembers the limit chosen when the grammar was built.
+
+```cod
+data InlineFrame { maximum:UInt64 }
+func InlineFrame(n:UInt64) { maximum <- n }
+
+const proc InlineFrame.(())() -> UInt64 {
+    named("frame", "frame name")
+    lexeme("[")
+    cut()
+    val n <- byte_count(self.maximum, "payload length")
+    described("closing payload bracket") {{ lexeme("]") }}
+    return n
+}
+```
+
+In the grammar factory, construct the receiver with its limit.
+
+```cod
+Manifest::action frameLength = make InlineFrame(limit) in g
+```
+
+The constructor receives `limit` once. Each later `frameLength()` reads a fresh length from
+the input and checks it against `self.maximum`. With `frame first [4]:ABCD`, a limit of 4
+admits the length and a limit of 3 rejects it. Both receivers can live in the same grammar
+owner. Sharing one singleton would lose the choice of limit.
+
+`const` makes the receiver read-only through this method. It still carries state. Use
+`const func` for a read-only method that needs only function permissions. Use a writable
+receiver method when the operation must update the receiver's fields.
+[Owned callables](../spec/Calls.md#owned-callables) ·
 [Complete choice and failure cases](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands)
 
 ### Retain an archive policy in its owner

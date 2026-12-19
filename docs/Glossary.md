@@ -440,6 +440,8 @@ A **formal** declares an input contract. An **actual** supplies an operand. A **
 
 An **owned callable** is a [receiver](#receiver) with a call operator. Its owner determines the object's lifetime. In `action copy in g = readCopy`, g owns the [singleton receiver](../spec/Storage.md#read-only-singleton-results) for readCopy and copy borrows it. Dropping the binding does not release the receiver.
 
+A **stateful owned callable** keeps data on the receiver. A frame reader that remembers a byte limit is stateful even when its method only reads that field. A **stateless owned callable** stores no such data. It can take arguments or, for a procedure, consult a different session on every call. [Choosing the declaration](IdiomaticCoD.md#keep-configuration-on-the-receiver)
+
 **`functor`** is an intrinsic declaration kind for a stateless type with one body that supports direct calls and invocation through a read-only receiver. The body has no implicit `self`. The [callable kind](#functions-and-procedures) is function for `functor` and procedure for `M::functor`. Only the plain form can supply a [function value](#function-value) or a [functor value](#functor-value). For example, `isEmpty(0)` invokes the function directly and `counted <&> isEmpty` prepares its receiver for later use.
 
 [Declarations](../spec/Source.md#owned-callable-declarations) · [Construction and invocation](../spec/Calls.md#owned-callables)
