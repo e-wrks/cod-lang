@@ -22,7 +22,7 @@ The author wants to know just one signature, written here as mathematical shorth
 (<|>)    Parser[T] → Parser[T] → Parser[T]
 ```
 
-Here T denotes a result type. In the [trial syntax](#selection-with-a-single-computation-family) M names the cap, `Parser[M]` requires its operation evidence and T belongs to the action signature. Fix a common semantic result T and compatible input, run and grammar ownership. A successful construction must produce another parser of T with both children's required supplies and possible departures accounted for. In particular, the third line must work with the **results** of the first two. This is [closure under composition](../docs/Glossary.md#closed-under-composition). It permits different receiver types on the two sides. It does not require currying, a shared object layout or a promise that every parser succeeds.
+Here T denotes a result type. In the [trial syntax](#selection-under-one-cap) M names the cap, `Parser[M]` requires its operation evidence and T belongs to the action signature. Fix a common semantic result T and compatible input, run and grammar ownership. A successful construction must produce another parser of T with both children's required supplies and possible departures accounted for. In particular, the third line must work with the **results** of the first two. This is [closure under composition](../docs/Glossary.md#closed-under-composition). It permits different receiver types on the two sides. It does not require currying, a shared object layout or a promise that every parser succeeds.
 
 On `ab`, p tries `ab` followed by `!` and rewinds on failure, q expects `m`, and r expects `a` followed by `r`. Give every choice its own checkpoint and diagnostic merge on invocation.
 
@@ -139,9 +139,9 @@ With HasSerial alone, counting the fallback's prerequisite as part of the first 
 
 ## What does Parser[T] stand for?
 
-### Selection with a single computation family
+### Selection under one cap
 
-In the [action proposal](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters) the cap M stays fixed when a bind changes the receiver and the result. The head `Parser[cap M] ∀[Monad[M], Alternative[M]]` makes both prerequisites mandatory. The two prerequisite proofs alone cannot establish Parser.
+In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a bind can change the receiver and result type while preserving the cap M. Two actions under distinct caps cannot establish one M even when their capabilities are identical. The head `Parser[cap M] ∀[Monad[M], Alternative[M]]` makes both prerequisites mandatory. The two prerequisite proofs alone cannot establish Parser.
 
 Use the same action inputs and change only the requirement. The markers distinguish the selected methods without invoking either action. A cap has no value representation. The [earlier value-parameter control](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/design/CapabilitySelection.md#selection-with-a-single-computation-family) used ordinary types.
 
@@ -225,7 +225,7 @@ Keep [declared knowhow requirements](../spec/Calls.md#proposed-specificity-for-d
 
 ### Earlier receiver comparisons
 
-The table records the [receiver-only design](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) and its provisional `on` spelling. In these controls T is the semantic result, and L and R denote the two receivers. The new design uses M for the computation family, moving T to the operation. The [three host prototypes](https://github.com/e-wrks/cod-effects/issues/27#issuecomment-7763312822) preserve the distinctions in this table. Their host representations supply no native CoD lifetime proof.
+The table records the [receiver-only design](https://github.com/e-wrks/cod-lang/blob/161eac0d8d34ccb057af1a6a30311db651bc0dca/design/ActionReceiverConstraints.md) and its provisional `on` spelling. In these controls T is the semantic result, and L and R denote the two receivers. In the current proposal M is a cap parameter of the head. The operation binds T. The [three host prototypes](https://github.com/e-wrks/cod-effects/issues/27#issuecomment-7763312822) preserve the distinctions in this table. Their host representations supply no native CoD lifetime proof.
 
 | Design | Required evidence for L and R | How a result participates again | Decisive test |
 | --- | --- | --- | --- |

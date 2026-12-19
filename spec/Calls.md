@@ -692,7 +692,7 @@ When matching a [proposed action with invocation binders](https://github.com/e-w
 
 After selecting the operation, preserve its implementation identity through preparation and execution. A direct entry, specialized body or runtime dispatch tag contributes no rank. [Execution comparison](../design/CapabilitySelection.md#which-operation-must-the-image-execute)
 
-For example, if Parser requires Monad and Alternative, `Parser[M]` is more specific than `Monad[M]` on aligned inputs. Spelling `Parser[M], Monad[M]` adds no strength to `Parser[M]`. The two prerequisites alone cannot establish Parser. [Worked example and comparison](../design/CapabilitySelection.md#selection-with-a-single-computation-family)
+For example, if Parser requires Monad and Alternative, `Parser[M]` is more specific than `Monad[M]` on aligned inputs. Spelling `Parser[M], Monad[M]` adds no strength to `Parser[M]`. The two prerequisites alone cannot establish Parser. [Worked example and comparison](../design/CapabilitySelection.md#selection-under-one-cap)
 
 ### Knowhow relations
 
