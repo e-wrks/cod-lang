@@ -250,13 +250,18 @@ through `run`. The session stores its cut count directly as a `UInt64`. Inside t
 a short name for the counter can make an update easier to read.
 
 ```cod
-val var cuts -> @active.run.cuts;
+var cuts -> @active.run.cuts
 cuts <-:+ 1
 ```
 
-Here `val` describes the field and `var` makes `cuts` another name for it. The inferred form is
-`var cuts -> @active.run.cuts`. Reserve `ref var` for a reference slot such as `current` above.
-The reference on the way to the field does not determine the field's kind.
+Here `var` makes `cuts` another name for the field. Its kind is inferred from the selected
+place. Write `val var` to check that the field stores bits. Reserve `ref var` for a reference
+slot such as `current` above. The reference on the way to the field does not determine its kind.
+
+The [augmented transfer](../spec/Source.md#symbolic-tokens-and-operations) adds to a known
+`UInt64`. This gives `1` its [numeric context](../spec/Source.md#numeric-inference-and-text-literals).
+Leave the surrounding defaults alone. A declaration such as `val step <- 1` has no such
+context and uses the integer default in effect there.
 [Parser example](../design/ParserCombinatorLibSupport.md#where-to-cut)
 
 See [operation terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
