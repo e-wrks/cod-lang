@@ -1,6 +1,6 @@
 # Idiomatics guideline
 
-Guideline revision: 13 · Updated: 2026-12-12
+Guideline revision: 14 · Updated: 2026-12-19
 
 
 ## Purpose and reader
@@ -351,6 +351,18 @@ normative guidance or examples.
 | Traversal and composition | Express observation, feedback, early completion and synchronous forwarding using confirmed generator, here and composition contracts. |
 | Modules and public interfaces | Choose publication, reuse and extension operations while preserving identity, meaningful dependency groups and definition documentation. |
 | Source presentation | Apply the 100-column limit and confirmed separator, layout, naming and comment rules consistently. |
+
+### Choosing region roots
+
+Prefer [named roots](IdiomaticCoD.md#give-a-region-named-entry-points) for the entry points
+of a structural region, including a RAM-only graph. For an ownership handoff, show how the
+recipient reaches the graph from the `own region` alone. For a DBMR, check that a reader can
+start from the declared roots without the builder's local references. Check publication and
+persistent compatibility separately.
+
+Keep narrow borrows for calls that need access only. An empty schema can suit scratch with
+no entry to recover. This is guidance for authors. It adds no root requirement to the
+[language](../spec/Regions.md#root-access-and-owner-roles) or to opaque nominal regions.
 
 ### Selecting a symbolic procedure family
 
