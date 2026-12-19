@@ -47,7 +47,7 @@ Two cap declarations with identical sets remain distinct. An alias preserves the
 
 Use a qualified member wherever its symbol kind is permitted. For instance, `effect TextParser::@reject = () => { return 41:UInt64 }` supplies `behave Parsing::@reject()` within its dynamic extent. Qualification preserves the ordinary requirements of `behave`, `perform`, scalar reads and installations. A bare call of a here symbol still rejects. [Declaration forms](Source.md#cap-declarations-and-binders)
 
-Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Never introduce M by writing `with M` or by receiving an action.
+Use [contextual `cap`](Source.md#cap-declarations-and-binders) for a cap parameter in a knowhow head or a generic declaration. Ordinary unmarked type parameters keep their type kind. A declared `cap M` in a generic clause contributes one slot in the ordinary order. Infer its actual from established input contracts or supply a compatible argument by position or label. A requirement mentioning M adds no slot. Neither `M::action` nor `with M` introduces M. Receiving an action cannot introduce M either.
 
 For example, declare `knowhow Monad[cap M]` and apply it as `Monad[TextParser]`. In `∀[cap M, A, B, C, Monad[M], owner G]` there are five slots. Check the kind at each argument. Reject `Parser[UInt64]` for a cap parameter and reject `TextParser` as a value type. Check knowhow heads and conditional implementations with their declared kinds. The receiver and its `(())` method need no additional nominal membership declaration.
 
@@ -69,12 +69,16 @@ For example, an inherited choice on two TextParser actions still gives a TextPar
 | --- | --- |
 | `action x = expression` | Preserve an unambiguously established invocation, cap and public evidence. |
 | `action x:[-> A] in G = expression` | Check invocation and placement. Retain the established cap and evidence. |
-| `action x with M = expression` | Assert the declared cap M and infer the invocation. |
+| `M::action x = expression` | Bind x locally under the declared cap M and infer the invocation. |
 | `action x:[-> A] with M throwing X in G` | Check the cap, invocation, checked ceiling and placement. The same suffix applies to fields and formals. |
 | `-> action[-> B] with M in G` | Check the cap at B on every normal delivery. |
 | `-> action[-> B] with Parser[M] in G` | Additionally require and publish the selected Parser evidence and its mandatory prerequisites. |
 
-Write contextual `with` after the optional invocation signature and before `throwing` and `in`. Other uses of `from` remain unchanged. A procedure declaration alone still supplies no standalone procedure value.
+**Cap-qualified local binding.** In `Parsing::action frameLength = make InlineFrame(limit) in g`, the author chooses Parsing. Resolve the qualifier to a declared cap or a bound cap parameter. Infer a unique invocation contract from the initializer, including any roles bound at invocation. Check the selection at the binding even if the client never invokes it. An ambiguous invocation or a conflict with an established cap or operation promise is an error. A unique call method alone cannot infer a nominal cap.
+
+The [declaration](Source.md#cap-qualified-local-actions) binds frameLength in the enclosing block. It adds no member to Parsing. Preparing the initializer has its ordinary effects. The binding leaves invocation for a later call and installs no handler. At each call account for the public ceiling under the [supplies at that call](#head-prerequisites-and-implementation-environments), even when this particular receiver is silent.
+
+Use the qualified form when the cap is the only assertion on a local binding. It replaces the [earlier local spelling](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#asserting-and-forwarding-a-cap). For a written signature or an applied assertion, keep contextual `with` after the optional invocation signature and before `throwing` and `in`. Fields, formals and results retain their existing contracts. Other uses of `from` remain unchanged. A procedure declaration alone still supplies no standalone procedure value.
 
 **Admission.** Resolve the declared cap. For a compatible callable receiver, require its [outstanding incoming symbols](#head-prerequisites-and-implementation-environments) to be a subset of the cap's ceiling. Check the argument and result modes, receiver placement, authority, access, loans, lifetime and checked departures independently. A mismatch in any of these remains an error. An effect-free receiver may be explicitly presented under different caps at separate bindings. Neither an effect set, an abstract parent, a Boolean result nor a later call selects a cap. When the presentation is ambiguous require the author to state it. Never silently reinterpret a conflicting established operation promise.
 
