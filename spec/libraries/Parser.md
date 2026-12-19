@@ -27,23 +27,41 @@ The snapshot method has the signature `export func (const Diagnostic in P).snaps
 
 The manifest renderer’s direct selection of `expect` becomes selection of the child’s `Diagnostic` interpretation and a call to `issue.expect(kind, spelling)`. Allocation helpers `diagnostic_scratch` and `continuation_label` create a distinct object using an established owner. `merge_choice_failure` applies choice policy to the two branch errors. These are independently selected operations. In `pcl/Fixities.cod`, `unique_fixities` checks spellings and rows before a table is constructed and likewise remains free. Child visibility introduces no additional bare names in the root. [Direct manifest caller](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/workloads/level-3/transfer-manifest/RenderedBytes.cod)
 
+## Backtracking at choice
+
+**Agreed for the next library revision.** In the parser interpretation of `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
+
+| Exit from an arm | What choice does |
+| --- | --- |
+| Success, including empty success, false or zero | Publish the selected result after cleanup. Keep its successor state. Skip all remaining arms. |
+| Ordinary rejection, with or without consumption | Save the failure evidence. Restore entry before starting the next arm. After the last rejection restore entry and report `EmptyFailure` with the combined diagnostic. An enclosing choice can retry. |
+| Checked departure | Run required cleanup and propagate the departure. Never enter another arm on that account. |
+
+Restoration includes the input cursor, visible grammar state, published result count, registered diagnostic history and incoming hints. The next arm starts with its own outcome. Preserve failure locations independently of the restored cursor. Choose the farthest diagnostic, regardless of arm order. A label at entry must preserve that evidence when it is deeper than the restored cursor. Combine compatible expectations at a tie and retain the priority of a custom error at that position. On an empty success include eligible hints from earlier failures at that position. A successful arm that consumed input leaves its own hints.
+
+Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reopen that choice. In `(p *> r) <|> q`, rejection by r abandons the entire left sequence. The consumption of a sequence still matters for progress, labels and hints. Consumption alone never commits an alternative. Keep the failed arm’s recovery position available separately from the retry cursor. A recovery rule starts there with the restored grammar. Recovery and explicit commitment are separate from the retry decision. This revision specifies no new cut operation.
+
+[Manifest example](../../docs/IdiomaticCoD.md#supply-the-current-parse-to-a-reusable-grammar-rule) · [Action results and cleanup](Monad.md#choice-and-sequencing-in-the-trial)
+
 ## Transactional parsing state
 
 **Agreed for the next library revision.** A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
 
-`ParseState` has a writable field `visible:UInt64`. `fresh_run` initializes it to zero. When constructing `ParseState` directly, include `visible <- 0` for an empty vocabulary. The grammar determines which of its data are visible at each value. For an append-only operator table, `session.state.visible` counts the visible rows. A grammar with several tables can use it as an index into its own saved states. The cursor, number of published results and number of registered diagnostics have independent meanings.
+`pcl` exports the [nominal numeric brand](../Storage.md#nominal-and-opaque-brands) `type GrammarMark =: UInt64`. The writable field `ParseState.visible` has type `GrammarMark`. `fresh_run` initializes it to `0:GrammarMark`. Use the same initializer when constructing an empty state directly. A cursor or a published result count cannot be assigned to the field as a plain `UInt64`.
+
+The grammar determines which data are visible at each mark. For an append-only operator table the mark counts visible rows. A grammar with several tables can use it as an index into its own saved states. A mark can recur after rollback. The brand supplies neither bounds checking for the table nor proof of which session produced a mark.
 
 A **checkpoint** saves the state at entry to a speculative parse. Each nested parse starts with the enclosing layer's current value of `visible`. A successful child ordinarily leaves its value for its parent. The parent's entry checkpoint remains valid. Restoring a checkpoint also restores `visible`, even if the byte offset did not change. The library manages these layers.
 
 | Boundary | Effect on the grammar's visible state |
 | --- | --- |
 | `attempt` | Retain a successful child's changes. Restore entry on rejection. |
-| `ordered_choice` and `choice_of_three` | Start a retry with the entry value. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or cursor cannot revive its grammar edits. |
+| `<|>`, `ordered_choice` and `choice_of_three` | Restore entry on every ordinary rejection, including the last. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or recovery position cannot revive its grammar edits. |
 | `optional` | Retain the matched child's changes. Restore entry on absence or failure. |
 | `look_ahead` | Restore the entry value on both success and failure. |
-| `repeat_to_end` and `repeat_until` | Checkpoint each item. Keep earlier successes when an item fails or violates the progress check. Discard that item's changes. The closer in `repeat_until` follows the same rule as the first alternative of an ordered choice. |
+| `repeat_to_end` and `repeat_until` | Checkpoint each item. Keep earlier successes when an item fails or violates the progress check. Discard that item's changes. A closer probe restores its grammar edits on rejection. Its own consumption and progress checks still distinguish an absent closer from a malformed one. |
 | `with_recovery` and `with_line_recovery` | On failure give the recovery rule the original failure and its recovery cursor, with the grammar state from before the failed construct. Keep the recovery rule's changes on success. Discard them if recovery fails. |
 
 The same byte offset can occur in several layers. Passing an offset to `move_cursor` or `restore_choice_entry` alone leaves `visible` unchanged. A successful lookup or a diagnostic can outlive a branch. Keep the data needed by live checkpoints and surviving results intact. Finish initializing a new row before advancing the visible count. Restoring visibility does not reclaim storage, reverse an ownership transfer, or undo other writes or I/O.
 
-These rules preserve the [choice and sequencing policy](Monad.md#choice-and-sequencing-in-the-trial). A committed failure can prevent retry while leaving the previous vocabulary available to recovery. Successful false and zero results still select a branch. Checked departures propagate as before. [Operator example](../../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse) · [Nested rollback](../../design/ParserCombinatorLibSupport.md#when-a-complete-declaration-must-disappear)
+Use `attempt` when a standalone probe needs restoration on rejection outside a choice. For shared prefixes, ordinary choice already provides it. [Operator example](../../docs/IdiomaticCoD.md#keep-operator-declarations-local-to-a-parse) · [Nested rollback](../../design/ParserCombinatorLibSupport.md#when-a-complete-declaration-must-disappear)

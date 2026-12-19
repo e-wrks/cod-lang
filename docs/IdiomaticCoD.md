@@ -1449,7 +1449,13 @@ ordered_choice(
 )
 ```
 
-For `frame dispatch = notice`, the inline branch looks for `[`, rewinds, and reports an empty failure. `ordered_choice` then tries the reference branch at the start of the declaration. Once the inline branch accepts `[`, a malformed payload reports its own error. The same grammar can serve another source with a fresh session and a different output owner. [Manifest caller](https://github.com/e-wrks/cod-seed/blob/e3b437dd31ccb048583ffd81f06d387aba63b0aa/workloads/level-3/transfer-manifest/Manifest.cod#L10-L19) · [Direct lexical access](../spec/Calls.md#direct-lexical-access)
+Write each branch as a complete rule. On `frame dispatch = notice` the inline rule reads the keyword and name, then misses `[`. [Choice](../spec/libraries/Parser.md#backtracking-at-choice) restores the entry checkpoint and tries the reference rule at `frame`. Reverse the two rules and `frame dispatch [4]:ABCD` still works. Neither branch needs a rewind wrapper. With ready actions the same edit is a single line.
+
+```cod
+action frame = reference <|> inlineFrame
+```
+
+On `frame dispatch [x]:ABCD` both arms reject. Report the bad length at `x` even though the reference rule failed earlier. A final rule accepting any line would swallow this error. Put recovery around the complete declaration so that a malformed line leaves a diagnostic and the next declaration can still succeed. Keep tentative tree writes in scratch until a branch wins. Use a fresh session and output owner to run the same grammar again. [Earlier manifest caller](https://github.com/e-wrks/cod-seed/blob/e3b437dd31ccb048583ffd81f06d387aba63b0aa/workloads/level-3/transfer-manifest/Manifest.cod#L10-L19) · [Direct lexical access](../spec/Calls.md#direct-lexical-access)
 
 Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
 
@@ -1457,25 +1463,25 @@ Consider what `target $ inline` would save here. An owned action for the inline 
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.
 
-Use [transactional parsing state](../spec/libraries/Parser.md#transactional-parsing-state) for the part of the vocabulary that changes during a run. Here `run` is the session. The result region holds the spelling bytes and a writable array of fixity rows, both accessible through `file`. Build the table for each statement with the current prefix.
+Use [transactional parsing state](../spec/libraries/Parser.md#transactional-parsing-state) for the part of the vocabulary that changes during a run. Here `run` is the session. The result region holds the spelling bytes and a writable array of fixity rows, both accessible through `file`. Import `GrammarMark` from `pcl`. Convert the mark once to get the length of the visible prefix and the index of the next available row.
 
 ```cod
-const ref table = infix_table(file.bytes, file.rows, run.state.visible)
+val i <- run.state.visible:UInt64
+const ref table = infix_table(file.bytes, file.rows, i)
 ```
 
 Inside the statement's recovery boundary, append a new definition once its spelling and fixity are known. Here `row` is the draft, and the grammar has reserved space for the next entry.
 
 ```cod
 const ref rows = file.rows
-val i <- run.state.visible
 rows[i].first <- row.first
 rows[i].past <- row.past
 rows[i].rank <- row.rank
 rows[i].associativity <- row.direction
-run.state.visible <- i + 1
+run.state.visible <- (i + 1):GrammarMark
 ```
 
-If the terminator fails, recovery sees the earlier vocabulary. If it succeeds, the next statement can use the operator. An enclosing `attempt` can still restore its own earlier prefix. Keep those earlier rows intact. Editing an existing row in place would also change what the parent sees after rollback. A fixed vocabulary shared by every run can stay in the readonly grammar.
+If the terminator fails, recovery sees the earlier vocabulary. If it succeeds, the next statement can use the operator. If the single-statement alternative later fails at EOF, choice restores the earlier mark before trying the list. The brand prevents an accidental assignment of `run.state.published` to `visible`. Keep those earlier rows intact. Editing an existing row in place would also change what the parent sees after rollback. A fixed vocabulary shared by every run can stay in the readonly grammar.
 
 ## Treat absence as part of the interface
 

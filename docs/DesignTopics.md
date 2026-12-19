@@ -189,7 +189,7 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 选一条右操作数依赖已读运算符的真实产生式。目标是让作者按文法顺序写出读取左侧、查询结合强度、再解析右侧的过程。检验命名 `proc`、有类型的动态作用域 effects 和同步 `here` 正文怎样承担 Edh 中 monadic sequencing 的作用，让读者能从产生式看出值依赖、局部语法环境和失败处理位置。操作符的可见性与结合规则见[模块选择](../spec/Modules.md#selecting-user-defined-infix-operators)与[中缀分组](../spec/Source.md#user-defined-infix-fixity)。库接口、解析状态的表示和失败的传递方式留给原型比较。[动态调用与绑定](../design/SymbolicDynamicScope.md#lexical-selection-installation-and-invocation) · [同步正文的控制语义](../design/CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
 
-- **分支试探。** 让两个候选共享一个前缀。比较左支未消费即失败、消费后失败、显式允许回溯这三种情形。观察右支从哪里开始、失败位置是否保留、左支暂建的 AST 节点或候选诊断能否泄漏。恢复动态绑定与撤销对其引用目标的写入需要分别说明。[Megaparsec 的回溯与前瞻](https://github.com/mrkkrp/megaparsec/blob/0cae4396a870b7fa5058e957efbec188a224dda5/Text/Megaparsec/Internal.hs#L428-L449)
+- **分支试探。** 让两个候选共享一个前缀。左支无论是否已消费输入，普通拒绝都由[选择操作自动回溯](../spec/libraries/Parser.md#backtracking-at-choice)。交换分支顺序，再对比成功后在选择外失败的情形。观察右支从哪里开始、失败位置是否保留、左支暂建的 AST 节点或候选诊断能否泄漏。恢复动态绑定与撤销对其引用目标的写入需要分别说明。[Megaparsec 的回溯与前瞻](https://github.com/mrkkrp/megaparsec/blob/0cae4396a870b7fa5058e957efbec188a224dda5/Text/Megaparsec/Internal.hs#L428-L449)
 - **整文件恢复。** 用同一过程体中两条缺初始化器的声明及后续合法 `return`，区分尚待选择的分支错误与已经发布的独立报告。核对两个零宽源码范围、错误节点的角色、保留下来的返回语句，以及物理资源耗尽时的未完成结果。整文件恢复契约和样例 (planned `e-wrks/cod-seed`)
 
 ### 何时考虑回移
