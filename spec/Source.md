@@ -38,6 +38,23 @@ action countedFrame = frameLength >>= payload
 
 Keep `::` together as [one token](#symbolic-tokens-and-operations). Ordinary whitespace and comments may separate the tokens. The name and `=` distinguish the declaration from a [qualified call](Calls.md#type-qualified-methods) such as `T::action()`. In `Parsing::@reject` the right side names a member symbol. In `M::action x = …` there is no member lookup for `action`.
 
+## Owned callable declarations
+
+**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135).** Use the contextual word `functor` to declare an empty receiver type and its call operator. The unqualified form gives the receiver a function call operator. A cap qualifier gives it a procedure call operator under that cap.
+
+```cod
+functor isEmpty(n:UInt64) -> bool { return n == 0 }
+
+Parsing::functor readCopyKeyword() -> bool {
+    keyword("copy")
+    return true
+}
+```
+
+After an optional `export`, read `functor Name(` or `M::functor Name(`. Continue with the ordinary formals, result, checked departures, invocation binders and body of the corresponding call operator. Resolve `M` as a cap. The declared name introduces a type in the enclosing module. It introduces no member of M. Publication and renaming follow the ordinary [type and method visibility rules](Modules.md#visibility-and-family-identity).
+
+Recognize the head by tokens, independently of whitespace and line breaks. The name between `functor` and `(` distinguishes a declaration from a call such as `T::functor()`. Keep `functor` available as an ordinary identifier elsewhere. See [construction and invocation](Calls.md#owned-callables) and the [manifest grammar](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands).
+
 ## View and argument contract binders
 
 **Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
@@ -93,7 +110,9 @@ Reject `where` introducing a declaration and `forall` or `∀` introducing call 
 
 ## Type literals
 
-In an operand position, a name resolving to a type T denotes the sole value of the intrinsic type `Type[T]`. A type parameter denotes its actual type after substitution. A type family must select a member, including any declared defaults. An unapplied family with required arguments is invalid. For example, `vector[UInt8]` as an operand denotes the literal for the same member as `vector[UInt8,UInt32]`. All ordinary requirements for a valid, visible type still apply. A knowhow constraint is ineligible.
+In a position requiring a compatible callable receiver, a bare [owned callable declaration](#owned-callable-declarations) can supply the [receiver in its required owner](Calls.md#owned-callables). A type-literal operand such as a parameter of type `Type[readCopy]` still selects the literal. Check each candidate under its own formal contract. Neither reading supplies an overload priority.
+
+In an ordinary type-literal operand position, a name resolving to a type T denotes the sole value of the intrinsic type `Type[T]`. A type parameter denotes its actual type after substitution. A type family must select a member, including any declared defaults. An unapplied family with required arguments is invalid. For example, `vector[UInt8]` as an operand denotes the literal for the same member as `vector[UInt8,UInt32]`. All ordinary requirements for a valid, visible type still apply. A knowhow constraint is ineligible.
 
 Resolve the name in ordinary scope before interpreting the operand. A nearer value binding keeps its meaning. A resolved type takes precedence over [expected enum member lookup](#expected-enum-members). A type annotation, a construction head, a case pattern and the qualifier in `T::m()` retain their own grammars.
 
