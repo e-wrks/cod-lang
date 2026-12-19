@@ -115,7 +115,17 @@ With line recovery, retain the error at `junk` and continue. The next `a ** b` m
 
 **Ordered choice.** In `p <|> q`, handle both ordinary failure callbacks from p. Save the diagnostic and recovery evidence, restore the entry checkpoint, then invoke q. If q rejects, merge the errors and restore entry again. A surrounding alternative must see the same input and operator vocabulary it would have received if neither arm had started. Only a trivial error at the current position contributes expected-item hints to an empty right success. [Choice contract](../spec/libraries/Parser.md#backtracking-at-choice)
 
-For example, let p recognize `frame first [4]:ABCD` and q recognize `frame first = previous`. Either order works without a wrapper. On `frame first [x]:ABCD` the misses occur at 13 and 12. Retain the failure at 13 after restoring the retry cursor to 0. A catch-all third arm could still accept the malformed line. A grammar that needs to diagnose and continue can recover around the complete declaration. The scope of an explicit cut remains open.
+For example, let p recognize `frame first [4]:ABCD` and q recognize `frame first = previous`. Either order works without a wrapper. On `frame first [x]:ABCD` the misses occur at 13 and 12. Retain the failure at 13 after restoring the retry cursor to 0. A catch-all third arm could still accept the malformed line.
+
+### Where to cut
+
+In `(length >>= payload) <|> alias <|> raw`, the opening bracket selects the inline production. Put [`cut()`](../spec/libraries/Parser.md#committing-to-a-production) immediately after it. A cut before the bracket loses the valid alias. A guard around the length reader alone lets a later payload error fall through to raw. The [four-line comparison](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7870954767) distinguishes all three placements.
+
+A single [ordinary procedure](../spec/Calls.md#procedure-call-forms) can update the [current parser context](../spec/Calls.md#installing-a-declared-symbol) with the [augmented transfer](../spec/Source.md#symbolic-tokens-and-operations) `@active.cuts <-:+ 1`. Each arm remembers the count at entry. On rejection a change means the arm crossed a cut. A later choice sees the new count on entry, so its first arm can still fail ordinarily. The count belongs to the recovery item. It is independent of the byte offset and the grammar's visible prefix.
+
+Consider an inner item that cuts after `[`, recovers at `]` and returns to an outer rule expecting `!`. On `[x]?`, the outer rule may retry from byte 0 and discard the provisional inner error. A prior outer cut instead preserves the failure at 3. Sharing a single mark across both items loses the first behavior. Sharing only the outer exit destination skips the inner repair. The [nested test](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7871355457) uses one session and one procedure with a fresh mark and a local [synchronous exit](../spec/Calls.md#bottom-returning-here-symbols) for each recovery item.
+
+### Comparing control flow
 
 **Megaparsec comparison.** Its ordinary choice retries on `eerr` alone. On two empty trivial failures 9.8.3 can prefer an error at choice entry to a deeper one. Compare those outcomes explicitly with pcl's farthest failure. [Choice](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L351-L385) · [Error merge](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Error.hs#L213-L242) · [Hint conversion](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L648-L687)
 

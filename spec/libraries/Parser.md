@@ -10,7 +10,7 @@ The bundled namespace is `pcl`. A grammar chooses its parsers and combinators an
 | `InfixTable` | Move exact spelling lookup `infix_at(table, source, first, past)` to `table.infix_at(source, first, past)`. The table owns its vocabulary. The span still denotes bytes in the caller’s revision. |
 | Indexed source | `SourceBytes` aliases a named byte array. Use its intrinsic `.size` for the byte count. Remove the child module’s free `len(source)`. Keep `locate_source_position` free. It takes the bytes and the separate line index of the same revision and fills the result under its own owner. |
 | Construction and run | `fresh_run`, `run_in`, `infix_table` and `expression_exit` are free. They construct storage or coordinate caller-selected grammar, observation and state. |
-| Parser composition | `attempt`, `look_ahead`, `observing`, `ordered_choice`, `sequence`, `sequence_with_diagnostics`, `with_recovery`, `repeat_to_end`, `repeat_until`, `label` and `end_of_input` stay free. The grammar selects control, commitment, checkpoint and hint behavior independently of the session type. |
+| Parser composition | `attempt`, `look_ahead`, `observing`, `ordered_choice`, `sequence`, `sequence_with_diagnostics`, `with_recovery`, `repeat_to_end`, `repeat_until`, `label` and `end_of_input` stay free. The next revision adds the free procedure [`cut()`](#committing-to-a-production). |
 | Token and recovery algorithms | `expect_chunk`, `match_chunk`, `match_keyword`, `take_byte_run`, `take_bounded_bytes`, `line_trivia_end`, `skip_line_trivia`, `skip_line`, `recover_line`, `read_bounded_decimal` and `read_bounded_decimal_with_hint` stay free. The grammar supplies its source, bounds, spelling, predicate or recovery policy. |
 | Expression algorithms | `classify_operator`, `expression_end`, `expression_arguments`, `parenthesized_expression`, `infix_expression` and `infix_expression_line` stay free. Their authors combine vocabulary, a source revision, typed grammar callbacks and the actual result owner. |
 | Rendering | `render_diagnostic` stays free. It combines a selected issue, original indexed revision and explicitly supplied output. Its writer operations use the [writer members](String.md#building-and-rendering). |
@@ -35,13 +35,24 @@ The manifest renderer’s direct selection of `expect` becomes selection of the 
 | --- | --- |
 | Success, including empty success, false or zero | Publish the selected result after cleanup. Keep its successor state. Skip all remaining arms. |
 | Ordinary rejection, with or without consumption | Save the failure evidence. Restore entry before starting the next arm. After the last rejection restore entry and report `EmptyFailure` with the combined diagnostic. An enclosing choice can retry. |
+| Rejection reaching a choice committed by `cut()` | Skip the remaining arms. Propagate the selected production's failure to the current recovery boundary. |
 | Checked departure | Run required cleanup and propagate the departure. Never enter another arm on that account. |
 
 Restoration includes the input cursor, visible grammar state, published result count, registered diagnostic history and incoming hints. The next arm starts with its own outcome. Preserve failure locations independently of the restored cursor. Choose the farthest diagnostic, regardless of arm order. A label at entry must preserve that evidence when it is deeper than the restored cursor. Combine compatible expectations at a tie and retain the priority of a custom error at that position. On an empty success include eligible hints from earlier failures at that position. A successful arm that consumed input leaves its own hints.
 
-Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reopen that choice. In `(p *> r) <|> q`, rejection by r abandons the entire left sequence. The consumption of a sequence still matters for progress, labels and hints. Consumption alone never commits an alternative. Keep the failed arm’s recovery position available separately from the retry cursor. A recovery rule starts there with the restored grammar. Recovery and explicit commitment are separate from the retry decision. This revision specifies no new cut operation.
+Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reopen that choice. In `(p *> r) <|> q`, ordinary rejection by r abandons the entire left sequence. The consumption of a sequence still matters for progress, labels and hints. Consumption alone never commits an alternative. Keep the failed arm’s recovery position available separately from the retry cursor. A recovery rule starts there with the restored grammar.
 
 [Manifest example](../../docs/IdiomaticCoD.md#supply-the-current-parse-to-a-reusable-grammar-rule) · [Action results and cleanup](Monad.md#choice-and-sequencing-in-the-trial)
+
+## Committing to a production
+
+**Agreed for the next library revision.** `pcl` provides `proc cut() -> void`. It requires the current parse context. A call commits every choice currently open in the innermost recovery item, then returns normally. The outermost parse supplies the initial scope. The call itself consumes no input, registers no diagnostic and publishes no result.
+
+- Ordinary calls, sequencing and `>>=` share that scope. If the length reader calls `cut()` and returns a length, a later payload failure still commits the enclosing frame choice.
+- Choices entered after the call can retry as usual. If they exhaust their arms, a rejection reaching an earlier committed choice skips its siblings in either grouping of `<|>`. Preserve the selected production's diagnostic and recovery position, even if an abandoned sibling failed farther ahead.
+- Entering a nested recovery item isolates its cuts and its recovery destination. On leaving the item, restore the enclosing commitment, including a cut made before entry. The items may share a session.
+
+Run required cleanup. A committed rejection discards the failed item's tentative result and restores its entry grammar state before recovery. The recovery policy decides whether to register the error and where to resume. Without recovery the rejection fails the parse. A checked departure keeps its own handling. [Placement and nested recovery](../../design/ParserCombinatorLibSupport.md#where-to-cut)
 
 ## Transactional parsing state
 
