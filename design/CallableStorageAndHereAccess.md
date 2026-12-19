@@ -24,7 +24,13 @@ The keyword `functor` describes the declaration. Keep **functor value** for the 
 
 The [v0.5.1 forwarding rule](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) starts with a directly callable family and constructs a receiver that forwards to it. The new form places the body on the receiver. Mechanical replacement could remove direct calls or change overload and extension behavior. The two forms have different migration requirements.
 
-**Deferred with the DBMR type table.** Consider sharing one eligible stateless receiver within a region. Test two uses in g, the same declaration in another owner and reopening a grammar. Check observable identity, construction failures, access, relocation and [persisted call selections](../spec/Regions.md#executable-identity-in-graph-nodes). Keep any invocation state in the current activation. The [syntax decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135) promises neither a singleton nor a particular allocation count.
+### Sharing a stateless receiver
+
+Singleton construction has a [read-only result](../spec/Storage.md#read-only-singleton-results) even for the first caller. Otherwise that caller could retain a writable alias after a second caller acquired the shared receiver. The owner still controls storage and release. Each invocation of readCopy sees its own current input and draft.
+
+Use the actual owner to reason about sharing. Two calls to a helper can select the same caller scope through [`in there`](../spec/Calls.md#forwarded-lexical-placement). Recursive activations have distinct `here` owners. The same principle distinguishes grammar regions g and h.
+
+**Open [spelling and scope](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874094497).** Decide separately whether two bare occurrences in a composition must designate one target. The [declaration syntax](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135) promises no particular allocation count. Revisit physical sharing with the DBMR type table. Check construction failures, identity after relocation and [persisted call selections](../spec/Regions.md#executable-identity-in-graph-nodes) after reopening a grammar.
 
 ### Forwarding receivers for named callables
 
