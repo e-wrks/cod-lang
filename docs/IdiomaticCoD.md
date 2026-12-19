@@ -245,6 +245,20 @@ own target selection. Neither choice duplicates an object graph, transfers owner
 the selected storage's lifetime. A reference rebind must also preserve its fixed actual owner; the
 two local counts above satisfy that condition because they have the same lexical owner.
 
+Choose the kind of the **last place selected**. For example, the parser context borrows a session
+through `run`. The session stores its cut count directly as a `UInt64`. Inside the library,
+a short name for the counter can make an update easier to read.
+
+```cod
+val var cuts -> @active.run.cuts;
+cuts <-:+ 1
+```
+
+Here `val` describes the field and `var` makes `cuts` another name for it. The inferred form is
+`var cuts -> @active.run.cuts`. Reserve `ref var` for a reference slot such as `current` above.
+The reference on the way to the field does not determine the field's kind.
+[Parser example](../design/ParserCombinatorLibSupport.md#where-to-cut)
+
 See [operation terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
 and [declared place aliases](../design/CallableViewsAndCaptures.md#declared-place-aliases).
 
