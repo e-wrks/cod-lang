@@ -10,11 +10,11 @@ Domains can develop their own [database solutions](docs/Glossary.md#dsds) and ag
 
 ## Specification and design
 
-- **Check a released contract.** Read the [v0.5.0 specification](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/README.md) and its [migration notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.5.0). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
+- **Check a released contract.** Read the [v0.5.1 specification](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/README.md) and its [release notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.5.1). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
 - **Follow current work.** The [working specification](spec/README.md) on `main` tracks ongoing changes and marks proposals explicitly. The [design index](design/README.md) explains the motivating cases, alternatives and open questions.
 - **Read and write CoD.** Start with [Idiomatic CoD](docs/IdiomaticCoD.md), the [syntax showcase](examples/syntax/showcase.cod) and the [glossary](docs/Glossary.md).
 
-When comparing examples, check the source version. In v0.5.0, [generic declarations](spec/Calls.md#declaration-and-call-clauses) use `∀[T]` or `forall [T]`. A call can supply an explicit argument with `identity(42) where [UInt64]`. For an experiment, use the compiler revision and source spelling its author tested.
+When comparing examples, check the source version. Since [v0.5.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.5.0), [generic declarations](spec/Calls.md#declaration-and-call-clauses) use `∀[T]` or `forall [T]`. A call can supply an explicit argument with `identity(42) where [UInt64]`. For an experiment, use the compiler revision and source spelling its author tested.
 
 ## Working papers
 

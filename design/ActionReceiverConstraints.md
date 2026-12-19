@@ -16,7 +16,9 @@ Parsing::action payload = make Body(false) in g
 action countedFrame = frameLength >>= payload
 ```
 
-Read the first line as “declare frameLength under Parsing.” The first two lines put the same cap on the left, yet frameLength takes no arguments and payload takes one UInt64. Each receiver supplies its own invocation contract. The selected implementation of `Monad[Parsing]` supplies the bind. Without that evidence the first two lines can still succeed and the third must fail.
+Read the first line as “declare frameLength under Parsing.” Both actions are under the same nominal cap. Its [capability](../docs/Glossary.md#capability) bounds what either reader can ask of its caller. Each receiver supplies its own invocation contract. `frameLength` takes no arguments and `payload` takes one `UInt64`.
+
+Suppose another cap includes exactly the symbols in Parsing. Changing only `payload` to that cap leaves its effect ceiling unchanged. The bind still fails because the two operands must agree on one cap. With both actions under Parsing, the third line needs evidence for `Monad[Parsing]`. Without that evidence the first two lines can still succeed and the third must fail.
 
 The left qualifier also helps distinguish two questions. In `Parsing::@reject`, which symbol can a handler supply? In `Parsing::action`, which effects may the caller have to cover? The grammar can be assembled before the parsing session exists. If a reader needs a symbol outside the ceiling, reject its binding even in a session that happens to supply it. A handler active only during construction cannot cover rejection during a later invocation.
 
