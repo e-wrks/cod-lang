@@ -149,7 +149,7 @@ In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **
 
 A cap has no instances or storage. It installs no handler and grants no allocation authority or target access.
 
-A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A cap can include either by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
+A **free symbol** is declared independently of a cap. A **member symbol** has one defining cap. A direct member is private to its module unless its declaration carries `export`. A cap can include either kind by `using` the existing symbol. An `extends` edge also establishes nominal ancestry. Both preserve the defining identity and visibility. Private requirements remain in the capability even when absent from the public member table. [Member selection](../spec/Modules.md#selecting-cap-members) · [Inheritance](../spec/Calls.md#inheriting-knowhow-implementations-through-caps)
 
 **Knowhow evidence** or **operation evidence** establishes the operations promised at a particular use. `with TextParser` asserts a declared cap. `with Parser[TextParser]` additionally requires evidence for that application and its mandatory prerequisites. The same effect-free receiver can be presented under two caps. An empty set of actual effects cannot determine how choice treats false.
 
