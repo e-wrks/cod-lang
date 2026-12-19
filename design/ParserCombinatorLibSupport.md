@@ -229,7 +229,7 @@ The two uses of isEmpty select [one receiver in g](../spec/Storage.md#read-only-
 
 Check a second grammar in h. A bare readCopy selects the singleton there. An action already bound in g cannot serve as the h operand. With neither owner established, `action pair = readCopy <|> readRoute` needs placement. Write `action pair in g = readCopy <|> readRoute`. A cap supplies no allocation authority.
 
-These are source targets for the next revision. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
+These examples use the v0.5.2 declaration rules and the marked action proposal. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
 
 ### Declarative composition with type literals
 

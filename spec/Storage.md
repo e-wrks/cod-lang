@@ -65,6 +65,23 @@ A repeated owner variable denotes the same actual owner at that call. Two distin
 
 Under the [bounded existential owner proposal](ResultsAndCleanup.md#bounded-existential-owners), a fresh owner name on reception binds one actual owner. The [owner set](../docs/Glossary.md#existential-owner-binder) limits which owner the producer can deliver. An identity test can prove that two delivered loans meet a shared owner requirement.
 
+### Declared place aliases
+
+```text
+[const] [val | ref | ptr] var name [: [const] Type] [in owner] -> place
+```
+
+Select an existing variable, field or addressable array element once. The alias denotes that slot for its permitted lifetime, including through relocation. Infer the kind from the final place. An explicit kind must agree, even for a currently non-null `ptr`. An optional type checks the view without conversion. Write `:const` to restrict target access without spelling the type. A leading `const` restricts writes to the slot. An owner annotation checks the slot's actual owner. No alias grants stronger access, allocation authority or a longer lifetime.
+
+A whole-region holder, a dynamic binding itself, a temporary or a non-addressable element cannot supply this form. A field reached through a dynamic binding can. For example, the parser's cut counter is a writable `UInt64` field reached through a borrowed session.
+
+```cod
+var cuts -> @active.run.cuts
+cuts <-:+ 1
+```
+
+Here `val var` would agree and `ref var` would fail. The [augmented transfer](Source.md#symbolic-tokens-and-operations) uses the selected arithmetic operation. The right parameter of built-in `UInt64` addition gives `1` its [integer context](Source.md#numeric-inference-and-text-literals). No numeric default directive is needed. Preserve ordinary overload selection, including ambiguity. [Slot and target examples](../design/CallableViewsAndCaptures.md#declared-place-aliases)
+
 ### Stored fields
 
 | Field | Representation and access |
@@ -222,6 +239,12 @@ A nominal String brand can derive [`Eq[B]`](libraries/Ordering.md#same-type-equa
 | Graph transfer | Explicit destination construction and graph mapping under the selected library contract; no implicit copy/move or automatically chosen policy. |
 
 A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A separate graph transfer constructs or maps the graph in the destination under the selected library contract for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.
+
+### Bits payloads
+
+A concrete product or sum is bits when its finite fixed representation consists recursively of bits fields, alternatives and tags. This also applies after generic substitution. A stored reference, ownership carrier, managed environment or implicit cleanup precludes this classification. For an abstract type require sufficient evidence before using a bits transfer.
+
+For example, `ByteSpan` has two `UInt64` fields, `first` and `past`. After a successful parse, `root.name <- scratch.name` can transfer the initialized span into the writable destination even when the two nodes have different owners. The destination retains the offsets after scratch closes. Interpreting them still needs the corresponding source revision. A span containing a reference would require a separate lifetime and storage check. [Representation and ownership](../design/ConstructionAndAcquisition.md#confirmed-requirements)
 
 ## Nominal declarations and construction
 

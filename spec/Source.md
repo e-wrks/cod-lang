@@ -65,7 +65,7 @@ Recognize the head by tokens, independently of whitespace and line breaks. The n
 
 ### Singleton construction
 
-**[Decision for the next revision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874291511).** Write `make ℩ T in O` to obtain the [read-only singleton](Storage.md#read-only-singleton-results) of a stateless owned callable in a particular owner. T must resolve to a type declared by `functor` or `M::functor`, including through a renamed selection. The explicit form requires `in O`. It takes no constructor arguments or initializer.
+**[Decision for v0.5.2](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874291511).** Write `make ℩ T in O` to obtain the [read-only singleton](Storage.md#read-only-singleton-results) of a stateless owned callable in a particular owner. T must resolve to a type declared by `functor` or `M::functor`, including through a renamed selection. The explicit form requires `in O`. It takes no constructor arguments or initializer.
 
 ```cod
 const ref a = make ℩ readCopy in g

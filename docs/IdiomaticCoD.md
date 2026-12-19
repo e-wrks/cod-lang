@@ -1193,7 +1193,7 @@ See [callable kinds](../design/CallableStorageAndHereAccess.md#callable-value-ki
 
 ### Pass a stateless rule by name
 
-In the [next revision](../spec/Source.md#owned-callable-declarations), declare a stateless
+Use a [`functor` declaration](../spec/Source.md#owned-callable-declarations) to define a stateless
 [owned callable](Glossary.md#owned-callable) once. Let an established operand supply the
 placement. In this example frameLength and payload share owner g and the Manifest cap.
 The grammar supplies its current draft when the rule runs.

@@ -2,13 +2,23 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-**Owned callables in the next revision.** A [`functor` declaration](Source.md#owned-callable-declarations) supports [direct calls and owned operands](Calls.md#owned-callables). `readCopy()` enters the procedure directly. In `frame <|> readCopy` the same name selects a [read-only singleton](Source.md#singleton-construction) in the grammar owner. The [v0.5.1 family markers](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) are removed. Review [overloaded families](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) and [persisted selections](Regions.md#stable-receiver-identity) before migrating.
+## Changes in v0.5.2
 
-**Cap member visibility.** When updating a [v0.5.1 example](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Source.md#cap-declarations-and-binders), put `export` before each directly declared member that clients should name. Private members still count toward the [complete ceiling](Modules.md#selecting-cap-members).
+**Owned callables.** A [`functor` declaration](Source.md#owned-callable-declarations) supports [direct calls and owned operands](Calls.md#owned-callables). `readCopy()` enters the procedure directly. In `frame <|> readCopy` the same name selects a [read-only singleton](Source.md#singleton-construction) in the grammar owner. The [v0.5.1 family markers](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) are removed. Review [overloaded families](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) and [persisted selections](Regions.md#stable-receiver-identity) before migrating.
+
+**Cap member visibility in the action proposal.** When updating a [v0.5.1 example](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Source.md#cap-declarations-and-binders), put `export` before each directly declared member that clients should name. Private members still count toward the [complete ceiling](Modules.md#selecting-cap-members).
+
+**Parser choice.** [Ordinary rejection restores the checkpoint](libraries/Parser.md#backtracking-at-choice), even after consumption. Use [`cut()`](libraries/Parser.md#committing-to-a-production) once the grammar commits to a production. The [grammar mark](libraries/Parser.md#transactional-parsing-state) rolls back with the parser. A successful false or zero still succeeds.
+
+**Storage and inference.** The [session counter](Storage.md#declared-place-aliases) illustrates how a selected field fixes the alias kind and how the arithmetic operation supplies a literal’s type. A [span made of bits fields](Storage.md#bits-payloads) can be published across owners by value.
+
+## Earlier migrations
 
 **Updated action proposal.** To declare a local action under a cap and infer the invocation, write `Parsing::action frameLength = reader`. This replaces `action frameLength with Parsing = reader` in the [v0.5.0 proposal](https://github.com/e-wrks/cod-lang/blob/v0.5.0/spec/Calls.md#asserting-and-forwarding-a-cap). The [cap](Calls.md#cap-declarations-and-parameters) sets the incoming environment ceiling. A [written signature](Calls.md#asserting-and-forwarding-a-cap) still uses `with Parsing`.
 
 **Source change since [v0.4.0](https://github.com/e-wrks/cod-lang/releases/tag/v0.4.0).** The [released declaration](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#formal-parameter-packs) used `where {…}`. For this working specification, migrate that form and the [intermediate `where […]` declaration](https://github.com/e-wrks/cod-lang/blob/9e12d92/spec/Calls.md#declaration-and-call-clauses) to `forall […]` or `∀[…]`. Keep explicit calls such as `identity(42) where [UInt64]` unchanged. Preserve the list contents, binder order and labels, body braces and default expressions. Neither earlier declaration spelling is a compatibility alias. See [declaration and call clauses](Calls.md#declaration-and-call-clauses), [forwarded lexical placement](Calls.md#forwarded-lexical-placement) and [type literals](Source.md#type-literals).
+
+## Specification chapters
 
 | Chapter | What to look up |
 | --- | --- |

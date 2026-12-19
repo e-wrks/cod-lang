@@ -1,6 +1,6 @@
 # Parser library API
 
-The bundled namespace is `pcl`. A grammar chooses its parsers and combinators and supplies the source revision, grammar, run and output under their actual owners. A public operation whose contract belongs to one session, diagnostic, completed bundle or fixity table is an ordinary named OO member. Independently selected parsing policies and algorithms stay free. The table gives the migration from the [installed parser entry](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/library/pcl/__modu__.cod). These are proposed API changes to that implementation.
+The bundled namespace is `pcl`. A grammar chooses its parsers and combinators and supplies the source revision, grammar, run and output under their actual owners. A public operation whose contract belongs to one session, diagnostic, completed bundle or fixity table is an ordinary named OO member. Independently selected parsing policies and algorithms stay free. The table gives the migration from the [installed parser entry](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/library/pcl/__modu__.cod). The member migration is proposed. The sections on [choice](#backtracking-at-choice), [cut](#committing-to-a-production) and [transactional state](#transactional-parsing-state) specify the v0.5.2 parser behavior. Installed libraries can lag these rules.
 
 | Receiver or free family | Source and behavior |
 | --- | --- |
@@ -10,7 +10,7 @@ The bundled namespace is `pcl`. A grammar chooses its parsers and combinators an
 | `InfixTable` | Move exact spelling lookup `infix_at(table, source, first, past)` to `table.infix_at(source, first, past)`. The table owns its vocabulary. The span still denotes bytes in the caller’s revision. |
 | Indexed source | `SourceBytes` aliases a named byte array. Use its intrinsic `.size` for the byte count. Remove the child module’s free `len(source)`. Keep `locate_source_position` free. It takes the bytes and the separate line index of the same revision and fills the result under its own owner. |
 | Construction and run | `fresh_run`, `run_in`, `infix_table` and `expression_exit` are free. They construct storage or coordinate caller-selected grammar, observation and state. |
-| Parser composition | `attempt`, `look_ahead`, `observing`, `ordered_choice`, `sequence`, `sequence_with_diagnostics`, `with_recovery`, `repeat_to_end`, `repeat_until`, `label` and `end_of_input` stay free. The next revision adds the free procedure [`cut()`](#committing-to-a-production). |
+| Parser composition | `attempt`, `look_ahead`, `observing`, `ordered_choice`, `sequence`, `sequence_with_diagnostics`, `with_recovery`, `repeat_to_end`, `repeat_until`, `label` and `end_of_input` stay free. The free procedures include [`cut()`](#committing-to-a-production). |
 | Token and recovery algorithms | `expect_chunk`, `match_chunk`, `match_keyword`, `take_byte_run`, `take_bounded_bytes`, `line_trivia_end`, `skip_line_trivia`, `skip_line`, `recover_line`, `read_bounded_decimal` and `read_bounded_decimal_with_hint` stay free. The grammar supplies its source, bounds, spelling, predicate or recovery policy. |
 | Expression algorithms | `classify_operator`, `expression_end`, `expression_arguments`, `parenthesized_expression`, `infix_expression` and `infix_expression_line` stay free. Their authors combine vocabulary, a source revision, typed grammar callbacks and the actual result owner. |
 | Rendering | `render_diagnostic` stays free. It combines a selected issue, original indexed revision and explicitly supplied output. Its writer operations use the [writer members](String.md#building-and-rendering). |
@@ -29,7 +29,7 @@ The manifest renderer’s direct selection of `expect` becomes selection of the 
 
 ## Backtracking at choice
 
-**Agreed for the next library revision.** In the parser interpretation of `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
+In the parser interpretation of `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
 
 | Exit from an arm | What choice does |
 | --- | --- |
@@ -46,7 +46,7 @@ Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reo
 
 ## Committing to a production
 
-**Agreed for the next library revision.** `pcl` provides `proc cut() -> void`. It requires the current parse context. A call commits every choice currently open in the innermost recovery item, then returns normally. The outermost parse supplies the initial scope. The call itself consumes no input, registers no diagnostic and publishes no result.
+`pcl` provides `proc cut() -> void`. It requires the current parse context. A call commits every choice currently open in the innermost recovery item, then returns normally. The outermost parse supplies the initial scope. The call itself consumes no input, registers no diagnostic and publishes no result.
 
 - Ordinary calls, sequencing and `>>=` share that scope. If the length reader calls `cut()` and returns a length, a later payload failure still commits the enclosing frame choice.
 - Choices entered after the call can retry as usual. If they exhaust their arms, a rejection reaching an earlier committed choice skips its siblings in either grouping of `<|>`. Preserve the selected production's diagnostic and recovery position, even if an abandoned sibling failed farther ahead.
@@ -56,7 +56,7 @@ Run required cleanup. A committed rejection discards the failed item's tentative
 
 ## Transactional parsing state
 
-**Agreed for the next library revision.** A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
+A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
 
 `pcl` exports the [nominal numeric brand](../Storage.md#nominal-and-opaque-brands) `type GrammarMark =: UInt64`. The writable field `ParseState.visible` has type `GrammarMark`. `fresh_run` initializes it to `0:GrammarMark`. Use the same initializer when constructing an empty state directly. A cursor or a published result count cannot be assigned to the field as a plain `UInt64`.
 
