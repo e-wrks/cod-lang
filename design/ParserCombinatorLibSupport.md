@@ -209,7 +209,7 @@ region Grammar { ref plan:const Plan }
 
 For a direct test, `isEmpty(0)` gives true and `isEmpty(3)` gives false without a grammar owner. An immediate `readCopy()` under Manifest uses the current session and draft. Calling the same rule through the grammar must see the supplies active at that later call. Both calls need the complete Manifest ceiling. A naked `readCopy()` outside those supplies cannot borrow an earlier run's environment.
 
-Declare readNote, readReference and readRoute under Manifest in the same way. In the grammar factory, keep constructors for the limit and payload policy.
+Declare readNote, readReference and readRoute under Manifest in the same way. The [stateful receivers](../docs/IdiomaticCoD.md#keep-configuration-on-the-receiver) keep the limit and payload policy. In particular, `make Body(true) in g` and `make Body(false) in g` must remember different policies even though their type and owner agree. Both receive the length at invocation.
 
 ```cod
 return make region g:Grammar {
@@ -238,6 +238,8 @@ These are source targets for the next revision. The [earlier controls](https://g
 ```cod
 Note <|> InlineFrame <|> FrameReference <|> CopyReference <|> Route
 ```
+
+Here `InlineFrame` is the type literal alone. It carries no limit and supplies no configured receiver. The [factory above](#stateless-rules-as-operands) constructs one explicitly.
 
 One library implementation to test uses [type literals](../spec/Source.md#type-literals) and ordinary generic substitution. In this sketch `Rule[A]` promises a common semantic result and `Choice[L,R]` names the composite rule. Establish the unique A from the selected rule declarations. The library would need authority to extend the selected operator family.
 
