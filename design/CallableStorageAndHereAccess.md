@@ -1,6 +1,6 @@
 # Callable storage and direct lexical access
 
-Design revision 24 · 2026-12-16 · Confirmed source contract
+Design revision 25 · Owned callable declarations for the next revision and the v0.5.1 forwarding contract
 
 
 ## Callable value kinds
@@ -15,6 +15,16 @@ Design revision 24 · 2026-12-16 · Confirmed source contract
 The final `in O` here qualifies the callable value as a whole. An owner on an explicit parameter or result, or the storage owner of a borrowed callable holder, has its own meaning. **Stored functor** refers to a stored functor value. Use **receiver** for the data object and **call operator** for the selected operation. In a backed data declaration, a field such as `policy:func(ReportId)->ArchiveShelf in O` retains a same-owner receiver edge and its checked function call selection. Reading that field produces a lexical functor view. A supplied `here` body has its own synchronous use and control rules.
 
 Type-check the kind at initialization, assignment, symbol installation, argument passing and result delivery. Assigning a function value to a functor-value destination or a functor value to a function-value destination is a type error, even with identical parameter and result types and a provably live owner. A functor-value destination also checks the actual owner, receiver access and lifetime. Rebinding the source receiver slot leaves the selected receiver unchanged. [Symbol installation and reception](SymbolicDynamicScope.md#installing-a-functor-value)
+
+### Declaring an owned callable
+
+The [new declaration](../spec/Source.md#owned-callable-declarations) names the receiver type itself. The [owned callable](../docs/Glossary.md#owned-callable) lives in the selected owner. The binding denotes a view of that object. For example, a grammar region can own `readCopy` while many parser runs borrow the same selection. Each invocation sees the current run's input and output bindings.
+
+The keyword `functor` describes the declaration. Keep **functor value** for the narrower function view above. A plain `functor` declares a function call operator. An `Ordinary::functor` declares a procedure even under the empty Ordinary cap. Replacing a mapping function with that procedure must fail at the mapper operand.
+
+The [v0.5.1 forwarding rule](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) starts with a directly callable family and constructs a receiver that forwards to it. The new form places the body on the receiver. Mechanical replacement could remove direct calls or change overload and extension behavior. The two forms have different migration requirements.
+
+**Deferred with the DBMR type table.** Consider sharing one eligible stateless receiver within a region. Test two uses in g, the same declaration in another owner and reopening a grammar. Check observable identity, construction failures, access, relocation and [persisted call selections](../spec/Regions.md#executable-identity-in-graph-nodes). Keep any invocation state in the current activation. The [syntax decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874000135) promises neither a singleton nor a particular allocation count.
 
 ### Forwarding receivers for named callables
 

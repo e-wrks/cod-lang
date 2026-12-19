@@ -1,6 +1,6 @@
 # Parser combinator lib support
 
-Research WIP · revision 15
+Research WIP · revision 16
 
 Can a grammar author put two productions with a shared prefix in either order without rewriting their bodies? The [pcl decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7868323643) puts backtracking at the choice. Megaparsec 9.8.3 supplies an independent implementation for comparison. Its API and its rules for commitment and error selection need not carry over. The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
@@ -166,6 +166,47 @@ A concrete ADT may declare an effectful `.(())`, receive fresh callbacks for eac
 | Save two arbitrary third-party rule implementations in one reusable `Choice(A)` | Compare compiler specialization with an owner-relative data reference carrying checked invocation-protocol evidence. The two receiver types may differ, both must produce `A`. A lexical callable view or a previous `here` cannot serve as a regional field. Include a `map(Name → Expr)` node to expose the hidden intermediate type, and a second library-defined result type to test extensibility. |
 
 Constructing `p <|> q` can allocate a grammar node while evaluating neither parser on input. The builder needs writable authority for the actual `G` of both children. A dynamically selected builder for another grammar must fail that test. The retained value cannot refer to an operator-local temporary. The booter compiles the operator declarations required by the grammar builder. The parser library supplies ordered-choice semantics for its rule operands. Bootstrap acceptance does not depend on user-defined fixity or migration of the booter grammar. The documented frontend probes still identify missing OO receiver and ordinary `here` execution paths. [Callable field placement](CallableViewsAndCaptures.md#callable-views-have-lexical-storage) · [Existing builder authority example](ProducersAndTransformers.md#a-regional-functor-returned-by-an-overload) · Frontend evidence (planned `e-wrks/cod-seed`) · [Bootstrap and production split](../docs/DesignTopics.md#production-parser-combinators)
+
+### Stateless rules as operands
+
+The [manifest reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L20-L83) declares four empty procedure receivers and one empty function receiver. The [owned callable decision](../spec/Calls.md#owned-callables) lets the grammar declare each rule once and use its name directly.
+
+The library knows how to read input. Only the application knows about `@draft`. Under the [cap inheritance proposal](../spec/Calls.md#inheriting-knowhow-implementations-through-caps), use Manifest throughout the inner grammar. The [outer reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L102-L120) installs the draft around the call. A rule that uses only the library's environment could instead be declared under Parsing.
+
+```cod
+cap Manifest extends Parsing { using @draft }
+
+Manifest::functor readCopy() -> bool {
+    named("copy", "copy name")
+    keyword("from")
+    return target("source frame", 2)
+}
+
+functor isEmpty(n:UInt64) -> bool { return n == 0 }
+
+data Plan[owner G] { action read:[-> bool] with Manifest in G }
+region Grammar { ref plan:const Plan }
+```
+
+Declare readNote, readReference and readRoute under Manifest in the same way. In the grammar factory, keep constructors for the limit and payload policy.
+
+```cod
+return make region g:Grammar {
+    Manifest::action frameLength = make InlineFrame(limit) in g
+    Manifest::action message = make Body(true) in g
+    Manifest::action payload = make Body(false) in g
+    action note = (readNote >>= message) <&> isEmpty
+    action frame = (frameLength >>= payload) <&> isEmpty
+    action rule = note <|> frame <|> readReference <|> readCopy <|> readRoute
+    plan = make Plan in g { read = rule }
+}
+```
+
+The later operand message establishes g for readNote. Prepare readNote first. A failed preparation skips the remaining operands of that expression. Each subsequent choice keeps g and Manifest. Reading `copy spare from first` invokes readCopy only if the preceding alternatives reject ordinarily. Its successful false result skips readRoute. A committed frame failure also skips readCopy.
+
+Check a second grammar in h. A bare readCopy can be prepared there too. An action already bound in g cannot serve as the h operand. With neither owner established, `action pair = readCopy <|> readRoute` needs placement. Write `action pair in g = readCopy <|> readRoute`. A cap supplies no allocation authority.
+
+These are source targets for the next revision. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
 
 ### Declarative composition with type literals
 

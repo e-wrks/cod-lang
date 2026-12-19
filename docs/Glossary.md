@@ -10,7 +10,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
-| Calls | [Kinds](#functions-and-procedures) · [Function](#function-value) · [Functor](#functor-value) · [`action`](#action) · [Cap and capability](#capability) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
+| Calls | [Kinds](#functions-and-procedures) · [Owned callable](#owned-callable) · [Function](#function-value) · [Functor value](#functor-value) · [`action`](#action) · [Cap and capability](#capability) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
 | Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
 | Further reference | [Worked examples](#user-context) · [Compilers](#compiler-stages-and-profiles) · [Binders and equations](#binders-and-equations) · [Reduction and equality](#reduction-and-equality) · [Compiler terminology](#design-and-implementation-context) |
@@ -435,6 +435,14 @@ A **formal** declares an input contract. An **actual** supplies an operand. A **
 **Callable kind** distinguishes a **function** (`func`) from a **procedure** (`proc`). A function can write through permitted inputs. Its own operations cannot read dynamic bindings or call procedures. A procedure can use and install dynamic bindings. CoD has no standalone procedure value.
 
 [Call forms](../spec/Calls.md#procedure-call-forms) · [Functions and procedures](../design/SymbolicDynamicScope.md#functions-and-procedures) · [Choosing a callable](IdiomaticCoD.md#choose-a-callable-by-its-dependencies)
+
+#### Owned callable
+
+An **owned callable** is a [receiver](#receiver) with a call operator. Its owner determines the object's lifetime. In `action copy in g = readCopy`, g owns the receiver and copy borrows it. Dropping the binding does not release the receiver.
+
+In the next revision, `functor` is the declaration keyword for a stateless owned callable. The unqualified declaration supplies a function call operator. The cap-qualified declaration supplies a procedure call operator. Only the former can supply a [functor value](#functor-value).
+
+[Declarations](../spec/Source.md#owned-callable-declarations) · [Construction and invocation](../spec/Calls.md#owned-callables)
 
 #### Function value
 

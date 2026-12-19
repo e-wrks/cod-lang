@@ -1191,6 +1191,35 @@ See [callable kinds](../design/CallableStorageAndHereAccess.md#callable-value-ki
 [function inputs](../design/CallableViewsAndCaptures.md#callable-owners-and-captures) and
 [direct lexical access](../design/CallableViewsAndCaptures.md#here-callables-and-direct-lexical-access).
 
+### Pass a stateless rule by name
+
+In the [next revision](../spec/Source.md#owned-callable-declarations), declare a stateless
+[owned callable](Glossary.md#owned-callable) once. Let an established operand supply the
+placement. In this example frameLength and payload share owner g and the Manifest cap.
+The grammar supplies its current draft when the rule runs.
+
+```cod
+Manifest::functor readCopy() -> bool {
+    named("copy", "copy name")
+    keyword("from")
+    return target("source frame", 2)
+}
+
+functor isEmpty(n:UInt64) -> bool { return n == 0 }
+```
+
+In the grammar builder, use the procedure as an alternative and the function as a mapper.
+
+```cod
+action frame = (frameLength >>= payload) <&> isEmpty
+action rule = frame <|> readCopy
+```
+
+If neither operand establishes the owner, write `action rule in g = readCopy <|> readRoute`.
+To reuse one selection, bind it once with `action copy in g = readCopy`. A rule that retains a
+limit still needs storage for it. Construct that receiver with `make InlineFrame(limit) in g`.
+[Complete choice and failure cases](../design/ParserCombinatorLibSupport.md#stateless-rules-as-operands)
+
 ### Retain an archive policy in its owner
 
 For an immediate lookup, call `shelf_for_batch(filing_batch(id))`. When a report action should
