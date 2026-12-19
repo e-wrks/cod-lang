@@ -717,7 +717,7 @@ To observe preparation separately, replace `nextStep(at)` with `nextStep(record(
 
 The [unary reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Mini.cod) gives 41 on `a(c)`. Reject `a <|> a` because both children still need c. The [adapter](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Bridge.cod) supplies a context inside a niladic leaf. Count those seven adapter lines. The [two niladic leaves](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/limits/TwoErrors.cod) should compose with `Syntax | Build`. At 67d54f2 construction stopped at 16:23 even though each self-pair worked. An exception on the left must skip the right.
 
-Try ordinary return through a library-owned synchronous rejection boundary. Each child can deliver directly to the pending destination. On an empty left rejection, preserve the diagnostic and restore the checkpoint before trying the right. The [existing choice](https://github.com/e-wrks/cod-seed/blob/67d54f2/booter/library/pcl/Choice.cod#L220-L260) still has work after a right success.
+Try ordinary return through a library-owned synchronous rejection boundary. Each child can deliver directly to the pending destination. On any ordinary left rejection, preserve the diagnostic and restore the checkpoint before trying the right. The [existing choice](https://github.com/e-wrks/cod-seed/blob/67d54f2/booter/library/pcl/Choice.cod#L220-L260) still has work after a right success.
 
 * On input `z`, let the left expect `x` at offset 0. The right succeeds with 0 without consuming. A subsequent ordinary token failure expecting `y` at 0 should include both `x` and `y` through [hint propagation](https://github.com/e-wrks/cod-seed/blob/67d54f2/booter/library/pcl/Choice.cod#L87-L106).
 * Let the right consume `z` and return the same 0. The subsequent failure expects only `y` at 1. A failed cleanup must prevent publication in either case.
@@ -749,7 +749,7 @@ Now let first and second expect `x` and `w` respectively on input `z`. Both reje
 
 The inner label clears the hint for `w`. The outer choice still owes the hint for `x`. Any implementation that defers merging until the end of the chain must preserve those boundaries. A wrapper that hands off to the last reader and drops its own pending work loses information even though the value, visits and cursor agree.
 
-Finally let first consume `z` before expecting `x`. Its committed failure stops both groupings at 1. Put [attempt](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L11-L28) around first alone. The second reader now starts at 0. The [failure at 1 cannot supply a hint at 0](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L177-L196). Without labels and with an empty last success, the following failure expects only `w` and `y`.
+Finally let first consume `z` before expecting `x`. Both groupings [restore entry](../spec/libraries/Parser.md#backtracking-at-choice) and start second at 0. The [failure at 1 cannot supply a hint at 0](https://github.com/e-wrks/cod-seed/blob/4dfe42f3d70225160f6d086b4959591f22ea0499/booter/library/pcl/Choice.cod#L177-L196). Without labels and with an empty last success, the following failure expects only `w` and `y`.
 
 The [choice controls](https://github.com/e-wrks/cod-seed/tree/cc0b75692084bdeae59f0f1b138e40faa5c742b5/workloads/level-3/choice-exits) exercised checked departures separately from the inner label adapter. Count that adapter when evaluating the whole grammar.
 
@@ -867,7 +867,7 @@ The [private comparison at 7944c95](https://github.com/e-wrks/cod-seed/tree/7944
 | Continuation only | Skips the reader | x, y |
 | Both steps | Reads r | x, y |
 
-The order matters. [Sequencing](https://github.com/e-wrks/cod-seed/blob/7944c95e36458366d87329c3fd28a293fd51332b/booter/library/pcl/Choice.cod#L75-L131) checks the previous outcome and saves consumption and live hints. Only then does the continuation start with empty success. A pure conversion leaves the hints eligible. The sequence retains the earlier commitment. Moving the second initialization before that check let fallback 60 run on `ar`. A rejecting reader still records failure before invoking `@reject`.
+The order matters. [Sequencing](https://github.com/e-wrks/cod-seed/blob/7944c95e36458366d87329c3fd28a293fd51332b/booter/library/pcl/Choice.cod#L75-L131) checks the previous outcome and saves consumption and live hints. Only then does the continuation start with empty success. A pure conversion leaves the hints eligible. The sequence retains the earlier consumption. Under the earlier commitment rule, moving the second initialization before that check let fallback 60 run on `ar`. A rejecting reader still records failure before invoking `@reject`.
 
 On a [checked departure](https://github.com/e-wrks/cod-seed/tree/7944c95e36458366d87329c3fd28a293fd51332b/workloads/level-3/boolean-retry/advance#exception-observations) the earlier and corrected libraries ran cleanup, skipped fallback and preserved the caller's 88. The session's residual outcome differed on two throws. Restoring the previous field on exceptional exit from the continuation reproduced the earlier log. Restoring at both entries overwrote the inner restoration. Keep this observation separate from normal result delivery. Revisit the field's contract when a recovery caller depends on it.
 
@@ -995,14 +995,14 @@ Each reader consumes its named letter on a match and rejects empty on a miss. `w
 | `r` | Replace only `want_b` with empty success returning false | a(0), empty(0), read_r(0), as_bit(1) | false at 1 |
 | `ar` | None | a(0), read_r(1), as_bit(2) | false at 2 |
 | `br` | None | a(0), b(0), read_r(1), as_bit(2) | true at 2 |
-| `ab` | None | a(0), read_r(1) | Committed failure expecting r at 1 |
-| `ab` | Use `attempt(changed)` as the left operand | a(0), read_r(1), fallback(0) | true at 1 |
+| `ab` | None | a(0), read_r(1), fallback(0) | true at 1 |
+| `ab` | Run changed alone | a(0), read_r(1) | Missing r at 1 |
 
 The first two rows distinguish a rejection from an answer at the same cursor. In the [private scalar control](https://github.com/e-wrks/cod-seed/blob/cc0b75692084bdeae59f0f1b138e40faa5c742b5/workloads/level-3/choice-exits/Flag.inc#L1-L9) a reader can return false after recording either outcome. Passing that scalar unconditionally to `read_r` after **both** readers miss would let it consume `r` and produce a spurious success. In the [proposed protocol](../spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), the rejected choice leaves through `@reject` without delivering a Boolean. Keep the test if a library translates between the two protocols.
 
-Now try `(changed <* need_y) <|> fallback` on `ar`. Despite the empty final success of `as_bit`, the missing y must commit at 2. Wrapping the entire left operand in `attempt` permits fallback at 0. This tests the second bind even when the unextended expression returned the correct bit.
+Now try `(changed <* need_y) <|> fallback` on `ar`. The left sequence consumed two bytes before missing y. Choice enters fallback at 0 and returns true at 1. Move the final check outside, to `(changed <|> fallback) <* need_y`. Now changed has already succeeded with false. The miss at 2 stands and fallback never runs.
 
-The [shared helper comparison](https://github.com/e-wrks/cod-seed/tree/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind) covered scalar results. Include the whole-arm retry adapter when measuring authoring cost. Verify the full chain with the written argument witnesses and a borrowed result separately.
+The [earlier shared helper](https://github.com/e-wrks/cod-seed/tree/ea04010609c25506a8b3513188453942e012c473/workloads/level-3/shared-bind) needed an adapter to retry a whole arm. Keep its measurements as a historical control. Verify the full chain with the written argument witnesses and a borrowed result separately.
 
 ## One grammar across the library boundary
 
@@ -1013,11 +1013,11 @@ action declaration =
     Note <|> InlineFrame <|> FrameReference <|> CopyReference <|> Route
 
 action frame_name = keyword("frame") *> identifier("frame name")
-action inline_name = attempt(frame_name <* lexeme(byte(91:UInt8)))
+action inline_name = frame_name <* lexeme(byte(91:UInt8))
 action payload = size >>= take \ limit
 ```
 
-The [installed control](https://github.com/e-wrks/cod-effects/blob/06e4698/papers/examples/BoundPayload.cod) binds a byte limit during construction and reads a decimal when invoked. Both installed stages gave offsets 3, 3 and 2 for `2xx`, short `3xx` and `1xx`. A successful decimal is a fixture precondition. The real production must reject malformed lengths without entering the dependent reader. Preserve the separator policy, the zero-length case, a required payload byte, the exact commitment point and recovery into the next declaration.
+The [installed control](https://github.com/e-wrks/cod-effects/blob/06e4698/papers/examples/BoundPayload.cod) binds a byte limit during construction and reads a decimal when invoked. Both installed stages gave offsets 3, 3 and 2 for `2xx`, short `3xx` and `1xx`. A successful decimal is a fixture precondition. The real production must reject malformed lengths without entering the dependent reader. Preserve the separator policy, the zero-length case, a required payload byte, the farthest failure location and recovery into the next declaration.
 
 Make the library own choice, sequencing, the live parser context and rejection boundaries. Compare whole productions, edits, supporting code and diagnostics. Check that an independently authored parser mapping retains choice at the new result. Keep manual expansion, the procedural grammar and specialized workers as controls. Record a minimal failure when a real caller needs more language support. [Authoring review](https://github.com/e-wrks/cod-effects/issues/10)
 
@@ -1057,7 +1057,7 @@ Exercise two visible overloads with `@trace` used only in the one that will not 
 
 Compare an inferred factory result and a written `action[-> bool] with Parser[TextParser] in G`. Across independent normal paths, hide two different parser receivers behind one public promise. Exchange one return for a predicate. Both the explicit and the inferred form must reject inconsistent delivery at the producer even with no client. Verify compatible assignments and a bad replacement of an unread typed action field. A prepared pair must keep the previous receiver after a field replacement and backing move. A fresh read uses the new selection. Use a local rebind as an independent test.
 
-The [paired reference](https://github.com/e-wrks/cod-effects/blob/2e54efc/papers/examples/CommittedBind.hs) records entry offsets. On `ab`, consume `a` then miss `r`. Expect failure at 1 with (10,0), (20,1). An unconditional retry can give the same failure and cursor with an extra (30,1). Wrapping the entire left in attempt permits (30,0) and success at 1. Keep `ar`, `bb`, the two grouping diagnostics, independent runs and hints. [Losing model](https://github.com/e-wrks/cod-effects/blob/ffc03b6/papers/OsOP.md#when-the-right-type-makes-the-wrong-call)
+The [Megaparsec reference](https://github.com/e-wrks/cod-effects/blob/2e54efc/papers/examples/CommittedBind.hs) records entry offsets. On `ab`, consume `a` then miss `r`. The reference's plain choice stops at 1 after (10,0), (20,1). The reference with `try` and the default pcl choice should both enter (30,0) and succeed at 1. Entering (30,1) would retry from the wrong place. Keep `ar`, `bb`, the two grouping diagnostics, independent runs and hints.
 
 ### Verification against the caller
 
