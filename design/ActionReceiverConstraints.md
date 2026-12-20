@@ -1,10 +1,10 @@
 # What an action must preserve for the next operator
 
-**Working proposal** · [Language question #71](https://github.com/e-wrks/cod-lang/issues/71) · [Calls](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Library signatures](../spec/libraries/Monad.md#proposed-capabilities-for-composition) · [Joint research question](https://github.com/e-wrks/cod-effects/issues/27)
+**Action composition** · [Decision #71](https://github.com/e-wrks/cod-lang/issues/71) · [Calls](../spec/Calls.md#capability-contracts-for-actions) · [Library signatures](../spec/libraries/Monad.md#capabilities-for-composition) · [Joint research question](https://github.com/e-wrks/cod-effects/issues/27)
 
-The proposed signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs. In the owner examples, `Parsing` names a declared cap with the ceiling for that example. The action does not require a receiver subtype named Parsing. The examples below use [TextParser and Ordinary](#what-the-second-operator-needs) to vary the cap independently of the receiver.
+The signatures use [#82](https://github.com/e-wrks/cod-lang/pull/82). Write `∀[…]` or `forall […]` for generic declarations and `where […]` for explicit call arguments. Earlier compiler observations retain their pinned inputs. In the owner examples, `Parsing` names a declared cap with the ceiling for that example. The action does not require a receiver subtype named Parsing. The examples below use [TextParser and Ordinary](#what-the-second-operator-needs) to vary the cap independently of the receiver.
 
-The [verification baseline](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7851271137) separates the proposed contracts from compiler coverage. The [earlier comparisons](https://github.com/e-wrks/cod-lang/blob/3c30624460bcc1f657beeb613aac6987b0f61abd/design/ActionReceiverConstraints.md) retain the exact historical sources and observations. In these examples, `using @s` in a cap includes the existing symbol. A member declaration would introduce a distinct identity.
+The [verification baseline](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7851271137) separates the contracts from compiler coverage. The [public migration](../spec/libraries/Monad.md#migration-from-v060) replaces Boolean disjunction with `either` and requires cap evidence for bind and choice. The [earlier comparisons](https://github.com/e-wrks/cod-lang/blob/3c30624460bcc1f657beeb613aac6987b0f61abd/design/ActionReceiverConstraints.md) retain the exact historical sources and observations. In these examples, `using @s` in a cap includes the existing symbol. A member declaration would introduce a distinct identity.
 
 ## Reading a grammar under one cap
 
@@ -28,7 +28,7 @@ The [source rule](../spec/Source.md#cap-qualified-local-actions) leaves the open
 
 The [first choice trial](https://github.com/e-wrks/cod-seed/tree/75424c6/workloads/level-3/action-syntax-and-pcl) ran one imported choice at Boolean, integer and a nominal node index. The [node](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/cases/Tree.cod) is a branded integer. Returning the [whole three-field record](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/limits/Wide.cod) stopped at the receiver result. The [later reader](https://github.com/e-wrks/cod-seed/tree/67d54f2/workloads/level-3/action-invocation-and-dispatch#which-owner-supplies-a-result) delivered three independent fields and a six-word view in separate calls. The [imported choice](https://github.com/e-wrks/cod-seed/blob/75424c6/workloads/level-3/action-syntax-and-pcl/pcl/Alternative.cod) still used a one-word payload. These observations cover different paths.
 
-Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [proposed signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes and ParseSession come from pcl. Tree and NodeStore belong to the application.
+Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [invocation signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes and ParseSession come from pcl. Tree and NodeStore belong to the application.
 
 ```cod
 view Context[owner S, owner P, owner N] {
@@ -201,7 +201,7 @@ proc chooseRoots(useA:bool,
 }
 ```
 
-The two invocation signatures are [α-equivalent](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). Renaming L to U and R to V preserves the ordered bindings. The first root still has two competing public names. The [proposed inference rule](../spec/Calls.md#public-binder-names-on-an-action-result) requires the author to declare the result. Even one disagreement suffices. For a name conflict, point to both returns and explain the role, for example “The first root’s owner is called L in a and U in b. Declare the action result of chooseRoots to give this owner a public name.”
+The two invocation signatures are [α-equivalent](https://github.com/e-wrks/cod-lang/blob/70563b384791f9959614500c4b4faad4d1ff6fbb/docs/Glossary.md#binders-and-equations). Renaming L to U and R to V preserves the ordered bindings. The first root still has two competing public names. The [inference rule](../spec/Calls.md#public-binder-names-on-an-action-result) requires the author to declare the result. Even one disagreement suffices. For a name conflict, point to both returns and explain the role, for example “The first root’s owner is called L in a and U in b. Declare the action result of chooseRoots to give this owner a public name.”
 
 Keep the signature of a fixed. In each row b returns its input roles in the same order as it receives them. Compare the input positions first, then verify the result dependencies.
 
@@ -220,7 +220,7 @@ Reordering independent binders while preserving their uses requires a binder per
           ∀[const owner Before, const owner After]] with Parsing in G
 ```
 
-Let pair borrow from red and blue in that order. The proposed positional and labeled calls agree through a [transparent relay](#forwarding-the-invocation-contract).
+Let pair borrow from red and blue in that order. The positional and labeled calls agree through a [transparent relay](#forwarding-the-invocation-contract).
 
 ```cod
 action selected = keep(chooseRoots(useA, first, second))
@@ -343,7 +343,7 @@ proc (const Inspect in G).(())(view item:const Hit[G]) -> UInt64 ∀[const owner
 }
 ```
 
-Let the inspector recognize the spare by target identity. With `Ordinary` and its Monad implementation in scope, compare the [proposed imported bind](../spec/libraries/Monad.md#invocation-contracts-under-composition) with ordinary named reception. Keep the same receiver owner g throughout.
+Let the inspector recognize the spare by target identity. With `Ordinary` and its Monad implementation in scope, compare the [imported bind](../spec/libraries/Monad.md#invocation-contracts-under-composition) with ordinary named reception. Keep the same receiver owner g throughout.
 
 ```cod
 own region g:Arena <- make region {}
@@ -388,7 +388,7 @@ Compare each call with `view item := x()` followed by `return k(item)` inside th
 
 #### Can one Monad handle a view and a value in the same chain?
 
-Scale the inspector's score by ten. The caller wants the [same operation](../spec/libraries/Monad.md#invocation-contracts-under-composition) at both steps. In this proposed client all three actions have the same cap and receiver owner and no checked departures.
+Scale the inspector's score by ten. The caller wants the [same operation](../spec/libraries/Monad.md#invocation-contracts-under-composition) at both steps. In this client all three actions have the same cap and receiver owner and no checked departures.
 
 ```cod
 using "monad" { Monad, (>>=) }
@@ -404,7 +404,7 @@ proc scoreAndScale(action read:[-> Hit[G]] with M in G,
 
 Use `action report = scoreAndScale(x, k, scale)` with a fresh writable fixture. Construction should enter no child. Expect 1150 then 750 on invocation. A failure during reader cleanup must skip both continuations. Change only the formal input of score in the helper to a distinct view of the same layout, or require a different actual tree owner. The first bind must reject even if report is never called. The final scalar type cannot repair that mismatch.
 
-The [bind decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7841770330) requires one [`Monad[M]`](../spec/libraries/Monad.md#proposed-capabilities-for-composition) to support both handoffs. A scalar-only provider fails the first one. A fixed view argument fails the second. Each continuation supplies its own formal.
+The [bind decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7841770330) requires one [`Monad[M]`](../spec/libraries/Monad.md#capabilities-for-composition) to support both handoffs. A scalar-only provider fails the first one. A fixed view argument fails the second. Each continuation supplies its own formal.
 
 The [mixed execution](https://github.com/e-wrks/cod-seed/tree/5810ea34495626eadd4460033afa156d87d520c3/workloads/level-3/bind-passability) obtained both answers with a private encoding. Native checking of the written existential parameters remains a separate obligation.
 
@@ -431,7 +431,7 @@ assert a.live == 42:UInt64
 
 Prepare saved as `val saved:UInt64 <- n` and live as `const ref live:const UInt64 in N = n`. Reading both fields before cleanup would give 17 twice. Reading the source again for both fields after cleanup would give 42 twice. Keep the result hidden until successful delivery.
 
-Under the [proposed generalization](../spec/ResultsAndCleanup.md#reception-under-a-view-binder), `view a:A := x()` also works when A is a scalar, a loan, an action selection or a labelled structural result. In the last case `a` names the received components as an anonymous lexical record. The [earlier return-only design](ConstructionAndAcquisition.md#product-shape-and-permitted-uses) required a receiving list. Keep that form for explicit selection of outputs. Preserve nested paths such as `a.hit.root` when flattening lexical storage. A matching layout alone cannot initialize another nominal view or split one argument into several.
+Under the [reception rules](../spec/ResultsAndCleanup.md#reception-under-a-view-binder), `view a:A := x()` also works when A is a scalar, a loan, an action selection or a labelled structural result. In the last case `a` names the received components as an anonymous lexical record. The [earlier return-only design](ConstructionAndAcquisition.md#product-shape-and-permitted-uses) required a receiving list. Keep that form for explicit selection of outputs. Preserve nested paths such as `a.hit.root` when flattening lexical storage. A matching layout alone cannot initialize another nominal view or split one argument into several.
 
 The installed compiler reached provider generation on the scalar-loan example but stopped in hosting. A [second control](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7842277702) used a regional Cell. The result contained the saved bits of `n.value` and a readonly loan of n itself. One invocation gave 17 and 42. After writing 51 through n, the same record gave 17 and 51. The extra object changes the target of the loan. A loan of the scalar field still encountered the hosting limit.
 
@@ -728,7 +728,7 @@ When [wrapper cleanup fails](https://github.com/e-wrks/cod-seed/tree/cc0b7569208
 
 ### Which rejection survives the next choice?
 
-Take three ready parsers in g with [Alternative evidence for TextParser](../spec/libraries/Monad.md#proposed-capabilities-for-composition). The first can throw Syntax, the second Build. The last succeeds with 0. Construct both groupings before invoking either.
+Take three ready parsers in g with [Alternative evidence for TextParser](../spec/libraries/Monad.md#capabilities-for-composition). The first can throw Syntax, the second Build. The last succeeds with 0. Construct both groupings before invoking either.
 
 ```cod
 action pair:[-> UInt64] with TextParser throwing Syntax | Build in g = first <|> second
@@ -951,7 +951,7 @@ Keep abstract parent order for type-qualified dispatch. Repeat an early parent a
 
 ## The single-parameter test
 
-The proposed [`Monad[M]`](../spec/libraries/Monad.md#proposed-capabilities-for-composition) has one parameter. A and B are local to `(>>=)`. In this independent consumer the first bind uses A and B. The second uses B and C. The two composite receivers can have different representations. The same M and the same evidence for sequencing suffice.
+The [`Monad[M]`](../spec/libraries/Monad.md#capabilities-for-composition) has one parameter. A and B are local to `(>>=)`. In this independent consumer the first bind uses A and B. The second uses B and C. The two composite receivers can have different representations. The same M and the same evidence for sequencing suffice.
 
 ```cod
 using "monad" { Monad, (>>=) }
@@ -1000,7 +1000,7 @@ Each reader consumes its named letter on a match and rejects empty on a miss. `w
 | `ab` | None | a(0), read_r(1), fallback(0) | true at 1 |
 | `ab` | Run changed alone | a(0), read_r(1) | Missing r at 1 |
 
-The first two rows distinguish a rejection from an answer at the same cursor. In the [private scalar control](https://github.com/e-wrks/cod-seed/blob/cc0b75692084bdeae59f0f1b138e40faa5c742b5/workloads/level-3/choice-exits/Flag.inc#L1-L9) a reader can return false after recording either outcome. Passing that scalar unconditionally to `read_r` after **both** readers miss would let it consume `r` and produce a spurious success. In the [proposed protocol](../spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), the rejected choice leaves through `@reject` without delivering a Boolean. Keep the test if a library translates between the two protocols.
+The first two rows distinguish a rejection from an answer at the same cursor. In the [private scalar control](https://github.com/e-wrks/cod-seed/blob/cc0b75692084bdeae59f0f1b138e40faa5c742b5/workloads/level-3/choice-exits/Flag.inc#L1-L9) a reader can return false after recording either outcome. Passing that scalar unconditionally to `read_r` after **both** readers miss would let it consume `r` and produce a spurious success. In the [proposed protocol](../spec/libraries/Monad.md#parser-choice-and-sequencing), the rejected choice leaves through `@reject` without delivering a Boolean. Keep the test if a library translates between the two protocols.
 
 Now try `(changed <* need_y) <|> fallback` on `ar`. The left sequence consumed two bytes before missing y. Choice enters fallback at 0 and returns true at 1. Move the final check outside, to `(changed <|> fallback) <* need_y`. Now changed has already succeeded with false. The miss at 2 stands and fallback never runs.
 

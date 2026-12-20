@@ -338,7 +338,7 @@ This proposal extends [H-417](RegionalOwnership.md#pointer-variables-and-owner-g
 
 A niladic reader delivers the tree itself. The wrapper knows the owner B of the input bytes and needs the reader's whole bound to describe the root in its result.
 
-Use a Tree with first and past offsets and the [four-component Parsed view](ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. These examples combine [owner sets](../spec/Calls.md#owner-set-parameters) with the [action proposal](../spec/Calls.md#proposed-capability-contracts-for-actions). They omit checked departures.
+Use a Tree with first and past offsets and the [four-component Parsed view](ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. These examples combine [owner sets](../spec/Calls.md#owner-set-parameters) with the [action contracts](../spec/Calls.md#capability-contracts-for-actions). They omit checked departures.
 
 ```cod
 ∃[owner set S] proc parse(bytes:const SourceBytes in B,

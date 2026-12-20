@@ -2,7 +2,7 @@
 
 ## Cap declarations and binders
 
-**Proposal for [action contracts](Calls.md#cap-declarations-and-parameters).** After an optional publication prefix, write `cap Name`, optionally `extends` and a nonempty comma-separated list of super-caps, then a braced member list. Separate entries with commas and allow a trailing comma. Retain `export cap Ordinary;` as the short empty declaration. This replaces the [earlier list spelling](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/spec/Calls.md#cap-declarations-and-parameters) in the proposal.
+To declare a [cap](Calls.md#cap-declarations-and-parameters), write an optional publication prefix, `cap Name` and a braced member list. Before the braces, `extends` can introduce a nonempty comma-separated list of super-caps. Separate entries with commas and allow a trailing comma. Retain `export cap Ordinary;` as the short empty declaration. This replaces the [earlier list spelling](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/spec/Calls.md#cap-declarations-and-parameters).
 
 ```cod
 export val symbol @requestId:UInt64;
@@ -34,7 +34,7 @@ Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod
 
 ## Cap-qualified local actions
 
-**[Decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7864852763) in the action proposal.** At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` is contextual and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.
+At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` is contextual and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.
 
 ```cod
 Parsing::action frameLength = make InlineFrame(limit) in g
@@ -77,7 +77,7 @@ Normally use the [bare name](Calls.md#owned-callables) in a composition. For exa
 
 ## View and argument contract binders
 
-**Proposal for [passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
+**[Passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
 
 ```cod
 proc apply(action x:[-> A] with M in G,
@@ -232,13 +232,13 @@ Classify reserved and contextual words after finding the whole identifier. `whil
 
 Recognize `℩` (U+2129, turned Greek small letter iota) as a separate token. Use it only after `make` in [singleton construction](#singleton-construction). It has no operator family, precedence or word alias. Keep it distinct from the letter `ι` (U+03B9). The identifier `singleton` keeps its ordinary meaning.
 
-**Proposed declaration marker.** Recognize `∃` (U+2203) as a separate token before the [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
+Recognize `∃` (U+2203) as a separate token before the [argument contract binder](#view-and-argument-contract-binders) or the proposed [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
 
 A symbolic token is the longest contiguous run satisfying [Symbol](#unicode-names-and-operator-characters). Whitespace, identifiers, separate grammar tokens and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions.
 
 In `甲⊗+乙`, the token `⊗+` is one candidate spelling. If only `⊗` and `+` are visible, report the unavailable whole spelling. Never split a token to match the current vocabulary. Character membership alone gives no fixity, operation or implementation. ASCII `#` still begins a comment outside literals, `@` introduces a symbol name and `()[]{};,` remain structural. The grammar still recognizes the result type `⊥` even in `->⊥`.
 
-Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. In the [operation identity proposal](Calls.md#knowhow-operation-identity-and-calls) it also selects a knowhow operation. Read `K::m(a,b)` or `K::(op)(a,b)` as a qualified call, and `using K[T]::m` inside a head as a shared requirement. Resolve the qualifier by its declaration. The action proposal uses `::` for [cap member symbols](#cap-declarations-and-binders) and [local action declarations](#cap-qualified-local-actions). Reject `::` as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
+Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. It also selects a [knowhow operation](Calls.md#knowhow-operation-identity-and-calls), as in `Monad::(>>=)`. Read `K::m(a,b)` or `K::(op)(a,b)` as a qualified call, and `using K[T]::m` inside a head as a shared requirement. Resolve the qualifier by its declaration. Action contracts use `::` for [cap member symbols](#cap-declarations-and-binders) and [local action declarations](#cap-qualified-local-actions). Reject `::` as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in method selection.
 
 | Operation | Selection and evaluation |
 | --- | --- |
@@ -253,7 +253,8 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |
 | `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
-| `·`, `$`, `\`, `<$>`, `<&>`, `>>=`, `<\|>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
+| `·`, `$`, `\`, `<$>`, `<&>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
+| `>>=`, `<\|>` | [Monad and Alternative operations](libraries/Monad.md#capabilities-for-composition) selected from `monad`. |
 
 Outside literals, `x\y` reads as identifier x, the one-character operator `\`, and identifier y. In `x\+y` the middle token is the single spelling `\+`. Diagnose that complete span when unavailable. The exact tokens `$>`, `<$` and `<$>` keep their separate meanings. Inside a string, `"a\\b"` contains one literal backslash and `"\n"` contains LF. The ordinary operator scanner starts again after the closing quote. A `#` comment consumes the rest of its line. In type-level expressions the existing right-associative `$` applies the type-level function. It selects no value-level family. [Type-level selection](Modules.md#compile-time-selection-of-ordinary-statements)
 
@@ -277,7 +278,7 @@ Explicit expression parentheses select the intended grouping and retain their or
 
 An effective declaration has the module-level form `infix left rank (op)`, `infix right rank (op)` or `infix nonassoc rank (op)`. Write the rank as a nonnegative decimal integer literal. Compare the numeric values exactly. The declaration associates one fixity with the family defined in that module, including when its methods appear later. Its export follows ordinary module selection. A second fixity for the same family, a fixity declaration for an imported family, or a declaration with no corresponding local family is an error. A caller’s selection or rename supplies the defining fixity. The declared spelling must be one complete symbolic token available as an infix family. Fixed delimiters, exact reserved spellings and grammatical markers cannot be redeclared as community infix operators.
 
-The following declarations belong to `monad`.
+The following declarations belong to `monad`. For an operation defined in a child and re-exported through the entry, the defining child declares its fixity once.
 
 ```cod
 infix left 1700 (\)
@@ -299,7 +300,7 @@ infix left 500 (>>=)
 | 200 | `!>`, `<!`, `$>`, `<$` | One source and one consumer can attach to the same middle. [Pipeline endpoints](../design/ProducersAndTransformers.md#processor-composition-and-source-attachment) |
 | 300 | `\|>`, `<\|` | Forward groups left and reverse groups right. Parenthesize mixed directions. |
 | 500 | `>>=`, `<&>` | Left. `p >>= k <&> f` maps the result of the bind. |
-| 600 | `<\|>` | Left. Deferred Boolean disjunction in v0.4.0. The [action trial](libraries/Monad.md#choice-and-sequencing-in-the-trial) keeps this fixity for Alternative. |
+| 600 | `<\|>` | Left. [Alternative choice](libraries/Monad.md#capabilities-for-composition). Use `either(p, q)` for Boolean disjunction. |
 | 700 | `<$>` | Left. Mapper first. |
 | 800 | `$` | Right. Bind the next formal to a value. |
 | 900 | `·` | Right. Compose unary stages. |

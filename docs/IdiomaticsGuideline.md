@@ -264,7 +264,7 @@ module overview.
 
 ### Naming the cap of a local action
 
-In the [action proposal](../spec/Source.md#cap-qualified-local-actions), write `Parsing::action` together when the reader supplies a unique invocation and the author chooses its cap. Keep a composed action bare when its public contract already establishes the choice.
+Write [`Parsing::action`](../spec/Source.md#cap-qualified-local-actions) together when the reader supplies a unique invocation and the author chooses its cap. Keep a composed action bare when its public contract already establishes the choice.
 
 ```cod
 Parsing::action frameLength = make InlineFrame(limit) in g

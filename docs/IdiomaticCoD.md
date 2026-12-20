@@ -1248,8 +1248,12 @@ functor isEmpty(n:UInt64) -> bool { return n == 0 }
 Use `isEmpty(0)` directly, or write `func test = isEmpty` to pass the function on.
 Call `readCopy()` directly under the current Manifest supplies. Neither call needs a grammar
 owner. In the grammar builder, use the procedure as an alternative and the function as a mapper.
+Select the operations and the implementations that Manifest inherits from Parsing.
 
 ```cod
+using "monad" { (>>=), (<|>), (<&>) }
+using "pcl/Rules.cod" { Monad, Alternative }
+
 action frame = (frameLength >>= payload) <&> isEmpty
 action rule = frame <|> readCopy
 ```
@@ -1468,7 +1472,7 @@ changes one dynamic binding. Publishing a reusable extension uses the module's p
 A shipping desk can know the order before it knows the booking outcome. When the outcome arrives, the desk can prepare a filing job. Printing and choosing the report number belong to the later call that files it. Select the operators from `monad`. In this example `record` is an action bound in `desk` with two inputs, `UInt64` and `BookingOutcome`. The desk has authority to allocate the new receivers.
 
 ```cod
-using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
+using "monad" { Ordinary, Monad, ($), (\), (·), (<$>), (<&>), (>>=), join }
 
 action for_order:[BookingOutcome -> ReportId] from (@report_base, @print) in desk = record $ order
 action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outcome
@@ -1477,6 +1481,8 @@ action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outc
 Read the type after each binding. `for_order` still needs a booking outcome. `file` needs zero arguments and still has work to do. Both actions can be built before `@report_base` and `@print` are installed. Later, `file()` uses the bindings active at that invocation. For order 17, outcome 1080 and report base zero, it prints `33` and returns report 171080. Calling `file()` again files again. The desk must remain live while the job is used. [Booking operation](https://github.com/e-wrks/cod-effects/blob/4b97c693e695fe0bf6a1ed6f1ea4bdf30758423b/applications/monad/audit.cod#L7-L10)
 
 A bits argument saves the value it has at binding. A reference argument retains its selected target and declared access. Binding either evaluates the written operand expression. `report $ read_outcome()` calls `read_outcome()` now and saves the outcome for `report`. If the outcome must be computed later, compose the ready quote request with the unary `book` and `report` actions. `book` takes a `Quote` and returns a `BookingOutcome`. `report` files that outcome and returns a `ReportId`.
+
+Establish the same cap on all three actions and select its Monad implementation. For ordinary sequencing under a desk’s own symbols, the desk can declare a cap extending Ordinary and include those symbols. The [bind migration](../spec/libraries/Monad.md#migration-from-v060) shows the same pattern for a reader.
 
 ```cod
 action shipment = request >>= book >>= report
@@ -1546,16 +1552,19 @@ Here `item`, `customer` and `supervisor` are ready Boolean actions. The unary fu
 can allocate.
 
 ```cod
-using "monad" { both, (<|>), (<&>) }
+using "monad" { both, either, (<&>) }
 
-action approved = both(item, customer <|> supervisor)
+action approved = both(item, either(customer, supervisor))
 action displayed = approved <&> approval_label
 ```
 
 Constructing `approved` prepares both operands. When `displayed()` runs, a false `item` skips
 both approval checks. The mapper still receives false. If the item passes, a true `customer`
-skips `supervisor`. Use `both` for the conjunction formerly written `<&>` in v0.3.0.
-[Boolean actions and mapping](../spec/libraries/Monad.md#migration-from-v030)
+skips `supervisor`. A false `customer` runs `supervisor`.
+
+Use `<|>` for [choice under Alternative](../spec/libraries/Monad.md#parser-choice-and-sequencing).
+For example, `readCopy` returns false after it recognizes a copy. In `readCopy <|> readRoute`
+the route rule must then stay idle. [Migrating Boolean actions](../spec/libraries/Monad.md#migration-from-v060)
 
 ### Supply the current parse to a reusable grammar rule
 

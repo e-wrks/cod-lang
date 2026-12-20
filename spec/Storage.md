@@ -125,7 +125,7 @@ A region cannot store a lexical record or a loan of its slots. The restriction a
 
 ### Results admitted by the view kind
 
-**Proposal.** A [`view A` binder](Source.md#view-and-argument-contract-binders) ranges over independently admissible result contracts that can be received losslessly into a fixed group of lexical slots. Preserve the original mode, nominal identity, owner relationships, access and lifetime of each component. In particular, `UInt64` stays a scalar and a labelled singleton retains its label. The kind supplies no implicit conversion between nominal records or from a structural result to a nominal record.
+A [`view A` binder](Source.md#view-and-argument-contract-binders) ranges over independently admissible result contracts that can be received losslessly into a fixed group of lexical slots. Preserve the original mode, nominal identity, owner relationships, access and lifetime of each component. In particular, `UInt64` stays a scalar and a labelled singleton retains its label. The kind supplies no implicit conversion between nominal records or from a structural result to a nominal record.
 
 An anonymous lexical record gives names to the freshly received slots of a structural result. Preserve its label-to-contract mapping. A nested lexical record retains its logical component paths and any nominal boundaries. For example, a component `view hit:Hit[N]` exposes `a.hit.saved` and `a.hit.root`. An implementation may flatten the slots while retaining these distinctions. Stop at a reference or pointer binding. Its target stays in its actual owner. An action component such as `action quote:[-> UInt64] with Pricing in G` preserves the complete selection, including its borrowed dependencies.
 
