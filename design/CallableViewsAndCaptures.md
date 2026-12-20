@@ -79,7 +79,7 @@ Keep the actual operations distinct:
 - Reference binding selects an existing target and preserves its actual owner/access. It does not duplicate the pointee or make a declared place alias of the source reference slot.
 - Ownership transfer changes responsibility for an existing region resource under the consuming contract; it does not move or copy regional objects.
 - Preparing a function value preserves its selected implementation and typed interface. Here calls borrow direct lexical access. Scoped symbolic replay has its own preparation and lifetime rules.
-- Graph transfer is explicit construction/mapping into a destination graph according to the applicable library contract. It preserves or transforms sharing/cycles as that contract specifies; CoD supplies no automatic default graph copier or mover.
+- [Graph transfer](../spec/Transfer.md#mapping-selected-edges) constructs or maps destination targets under a field list or an explicit implementation. A field list preserves sharing and cycles. No policy can turn a callable environment into a bits payload.
 
 Compiler-level loads/stores, byte copying, register movement and native C++ utility operations may implement admitted behavior. They cannot establish source-level operation eligibility. In particular, relocating backing while preserving the same logical owner is distinct from graph transfer to another owner. [D-22](ConstructionAndAcquisition.md#storage-eligibility-and-payload-transfer) records aggregate consequences; ordinary capture/cleanup/owner obligations remain unchanged.
 

@@ -62,6 +62,7 @@ Look up [source forms and enum members](../spec/Source.md), [numeric and unit co
 See [construction and owner permissions](../spec/Storage.md), [regional graphs and DBMR publication](../spec/Regions.md), [reuse managers](../spec/BuiltinModules.md#manager-selection-and-field-policy) and [native loans and handles](../spec/NativeInterop.md).
 
 - [CoD regional ownership: syntax, semantics and use](RegionalOwnership.md)
+- [Product transfer, shared children and required-reference cycles](GraphTransfer.md)
 - [CoD Regional Memory Vision and Implementation Tracker](GraphGrainedMemoryManagement.md)
 - [Regional and lexical storage: reference-model refactoring](RegionalAndLexicalStorageRefactor.md)
 - [CoD construction, bits ADTs and region acquisition](ConstructionAndAcquisition.md)

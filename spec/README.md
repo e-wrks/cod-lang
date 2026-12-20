@@ -2,6 +2,10 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes since v0.5.2
+
+**Product and graph transfer.** [Ordinary field transfers](Transfer.md#ordinary-fields) compose checked component operations. A [`transfer` declaration](Source.md#transfer-declarations) authorizes graph mapping on selected edges. A [transfer session](Transfer.md#transfer-session) preserves correspondence through shared children and required-reference cycles. This change is in the working specification for 0.6.0. The [released v0.5.2 text](https://github.com/e-wrks/cod-lang/blob/v0.5.2/spec/Storage.md#payload-transfer-and-place-selection) already permits pure bits transfer.
+
 ## Changes in v0.5.2
 
 **Owned callables.** A [`functor` declaration](Source.md#owned-callable-declarations) supports [direct calls and owned operands](Calls.md#owned-callables). `readCopy()` enters the procedure directly. In `frame <|> readCopy` the same name selects a [read-only singleton](Source.md#singleton-construction) in the grammar owner. The [v0.5.1 family markers](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Calls.md#callable-selection-and-storage) are removed. Review [overloaded families](../design/CallableStorageAndHereAccess.md#migrating-a-named-family) and [persisted selections](Regions.md#stable-receiver-identity) before migrating.
@@ -23,6 +27,7 @@ Use the specification to look up a source form, public name, signature, result o
 | Chapter | What to look up |
 | --- | --- |
 | [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
+| [Product and graph transfer](Transfer.md) | Ordinary fields, mapped edges, identity, joint initialization, manager selection and failure. |
 | [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [Rune scalar values](Storage.md#rune-scalar-values), [nominal and opaque brands](Storage.md#nominal-and-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
@@ -39,7 +44,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `std:exceptions`, `std:io` | [Standard exception identities, classification and output](BuiltinModules.md#standard-exceptions-and-output) |
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) and [same-type equality with Eq](libraries/Ordering.md#same-type-equality) |
-| `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) |
+| `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) and [transfer session access](BuiltinModules.md#transfer-session-access) |
 | `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `ordering` | [Ordering codes, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |

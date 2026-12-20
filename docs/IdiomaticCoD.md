@@ -452,6 +452,42 @@ applicable fixed one-index free method for each, and there are no other applicab
 [Multidimensional subscripts](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 [Dispatch by call spelling](../design/DomainLanguageDesign.md#when-a-dotted-call-uses-a-free-callable)
 
+### Publish a complete result
+
+When a line names two tokens, the parser can fill in both spans before it discovers
+unexpected trailing text. Keep the draft separate from the node the caller can read.
+For spans made entirely of byte offsets, publish the complete node after the terminator.
+
+```cod
+val first <- offset()
+val empty <- plan.read()
+end_line()
+scratch.extent.first <- first
+scratch.extent.past <- scratch.value.past
+root <- scratch
+```
+
+The caller can keep using the offsets after scratch closes. It still needs the matching
+source revision. The next successful write to `root` changes what an earlier loan sees.
+
+If the result holds links to tokens, say which edges must reproduce sharing.
+
+```cod
+data Token { code:UInt64, ptr next:Token }
+data Range { ref first:Token, ref last:Token }
+
+transfer Token { next }
+transfer Range { first, last }
+```
+
+For a one-token range, `out <- input` leaves `out.first is out.last` true. Two different
+tokens with the same code stay distinct. Test that relationship instead of counting
+allocations. Use a handwritten `(<-)` for a different policy, such as interning tokens.
+Choose [reuse fields](../spec/BuiltinModules.md#manager-selection-and-field-policy)
+separately. Sharing a token during transfer gives no permission to retire it twice.
+
+[Transfer rules](../spec/Transfer.md) · [Reader and required cycle](../design/GraphTransfer.md)
+
 ### Give a region named entry points
 
 How does the next user of a grammar find its plan after the builder returns? Give the

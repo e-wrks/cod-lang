@@ -9,7 +9,7 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `os` | [Launch values and host operations](#host-modules). |
 | `runtime` | `actor_done() -> ⊥` completes the current Actor. |
 | `cod/operators` | Builtin operator definitions, the [Eq constraint on equality](libraries/Ordering.md#same-type-equality) and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
-| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse). |
+| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), and the [`@transfer` session](#transfer-session-access). |
 
 ## Choosing standard receiver members
 
@@ -84,6 +84,12 @@ The host prepares `os` and `runtime` before the first CoD module initializer. Ea
 | `runtime.actor_done() -> ⊥` | End the current Actor with applicable cleanup. During root initialization, skip the remaining initialization and command body and drain established cleanup. |
 
 Each query reads the host state at the call. Earlier successful text results stay valid in their owner even if a later query fails or host data changes. See [path composition and resolution](libraries/Paths.md) for the bundled operations on typed paths.
+
+## Transfer session access
+
+Select `using "cod/lang" var @transfer` to name the compiler-supplied [transfer session](Transfer.md#transfer-session). This intrinsic provides exactly two operations, `@transfer.lookup(source)` and `@transfer.register(source, target)`. Only the checked transfer entry can bind the session. It can register a reserved identity without exposing a readable reference. An ordinary application map cannot supply that initialization evidence.
+
+Procedural helpers using the session require this canonical symbol. Renaming preserves the requirement. A same-spelled local declaration cannot satisfy it. Reject explicit installation, replacement, storage and use without a live supplying operation. The session is independent of the owner's allocation policy.
 
 ## Intrinsic storage reuse
 

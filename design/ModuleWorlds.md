@@ -468,6 +468,8 @@ For `using` and `import` of CoD source, an extensionless operand selects the nam
 
 Reserve `cod/lang` definitions and re-exports for declarations closely tied to CoD language intrinsics. For example, `Reuse` and `@reuse` give the intrinsic storage-reuse operations their canonical manager type and policy family. A seed client can build `using "cod/lang" Reuse` independently of the monad library. [Intrinsic field selection for reuse](RegionalOwnership.md#intrinsic-field-selection-for-reuse)
 
+The [`@transfer` symbol](../spec/BuiltinModules.md#transfer-session-access) belongs here because the compiler supplies its dynamic extent and enforces the distinction between a registered identity and a readable target. A module alias preserves that intrinsic identity.
+
 The monad library defines and exports the composition families, including `(·)`, `(<$>)` and `(>>=)`. Clients select them from that library. This applies to both overloads of `(·)`, including the one composing two receiver-bound functions. Recognizing a symbolic token or generating efficient code for a selected method gives it no intrinsic dependency. [Function composition](SymbolicDynamicScope.md#function-composition)
 
 ### Default and complete public selections

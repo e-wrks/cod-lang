@@ -365,9 +365,10 @@ A **lexical record** (`view`) is a nominal, fixed-size group of lexical variable
 | **Target write** | `p <- value` writes through a writable reference. Other loans of the target can observe the change. |
 | **Ownership transfer** | Transfers responsibility for a resource and its eventual release. |
 | **Callable construction and capture** | Establishes the selected code, receiver and permitted dependencies under the [callable contract](#callables-and-effects). |
-| **Graph transfer** | Constructs or maps objects in a destination graph under explicit rules for sharing and cycles. |
+| **Graph transfer** | Constructs or maps objects in a destination graph under a field policy or an explicit implementation. The default mapping preserves sharing and cycles. |
+| **Transfer session** | A scoped correspondence between selected source and destination identities during graph transfer. A registered identity can precede a readable payload. |
 
-[Place selection](../spec/Storage.md#payload-transfer-and-place-selection) · [Reference assignment and swap](../spec/Storage.md#reference-assignment-and-swap) · [Transfer terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
+[Place selection](../spec/Storage.md#payload-transfer-and-place-selection) · [Reference assignment and swap](../spec/Storage.md#reference-assignment-and-swap) · [Transfer sessions](../spec/Transfer.md#transfer-session) · [Transfer terminology](../design/CallableViewsAndCaptures.md#copying-moving-and-graph-transfer)
 
 ### Construction and reuse
 
