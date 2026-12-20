@@ -81,7 +81,7 @@ Require the actual owner to remain live at every use. Without a narrower proof, 
 
 ### Opening an owner on a returned reader
 
-**Working decision for [returned readers](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7819049394), pending separate adoption.** Preserve the producer's existential scope through reception, storage and forwarding. Let Parsing be a [declared cap](Calls.md#cap-declarations-and-parameters). The two placements establish different facts.
+Preserve the producer's existential scope through reception, storage and forwarding. Let Parsing be a [declared cap](Calls.md#cap-declarations-and-parameters). The two placements establish different facts.
 
 | Published result | When the producer supplies H |
 | --- | --- |
@@ -94,9 +94,9 @@ When clients need a reader promising a particular input owner O, have the produc
 
 ### Collecting bounds from readers
 
-**Separate [owner set proposal](Calls.md#owner-set-parameters).** In `∃[owner set S] proc parse`, the input reader contributes its published bound to S. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
+In `∃[owner set S] proc parse`, the input reader contributes its published bound to the [owner set parameter](Calls.md#owner-set-parameters) S. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
 
-The proposed extension of [`Alternative[cap M]`](libraries/Monad.md#capabilities-for-composition) would collect both reader bounds in S. In `∃[owner set S] proc (<|>)` with result `action[-> [const owner N within S] ref const T in N] with M in G`, the action would retain that union. Two successful invocations could select different members for N.
+When [choice](libraries/Monad.md#invocation-contracts-under-composition) combines two readers lending a readonly T, collect both published bounds in S. The result of each successful invocation is `[const owner N within S] ref const T in N`. Constructing or forwarding the reader preserves the union. Two successful invocations can select different members of S.
 
 ## Deferred registration and execution
 

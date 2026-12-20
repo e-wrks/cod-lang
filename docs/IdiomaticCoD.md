@@ -1006,7 +1006,7 @@ val direct <- cross_cmp("--ru", Rune["--run"])
 val through_generic <- compare_pair("--ru", Rune["--run"])
 ```
 
-Under the [operation identity proposal](../spec/Calls.md#knowhow-operation-identity-and-calls),
+Under the [operation identity rules](../spec/Calls.md#knowhow-operation-identity-and-calls),
 selecting the adapter’s head alone also permits the published
 `CrossComparable::cross_cmp("--ru", Rune["--run"])`. Use that qualification when two
 policies publish the same operation name. Select a short alias for repeated use.

@@ -153,7 +153,7 @@ If the client extends the free family, it must `import` that family. A named OO 
 
 ### Selecting a writer and a comparison
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A command-line tool compares a spelling with a token, then writes a prefix and a prepared message. Can its imports say which methods belong to which abstraction? The [v0.4.0 selector rules](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Modules.md#public-selectors) already group enum members. Use the [same shape for methods](../spec/Modules.md#selecting-method-families) while retaining each family's invocation rules.
+A command-line tool compares a spelling with a token, then writes a prefix and a prepared message. Can its imports say which methods belong to which abstraction? The [v0.4.0 selector rules](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Modules.md#public-selectors) already group enum members. Use the [same shape for methods](../spec/Modules.md#selecting-method-families) while retaining each family's invocation rules.
 
 The tool uses the [text adapter and generic comparison](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types). A façade can offer the enriched head and its operation together, and require the writer family by name.
 
@@ -198,7 +198,7 @@ Now publish only the enriched head from the adapter. A wildcard can still select
 
 For an extension test, select the adapter with `import "./text_order.cod" CrossComparable { cross_cmp }`. An ordinary further overload of the imported operation family has the same permission as with the flat import of both names. Change the verb to `using` and that extension loses permission. Importing just the head still permits fulfilling its requirements in an implementation block. Repeating a selection through the façade leaves the same implementation unique when its interpretation agrees.
 
-Flat selection remains useful when a client wants only the direct operation. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. These are design predictions. They require no change to the bundled libraries.
+Flat selection remains useful when a client wants only the direct operation. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. The grouped form needs no change to the bundled libraries.
 
 ### Two orders for the same parcels
 
@@ -256,11 +256,11 @@ Supply the surcharge and reuse the checked weight comparison. A client selecting
 
 For a stronger test, add a second required operation `weigh` to ByWeight and fulfill it there. A helper constrained only by `FreightOrder[T]` can compare and compute the surcharge. It cannot discharge a separate demand for `ByWeight[T]` or rely on its `weigh`. Adding a [mandatory prerequisite](../spec/Calls.md#head-prerequisites-and-implementation-environments) permits that demand. Removing the member reference while keeping the prerequisite removes the spelling `FreightOrder::cmp`. It leaves the proof for `ByWeight[T]` available.
 
-The [ordering library](../spec/libraries/Ordering.md#same-type-equality) tests the other direction of reuse. The existing free equality family is deliberately shared. A plain declaration under Eq would create a fresh identity. Globally merging families by signature would also merge the two parcel policies. Requiring wrappers for every shared operation would introduce competing definitions where an explicit reference suffices. These are predictions for the proposal.
+The [ordering library](../spec/libraries/Ordering.md#same-type-equality) tests the other direction of reuse. The existing free equality family is deliberately shared. A plain declaration under Eq would create a fresh identity. Globally merging families by signature would also merge the two parcel policies. Requiring wrappers for every shared operation would introduce competing definitions where an explicit reference suffices. The [operation identity rules](../spec/Calls.md#knowhow-operation-identity-and-calls) preserve both distinctions.
 
 ### One required quote and two callable overloads
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A checkout needs a base price for every item. The parcel desk also offers a quote by service tier. Can the checkout require just the first operation while the desk keeps both? [Required overloads](../spec/Calls.md#required-overloads-of-a-shared-family)
+A checkout needs a base price for every item. The parcel desk also offers a quote by service tier. Can the checkout require just the first operation while the desk keeps both? [Required overloads](../spec/Calls.md#required-overloads-of-a-shared-family)
 
 ```cod
 # prices.cod

@@ -38,7 +38,7 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | Module `{..}` | Every explicitly published entry, including named re-exports. |
 | Named selection or group | The specified public entries under their selected spellings, including the public members carried by a selected type. |
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
-| [Proposed method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
+| [Method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
@@ -49,7 +49,7 @@ publish chosen names. An exported alias preserves the defining identity.
 
 ### Selecting method families
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** In a selection, an [abstract type](Storage.md#nominal-declarations-and-construction) or [knowhow head](Calls.md#knowhow-constraints-and-free-operations) can qualify a method list. Select the qualifier and the named families together. Use one or more comma-separated names, with an optional trailing comma, or `{..}` alone for all eligible families. Use the ordinary parenthesized spelling of a named operator, as in `Eq { (==) }`. A selector names a family as a whole. It cannot name an overload, an implementation for particular type arguments or one method body.
+In a selection, an [abstract type](Storage.md#nominal-declarations-and-construction) or [knowhow head](Calls.md#knowhow-constraints-and-free-operations) can qualify a method list. Select the qualifier and the named families together. Use one or more comma-separated names, with an optional trailing comma, or `{..}` alone for all eligible families. Use the ordinary parenthesized spelling of a named operator, as in `Eq { (==) }`. A selector names a family as a whole. It cannot name an overload, an implementation for particular type arguments or one method body.
 
 | Form | Meaning |
 | --- | --- |
@@ -210,7 +210,7 @@ A type-level product kind can declare a field of kind `Type` and a prefix projec
 
 For [bind and choice](libraries/Monad.md#capabilities-for-composition), select the canonical operators from `monad` and the required implementations in the same module interpretation. Re-exporting an operator through the entry preserves its defining head, signature and fixity. Selecting an implementation alone introduces no infix spelling. A parser client can select `Monad` and `Alternative` from `pcl/Rules.cod` while selecting `(>>=)` and `(<|>)` from `monad`.
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** The [method selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
+The [method selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
 
 A method name declared inside a head belongs to that head. Two heads may publish `cmp` independently. Keep both qualified entries. An unqualified selection of `cmp` requires a unique published family. Selecting only `ByWeight` and `ByVolume` permits their public `ByWeight::cmp` and `ByVolume::cmp` without binding either short name. A grouped list, default or wildcard that would bind both distinct families under one short name conflicts. Cite the two defining heads and suggest qualification or distinct aliases before overload resolution. Preserve both the written spelling and the canonical qualified origin through renamed re-exports. Check later independent errors.
 
