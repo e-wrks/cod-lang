@@ -1598,6 +1598,45 @@ Put recovery around the complete declaration so that a malformed line leaves a d
 
 Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
 
+### Borrow a cached or fresh tree
+
+A cache hit lends a tree from X. A miss lends one from the current parse in Y.
+Give the producer an [explicit result bound](../spec/ResultsAndCleanup.md#declaring-the-result)
+when the caller can use either tree.
+
+```cod
+data Tree { ptr next:Tree, atom:UInt64 }
+view Roots[owner X, owner Y] {
+    const ref cached:const Tree in X,
+    const ref fresh:const Tree in Y,
+}
+
+proc select(hit:bool, view pair:Roots[X,Y])
+    -> [const owner N within (X,Y)] ref const Tree in N
+    ∀[const owner X, const owner Y] {
+    if (hit) { return pair.cached }
+    return pair.fresh
+}
+```
+
+To inspect the tree while both owners are live, write `const ref tree = select(hit, pair)`.
+Name the owner when the next operation needs proof of where the loan belongs.
+For example, a caller returning a tree in X can keep the selection only on the
+path where the [owner test](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
+establishes X. Here the cache supplies the fallback.
+
+```cod
+proc retain(hit:bool, view pair:Roots[X,Y])
+    -> ref const Tree in X ∀[const owner X, const owner Y] {
+    const ref tree:const Tree in O = select(hit, pair)
+    if (O is X) { return tree }
+    return pair.cached
+}
+```
+
+Test the owner before either loan expires. Two different trees in X both pass
+that test. Use `tree is pair.cached` when the operation needs the cached target itself.
+
 ### Read a spelling before its trailing space
 
 The operator reader accepts `infixr 9 ( ·+ )`. Its fixity table needs just `·+`. Install the [current parse](#supply-the-current-parse-to-a-reusable-grammar-rule) once for the file. After the rank, read the parenthesized spelling with the [pcl predicates](../spec/libraries/Parser.md#rune-predicates-and-lexemes).

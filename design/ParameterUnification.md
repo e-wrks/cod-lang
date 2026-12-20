@@ -1,6 +1,6 @@
 # Which generic parameters must agree?
 
-**Working proposal for [#77](https://github.com/e-wrks/cod-lang/issues/77).** A caller wants to compare objects from two owners. Another wants to reuse a grammar on a second input. Both need the compiler to distinguish a relationship promised for every call from an accident of one call.
+**[Parameter matching and delivery](https://github.com/e-wrks/cod-lang/issues/77).** A caller wants to compare objects from two owners. Another wants to reuse a grammar on a second input. Both need the compiler to distinguish a relationship promised for every call from an accident of one call.
 
 The [v0.5.0 specification](https://github.com/e-wrks/cod-lang/tree/v0.5.0/spec) separates [argument binding](../spec/Calls.md#argument-binding-and-defaults) from [result delivery](../spec/ResultsAndCleanup.md#structural-results-and-receiving-lists). Read the examples with the [declaration and call clauses](../spec/Calls.md#declaration-and-call-clauses) and [knowhow requirements](../spec/Calls.md#knowhow-constraints-and-free-operations). The [verification baseline](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7851271137) identifies the proposals under test. The [earlier comparisons](https://github.com/e-wrks/cod-lang/blob/3c30624460bcc1f657beeb613aac6987b0f61abd/design/ParameterUnification.md) retain the original source spellings and diagnostic locations.
 
@@ -215,7 +215,7 @@ For a niladic wrapper that installs nothing, decide whether its public invocatio
 
 In [`cached <|> fresh`](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7809194075), a cache hit returns the first tree. After an empty rejection the fallback returns the second tree. A client wants to inspect the selected tree even when the cache and the current parse live in different regions. Giving the caller an invocation argument N would let it request a particular result owner before the choice runs.
 
-Isolate the successful deliveries in an ordinary procedure. The flag stands for the outcome of the cache probe. These are proposed examples of [bounded existential owners](../spec/ResultsAndCleanup.md#bounded-existential-owners).
+Isolate the successful deliveries in an ordinary procedure. The flag stands for the outcome of the cache probe. The [explicit result bound](../spec/ResultsAndCleanup.md#declaring-the-result) lets the producer establish one owner on each success.
 
 ```cod
 data Tree { ptr next:Tree, atom:UInt64 }
@@ -257,7 +257,7 @@ proc compare(first:bool, second:bool, view pair:Roots[X,Y]) -> bool
 
 Inside the branch, the proof permits both the binding of c under the established N1 and a direct call of `sameAtom(a, b)`. Equivalently, end with `return N1 is N2 && sameAtom(a, b)`, or return false early on `N1 is not N2`. Before the test, `sameAtom(a, a)` is admissible. The two independent calls alone give no proof of the [repeated owner](../spec/Storage.md#binding-access-and-placement) for `sameAtom(a, b)`.
 
-**Working decision.** An owner binding keeps one identity. Evidence that two identities coincide can depend on control flow. Consider this rejected edit to the body of compare.
+An [owner binding](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) keeps one identity. Evidence that two identities coincide can depend on control flow. Consider this rejected edit to the body of compare.
 
 ```cod
 const ref a:const Tree in N1 = select(first, pair)
@@ -332,11 +332,11 @@ If both branches promise a tree in X, preserve X. Otherwise a consumer that acce
 
 Check how an effective [view installation](../spec/Calls.md#borrowing-a-lexical-record) establishes X and Y across shadowing and restoration. A symbol declaration's own binders remain local to it.
 
-This proposal extends [H-417](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters) at an explicit result boundary. The [released reception rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) preserves the actual owner. Here the consumer learns a bound on its identity. The [existing result-bound region](ConstructionAndAcquisition.md#result-bound-owners-and-ordinary-liveness) additionally delivers an owning component. The caller of select acquires no release obligation.
+At this explicit result boundary, the producer supplies the single owner required by [H-417](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters). The [released reception rule](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) preserves the actual owner. Here the consumer learns a bound on its identity. The [existing result-bound region](ConstructionAndAcquisition.md#result-bound-owners-and-ordinary-liveness) additionally delivers an owning component. The caller of select acquires no release obligation.
 
 ## Carrying an owner set through a reader
 
-A niladic reader delivers the tree itself. The wrapper knows the owner B of the input bytes and needs the reader's whole bound to describe the root in its result.
+**[Owner set proposal](../spec/Calls.md#owner-set-parameters).** A niladic reader delivers the tree itself. The wrapper knows the owner B of the input bytes and needs the reader's whole bound to describe the root in its result.
 
 Use a Tree with first and past offsets and the [four-component Parsed view](ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. These examples combine [owner sets](../spec/Calls.md#owner-set-parameters) with the [action contracts](../spec/Calls.md#capability-contracts-for-actions). They omit checked departures.
 

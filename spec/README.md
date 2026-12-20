@@ -4,6 +4,8 @@ Use the specification to look up a source form, public name, signature, result o
 
 ## Changes since v0.6.0
 
+**Borrowed results.** A producer returning `[const owner N within (X,Y)] ref const Tree in N` can lend a tree from either owner. The caller can [name the actual owner and test its identity](ResultsAndCleanup.md#receiving-and-testing-an-owner). This adopts the [explicit result bound](ResultsAndCleanup.md#declaring-the-result) from the [v0.6.0 proposal](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/ResultsAndCleanup.md#bounded-existential-owners). [Collecting owner sets from input readers](Calls.md#owner-set-parameters) remains a separate proposal.
+
 **Action composition.** Select [`>>=` through Monad and `<|>` through Alternative](libraries/Monad.md#capabilities-for-composition) under the operands’ common cap. Both keep their fixities. Move Boolean disjunctions to `either(p, q)` alongside `both(p, q)`. The [source migration](libraries/Monad.md#migration-from-v060) covers explicit receiver types and binds with only an effect list. The former families have no compatibility overloads.
 
 **Optional literal.** [`optional_token("(")`](libraries/Parser.md#rune-predicates-and-lexemes) can distinguish a call from a name. A missing closer still fails the call.
