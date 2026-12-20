@@ -37,6 +37,7 @@ func following(r:Rune) -> bool
 func symbol(r:Rune) -> bool
 
 proc token(spelling:const String in T) -> void ∀[const owner T]
+proc optional_token(spelling:const String in T) -> bool ∀[const owner T]
 proc token(accept:func(Rune) -> bool, label:const String in T)
     -> val ByteSpan ∀[const owner T]
 proc token(head:func(Rune) -> bool, tail:func(Rune) -> bool, label:const String in T)
@@ -50,6 +51,10 @@ proc lexeme(head:func(Rune) -> bool, tail:func(Rune) -> bool, label:const String
 ```
 
 These procedures use the current `Parsing` context supplied by `during` and signal ordinary rejection through `Parsing::@reject`. A literal `token` matches the complete exact spelling at the cursor or rejects at entry. The empty literal succeeds without consuming input. A predicate `token` recognizes a **nonempty** run. Apply `head` to the first Rune and `tail` to each subsequent Rune until the first nonmember or the input bound. The one-predicate form uses `accept` for both. A test takes a Rune by value. Retain the first unaccepted input for the next parser. No leading space is skipped.
+
+On a live parse, `optional_token(spelling)` tests the same exact literal. A match consumes just the spelling and returns true. Absence is an empty success returning false, even after a partial prefix. Restore the [optional parser’s entry state](#transactional-parsing-state) on absence and retain [eligible expectations](#backtracking-at-choice). Neither result skips whitespace. The empty spelling always matches and makes no progress.
+
+Keep earlier consumption and any enclosing [cut](#committing-to-a-production). Only a miss of this literal counts as absence. An existing failure, a rejection after the match or an escaping exception cannot turn into a false result. For example, after a name the [call parser](../../design/ParserCombinatorLibSupport.md#recovering-a-missing-argument) can test for `(` without making the rest of the call optional.
 
 Deliver a `ByteSpan` with `first` at entry and `past` immediately after the last accepted Rune. Both are zero-based byte offsets into the same source revision. Do not copy, normalize or re-encode the spelling. A span contains no source loan. If the first Rune is absent or fails the test, reject at entry with the supplied label and no consumption. Preserve the normal [choice, hint and recovery rules](#backtracking-at-choice). No token operation implies a cut.
 

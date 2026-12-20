@@ -152,7 +152,21 @@ Consider an inner item that cuts after `[`, recovers at `]` and returns to an ou
 
 ### Recovering a missing argument
 
+After reading a name, the grammar needs one decision. A following `(` starts an argument list. Otherwise it can deliver the name. The [optional literal](../spec/libraries/Parser.md#rune-predicates-and-lexemes) leaves the space after an opener to the list parser. Here `false` in `open_call` disallows a trailing comma.
+
+```cod
+val name <- lexeme(initial, following, "term")
+if (optional_token("(")) {
+    open_call(step, name.past, false)
+    return
+}
+```
+
+Give each open call its own argument list in the result owner. Append through its tail and let the completed call retain that same list. A later sibling starts with a fresh list, so it cannot reset a published chain.
+
 In `f(a,,g(x,y),,z)`, deleting the empty slots changes which parameters receive `g(x,y)` and `z`. The [tolerant grammar](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7872928926) must preserve all five positions. It supplies a missing node at each gap and reports errors at bytes 4 and 12. The recovered tree remains useful for editing. The file still fails validation.
+
+Publish the expression only after it closes and the end of the statement succeeds. On that path, compare the diagnostic count with its value on entry to distinguish a clean tree from a recovered one. In `f(a,,x` the missing closer prevents publication even though a diagnostic was registered. Line recovery can still reach the next statement. This decision no longer depends on the session’s publication count.
 
 Put the decision in the argument list. It knows that `f()` is empty, whether a trailing comma is legal and which call owns a comma. A missing node can have zero width because the list consumes a separator or the closer. An ordinary argument must still advance. Keep strict parsing available. If an enclosing alternative retries, discard the tentative nodes and diagnostics under the [usual checkpoint rules](../spec/libraries/Parser.md#backtracking-at-choice).
 
