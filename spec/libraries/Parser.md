@@ -75,7 +75,9 @@ Use this same decoding rule in a predicate scan. Malformed input at entry reject
 
 ## Backtracking at choice
 
-In the parser interpretation of `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
+The `pcl/Rules.cod` child supplies the [bind and choice implementations](Monad.md#capabilities-for-composition) for Parsing. Select the infix operations from `monad`. A grammar cap extending Parsing can inherit these implementations while retaining its complete ceiling.
+
+In `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
 
 | Exit from an arm | What choice does |
 | --- | --- |
@@ -88,7 +90,7 @@ Restoration includes the input cursor, visible grammar state, published result c
 
 Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reopen that choice. In `(p *> r) <|> q`, ordinary rejection by r abandons the entire left sequence. The consumption of a sequence still matters for progress, labels and hints. Consumption alone never commits an alternative. Keep the failed arm’s recovery position available separately from the retry cursor. A recovery rule starts there with the restored grammar.
 
-[Manifest example](../../docs/IdiomaticCoD.md#supply-the-current-parse-to-a-reusable-grammar-rule) · [Action results and cleanup](Monad.md#choice-and-sequencing-in-the-trial)
+[Manifest example](../../docs/IdiomaticCoD.md#supply-the-current-parse-to-a-reusable-grammar-rule) · [Action results and cleanup](Monad.md#parser-choice-and-sequencing)
 
 ## Committing to a production
 
@@ -113,7 +115,7 @@ A **checkpoint** saves the state at entry to a speculative parse. Each nested pa
 | Boundary | Effect on the grammar's visible state |
 | --- | --- |
 | `attempt` | Retain a successful child's changes. Restore entry on rejection. |
-| `<|>`, `ordered_choice` and `choice_of_three` | Restore entry on every ordinary rejection, including the last. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or recovery position cannot revive its grammar edits. |
+| `<\|>`, `ordered_choice` and `choice_of_three` | Restore entry on every ordinary rejection, including the last. Only a successful alternative can leave its changes. Selecting a failure for its diagnostic or recovery position cannot revive its grammar edits. |
 | `optional` | Retain the matched child's changes. Restore entry on absence or failure. |
 | `look_ahead` | Restore the entry value on both success and failure. |
 | `repeat_to_end` and `repeat_until` | Checkpoint each item. Keep earlier successes when an item fails or violates the progress check. Discard that item's changes. A closer probe restores its grammar edits on rejection. Its own consumption and progress checks still distinguish an absent closer from a malformed one. |

@@ -145,7 +145,7 @@ An **adapter** can publish conformance and implementing members for an existing 
 
 #### Capability
 
-In the [action proposal](../spec/Calls.md#cap-declarations-and-parameters), a **cap** is a nominal declaration that establishes an **incoming environment ceiling** for actions declared under it. Its **capability** is the set of effect symbols those actions may require at invocation. Individual actions may need fewer symbols. Distinct caps can have identical capabilities.
+A [**cap**](../spec/Calls.md#cap-declarations-and-parameters) is a nominal declaration that establishes an **incoming environment ceiling** for actions declared under it. Its **capability** is the set of effect symbols those actions may require at invocation. Individual actions may need fewer symbols. Distinct caps can have identical capabilities.
 
 A cap has no instances or storage. It installs no handler and grants no allocation authority or target access.
 
@@ -155,11 +155,11 @@ A **free symbol** is declared independently of a cap. A **member symbol** has on
 
 In `action[-> A] with M in G`, M names a cap, A the invocation result and G the receiver's actual owner. A generic helper can change A and the receiver while preserving M. `cap M` declares the parameter. Both `M::action` and `with M` refer to an existing cap or cap parameter. A knowhow can also take ordinary type parameters, as in `CrossComparable[A,B]`.
 
-[Proposed action contract](../spec/Calls.md#proposed-capability-contracts-for-actions) · [Ordinary sequencing and choice](../spec/libraries/Monad.md#proposed-capabilities-for-composition)
+[Action contract](../spec/Calls.md#capability-contracts-for-actions) · [Sequencing and choice](../spec/libraries/Monad.md#capabilities-for-composition)
 
 #### `knowhow`
 
-A **`knowhow`** names a constraint and declares or shares required operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. The action proposal allows cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
+A **`knowhow`** names a constraint and declares or shares required operations. An **implementation block** supplies them for particular arguments, possibly under further constraints. A head may bind cap parameters as well as type parameters. Selection depends on the visible [module world](#module-world-and-tls-world).
 
 A [**knowhow relation**](../spec/Calls.md#knowhow-relations) states how a demand for the left head uses the right head. A **constraint reduction** (`reduces to`) redirects every matching demand before ordinary selection and maps its operations. A **fallback implementation** or **derivation** (`defaults via`) supplies its own bodies using one prerequisite only when no ordinary implementation applies. An ambiguity or a failure of the selected implementation ends the search. A [nominal brand](#nominal-brands-opaque-brands-and-synonyms) can inherit ordinary implementations, which take priority over that fallback.
 
@@ -463,7 +463,7 @@ A **functor value** (`func … in O`) binds a function call operator to an initi
 
 An **action** is a receiver-bound callable with a declared signature, permitted checked failures and required dynamic bindings. A **ready action** takes no further arguments and still needs invocation.
 
-In the proposal, a **cap-qualified local binding** such as `Parsing::action frameLength = reader` declares frameLength under the [cap](#capability) Parsing. The initializer determines the invocation contract. The name belongs to the local block. A qualified symbol such as `Parsing::@reject` instead selects a member of the cap. [Asserting and forwarding a cap](../spec/Calls.md#asserting-and-forwarding-a-cap)
+A **cap-qualified local binding** such as `Parsing::action frameLength = reader` declares frameLength under the [cap](#capability) Parsing. The initializer determines the invocation contract. The name belongs to the local block. A qualified symbol such as `Parsing::@reject` instead selects a member of the cap. [Asserting and forwarding a cap](../spec/Calls.md#asserting-and-forwarding-a-cap)
 
 A **callable view** is held in lexical storage. An action view borrows its receiver. A typed action field retains a same-owner receiver and its call interpretation. Reading it yields a fresh view.
 
@@ -471,7 +471,7 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 #### View kind, arg kind and passability
 
-In the [bind proposal](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
+In the [bind contract](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
 
 **`arg P`** binds the complete contract of one formal parameter. **Passability** (`A -> P`) means that a fresh reception of A can supply P under the ordinary argument rules. In `∃[arg P, A -> P] action k:[P -> B]`, k's actual signature supplies P. For instance, a readable `ref UInt64 in N` can supply independent bits to one continuation and a readonly loan to another. Each use retains its own formal. [Parameter qualification](../spec/Calls.md#passability-at-an-action-parameter)
 
@@ -486,7 +486,9 @@ In the [bind proposal](../spec/libraries/Monad.md#invocation-contracts-under-com
 | `g · f` | Pass the result of `f` to `g`. |
 | `f $ x`, `f \ x` | Bind the next argument and retain a callable for the remaining inputs. |
 | `g <$> a`, `a <&> g` | Map `g` over the result of ready action `a`. |
-| `a >>= k` | Pass the normal result of `a` to the next action `k`. |
+| `a >>= k` | Sequence under `Monad[M]`. Pass the successfully received result of a to k. |
+| `p <\|> q` | Choose under `Alternative[M]`. In pcl, a successful false result ends the choice. |
+| `both(p, q)`, `either(p, q)` | Short-circuit Boolean conjunction and disjunction. Only `either` enters q on false. |
 | `join(select)` | Construct a ready action. Each invocation calls `select` and, on success, invokes the returned action. |
 
 [Operation families](../spec/libraries/Monad.md#operation-families) · [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Operator ranks](../spec/Source.md#standard-operator-vocabulary)

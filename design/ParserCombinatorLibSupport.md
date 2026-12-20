@@ -229,7 +229,7 @@ The [earlier boundary](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfb
 
 The [manifest reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L20-L83) declares four empty procedure receivers and one empty function receiver. The [owned callable decision](../spec/Calls.md#owned-callables) lets the grammar declare each rule once and use its name directly.
 
-The library knows how to read input. Only the application knows about `@draft`. Under the [cap inheritance proposal](../spec/Calls.md#inheriting-knowhow-implementations-through-caps), use the [Manifest cap above](#keeping-the-current-session-private) throughout the inner grammar. The [outer reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L102-L120) installs the draft around the call. A rule that uses only the library's environment could instead be declared under Parsing.
+The library knows how to read input. Only the application knows about `@draft`. Under the [cap inheritance rules](../spec/Calls.md#inheriting-knowhow-implementations-through-caps), use the [Manifest cap above](#keeping-the-current-session-private) throughout the inner grammar. The [outer reader](https://github.com/e-wrks/cod-seed/blob/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring/Reader.cod#L102-L120) installs the draft around the call. A rule that uses only the library's environment could instead be declared under Parsing.
 
 ```cod
 Manifest::functor readCopy() -> bool {
@@ -266,7 +266,7 @@ The two uses of isEmpty select [one receiver in g](../spec/Storage.md#read-only-
 
 Check a second grammar in h. A bare readCopy selects the singleton there. An action already bound in g cannot serve as the h operand. With neither owner established, `action pair = readCopy <|> readRoute` needs placement. Write `action pair in g = readCopy <|> readRoute`. A cap supplies no allocation authority.
 
-These examples use the v0.5.2 declaration rules and the marked action proposal. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
+These examples use the [Monad and Alternative operations](../spec/libraries/Monad.md#capabilities-for-composition). The [verified caller](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/workloads/level-3/parser-authoring/Regular.cod#L63-L75) ran with an isolated monad entry. The source migration requires the same infix grammar against the bundled entry. The [earlier controls](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7873823968) exercise explicit receivers and a function-only mapper. The [private reader](https://github.com/e-wrks/cod-seed/tree/e8b6ea5e9aed3bbfbc7e7255019373c09736593d/workloads/level-3/parser-authoring#qualified-locals) uses a type marker and a broader mapper parameter. It does not verify the new declarations.
 
 ### Declarative composition with type literals
 

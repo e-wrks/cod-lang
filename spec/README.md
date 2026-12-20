@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes since v0.6.0
+
+**Action composition.** Select [`>>=` through Monad and `<|>` through Alternative](libraries/Monad.md#capabilities-for-composition) under the operands’ common cap. Both keep their fixities. Move Boolean disjunctions to `either(p, q)` alongside `both(p, q)`. The [source migration](libraries/Monad.md#migration-from-v060) covers explicit receiver types and binds with only an effect list. The former families have no compatibility overloads.
+
+**Optional literal.** [`optional_token("(")`](libraries/Parser.md#rune-predicates-and-lexemes) can distinguish a call from a name. A missing closer still fails the call.
+
 ## Changes in v0.6.0
 
 **Product and graph transfer.** [Ordinary field transfers](Transfer.md#ordinary-fields) compose checked component operations. A [`transfer` declaration](Source.md#transfer-declarations) authorizes graph mapping on selected edges. A [transfer session](Transfer.md#transfer-session) preserves correspondence through shared children and required-reference cycles. [Intrinsic transfer](Transfer.md#intrinsic-transfer) copies the bits payload and adapts references and pointers without calling a ctor. The [v0.5.2 text](https://github.com/e-wrks/cod-lang/blob/v0.5.2/spec/Storage.md#payload-transfer-and-place-selection) already permits pure bits transfer.

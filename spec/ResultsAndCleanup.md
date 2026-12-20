@@ -6,7 +6,7 @@ An explicit result or an independently established compatible declaration suppli
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return. A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
-**Proposed action results.** A declared result supplies the public invocation names and order and constrains every delivery. For inference, first establish a common invocation and capability contract. Require a written result if any corresponding role differs in [public name or position](Calls.md#public-binder-names-on-an-action-result). Diagnose the conflict at the producer independently of any later call.
+**Action results.** A declared result supplies the public invocation names and order and constrains every delivery. For inference, first establish a common invocation and capability contract. Require a written result if any corresponding role differs in [public name or position](Calls.md#public-binder-names-on-an-action-result). Diagnose the conflict at the producer independently of any later call.
 
 ## Explicit tail transfer
 
@@ -58,7 +58,7 @@ Write `-> [const owner N within (X,Y)] ref const Tree in N`. The bracketed prefi
 
 Under the [owner set proposal](Calls.md#owner-set-parameters), a result can use a bound established by the enclosing operation. For example, `∃[owner set S] proc parse` collects S from its reader. In `-> [const owner R within S] Parsed[B,R]`, each successful return supplies the actual owner R of the root.
 
-In the proposed [`Alternative[cap M]` head](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#proposed-capabilities-for-composition), M is already bound. When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
+In the [`Alternative[cap M]` head](libraries/Monad.md#capabilities-for-composition), M is already bound. The following extension uses the proposed owner set. When `∃[owner set S] proc (<|>)` returns `action[-> [const owner N within S] ref const T in N] with M in G`, S holds the union of the reader bounds. The returned action retains that guarantee. Two successful invocations can select different members for N.
 
 Each existential binder for an actual owner scopes only over the following result contract. It contributes no [generic argument position or label](Calls.md#declaration-and-call-clauses). A caller cannot supply N. On each normal delivery the producer must prove that the selected owner belongs to the bound. All components using the same binder must select the same actual owner on that delivery. For example, `[const owner N within (X,Y)] Roots[N,N]` permits two distinct targets in X or two in Y. Separate binders allow independent selections.
 
@@ -197,7 +197,7 @@ After `view other := it.fork()`, both records read the originally selected text.
 
 ## Reception under a view binder
 
-**Proposal.** Generalize [named reception](Storage.md#lexical-records) to `view a:A := x()` for [results admitted by the view kind](Storage.md#results-admitted-by-the-view-kind). Omit the annotation when the result is independently established. This declares fresh bindings. It adds neither `a := y()` on an existing record nor `view b := a` to duplicate one. The ordinary [receiving list](#receiving-destinations-and-overlap) still supports explicit operations on existing destinations.
+Use [named reception](Storage.md#lexical-records) in `view a:A := x()` for [results admitted by the view kind](Storage.md#results-admitted-by-the-view-kind). Omit the annotation when the result is independently established. This declares fresh bindings. It adds neither `a := y()` on an existing record nor `view b := a` to duplicate one. The ordinary [receiving list](#receiving-destinations-and-overlap) still supports explicit operations on existing destinations.
 
 Prepare the logical destinations in the receiving activation. Evaluate x once with the new name out of scope. Prepare result expressions once in written order. The declared result mode of each component fixes its initialization. In `expression -> label`, the arrow identifies the component.
 
@@ -211,7 +211,7 @@ Prepare the logical destinations in the receiving activation. Evaluate x once wi
 
 Apply the ordinary validity checks for the chosen operation. A failed binding cannot retry as a payload write. A reference result never requests a read of its payload merely to fill a reference slot. A later by-value argument can read that target after delivery. [Same source, two modes](../design/ActionReceiverConstraints.md#what-does-fresh-reception-initialize)
 
-Publish `a` only after the producer's required cleanup succeeds and its pending result survives. Cancellation exposes no partially initialized name. Respect all abandoned-result obligations. An owning result requires its own release and consumption rules. Void supplies no implicit argument to a unary continuation. The [bind proposal](libraries/Monad.md#invocation-contracts-under-composition) does not infer an ownership policy or a niladic call from a slot count.
+Publish `a` only after the producer's required cleanup succeeds and its pending result survives. Cancellation exposes no partially initialized name. Respect all abandoned-result obligations. An owning result requires its own release and consumption rules. Void supplies no implicit argument to a unary continuation. The [bind contract](libraries/Monad.md#invocation-contracts-under-composition) does not infer an ownership policy or a niladic call from a slot count.
 
 ## Receiving destinations and overlap
 
