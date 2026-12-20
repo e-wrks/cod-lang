@@ -49,6 +49,28 @@ Copying each child independently splits A in the first case. Unconditionally ret
 
 Compare an unlisted `ref` to a bits target. An ordinary write through `out.first.code` changes a number. A transfer of a listed `first` may replace the edge. An alias held by another caller keeps its target in either case. The alias may see a permitted update to that target. No replacement by itself authorizes a call to `spare`.
 
+## Copy the stored payload once
+
+A token's ctor can transform its input. [Intrinsic transfer](../spec/Transfer.md#intrinsic-transfer) takes the resulting payload, even when it must reserve the destination child.
+
+```cod
+data Tag { code:UInt64 }
+func Tag(raw:UInt64) { code <- raw + 1 }
+data Tags { ptr first:Tag, ptr last:Tag }
+transfer Tags { first, last }
+```
+
+Given two writable regions `s` and `d`, start with no child in `d`.
+
+```cod
+const ref tag = make Tag(40) in s
+const ref src = make Tags in s { first = tag; last = tag }
+const ref dst = make Tags in d { first = null; last = null }
+dst <- src
+```
+
+Both destination pointers must select the same child in `d`. Its code is 41. Passing the stored 41 through `Tag` again would give 42. Calling `Tag()` would require a nonexistent overload. A trace must show exactly one ctor entry at the original `make Tag(40)`, including when a later transfer can reuse the destination child. A bare reservation and a reused slot both receive the stored payload.
+
 ## Tying a required cycle
 
 A circular list cannot use null as an intermediate value for a required `ref`. Consider a source with two links A and B. A.next selects B, and B.next selects A.
@@ -101,6 +123,6 @@ Now suppose P was reserved successfully and Q failed during initialization. The 
 
 * Change the two actual owners independently. Exercise two regions, lexical storage and a call through a renamed helper. Grow either backing after registration. Recheck `is` and the destination values after the source closes. Try two equal locator numbers in different owners.
 * Exercise the two-token example with one old child, two old children and a missing optional child. Check a fixed slot separately from a readonly target. Reject a missing or ambiguous child operation with the containing field path. Check a stored callable, an owning resource and a changed sum alternative without a suitable policy.
-* Reject an unbound peer, reading through a newly installed edge too early, wrong-owner registration, conflicting pairs, missing initialization, and a second constructor call. Check that an explicitly written transfer after registration actually runs. A second outer operation starts with no prior mappings.
+* Reject an unbound peer, reading through a newly installed edge too early, wrong-owner registration, conflicting pairs, missing initialization, and a second initialization of a completed peer. Check that an explicitly written transfer after registration actually runs. A second outer operation starts with no prior mappings.
 * Fail the second reservation, a child body and its cleanup independently. Catch a failure inside a policy and verify that no abandoned entry can be retrieved as a successful child. Do not expect an allocation rewind. Check a nested `by noreuse`, two registered managers in one owner and a distinct owner. Restore the enclosing selection even on failure.
 * Exercise a typed bits field with a unit or brand. Preserve the [fraction constraints](FixedWidthFractions.md) when fixed-width fractions become available. A transfer cannot reinterpret units or copy representation padding as value data.

@@ -704,6 +704,8 @@ For ordinary fixed-layout `make T(args)`, select the destination owner and reser
 
 For example, in `make Accepted(arg()) in r`, let `arg()` allocate a second object in `r`, publish it through an existing root, then throw. After the caller catches the exception, the root must still select that second object. The first reservation can remain occupied until `r` is released. Even when there is no intervening allocation, the caller has no guarantee of recovering the reserved capacity for a retry. If a retry needs more than the remaining capacity it can fail before `arg()` runs again. The same rule preserves published objects in a still-live lexical owner. [Initialization effects](#initialization-order-and-allowed-allocation-effects)
 
+For a [transfer into reserved storage](../spec/Transfer.md#intrinsic-transfer), the source already supplies initialized payloads. The intrinsic operation copies those bits and establishes the required reference and pointer relationships. Even in a joint initialization group, this path invokes no ctor. An explicit `init a(args)` uses the ctor path described below.
+
 ## Typed reservation and completed construction
 
 <a id="independent-owner-allocations"></a>
