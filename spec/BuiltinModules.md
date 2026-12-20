@@ -8,6 +8,7 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `std:io` | The output procedure symbol `@print`, selected with `symbol from "std:io" @print`. |
 | `os` | [Launch values and host operations](#host-modules). |
 | `runtime` | `actor_done() -> ⊥` completes the current Actor. |
+| `uuid` | The bundled [UUID module](libraries/UUID.md) uses ordinary bits values and host randomness for `uuid4()`. |
 | `cod/operators` | Builtin operator definitions, the [Eq constraint on equality](libraries/Ordering.md#same-type-equality) and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
 | `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), and the [`@transfer` session](#transfer-session-access). |
 

@@ -115,6 +115,11 @@ delivery, tool changes and working-paper revisions. The
   applicable. A concrete-only member can stand on its own. Keep the protocol
   with the library that consumes it.
   [Named library capabilities](spec/Storage.md#named-library-capabilities)
+- Check [declaration identities](spec/Modules.md#declaration-identities)
+  independently of visibility. Never use import or export spellings as IDs.
+  Verify that independent declarations with the same spelling stay distinct
+  and that renamed paths to one definition preserve its UUID. For knowhow
+  operations, test the declarations before introducing a client selector.
 - For each proposed `cod/lang` definition or re-export, identify the language
   intrinsic it serves and check why the declaration belongs there. Keep
   ordinary composition operators such as `·`, `<$>` and `>>=` in the monad

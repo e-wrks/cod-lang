@@ -1,6 +1,6 @@
 # Modules and program execution
 
-A package is the unit of dependency resolution. A namespace locates modules inside a package. Each module has its own declarations, interpretations of callable families and explicit exports. A name selected under an alias keeps its defining identity. An ordinary selection does not install a dynamic binding. [Module identities and publication](#visibility-and-family-identity)
+A package is the unit of dependency resolution. A namespace locates modules inside a package. Each module has its own declarations, interpretations of callable families and explicit exports. A name selected under an alias keeps its defining identity. An ordinary selection does not install a dynamic binding. [Declaration identities](#declaration-identities) · [Publication](#visibility-and-family-identity)
 
 ## Git package identity and local worktree dependencies
 
@@ -125,11 +125,25 @@ The project directory is the source and namespace root. Stage bootstrap dependen
 
 The bundled parser-combinator library is known as *pcl.cod*. Its public CoD namespace is `pcl`, with an entry at `pcl/__modu__.cod` and constituent modules under `pcl/`. The entry explicitly publishes the declarations clients may select. Library clients use the namespace or a published child module. The project name `pcl.cod` in prose denotes the library as a whole. See the [parser API and child-module migration](libraries/Parser.md). [Packaged parser and stored-rule workload](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
 
+## Declaration identities
+
+Give every independently defined entity an explicit identity. The compiler represents each such identity by an opaque [UUID](libraries/UUID.md). This applies to nominal types and type families, knowhow heads, method families, individual method definitions, caps, symbols and globals, including their builtin counterparts. The ID belongs to the entity. A declaration that contributes to an existing family retains that family’s UUID for the contribution and has a separate identity for any new method it defines.
+
+Resolve a spelling in its scope to find an identity. **Never use an export name, import name, alias or qualified spelling as the identity**, including by encoding or hashing that text. A public name can be absent, and the same entity can have many names. Show the written spelling and the canonical qualified origin in diagnostics for aliases. An opaque UUID alone cannot explain a failed selection.
+
+* Carry the defining UUID through publication, selection, renaming, re-export and use in another module world. All paths to one definition must agree. Separate declarations introducing distinct entities have distinct UUIDs even when their text is identical. Reject inconsistent identity records before combining them.
+* Keep the selected interpretation and permissions alongside the identity. Two views of one family can expose different implementations. A repeated path through an equivalent interpretation contributes once. Identity alone grants no access, evidence or extension permission.
+* Preserve the existing equality rules for [member types](Storage.md#values-and-member-types), structural types and binder correspondence. A fresh local spelling or a repeated type application cannot create a new nominal type. A dynamic installation changes the active binding of a [symbol](Calls.md#symbol-declarations-and-installations) while retaining its identity.
+
+The compiler may use compact local references to UUID records. A local index has meaning only in its own table. A receiving compiler must recover the defining identity when combining separately produced inputs. Keep the [package and module origin](#git-package-identity-and-local-worktree-dependencies) intact. The language requires no UUID literal, extra field in a value or runtime lookup per call. [Examples and implementation choices](../design/ModuleWorlds.md#carrying-declaration-identities)
+
 ## Visibility and family identity
+
+Assign a [family UUID](#declaration-identities) to every method family, including free functions and procedures, operators, knowhow operations, and type-owned families such as constructors, call operators and indexing operations. Group overloads and authorized extensions under that ID. Preserve the identity of each contributing definition separately. Determine the family before checking overload applicability or ranking. An identical signature on an unrelated family supplies no candidate.
 
 A type carries its public named OO member families, call operators, constructors and applicable indexing families. Views of the same type merge permitted contributions by identity. Selecting a symbol retains its declared type and that type’s public member behavior.
 
-For a named instance family `T.m`, use the canonical identity of the declaring receiver type and the member name. Resolve aliases and re-exports before comparing identities. Inheriting a declaration along several paths preserves one family. Independent declarations of `A.m` and `B.m` on distinct abstract types introduce distinct families, even with identical signatures. Methods declared on D under that name contribute to `D.m` across all permitted extensions in the selected view. A [call through either abstraction](Calls.md#named-instance-dispatch) can use that same concrete family.
+For a named instance family `T.m`, resolve the receiver type and look up the member in its view. Compare the resulting family UUIDs across aliases and re-exports. Inheriting a declaration along several paths preserves one family. Independent declarations of `A.m` and `B.m` on distinct abstract types introduce distinct families, even with identical signatures. Methods declared on D under that name contribute to `D.m` across all permitted extensions in the selected view. A [call through either abstraction](Calls.md#named-instance-dispatch) can use that same concrete family.
 
 A public type view may carry its standard conformance and associated member implementation, including through an explicit re-export from an adapter. The author of a foreign-type extension imports the type with the necessary permission; a consumer can select the published view with `using`. Ordinary selection of that view admits its members and declared relations without activating them. Equivalent contributions merge by identity. Conflicting methods for the same signature in selected views use the ordinary conflict diagnostic even if the type has two local aliases. An unrelated unselected adapter contributes nothing to the world. [Public path exception renderer](libraries/Paths.md#standard-path-diagnostic)
 
@@ -170,6 +184,8 @@ For independent parents, the inputs `[A, B]` then `[A, C]` yield `[A, B, C]`. Re
 Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yield `[Handling, BaseRate]` in either order. A single written list `[BaseRate, Handling]` contradicts the subtype constraint and must be rejected.
 
 Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
+
+<a id="cap-identity-in-the-action-experiment"></a>
 
 #### Cap identity across modules
 
@@ -212,7 +228,7 @@ For [bind and choice](libraries/Monad.md#capabilities-for-composition), select t
 
 The [method selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
 
-A method name declared inside a head belongs to that head. Two heads may publish `cmp` independently. Keep both qualified entries. An unqualified selection of `cmp` requires a unique published family. Selecting only `ByWeight` and `ByVolume` permits their public `ByWeight::cmp` and `ByVolume::cmp` without binding either short name. A grouped list, default or wildcard that would bind both distinct families under one short name conflicts. Cite the two defining heads and suggest qualification or distinct aliases before overload resolution. Preserve both the written spelling and the canonical qualified origin through renamed re-exports. Check later independent errors.
+An operation declared in a knowhow belongs to that head. Publishing it through the head introduces no bare module binding. Two heads may publish `cmp` independently. Retain both family UUIDs even if neither operation has a short binding. An unqualified selection of `cmp` requires a unique published family. Selecting only `ByWeight` and `ByVolume` permits their public `ByWeight::cmp` and `ByVolume::cmp` without binding either short name. A grouped list, default or wildcard that would bind both distinct families under one short name conflicts. Cite the two defining heads and suggest qualification or distinct aliases before overload resolution. Preserve both the written spelling and the canonical qualified origin through renamed re-exports. Check later independent errors.
 
 A [head-body `using`](Calls.md#sharing-an-operation-by-using) records a shared operation requirement. A module-level `using` selects names and their source interpretation. Neither grants extension permission. A head alias retains the original operations. Two aliases of the same operation in equivalent interpretations denote one family. Preserve different permitted interpretations in the fused program.
 

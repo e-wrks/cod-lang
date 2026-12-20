@@ -2,11 +2,17 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## Changes since v0.6.0
+<a id="changes-since-v060"></a>
+
+## Changes in v0.7.0
 
 **Borrowed results.** A producer returning `[const owner N within (X,Y)] ref const Tree in N` can lend a tree from either owner. The caller can [name the actual owner and test its identity](ResultsAndCleanup.md#receiving-and-testing-an-owner). This adopts the [explicit result bound](ResultsAndCleanup.md#declaring-the-result) from the [v0.6.0 proposal](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/ResultsAndCleanup.md#bounded-existential-owners). For a [returned action](ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader), the binder's position determines whether the producer establishes the owner once or on every successful invocation.
 
 **Owner sets and overloads.** A reader can [collect the possible owners](Calls.md#owner-set-parameters) of its inputs in `∃[owner set S]`. An invocation supplies no argument for S. Among otherwise aligned applicable overloads, prefer [strictly stronger input owner equalities](Calls.md#specificity-of-input-owner-equalities). Crossed requirements can remain ambiguous.
+
+**Declaration identities.** The compiler preserves a [UUID for each defining identity](Modules.md#declaration-identities), including method families, nominal types and symbols. Imports and exports bind names to these identities. A rename preserves the ID.
+
+**UUID values.** The bundled [`uuid` module](libraries/UUID.md) provides a two-word value, equality and hashing, `parse_uuid(text)`, rendering through `str(id)` and public `uuid4()` generation.
 
 **Method selection.** [Select a family through its declaring type or head](Modules.md#selecting-method-families). Two heads can independently declare `cmp`. Qualify their operations or give them distinct short names. [Explicit sharing](Calls.md#sharing-an-operation-by-using) preserves the original family. A signature on `using` specifies which overloads an implementation must cover.
 
@@ -62,6 +68,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) and [same-type equality with Eq](libraries/Ordering.md#same-type-equality) |
 | `cod/lang` | [Intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) and [transfer session access](BuiltinModules.md#transfer-session-access) |
 | `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
+| `uuid` | [UUID values, text conversion and random generation](libraries/UUID.md) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `ordering` | [Ordering codes, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
