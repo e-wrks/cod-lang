@@ -279,6 +279,25 @@ A nominal data type owns its constructor overload family. Each data constructor 
 
 Adding a call operator leaves the initializer count of every constructor unchanged. A constructor overload alone cannot make a data value callable. See [named sum constructors](#named-sum-constructors) for the field contract and [functor receivers](#functor-receivers-and-callback-arguments) for receiver access and here arguments.
 
+#### Constructor labels that match field names
+
+The [UUID constructor](../spec/libraries/UUID.md#public-module) lets callers name both words. In `make UUID(7 -> low, 3 -> high)`, [argument binding](../spec/Calls.md#argument-binding-and-defaults) puts 3 in the first slot and 7 in the second. The resulting fields are `high == 3` and `low == 7`.
+
+The library can use a [method group](SymbolicDynamicScope.md#grouped-method-definitions-and-value-dispatch) with one arm. The constructor determines the result. The header gives the slots their public names. The arm binds both inputs at their declared types.
+
+```cod
+data UUID { high:UInt64, low:UInt64 }
+
+func UUID(high:UInt64, low:UInt64) of {
+    (hi:UInt64, lo:UInt64) => {
+        high <- hi
+        low <- lo
+    }
+}
+```
+
+Inside the arm, `high` and `low` are the [field initialization places](#named-sum-constructors). Only `hi` and `lo` name the inputs there. Naming the first arm parameter `high` would introduce a duplicate binding. Writing `self.high` cannot resolve it because the ctor has no initialized receiver. Callers cannot use `hi` or `lo` as labels.
+
 #### Product storage inheritance
 
 `data Child extends Parent { ... }` declares a nominal product with one direct product storage parent. The definition fixes that parent, including across module selections and aliases. The chain must be acyclic. A child has the inherited fields and its declared fields in one object. It is usable through a reference to any storage ancestor and retains the ancestor’s established nominal conformance. An adapter may establish an ordinary abstract conformance under the existing import rules. It cannot add or replace a storage parent. A sum still owns its fixed alternatives.
