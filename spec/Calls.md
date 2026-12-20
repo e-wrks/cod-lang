@@ -418,6 +418,8 @@ Synchronous direct access designates the live lexical slots of the particular su
 
 A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler, an installed function and an installed here body.
 
+The [transfer session](Transfer.md#transfer-session) is a compiler-supplied dynamic binding during participating `(<-)` operations. Account for its use in helpers under the same incoming-requirement rules. Only the supplying transfer boundary discharges that requirement. [Intrinsic identity](BuiltinModules.md#transfer-session-access)
+
 ### Declaring a symbol by kind or by type
 
 A module-level declaration defines a free symbol. Under the [cap proposal](#cap-declarations-and-parameters), a member declaration defines a symbol in its cap. Both supply an identity and a contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.

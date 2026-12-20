@@ -128,6 +128,19 @@ A bare bracket group never declares parameters in a generic clause position. Con
 
 Reject `where` introducing a declaration and `forall` or `∀` introducing call arguments. Point to the misplaced introducer and suggest the correct form. Reject a missing introducer even where the brackets cannot extend a type. Retain later independent diagnostics. An empty, unbracketed or braced list is invalid. Braces around the body and default expressions retain their roles.
 
+## Transfer declarations
+
+```cod
+data Tree { key:UInt64, ptr left:Tree, ptr right:Tree }
+transfer Tree { left, right }
+```
+
+At module level, `transfer` followed by a local product name and a braced list of one or more field names declares a [graph transfer policy](Transfer.md#mapping-selected-edges). Read `transfer` contextually. A call `transfer(tree)` and an ordinary name such as `val transfer <- 1` keep their usual meanings. Line breaks do not distinguish the forms.
+
+The defining module may supply one list for the product. Name the declaration directly, including for a type family. Apply the list after substitution to each demanded member. Each entry must uniquely identify a distinct stored `ref` or `ptr` field of that product. Reject an unknown, repeated, inaccessible, ambiguous or ineligible field at its written name. An empty list, a qualified path, a second declaration and a declaration for an imported type are invalid. A field list and a handwritten implementation of the same policy are alternatives.
+
+The list travels with the type, including through a renamed import or re-export. It has no separate export or selection name. Explicit implementations use ordinary `(<-)` declarations and visibility. A [reuse declaration](BuiltinModules.md#manager-selection-and-field-policy) independently selects children for retirement.
+
 ## Type literals
 
 For a [`functor` declaration](#owned-callable-declarations), a formal expecting `Type[readCopy]` selects the literal. A compatible callable position can select a function value or a receiver in its required owner. Apply the [selection rules](Calls.md#owned-callables) to each candidate independently.
@@ -175,6 +188,7 @@ These lists require commas between entries and allow one trailing comma in a non
 | List | Example |
 | --- | --- |
 | Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
+| Transfer fields | `transfer Tree { left, right }` |
 | Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
 | Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
 | Intrinsic structural region roots | `region State { count:UInt64, ptr next:Node }` |
@@ -218,7 +232,7 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
 | `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
 | `N1 is N2`, `N1 is not N2` (proposed) | With two owner names, compare the actual owners alone. The result supplies [branch facts](ResultsAndCleanup.md#receiving-and-testing-an-owner) under the same precedence and negation rules as reference identity. |
-| `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
+| `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | Select the [transfer operation](Transfer.md#selecting-the-operation) for the destination and source. An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
 | `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |

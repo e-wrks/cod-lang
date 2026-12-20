@@ -236,7 +236,7 @@ A nominal String brand can derive [`Eq[B]`](libraries/Ordering.md#same-type-equa
 | Reference binding | Retain a selected target/actual owner; do not duplicate the referent. |
 | Callable-view construction/capture | Preserve the complete callable environment and its borrowed dependencies. This supplies no generic aggregate-copy operation. |
 | Whole-region ownership transfer | Consume/pass release responsibility under the explicit owned contract; regional objects remain the same graph. |
-| Graph transfer | Explicit destination construction and graph mapping under the selected library contract; no implicit copy/move or automatically chosen policy. |
+| Graph transfer | A [declared field policy or selected implementation](Transfer.md) governs construction and mapping in the destination owner. |
 
 A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A separate graph transfer constructs or maps the graph in the destination under the selected library contract for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.
 
@@ -245,6 +245,8 @@ A declared place alias denotes an existing slot, with its access and lifetime. T
 A concrete product or sum is bits when its finite fixed representation consists recursively of bits fields, alternatives and tags. This also applies after generic substitution. A stored reference, ownership carrier, managed environment or implicit cleanup precludes this classification. For an abstract type require sufficient evidence before using a bits transfer.
 
 For example, `ByteSpan` has two `UInt64` fields, `first` and `past`. After a successful parse, `root.name <- scratch.name` can transfer the initialized span into the writable destination even when the two nodes have different owners. The destination retains the offsets after scratch closes. Interpreting them still needs the corresponding source revision. A span containing a reference would require a separate lifetime and storage check. [Representation and ownership](../design/ConstructionAndAcquisition.md#confirmed-requirements)
+
+For a product with references, distinguish [ordinary field transfers](Transfer.md#ordinary-fields) from [mapping selected edges](Transfer.md#mapping-selected-edges). Availability of `(<-)` does not classify a type as bits. A mapped edge may be rebound without changing the identity of the enclosing destination.
 
 ## Nominal declarations and construction
 

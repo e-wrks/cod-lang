@@ -1362,7 +1362,7 @@ H-204/H-205 names `<-` the ownership/bits transfer operator. H-270 confirms that
 | Store a reference in an object with = | Change the stored edge. | Containing object and target must have the same owner; the edge slot must be writable and have a reference representation. |
 | Copy bits with <- | Evaluate typed source bits and write them into existing destination storage. | Destination must be writable. Cross-owner copies are allowed; source remains usable and later source writes do not alter the copied bits. |
 | Transfer owned region with <- | Pass the region's single cleanup responsibility to an admitted owning destination. | Source loses ownership availability; no graph copy, duplicated owner or extraction from a borrowed/dynamic resource. |
-| Apply <- to a pointer-bearing object | No default graph transfer; a selected user overload may reconstruct/convert its graph. | Use permitted source/destination storage interfaces and form only same-owner edges. Existing regional objects do not gain intrinsic copy/move semantics. |
+| Apply `<-` to a product containing references | Derive ordinary field operations, use a [declared mapping](../spec/Transfer.md#mapping-selected-edges) or select an explicit implementation. | Preserve owner and access constraints. Only a mapping policy or a selected method that permits it can change graph topology. |
 
 Existing-destination source forms (stored reference-field rebinding remains outside the bounded ptr implementation):
 
@@ -1373,7 +1373,7 @@ packet.count <- local_count;    # Copy bits across storage owners.
 local_count <- local_count + 1; # Read and update the local bits slot.
 ```
 
-When an assignment is rejected because the reference would cross owners, the diagnostic must identify the incompatible owners and explain that `=` assigns a reference: “You may want `<-` for bits transfer.” This is guidance, not an automatic rewrite. A pointer-bearing graph still requires a suitable user-defined transfer; replacing `=` with `<-` does not make an arbitrary graph copy valid.
+When a reference assignment would cross owners, identify the incompatible owners and explain that `=` assigns a reference. Suggest `<-` for compatible bits. A pointer-bearing product needs [admissible field operations or an explicit policy](../spec/Transfer.md#selecting-the-operation). Changing the token alone cannot authorize an arbitrary graph copy.
 
 Assignment reads its source without modifying it under H-223/H-224. H-293 prevents an alias from obtaining write permission through a read-only source view; independently supplied writable access retains its own permission. The general overload-body protocol remains separate from ordinary ptr rebinding. Writes through an explicitly const destination are forbidden. A reference or region handle is not copyable bits because its native representation happens to be a machine word. Wrappers, scalar casts and byte-copy helpers must not bypass the semantic category or owner-bearing-container restriction.
 
@@ -1417,7 +1417,7 @@ func (=)(lhs:Int64 in O, rhs:Int64 in O) -> Int64 in O ∀[owner O] {
 
 The destination parameter denotes the caller’s binding. Prepare the written arguments once in order. Check types, actual owners, access, lifetime and initialization as usual. A builtin rebind preserves destination access. A builtin bits transfer yields a readonly destination view. A method adapting a readonly source to a writable destination must independently obtain a writable target before delegating. The required final destination-parameter result continues to apply to assignment methods.
 
-The same selection rule applies to bits transfer `(<-)`, both swaps and indexed transfer `([]<-)`. Upstream user implementations remain eligible. At the builtin layer there is no graph-transfer `(<-)` or indexed rebind `([]=)` implementation to select. Arithmetic retains its numerical widening and UoM identity rules. The existing fraction scope and function/procedure effect boundary continue.
+The same selection rule applies to bits transfer `(<-)`, both swaps and indexed transfer `([]<-)`. Upstream user implementations remain eligible. [Product derivation](../spec/Transfer.md) supplies no generic indexed rebind `([]=)`. Arithmetic retains its numerical widening and UoM identity rules. The existing fraction scope and function/procedure effect boundary continue.
 
 ### Const-qualified reference-assignment methods
 
@@ -1524,13 +1524,13 @@ H-282 proposes `@object <- rhs` as an overload-backed edit of the current region
 
 H-206 permits language-supported bits-field assignment across region/lexical storage. The built-in operation writes declared bits payloads into existing compatible destination storage, without retaining source references. It is field-value assignment, not an implicit regional copy constructor, object move or byte dump of padding/runtime bookkeeping. Bits classification and H-478 placement eligibility follow D-22/D-28 independently; selecting a bits-field transfer does not copy the enclosing graph.
 
-A whole object containing references has no default cross-owner transfer. The compiler rejects it unless a matching user-defined (<-) function/procedure implements the transformation; it must not silently copy only some fields and leave the reference topology unspecified. Individually selected bits fields remain assignable. The user algorithm may allocate/initialize destination objects through the actual destination owner's admitted allocation path (or its explicit region policy), transfer their bits, and connect them using references owned by that destination. It cannot store source-owner pointers into the destination graph.
+The [product and graph transfer contract](../spec/Transfer.md) extends the [v0.5.2 rule](https://github.com/e-wrks/cod-lang/blob/v0.5.2/design/RegionalOwnership.md#bits-field-transfer-and-user-defined-graph-conversion). Ordinary target writes keep the selected bindings. A type author can declare which edges should reproduce source sharing. The compiler can then compose field operations and register each destination before descending. A matching author method can perform a different conversion. No path may install a source-owner reference across owners or silently omit an unsupported field. [Examples and counterexamples](GraphTransfer.md)
 
 Graph transformation is distinct from moving a whole-region handle. A read-only source overload can preserve the source while creating a different destination representation. If a library algorithm intentionally edits source pool state, it must declare and receive the necessary writable source access; it cannot be selected from a const source/result. Source recycling remains user-level regional policy rather than implicit whole-region ownership consumption.
 
-Sharing/cycles must be handled according to the algorithm's declared graph semantics. A conversion intended to preserve topology must map repeated/cyclic source references consistently; a naive recursive field copy is not sufficient. The language need not impose a universal deep-copy algorithm, map, scratch heap or graph traversal framework. Domain algorithms may instead intentionally transform the topology, with their own acceptance conditions.
+A declared mapping preserves and reflects target identity, including cycles. Reusing a suitable child and reserving a new one are both permitted. An old destination cannot force distinct source targets to merge or shared targets to split. A library that intentionally changes topology supplies its own operation. The [session](../spec/Transfer.md#transfer-session) requires no particular map, scratch allocator or traversal strategy.
 
-The storage rules remain intact: operands may be permitted bits storage or admitted views into lexical/regional objects under H-478. Graph-transfer overload selection does not itself allocate, promote, copy or move a regional object; any destination construction uses its explicitly established owner. Source/destination overlap, destination capacity failure and partially completed writes require explicit overload contracts. The notation alone promises neither rollback nor source immutability in the presence of other aliases.
+The operation can use admitted lexical or regional storage. A lookup grants no allocation authority. The current manager of the actual destination governs new allocations. Overlap must preserve the declared policy. The notation alone promises no rollback, and writes through other permitted aliases remain observable. [Failure and cleanup](../spec/Transfer.md#joint-initialization-and-failure)
 
 ### Root-policy dispatch and actual owner arguments
 
