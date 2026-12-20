@@ -1,9 +1,32 @@
 # Parser combinator lib support
 
-Research WIP · revision 16
+Research WIP · revision 17
 
 Can a grammar author put two productions with a shared prefix in either order without rewriting their bodies? The [pcl decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7868323643) puts backtracking at the choice. Megaparsec 9.8.3 supplies an independent implementation for comparison. Its API and its rules for commitment and error selection need not carry over. The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
+
+## One spelling in two places
+
+The [declaration reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/operator-declarations/Reader.cod#L166-L199) consumes the spelling between parentheses. Later the [expression reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/operator-declarations/Reader.cod#L133-L140) probes up to a byte limit without moving the cursor. If the declaration accepts `·+` and the probe only recognizes `·`, a grammar can learn a name that it cannot use. The [worked rule](../docs/IdiomaticCoD.md#read-a-spelling-before-its-trailing-space) and the probe therefore use the same predicate and decoding boundaries. The vocabulary decides whether the **whole** spelling is available.
+
+The [CoD default](../spec/Source.md#unicode-names-and-operator-characters) uses versioned Unicode properties. Unicode admits middle dot as an identifier continuation. Keeping that choice would silently change `a·b` from composition to one name. Conversely, treating every mathematical symbol as an operator would split names starting with `℘`. CoD preserves the existing middle dot and grammar markers, then gives name characters priority. Matching the original scalar sequence keeps byte offsets and lookup in agreement. A grammar wanting other characters can pass another function, for example to retain the workload's ASCII question mark as an extra operator character.
+
+```cod
+func formulaSymbol(r:Rune) -> bool {
+    return symbol(r) || r == ("?":Rune)
+}
+```
+
+Use [`token` and `lexeme`](../spec/libraries/Parser.md#rune-predicates-and-lexemes) for the consuming rule. A raw byte predicate cannot distinguish the two-byte middle dot from another character with the same first byte. The [existing decoder](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/booter/library/pcl/RuneInput.cod) supplies a Rune and a successor byte offset. A counted binary payload can continue to use byte operations.
+
+### Acceptance in the readers
+
+* Exercise a complete file under one `during`. Count setup, imports, rejection handling, the bounded probe and the rank callback along with the production. An [earlier shared view](https://github.com/e-wrks/cod-seed/tree/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/reader-adapters#sharing-the-whole-view) saved lines in one rule while increasing the second reader's total.
+* Keep the rank and spelling local until the closing delimiter succeeds. Preserve the missing rank and close diagnostics, a standalone `infixl` as a name, both associativities, and rollback of a learned operator on trailing junk. The grammar owns the table and the [checkpoint mark](../spec/libraries/Parser.md#transactional-parsing-state).
+* Check a declared and an undeclared `·+`. The [bounded caller](https://github.com/e-wrks/cod-seed/tree/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/authored-operators) needs the full span `[2,5)` in `1 ·+ 2` even if only `·` is available. A limit inside `·` cannot supply a partial match. Check an invalid byte at entry and after a valid prefix. Leave the following line available to recovery.
+* Check both the compiler and the library on `while变量`, `金额·税率`, `甲⊗+乙`, a combining continuation and a supplementary-plane start. Retain the manifest's ASCII cases, zero lengths and explicit byte limits. Its old lowercase initial predicate is a grammar choice available through the two-predicate form.
+
+These are [0.6.0 acceptance cases](https://github.com/e-wrks/cod-lang/issues/108). The [regular lexer at 5124c7f](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/booter/cod/syntax/Lexer.cod#L531-L535) still starts names with ASCII letters or underscore.
 
 ## Packaged production parser
 

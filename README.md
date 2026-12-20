@@ -10,7 +10,7 @@ Domains can develop their own [database solutions](docs/Glossary.md#dsds) and ag
 
 ## Specification and design
 
-- **Check a released contract.** Read the [v0.5.2 specification](https://github.com/e-wrks/cod-lang/blob/v0.5.2/spec/README.md) and its [release notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.5.2). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
+- **Check a released contract.** Read the [v0.6.0 specification](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/README.md) and its [release notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.6.0). The [release history](https://github.com/e-wrks/cod-lang/releases) links earlier versions.
 - **Follow current work.** The [working specification](spec/README.md) on `main` tracks ongoing changes and marks proposals explicitly. The [design index](design/README.md) explains the motivating cases, alternatives and open questions.
 - **Read and write CoD.** Start with [Idiomatic CoD](docs/IdiomaticCoD.md), the [syntax showcase](examples/syntax/showcase.cod) and the [glossary](docs/Glossary.md).
 

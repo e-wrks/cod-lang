@@ -27,6 +27,47 @@ The snapshot method has the signature `export func (const Diagnostic in P).snaps
 
 The manifest renderer’s direct selection of `expect` becomes selection of the child’s `Diagnostic` interpretation and a call to `issue.expect(kind, spelling)`. Allocation helpers `diagnostic_scratch` and `continuation_label` create a distinct object using an established owner. `merge_choice_failure` applies choice policy to the two branch errors. These are independently selected operations. In `pcl/Fixities.cod`, `unique_fixities` checks spellings and rows before a table is constructed and likewise remains free. Child visibility introduces no additional bare names in the root. [Direct manifest caller](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/workloads/level-3/transfer-manifest/RenderedBytes.cod)
 
+## Rune predicates and lexemes
+
+Select these free operations from `pcl/Parsing.cod`. Import `ByteSpan` and `during` from `pcl`. The three ordinary function values implement the [CoD name and operator character tests](../Source.md#unicode-names-and-operator-characters). `symbol` tests one Rune. It cannot decide whether an entire spelling names an available operation. The current vocabulary supplies that decision.
+
+```cod
+func initial(r:Rune) -> bool
+func following(r:Rune) -> bool
+func symbol(r:Rune) -> bool
+
+proc token(spelling:const String in T) -> void ∀[const owner T]
+proc token(accept:func(Rune) -> bool, label:const String in T)
+    -> val ByteSpan ∀[const owner T]
+proc token(head:func(Rune) -> bool, tail:func(Rune) -> bool, label:const String in T)
+    -> val ByteSpan ∀[const owner T]
+
+proc lexeme(spelling:const String in T) -> void ∀[const owner T]
+proc lexeme(accept:func(Rune) -> bool, label:const String in T)
+    -> val ByteSpan ∀[const owner T]
+proc lexeme(head:func(Rune) -> bool, tail:func(Rune) -> bool, label:const String in T)
+    -> val ByteSpan ∀[const owner T]
+```
+
+These procedures use the current `Parsing` context supplied by `during` and signal ordinary rejection through `Parsing::@reject`. A literal `token` matches the complete exact spelling at the cursor or rejects at entry. The empty literal succeeds without consuming input. A predicate `token` recognizes a **nonempty** run. Apply `head` to the first Rune and `tail` to each subsequent Rune until the first nonmember or the input bound. The one-predicate form uses `accept` for both. A test takes a Rune by value. Retain the first unaccepted input for the next parser. No leading space is skipped.
+
+Deliver a `ByteSpan` with `first` at entry and `past` immediately after the last accepted Rune. Both are zero-based byte offsets into the same source revision. Do not copy, normalize or re-encode the spelling. A span contains no source loan. If the first Rune is absent or fails the test, reject at entry with the supplied label and no consumption. Preserve the normal [choice, hint and recovery rules](#backtracking-at-choice). No token operation implies a cut.
+
+Each `lexeme` calls the corresponding `token` behavior and then `space()` on success. `space()` consumes zero or more ASCII spaces or horizontal tabs. It leaves the line break and any other input untouched. The delivered span excludes trailing space. The same rule applies to success on an empty literal. An enclosing loop still requires progress.
+
+| Existing operation in the same child | Default behavior |
+| --- | --- |
+| `identifier(destination, name)` | Recognize `lexeme(initial, following, name)` and write its span on success. Keep the destination unchanged on rejection. Keyword classification belongs to the grammar. |
+| `keyword(word)` | Require an exact literal and no following identifier character at its end. Check that boundary by Rune before advancing. On success skip trailing horizontal space. On failure reject at entry. Thus `keyword("while")` cannot consume the prefix of `while变量`. |
+
+### Bounded input
+
+The free `read_rune(source, first, limit)` in `pcl` borrows `SourceBytes` and requires `first <= limit <= source.size`. It performs no cursor update. Its `RuneRead` result is `AtEnd` for an empty range, `InvalidUtf8` for an ill-formed or truncated first scalar and `Decoded { value:Rune, past:UInt64 }` otherwise. The exclusive `past` never exceeds `limit`. U+0000 is a scalar. Do not synthesize U+FFFD, join fragments across the limit or pass an invalid sequence to a predicate.
+
+Use this same decoding rule in a predicate scan. Malformed input at entry rejects there and remains available to recovery. After a nonempty valid prefix, leave the malformed sequence at the next cursor. A CoD source reader must diagnose it there. A malformed Rune after an exact keyword leaves the keyword complete and the malformed bytes untouched. For a bounded expression probe stop at the given exclusive bound and leave the session unchanged. A probe and a consuming rule using the same input, bound and predicates agree on the matched bytes. Byte-oriented operations such as `take_byte_run` and explicitly sized payload reads keep their byte contracts.
+
+[Operator grammar example](../../docs/IdiomaticCoD.md#read-a-spelling-before-its-trailing-space) · [Scope and migration](../../design/ParserCombinatorLibSupport.md#one-spelling-in-two-places)
+
 ## Backtracking at choice
 
 In the parser interpretation of `p <|> q`, try p first. If p rejects ordinarily, try q from the entry checkpoint, even when p consumed input. Apply the same rule to each arm of `ordered_choice` and `choice_of_three`. The library owns the checkpoint. A grammar can reorder the arms without moving a rewind into the new first arm.
