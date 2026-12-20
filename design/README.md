@@ -10,7 +10,7 @@ The [CoD manifesto](Manifesto.md) makes the case for a traceable path from busin
 
 **Count the author's work.** A [structural relay](https://github.com/e-wrks/cod-lang/blob/dbabedfa4fc0408668c0f6316dc3a81edd1cbfa4/design/ActionReceiverConstraints.md#forwarding-the-invocation-contract) can state its parameter kinds in one declaration. Both calls in `keep(keep(parse))` still infer their actual contracts. Omitting the kind annotations saves part of that declaration. Repeating the application's types at every use would impose a different cost and warrant review.
 
-**Check every branch under one public promise.** Consider a parser that compares two trees only when they share an owner. Under the [virtual owner proposal](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner), it has received two live loans, a and b, with fixed owners A and B. The author can write the [comparison](ParameterUnification.md#when-an-owner-name-is-already-in-scope) directly.
+**Check every branch under one public promise.** Consider a parser that compares two trees only when they share an owner. Under the [owner identity rules](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner), it has received two live loans, a and b, with fixed owners A and B. The author can write the [comparison](ParameterUnification.md#when-an-owner-name-is-already-in-scope) directly.
 
 ```cod
 if (A is not B) return false

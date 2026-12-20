@@ -165,7 +165,7 @@ A move of O preserves the captured edges. No graph copy, implicit call or promot
 
 ### An ordinary residual receiver
 
-The by-value head and result below use the proposed [formal parameter pack](../Calls.md#formal-parameter-packs) syntax. Both factories select the same ordinary member type. Its `rest` parameters belong to the later invocation.
+The by-value head and result below use the [formal parameter pack](../Calls.md#formal-parameter-packs) syntax. Both factories select the same ordinary member type. Its `rest` parameters belong to the later invocation.
 
 ```cod
 data BoundValue[I, R..., A, X, F, owner O] {

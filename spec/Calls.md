@@ -331,7 +331,7 @@ Declare one or more sets before `proc` or `func`. The optional `∃` marks the e
 | --- | --- |
 | `[owner set S] proc …`, `∃[owner set S] func …` | Declare S for the operation. Either callable kind permits either spelling of the prefix. |
 | `∃[owner set S, owner set U] proc …` | Collect S and U independently. |
-| `within (X,Y)` | Bound an owner by a nonempty list of established owners. |
+| `within (X,Y)` | Use the [explicit result bound](ResultsAndCleanup.md#declaring-the-result). No set parameter is required. |
 | `within S` | An input reader contributes its whole published bound to S. A result using S promises membership in the collected set. |
 | `within (S \| U)` | Use the union of the established bounds. |
 
