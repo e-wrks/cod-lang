@@ -115,19 +115,19 @@ This candidate comparison does not merge the published identities or edit any so
 
 A public named OO member family travels with the owning type view through `export`, `import` and `using`. A free method family has its own selection. An extension must identify the exact family and have extension authority for it, including the nominal receiver where applicable. Importing the `Sub` type for extension carries its public `Sub.score` family. An override identifies that member on `Sub`. An unrelated free `score` requires its own import and its own explicit extension. Selecting `Sub` through `using` permits ordinary member calls and preserves the source interpretation. Across either kind of family, enforce the published [checked-exception ceiling](ExceptionControl.md#checked-exception-ceiling-of-a-method-family).
 
-Two local definitions of the same signature are an error. A `using` selection or a re-export preserves the selected interpretation. Combining independent sibling replacements that claim the same signature reports a conflict in either import order. Reaching the same definition with the same interpretation through two aliases follows the ordinary identity rule.
+Two local definitions of the same signature in one family are an error. Identical signatures in independent families are valid. A `using` selection or a re-export preserves the selected interpretation. Combining independent sibling replacements that claim the same signature reports a conflict in either import order. Reaching the same definition with the same interpretation through two aliases follows the ordinary identity rule.
 
 Future diagnostics issue a **warning** when a cross-module imported method override contains no bound delegation to its predecessor. The author can opt in to **info** severity for this diagnostic. Full replacement is legal. A delegation in one branch suffices, including when a particular invocation takes another branch. This diagnostic applies only to an imported same-signature override. Adding an overload or specializing a child receiver carries no obligation to delegate.
 
 Export means **make an identity importable under a public alias** (H-247). For a symbol-identified callable it publishes the entire method set available in that module (H-374); no per-method private subset is hidden inside the published family. The complete family can have zero methods, including when a procedure symbol has only its declared procedure type. View compatibility constrains usable calls, not publication privacy. Public aliases are a separate mapping from local lookup names. An ordinary `export name;` publishes the identity selected by that local name. `export from "source.cod" name [as public_name];` instead publishes the explicitly selected upstream object without creating an own local alias or extension target; a private local namesake remains private. `export import` publishes the identities selected by the import, including public member families carried by a selected type. A competing local name does not retarget that publication. Two public aliases may expose the same identity; a single public alias cannot denote two conflicting identities. Selection-as followed by export can publish that local alias; export from also permits an independently chosen public alias.
 
-The compiler represents this distinction directly:
+The [declaration identity rules](../spec/Modules.md#declaration-identities) require the following information.
 
 | Information | Authoritative record and access |
 | --- | --- |
-| Callable information | Receiver-owned identity records contain methods and origins. Explicit callable aliases and named dotted calls resolve to those records. A virtual union refers to its member identities in the receiver. |
-| Type information | Definitions have compiler identities; local type names resolve to identity-bearing types. Selected conformance belongs to the receiving world. |
-| Symbols | Local aliases resolve to symbol IDs; declared types belong to those IDs. Pending source selectors are scanning state, not runtime bindings. |
+| Callable information | Each method family has a UUID. Its record in the receiving world retains the visible definitions and their origins. A virtual union refers to its member identities. |
+| Type information | Local names resolve to the defining type UUID. Selected conformance belongs to the receiving world. |
+| Symbols | Aliases resolve to the defining symbol UUID. The declaration fixes the type. An installation supplies the active binding. |
 | Globals | Values are indexed by declaration identity; local aliases point to them. |
 | Publication | Public alias maps to a typed identity: symbol, type, callable or global. Consumers resolve that identity directly instead of looking up the exporter’s local spelling again. |
 
@@ -200,6 +200,56 @@ For an extension test, select the adapter with `import "./text_order.cod" CrossC
 
 Flat selection remains useful when a client wants only the direct operation. Generating a free `writeUtf8(out,piece)` wrapper would change the candidate set for clients with their own helper. The grouped selection preserves that helper, the explicit receiver and both overloads. The grouped form needs no change to the bundled libraries.
 
+### Carrying declaration identities
+
+A client selects the same type and rate directly and through a façade. A second feed happens to use identical declarations.
+
+```cod
+# prices.cod
+export type Price =: UInt64;
+export val symbol @rate:UInt64;
+```
+
+```cod
+# desk.cod
+using "./prices.cod" { Price as Quote, var @rate as @desk };
+export Quote;
+export var @desk;
+```
+
+```cod
+# client.cod
+using "./prices.cod" { Price, var @rate };
+using "./desk.cod" { Quote as Offer, var @desk as @offer };
+using "./other.cod" { Price as Fee, var @rate as @fee };
+using symbol "std:io" @print;
+
+func price(x:Price) -> Price { return x }
+
+proc test() -> void {
+    effect @rate <- 3:UInt64
+    effect @fee <- 7:UInt64
+    val quoted <- 11:Offer
+    assert price(quoted) == quoted
+    behave @print(@offer);
+    {{
+        effect @offer <- 5:UInt64
+        behave @print(@rate)
+        behave @print(@fee)
+    }};
+    behave @print(@rate)
+}
+test();
+```
+
+Take other.cod to contain its own copy of the two declarations. The client can pass an Offer to a Price formal directly. Changing only `11:Offer` to `11:Fee` must fail at `price(quoted)` because Fee is another nominal brand. With `@rate` installed as 3 and `@fee` as 7, reading `@offer` gives 3. Shadowing `@offer` with 5 makes `@rate` read 5 in that scope and 3 afterwards. The other feed stays at 7. Expect `3 5 7 3` both here and if the second selection reads `using "./prices.cod" { Price as Offer, var @rate as @offer };` directly. Neither copying declaration text nor repeating an access path changes these results.
+
+Use the [defining UUID](../spec/Modules.md#declaration-identities) for each identity. Resolving the three selections above must produce two type identities and two symbol identities. A key made from public spellings splits Price from Offer and can merge the two original Price declarations. Assigning a fresh UUID on each import also splits one origin. Retain the identity with the definition and carry it through interface records. Preserve the spelling and origin for diagnostics alongside it.
+
+A compiler can intern UUIDs once and use compact references for local lookups. Both sides of an interface must agree on the origin independently of traversal order, aliases and checkout paths. Repeated bootstrap builds must reproduce their outputs. The bundled [UUID value](../spec/libraries/UUID.md) provides equality, hashing and text conversion. Calling `uuid4()` while reading every module would give successive builds unrelated IDs. The compiler must establish and reconcile the defining IDs independently of the public random generator. A program author need not write a UUID. Neither the UUID nor a table index needs to travel in every value, call or TLS slot. A [DBMR compatibility agreement](../spec/Regions.md#migrating-a-dbmr-between-stable-branches) has its own purpose.
+
+The compiler also needs an ordinary value for comparing and indexing these IDs. The [bundled `uuid` module](../spec/libraries/UUID.md) supplies a nominal bits product with two words. This works with ordinary bits transfer, [hash collections](../spec/libraries/Collections.md#selecting-key-operations) and the existing text writer. It needs no special literal or arithmetic conversion. Only public random generation needs a host source. A fresh request ID is a good use of `uuid4()`. Resolving a second path to a declared symbol must recover the existing ID instead.
+
 ### Two orders for the same parcels
 
 **Follow-up to [#84](https://github.com/e-wrks/cod-lang/issues/84).** A depot sends heavy parcels down one line and bulky parcels down another. The same parcel can come first on one line and last on the other. Both policies naturally call their operation `cmp`. Start with [distinct operation families](../spec/Calls.md#knowhow-operation-identity-and-calls) even when the supplier declares both in the same module.
@@ -221,6 +271,8 @@ export knowhow ByVolume[T] {
 }
 ```
 
+Stop after checking these declarations. There are two knowhow heads and two operation families. Each family already has its own UUID. No client has selected a bare `cmp`. A module-wide duplicate check on the spelling here would reject a valid program. [Verification correction in #84](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7893400240)
+
 Give the two heads ordinary implementations on Parcel in this same module. Compare mass in the first and volume in the second. For a of mass 12 and volume 3, and b of mass 8 and volume 5, use these clients in turn.
 
 ```cod
@@ -240,7 +292,7 @@ val heavy <- compareWeight(a,b)
 val bulky <- compareVolume(a,b)
 ```
 
-Expect `GT` then `LT` under either declaration order. Exchange the operands for `LT` then `GT`. Now add an independent free `cmp` returning `EQ` in the client. Only the free call should give `EQ`. Opening both operation names without aliases fails at the conflicting selection, even before a call. Requesting just the heads preserves both qualified calls. A same-spelled free method or a handler installed by the caller cannot settle that conflict.
+Expect `GT` then `LT` under either declaration order. Both clients use the same two family UUIDs. A generic helper that resolved `cmp` through ByWeight still compares mass when its caller uses `cmp` for volume. Substitution preserves the resolved operation and its selected evidence. Exchange the operands for `LT` then `GT`. Now add an independent free `cmp` returning `EQ` in the client. Only the free call should give `EQ`. Opening both operation names without aliases fails at the conflicting selection, even before a call. Requesting just the heads preserves both qualified calls. A same-spelled free method or a handler installed by the caller cannot settle that conflict.
 
 Now add a third head in the supplier.
 

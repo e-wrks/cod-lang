@@ -57,6 +57,8 @@ Ordinary `func` and `proc` families supply no implicit receiver. A family with s
 
 <a id="proposed-receiver-constraints-on-callable-views"></a>
 
+<a id="proposed-capability-contracts-for-actions"></a>
+
 ### Capability contracts for actions
 
 A callable may still state its incoming requirements with `from F`. An effect list alone supplies neither a nominal cap nor the evidence needed by [bind and choice](libraries/Monad.md#capabilities-for-composition).
@@ -416,7 +418,7 @@ Synchronous direct access designates the live lexical slots of the particular su
 
 ## Symbol declarations and installations
 
-A symbolic name identifies a declaration across aliases and re-exports. Caller, handler and the active TLS binding share that canonical identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler, an installed function and an installed here body.
+Resolve a symbolic name to its [defining UUID](Modules.md#declaration-identities). Aliases, re-exports and inclusions of that symbol preserve it. Independently declared symbols with the same spelling and type remain distinct. Caller, handler and the active TLS binding refer to the same symbol identity. A scope restores the previous installation on every exit. Operations in a procedure context distinguish the lexical family, its active handler, an installed function and an installed here body.
 
 The [transfer session](Transfer.md#transfer-session) is a compiler-supplied dynamic binding during participating `(<-)` operations. Account for its use in helpers under the same incoming-requirement rules. Only the supplying transfer boundary discharges that requirement. [Intrinsic identity](BuiltinModules.md#transfer-session-access)
 
@@ -646,7 +648,7 @@ Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only t
 
 ## Knowhow constraints and operation families
 
-A newly declared operation takes its family identity from its declaring head. A [method selector](Modules.md#selecting-method-families) can bind that family under a short name such as `cross_cmp`. The same rule applies to operators such as [`Monad::(>>=)` and `Alternative::(<|>)`](libraries/Monad.md#capabilities-for-composition).
+A new operation in a knowhow introduces a [method family](Modules.md#visibility-and-family-identity) scoped to its declaring head. A [method selector](Modules.md#selecting-method-families) can bind that family under a short name such as `cross_cmp`. The same rule applies to operators such as [`Monad::(>>=)` and `Alternative::(<|>)`](libraries/Monad.md#capabilities-for-composition).
 
 A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares required operation families by signature or refers to existing ones by `using`. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
@@ -664,7 +666,9 @@ The type parameters in `Head[A, B]` illustrate the ordinary case. A [cap binder]
 
 ### Knowhow operation identity and calls
 
-A fresh operation belongs to the canonical declaring head and operation name. Overloads of that name within one head share a family. Different heads introduce distinct families even with identical signatures in one module. An application such as `ByWeight[Parcel]` specifies the demand on the family. Neither application nor specialization creates another family. Preserve the defining identity through head aliases, operation aliases and re-exports.
+Register a fresh operation in its declaring head, with its own [family UUID](Modules.md#declaration-identities). Overloads of that operation in the head share the family. The head can declare several independent operations. Two heads in one module may each declare `cmp` with identical signatures. `ByWeight::cmp` and `ByVolume::cmp` have distinct identities from declaration, even when private or unused. Only a [reference to an existing operation](#sharing-an-operation-by-using) shares that family across heads.
+
+Keep the resolved family and the applicable evidence through generic substitution and inlining. A short name bound in a caller cannot redirect a resolved call in a helper. An application such as `ByWeight[Parcel]` specifies the demand on the family. Neither application nor specialization creates another family. Preserve the defining identity through head aliases, operation aliases and re-exports.
 
 * `ByWeight::cmp(a,b)` selects the visible operation through the head. Infer the applicable head arguments and method arguments from the call and available constraints under the ordinary rules. Keep an unresolved demand visible. Qualification supplies no evidence. It cannot fall through to a free homonym.
 * `cmp(a,b)` and `compareWeight(a,b)` use the family bound to that name by declaration or [selection](Modules.md#selecting-method-families). An alias of a qualified operation selects that same family. Resolve the name before considering overloads. Requiring both `ByWeight[T]` and `ByVolume[T]` cannot choose between two short bindings of `cmp`.

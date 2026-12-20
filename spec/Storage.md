@@ -4,6 +4,8 @@
 
 A bits value can supply an independent value by bits transfer. A nominal type can distinguish values with the same underlying representation. A family such as `deque[T]` has concrete member types such as `deque[UInt64]`. Each object constructed with that type is an instance. For a mode-aware family the element mode also contributes to member identity. The declared parameter order and defaults determine the member reached through a type application. [Type families and member types](#type-family-specializations-and-callable-kind) · [Numeric domains](#units-and-nominal-scalar-domains)
 
+A nominal type carries its [defining UUID](Modules.md#declaration-identities). A transparent synonym and a renamed selection retain it. A [brand](#nominal-and-opaque-brands) introduces its own identity. For a member type, the family UUID and the ordered canonical arguments, including any element modes, determine which member identity to use. Repeated applications through different aliases agree.
+
 For `enum E:B`, the declared members are values of E with integer backing B. A member supplies its code in a by-value B context. Converting an integer to E requires exact membership. In an expression, resolve an ordinary lexical binding first. If there is none, a single independently established expected enum type can supply the member, including in a return or the result arm of a `case`. An ambiguous ordinary lookup is an error. The expected result type and the subject type of a case have independent roles. [Expected enum members](Source.md#expected-enum-members)
 
 ### Type family specializations and callable kind

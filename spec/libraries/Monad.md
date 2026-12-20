@@ -27,6 +27,8 @@ Both Boolean operands are prepared once in written order. A departure from p byp
 
 At construction, prepare written operands once in source order. Thus `g · f` prepares g before f, although a later invocation calls f first. Respect each stage’s declared input and result mode, checked departures and incoming symbols. Preserve checked ceilings and incoming requirements independently. A quote failure bypasses booking, filing and mapping downstream of that failure. A successful report uses the bindings active at invocation. [Composition](#function-and-procedure-layouts-of-composition) · [Typed action fields and bind](../Calls.md#callable-selection-and-storage)
 
+<a id="proposed-capabilities-for-composition"></a>
+
 ## Capabilities for composition
 
 The [cap](../Calls.md#capability-contracts-for-actions) establishes the public ceiling on incoming symbols. The selected implementation establishes how an operation composes its operands. The following declarations specify the two public heads. A call without a common established cap or a unique implementation fails at the operation, even if the result is unused. Preserve the written operator and report the defining head and the missing or conflicting evidence.
@@ -103,6 +105,8 @@ Preserve the mode of each [prepared argument](../../design/ActionReceiverConstra
 This determines the common result of the existing operation. There is no additional call slot or overload preference. The [result binder](../ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) opens on each success. A single successful loan cannot narrow the bound for later calls. Check any equality promised across multiple result components separately. [Choice over three readers](../../design/ParameterUnification.md#union-at-choice)
 
 In pcl, use [ordinary result forwarding](../ResultsAndCleanup.md#lexical-record-results) through a library-owned [synchronous exit](../Calls.md#bottom-returning-here-symbols) for `@reject`. Keep the chosen result pending until required processing and cleanup succeed. A rejected branch publishes nothing. If both reject, propagate the combined rejection without fabricating an A. A checked exception propagates without retry. Never require storage of a lexical result in a regional receiver.
+
+<a id="choice-and-sequencing-in-the-trial"></a>
 
 ### Parser choice and sequencing
 
