@@ -2,9 +2,13 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## Changes since v0.5.2
+## Changes in v0.6.0
 
-**Product and graph transfer.** [Ordinary field transfers](Transfer.md#ordinary-fields) compose checked component operations. A [`transfer` declaration](Source.md#transfer-declarations) authorizes graph mapping on selected edges. A [transfer session](Transfer.md#transfer-session) preserves correspondence through shared children and required-reference cycles. This change is in the working specification for 0.6.0. The [released v0.5.2 text](https://github.com/e-wrks/cod-lang/blob/v0.5.2/spec/Storage.md#payload-transfer-and-place-selection) already permits pure bits transfer.
+**Product and graph transfer.** [Ordinary field transfers](Transfer.md#ordinary-fields) compose checked component operations. A [`transfer` declaration](Source.md#transfer-declarations) authorizes graph mapping on selected edges. A [transfer session](Transfer.md#transfer-session) preserves correspondence through shared children and required-reference cycles. [Intrinsic transfer](Transfer.md#intrinsic-transfer) copies the bits payload and adapts references and pointers without calling a ctor. The [v0.5.2 text](https://github.com/e-wrks/cod-lang/blob/v0.5.2/spec/Storage.md#payload-transfer-and-place-selection) already permits pure bits transfer.
+
+**Unicode names and operators.** The [source rules](Source.md#unicode-names-and-operator-characters) and [pcl predicates](libraries/Parser.md#rune-predicates-and-lexemes) use Unicode 18.0.0 across all planes. `金额·税率` has two names and a composition operator. `while变量` is one name. Matching preserves the original spelling and byte offsets.
+
+**Grammar authoring.** Use `lexeme(symbol, "operator")` or `lexeme(initial, following, "name")` to receive a `ByteSpan` before trailing horizontal space. Use `token` to leave that space for the next rule. Grammars can supply their own Rune predicates and retain byte operations for sized payloads. [Worked example](../docs/IdiomaticCoD.md#read-a-spelling-before-its-trailing-space)
 
 ## Changes in v0.5.2
 
@@ -26,7 +30,7 @@ Use the specification to look up a source form, public name, signature, result o
 
 | Chapter | What to look up |
 | --- | --- |
-| [Reading CoD source](Source.md) | Delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
+| [Reading CoD source](Source.md) | [Unicode names and operators](Source.md#unicode-names-and-operator-characters), delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
 | [Product and graph transfer](Transfer.md) | Ordinary fields, mapped edges, identity, joint initialization, manager selection and failure. |
 | [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [Rune scalar values](Storage.md#rune-scalar-values), [nominal and opaque brands](Storage.md#nominal-and-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
@@ -52,7 +56,7 @@ Use the specification to look up a source form, public name, signature, result o
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules), including [Hashable](libraries/Collections.md#hashable-keys) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |
 | `containers/maybe` | [Tagged optional values](libraries/Collections.md#public-modules) |
-| `pcl` | [Parser operations and public receiver members](libraries/Parser.md) and [transactional parsing state](libraries/Parser.md#transactional-parsing-state) |
+| `pcl` | [Rune predicates and lexemes](libraries/Parser.md#rune-predicates-and-lexemes), [parser operations and public receiver members](libraries/Parser.md) and [transactional parsing state](libraries/Parser.md#transactional-parsing-state) |
 | `os/path` | [Path types and component alternatives](libraries/Paths.md#path-and-component-types), [operations](libraries/Paths.md#operations) and [root traversal modes](libraries/Paths.md#root-traversal) |
 
 A rule in these chapters describes the observable behavior of a conforming program. Compiler coverage is a separate question. A compiler supporting a subset must preserve the specified behavior of programs it accepts and diagnose unsupported forms. An explicitly open question remains open at publication. Subsequent changes to this specification follow the [design issue, PR and release process](../AGENTS.md#design-issues-pull-requests-and-releases).

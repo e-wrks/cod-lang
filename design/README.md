@@ -94,6 +94,6 @@ The reference covers [synchronous iteration](../spec/Iteration.md), [collections
 - [Ranged for-loops and synchronous generators](RangedForAndGenerators.md)
 - [Container interfaces and collection implementations](CollectionsAndBuiltinContainers.md)
 - [Producers and Transformers for Nondeterministic Comprehensions](ProducersAndTransformers.md)
-- [Parser combinator lib support](ParserCombinatorLibSupport.md)
+- [Parser combinator lib support](ParserCombinatorLibSupport.md) · [Unicode spelling in declarations and expression probes](ParserCombinatorLibSupport.md#one-spelling-in-two-places)
 
 For source formatting, see the [idiomatics guideline](../docs/IdiomaticsGuideline.md).
