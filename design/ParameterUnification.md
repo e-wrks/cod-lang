@@ -150,7 +150,7 @@ The [installed checked booter](https://github.com/e-wrks/cod-seed/commit/1259b0c
 
 ## A reader with fresh owners
 
-In the proposed signatures below, `Parsing` is a [declared cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters) with the permitted incoming symbols for the reader. The assertion `with Parsing` introduces no parameter and supplies no operation by itself. A reader's cap, its receiver owner and the owner of each delivered tree are independent. Earlier executable inputs retain their historical declarations.
+In the signatures below, `Parsing` is a [declared cap](../spec/Calls.md#cap-declarations-and-parameters) with the permitted incoming symbols for the reader. The assertion `with Parsing` introduces no parameter and supplies no operation by itself. A reader's cap, its receiver owner and the owner of each delivered tree are independent. Earlier executable inputs retain their historical declarations.
 
 In the [private reader](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Forward.cod) the bound receiver lives in g before either parsing session exists.
 
@@ -336,7 +336,7 @@ At this explicit result boundary, the producer supplies the single owner require
 
 ## Carrying an owner set through a reader
 
-**[Owner set proposal](../spec/Calls.md#owner-set-parameters).** A niladic reader delivers the tree itself. The wrapper knows the owner B of the input bytes and needs the reader's whole bound to describe the root in its result.
+A niladic reader delivers the tree itself. Its [owner set](../spec/Calls.md#owner-set-parameters) describes every possible tree owner. The wrapper knows the owner B of the input bytes and needs the reader's whole bound to describe the root in its result.
 
 Use a Tree with first and past offsets and the [four-component Parsed view](ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call). Assume the parser boundary is installed for these bytes. These examples combine [owner sets](../spec/Calls.md#owner-set-parameters) with the [action contracts](../spec/Calls.md#capability-contracts-for-actions). They omit checked departures.
 
@@ -427,7 +427,7 @@ Each split disproves one implication. Adding a fully independent method leaves t
 
 ### Union at choice
 
-For the [Alternative comparison](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/libraries/Monad.md#choice-and-sequencing-in-the-trial), try one owner set for both readonly producers. Read the signature as a requirement inside `Alternative[cap M]`. The enclosing head binds M. The method still has just T and G as explicit slots. Keep the receiver owner G fixed when constructing the composite.
+For [choice between two readonly loans](../spec/libraries/Monad.md#invocation-contracts-under-composition), both readers contribute to one set. To see how collection works, isolate that case in the signature below. Assume M is already bound and neither reader has checked departures. The example uses labels lhs and rhs and just T and G as explicit slots. The [bundled declaration](../spec/libraries/Monad.md#capabilities-for-composition) keeps its public labels, result parameter and checked departures. Both forms keep the receiver owner G fixed at construction.
 
 ```cod
 ∃[owner set S] proc (<|>)(
@@ -447,7 +447,7 @@ If both readers guarantee X, the union proves that every successful result belon
 
 **Why before proc?** The [first declaration](https://github.com/e-wrks/cod-lang/blob/3a82fb4e0fef8641d431d3c0aee4682e9ab16b27/spec/Calls.md#owner-set-parameters) gave S a public argument slot. A prefix on one input would privilege that operand. The [outer result qualifier](https://github.com/e-wrks/cod-lang/blob/4546ec1208f06a7b7b12dc7d12943982dd811b7e/spec/Calls.md#owner-set-parameters) required S to scope backwards into the inputs. With `[owner set S] proc`, the declaration precedes every use. The [planned formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the optional ∃. The [actual owner binders](../spec/ResultsAndCleanup.md#declaring-the-result) retain their result-only scope.
 
-| Independent call | Proposed check |
+| Call against the isolated signature | Required check |
 | --- | --- |
 | `(<\|>)(a, ab) where [Tree, g]` | Supply T and G. Collect X and Y in S. |
 | `(<\|>)(ab -> rhs, a -> lhs) where [g -> G]` | The same formal mapping gives the same bounds. |
@@ -616,4 +616,4 @@ In [SharedOwner](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level
 
 ## Verification
 
-Check storage, repeated invocation with different actuals and public requirements with reordered private binders. A single call with coincident owners cannot establish a general promise. Report a failure with the smallest ordinary caller that demonstrates it in the [implementation record](https://github.com/e-wrks/cod-lang/issues/77). The [constraint specificity proposal](https://github.com/e-wrks/cod-lang/pull/74) has a separate review.
+Check storage, repeated invocation with different actuals and public requirements with reordered private binders. A single call with coincident owners cannot establish a general promise. Report a failure with the smallest ordinary caller that demonstrates it in the [implementation record](https://github.com/e-wrks/cod-lang/issues/77). The [independent question about knowhow specificity](https://github.com/e-wrks/cod-lang/issues/73) stays deferred.

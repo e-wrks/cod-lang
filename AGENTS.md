@@ -24,6 +24,11 @@ delivery, tool changes and working-paper revisions. The
   rule or project principle, or track an obstacle that could change an agreed
   outcome. Reuse a matching issue in the owning repository. Get the human
   user's confirmation before creating any new issue.
+- Human confirmation adopts a design within the confirmed scope. Record the
+  decision in the issue and update the governing specification through a PR.
+  Reserve proposal labels for unresolved alternatives. Track compiler coverage,
+  verification and the release that publishes the rule separately. A gap in
+  implementation does not reopen the design.
 - Keep the issue current as the discussion develops. Record what prompted it,
   the relevant contract, a concrete case with expected and observed behavior
   where available, the alternatives and their consequences, and remaining

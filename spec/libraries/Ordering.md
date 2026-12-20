@@ -26,13 +26,13 @@ default export knowhow CrossEq[A,B] {
 }
 ```
 
-The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The selected names `cmp`, `cross_cmp` and `cross_eq` denote `Comparable::cmp`, `CrossComparable::cross_cmp` and `CrossEq::cross_eq` respectively under the [operation identity proposal](../Calls.md#knowhow-operation-identity-and-calls). The [relations below](#relations-between-the-four-heads) determine which operation supplies a call when the operand types coincide.
+The default entries above are public. Each bodyless signature admits compatible function and procedure implementations. A client receiving `Ordering` can branch on its three members. The selected names `cmp`, `cross_cmp` and `cross_eq` denote `Comparable::cmp`, `CrossComparable::cross_cmp` and `CrossEq::cross_eq` respectively under the [operation identity rules](../Calls.md#knowhow-operation-identity-and-calls). The [relations below](#relations-between-the-four-heads) determine which operation supplies a call when the operand types coincide.
 
 ## Same-type equality
 
 `cod/operators` publishes the standard `Eq` head and its operation. The requirement uses the existing `(==)` family and fixity. Selecting `ordering` alone introduces no `Eq` name.
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** [Share the existing family and require a same-type comparison](../Calls.md#required-overloads-of-a-shared-family) in one declaration. Omitting `using` would declare an independent `Eq::(==)` family. A fixity declaration alone cannot establish the sharing.
+[Share the existing family and require a same-type comparison](../Calls.md#required-overloads-of-a-shared-family) in one declaration. Omitting `using` would declare an independent `Eq::(==)` family. A fixity declaration alone cannot establish the sharing.
 
 ```cod
 infix left 1200 (==)

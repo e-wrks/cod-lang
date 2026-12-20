@@ -1,6 +1,6 @@
 # Idiomatics guideline
 
-Guideline revision: 14 · Updated: 2026-12-19
+Guideline revision: 15 · Updated: 2026-12-20
 
 
 ## Purpose and reader
@@ -209,7 +209,7 @@ decision concerns CoD source and does not impose a line-width gate on Markdown p
 
 ### Formatting owner set declarations
 
-**Proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** For an [owner set declaration](../spec/Calls.md#owner-set-parameters) before `proc` or `func`, the planned `ffe` emits one `∃` immediately before the opening bracket. For example, both `[owner set S] proc parse` and `∃[owner set S] proc parse` format as `∃[owner set S] proc parse`. With two sets, emit `∃[owner set S, owner set U]` once.
+For an [owner set declaration](../spec/Calls.md#owner-set-parameters) before `proc` or `func`, the planned `ffe` emits one `∃` immediately before the opening bracket. For example, both `[owner set S] proc parse` and `∃[owner set S] proc parse` format as `∃[owner set S] proc parse`. With two sets, emit `∃[owner set S, owner set U]` once.
 
 Use the parsed declaration to identify the bracket. Leave result binders, `action[…]`, `where […]`, indexed reads, comments and literal text alone. Preserve any comment between the marker and bracket. Check both input spellings for the same bindings on reparse and identical output on a second formatting pass.
 
@@ -234,7 +234,7 @@ write `using func` or `using proc` followed by the name and signature. Keep any 
 prefix first, as in [`export using proc (==)`](../spec/libraries/Ordering.md#same-type-equality).
 List the signatures a generic consumer needs. Other visible overloads stay callable.
 
-In the [method selector proposal](../spec/Modules.md#selecting-method-families), group a
+Use a [method selector](../spec/Modules.md#selecting-method-families) to group a
 method with its declaring type or head when the client depends on that relationship.
 For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
 visible in one selection. Keep a flat `using "./text_order.cod" cross_cmp` for a client
@@ -276,7 +276,7 @@ Use a [written contract](../spec/Calls.md#asserting-and-forwarding-a-cap) such a
 
 ### Formatting an argument contract
 
-**Proposal for [action parameters](../spec/Source.md#view-and-argument-contract-binders).** The planned `ffe` writes a single `∃` immediately before the opening bracket of a parameter qualification. Format both input spellings below as the second line.
+For [action parameters](../spec/Source.md#view-and-argument-contract-binders), the planned `ffe` writes a single `∃` immediately before the opening bracket of a parameter qualification. Format both input spellings below as the second line.
 
 ```cod
 [arg P, A -> P] action k:[P -> B] with M in G

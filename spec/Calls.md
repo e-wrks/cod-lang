@@ -311,11 +311,11 @@ The binder determines the reading of `rest:R...`. When the generic declaration b
 
 ## Owner set parameters
 
-**Working proposal under [#77](https://github.com/e-wrks/cod-lang/issues/77).** A parser can preserve a reader's possible tree owners when adding source bytes and offsets to the result. Choice can combine the bounds of two readers and return an action for later use. Both operations need a name for a finite, nonempty [owner set](../docs/Glossary.md#owner-set-parameter). [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
+A parser can preserve a reader's possible tree owners when adding source bytes and offsets to the result. Choice can combine the bounds of two readers and return an action for later use. Both operations need a name for a finite, nonempty [owner set](../docs/Glossary.md#owner-set-parameter). [Reader and choice examples](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader)
 
 ### Forms and matching
 
-In the following reader, `with Parsing` asserts an existing [cap](https://github.com/e-wrks/cod-lang/blob/4d66362117c28760f29685544f34bcd9c045976e/spec/Calls.md#cap-declarations-and-parameters). It introduces no owner or call slot.
+In the following reader, `with Parsing` asserts an existing [cap](#cap-declarations-and-parameters). It introduces no owner or call slot.
 
 Declare one or more sets before `proc` or `func`. The optional `∃` marks the existential qualification of the operation. Both spellings have the same meaning. [Source forms and formatting](Source.md#delimiters-and-literals)
 
@@ -327,7 +327,7 @@ Declare one or more sets before `proc` or `func`. The optional `∃` marks the e
     ∀[const owner B, const owner G]
 ```
 
-| Form | Meaning in the proposal |
+| Form | Meaning |
 | --- | --- |
 | `[owner set S] proc …`, `∃[owner set S] func …` | Declare S for the operation. Either callable kind permits either spelling of the prefix. |
 | `∃[owner set S, owner set U] proc …` | Collect S and U independently. |
@@ -502,7 +502,7 @@ Resolve the operation in the call’s selected module interpretation. The writte
 
 ### Named instance dispatch
 
-Under the [method selector proposal](Modules.md#selecting-method-families), selecting `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same dispatch and access checks as when selecting the type alone.
+[Selecting](Modules.md#selecting-method-families) `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same dispatch and access checks as when selecting the type alone.
 
 For an ordinary `x.m(args)` through an abstract type A, check the operation promised by A and the receiver's [nominal conformance](Storage.md#nominal-declarations-and-construction). Keep the [identity of each requirement](Modules.md#visibility-and-family-identity). A bodyless declaration imposes an obligation and supplies no executable candidate.
 
@@ -622,7 +622,7 @@ Every `effect` installation expression yields void. The [`effect return` stateme
 
 A positional argument fills the next declaration slot. An in-position `value -> name` does the same. After the first out-of-order label, every remaining argument must name its parameter. Reject unknown or duplicate names and missing required slots. Explicit null fills its slot. Omission or a written `-> name` requests its declared default. An implicit empty variadic pack uses no declared default.
 
-Select using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after selecting a unique method.
+Select using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Apply the [input owner equality rules](#specificity-of-input-owner-equalities) when comparing fixed signatures. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after selecting a unique method.
 
 | Default form | Environment and scope |
 | --- | --- |
@@ -633,7 +633,7 @@ Prepare explicit value arguments once in written order, then evaluate requested 
 
 ### Specificity of input owner equalities
 
-**Working decision for [#77](https://github.com/e-wrks/cod-lang/issues/77).** Allow otherwise aligned fixed overloads to differ in the equalities required between their input owners. This changes the [v0.4.0 duplicate signature check](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) for these patterns. Keep the ordinary family priorities, modes, nominal types, access checks and restrictions on collisions from omitted defaults.
+Otherwise aligned fixed overloads can differ in the equalities required between their input owners. This changes the [v0.4.0 duplicate signature check](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) for these patterns. Keep the ordinary family priorities, modes, nominal types, access checks and restrictions on collisions from omitted defaults.
 
 * **Compare declarations.** Align corresponding input positions and the owner uses within them, respecting binding scopes. Record which positions must have the same actual owner, including transitive consequences. A repeated binder requires equality. Independent binders permit equal or different actuals. The fixed owners promised by two input readers can impose such an equality. A fresh selection on each future invocation supplies no fixed identity by itself.
 * **Check applicability separately.** Map each call's arguments to that candidate's formals. Require proof of every required equality using the available static facts, including valid branch facts. Unknown equality cannot satisfy a shared requirement. A particular pair of equal actuals never adds an equality to the declaration. Preserve the ordinary checks for each candidate and report unavailable compiler evidence as a limitation.
@@ -646,7 +646,7 @@ Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only t
 
 ## Knowhow constraints and operation families
 
-**Scope.** [Monad and Alternative](libraries/Monad.md#capabilities-for-composition) use the operation identities and selection rules below. The wider [method selector proposal](https://github.com/e-wrks/cod-lang/issues/84) remains separate. The [v0.4.0 contract](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#knowhow-constraints-and-free-operations) describes free operations. The [first selector draft](https://github.com/e-wrks/cod-lang/blob/a139cd089d45a60bf517b5c619b3c1a205938820/spec/Modules.md#selecting-method-families) grouped their names. This revision gives a newly declared operation a family identity under its declaring head. A selected short name such as `cross_cmp` still uses ordinary call syntax.
+A newly declared operation takes its family identity from its declaring head. A [method selector](Modules.md#selecting-method-families) can bind that family under a short name such as `cross_cmp`. The same rule applies to operators such as [`Monad::(>>=)` and `Alternative::(<|>)`](libraries/Monad.md#capabilities-for-composition).
 
 A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares required operation families by signature or refers to existing ones by `using`. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
@@ -685,7 +685,7 @@ In a head body, `using H[args]::m` refers to the visible operation of that appli
 
 #### Required overloads of a shared family
 
-**Proposal [#84](https://github.com/e-wrks/cod-lang/issues/84).** A signature on `using` states a **minimum requirement**. The referenced method family must cover every required signature under the actual substitution. Its other visible overloads remain available. [One required quote and two callable overloads](../design/ModuleWorlds.md#one-required-quote-and-two-callable-overloads)
+A signature on `using` states a **minimum requirement**. The referenced method family must cover every required signature under the actual substitution. Its other visible overloads remain available. [One required quote and two callable overloads](../design/ModuleWorlds.md#one-required-quote-and-two-callable-overloads)
 
 | Entry inside a knowhow declaration | Required contract |
 | --- | --- |
