@@ -179,6 +179,8 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 ## 7. 生产编译器的 CoD 解析组合子
 
+[生产编译器路线图](../design/ProductionCompilerRoadmap.md)把首版 pcl 解析器列入 `e-wrks/cod` 的第一个里程碑。等 booter 下一里程碑确认后，再对照正式语言契约审查哪些 CoD 实现值得提取。首版需要能解析自己的源码，并独立检查和运行一组真实的多模块程序。自举到能编译自身是另一项验收。
+
 **编译器分工。** `pcl.cod` 先在 `e-wrks/cod-seed` 中通过运行时构建的内存文法打磨。生产编译器 `e-wrks/cod` 在自己的 lexer 和 parser 中使用该库，并参照 Edh 组织产生式。booter 自身继续用递归下降处理 bootstrap 子集和固定优先级。生产实现完成后，另行决定是否将其中一部分回移到 booter。[Edh 解析器](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs)
 
 **生产规划。** booter 编译 CoD 文法构建程序和通过顶层命名空间 `pcl` 使用捆绑解析组合子库（pcl.cod）的 `e-wrks/cod` 前端。构建程序发布独立的 DBMR 文件 `cod.grammar`，安装后的前端只读打开它，交给解析 HLVM 执行。已有 reader 可执行之后用受支持操作构成的新文法，在开始解析前诊断不兼容的操作和类型连接。每次解析分别提供输入、检查点、四条同步续延及可写的 AST owner。其它库使用者仍可在一个 lexical scope 中组合规则并消费结果。编译器分工 (planned `e-wrks/cod-seed`) · [安装版用例](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
@@ -228,6 +230,10 @@ Julia 兼容模块归独立的 `julia.cod` 仓库维护，使用者按需引入�
 以 BokehJS WebGL 的可见效果为绘图目标。BUI.cod 可以调整或替换原 BUI 的绘制操作，纯 CoD 的 Bokeh.cod 可按 CoD 的 DCG 组织数据与交互。`series` 是 CoD 通用 container interface 中的 abstract type，不是绘图包专属协议；`ColumnarDataSource` 则是绘图层按名提供列并描述它们对应数据行的抽象。普通 CoD collections 和 `julia.cod` 数组/视图在满足语义时显式实现同一个 `series`。CoD builtin array 仍只有一维，Matrix/Tensor 留给 `julia.cod`。预研与接口边界 (planned BUI library repository)
 
 两张图可以共享同一列，各自在自己的 `own region` 中物化所需的 GPU 数组。用步长为 2 的 Julia 行视图画两张图，选中值 21，再关闭左图。左图的 GPU 数组随图释放，右图仍能重绘，原矩阵仍能读出 21。半透明折线接头的对照用于检验视觉效果，具体混合算法由实现选择。两图用例与资源归属 (planned BUI library repository)
+
+## 从绘图应用到交互式 CoD
+
+先用同一个科学数据分析应用依次检验 [`julia.cod`](../design/ProductionCompilerRoadmap.md#basic-juliacod)、[`BUI.cod`](../design/ProductionCompilerRoadmap.md#buicod) 和 [`Bokeh.cod`](../design/ProductionCompilerRoadmap.md#bokehcod)。等两张图能联动选择同一行，再推进[交互式 CoD](../design/ProductionCompilerRoadmap.md#interactive-cod)。REPL 主进程按需启动和重启两个独立的操作系统进程。数据准备进程发布不可变的 DBMR 版本，UI 渲染进程只读打开选定版本。重启 UI 时应能恢复绘图而无需重算数据，重启数据准备进程时旧图仍可用。后续按真实移植需求拓展到更多 Julia 社区包。
 
 ## 生产阶段的包管理
 

@@ -1,0 +1,97 @@
+# From the first production compiler to interactive CoD
+
+An analyst computes distances between samples, plots a column in two figures and selects the same observation in both. Later, changing the analysis at a prompt should leave the last usable plot available while the new computation runs. Build this scientific data explorer in stages. Keep the compiler itself as a second workload throughout.
+
+This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues/110). The examples describe acceptance targets. The [v0.6.0 specification](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/README.md) and [release notes](https://github.com/e-wrks/cod-lang/releases/tag/v0.6.0) are the starting point. Use the applicable release for each delivery. This plan changes no language rule.
+
+| Order | Driver | Result to demonstrate |
+| --- | --- | --- |
+| 1 | [Production compiler](#first-production-milestone) | The booter builds an independent `cod` with an initial pcl-based CoD parser. |
+| 2 | [Basic julia.cod](#basic-juliacod) | Run statistical and matrix computations from the command line. |
+| 3 | [BUI.cod](#buicod) | Inspect the results in a native window. |
+| 4 | [Bokeh.cod](#bokehcod) | Select one observation across two linked figures. |
+| 5 | [Interactive CoD](#interactive-cod) | Change the analysis at a REPL and restart either worker independently. |
+| 6 | [Wider Julia ecosystem](#wider-julia-ecosystem) | Port further packages against their own reference results. |
+
+## First production milestone
+
+**Review extraction after the next booter milestone is confirmed.** Use the actual verified sources, failing callers and costs at that point to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open. The initial parser is planned around pcl. Production adoption still requires the user's separate decision after [grammar review](https://github.com/e-wrks/cod-effects/issues/10).
+
+Start with the released meaning of each operation. Extract CoD implementations that express it directly. For example, shared Unicode classification can serve both source reading and pcl. The booter's fixed operator repertoire cannot decide which operators a production client imports. Keep bootstrap restrictions and experiment-specific shortcuts out of the production model. Retain useful workloads, counterexamples and the handwritten reader for comparison on common inputs.
+
+The [charter](Manifesto.md#核心原则) gives `cod` the fast host compile-and-run path. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, the module and declaration environments, checked operations and native execution. Give the CLI a reusable compiler entry with explicit inputs, structured diagnostics and identifiable outputs. The eventual REPL can use the same entry. Keep optimized and cross-target builds in `cfe`. Let actual package and formatting needs drive `codp` and `ffe`.
+
+### What the first compiler must demonstrate
+
+* Build with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with `cod` itself is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
+* Compile and run representative multi-module programs on the host. For the stated subset, `cod` resolves, checks and lowers them itself. Report unsupported inputs at their source locations. No silent handoff to the booter.
+* Parse damaged files into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
+* Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.
+
+The [packaged grammar design](ParserCombinatorLibSupport.md#packaged-production-parser) sets a distinct delivery test. Build a reader, publish a compatible `cod.grammar` DBMR later, then open it read-only outside the checkout. Reject incompatible operations and typed connections before a grammar action runs. The [stored expression workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/stored-expression-rule) exercises a smaller case.
+
+### One expression, two imports
+
+Two independent vocabulary modules both implement `⊗` as multiplication. One declares `infix left 1450 (⊗)`, the other `infix left 1550 (⊗)`. Each client selects one of them alongside standard addition and compiles the same function.
+
+```cod
+func score(a:UInt64, b:UInt64, c:UInt64) -> UInt64 {
+    return a ⊗ b + c
+}
+```
+
+For `score(2, 3, 4)`, addition at rank 1500 gives `2 * (3 + 4)` or **14** in the first client and `(2 * 3) + 4` or **10** in the second. A renamed re-export retains its origin's fixity. Selecting both origins under the same spelling must identify the conflict even if the spelling goes unused.
+
+The [Unicode workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-2/unicode-profile) recognizes token boundaries. The [operator reader](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/operator-declarations) learns declarations within its own grammar. The production case adds [selection by module identity](../spec/Modules.md#selecting-user-defined-infix-operators) and [grouping before method selection](../spec/Source.md#user-defined-infix-fixity).
+
+## Deciding how much analysis to implement
+
+For each stage, identify what the caller needs, who establishes it and the smallest example that would go wrong without the check. Keep the [guarantees of accepted programs](README.md#when-to-defer-stronger-analysis) intact.
+
+| Decision | Example |
+| --- | --- |
+| Enforce a required guarantee before admitting the use. | A writable matrix view needs valid access to its actual backing owner. An annotation cannot make an expired loan valid. Preserve cleanup and failure behavior across native calls. |
+| Use the simplest sound implementation the contract permits. | Retain checked bounds at runtime. Check explicit owner relationships and producer contracts. Distinguish an unproved requirement from a proven mismatch. Preserve promised inference, overload results and diagnostic recovery. |
+| Extend coverage when a real workload is blocked. | A statistical caller that needs a binary64 result from C must be able to receive it through a checked boundary. |
+| Revisit a workaround when independent callers repeatedly pay for it. | Count adapters, annotations, repeated declarations and manual corrections across numerical and plotting packages. |
+| Measure before adding complexity. | Compare host edit-to-run time, peak memory and application results. Revisit deeper alias analysis, bounds elimination, incremental compilation and richer diagnostic explanations when they change a measured outcome. |
+
+Keep diagnostics actionable from the first milestone. Identify the failing use and the relevant declarations. Distinguish unavailable compiler support from an invalid program. Detailed proof explanations and automatic repair suggestions can follow recurring examples.
+
+Develop the compiler, the application and the checks together. Keep positive results, rejected inputs and resource lifetimes reproducible in the [graded workload layout](../README.md#planned-production-tools). Carry earlier tests forward as the application grows.
+
+## Basic julia.cod
+
+Start with a command-line analysis of ten measurements. The [numerical study](https://github.com/complyue/cod-project/blob/c58a5efd025d03b26c21a077c28f0a9cabdac35a/design/JuliaPackagePortability.md#two-ports-that-can-disprove-the-proposal) gives the inputs for a one-sample t-test against 5. Check mean 5.55, nine degrees of freedom and a two-sided p-value near 0.00947430516. Compare the confidence interval with a stated tolerance and include a negative statistic. Exercise numerical conversion, reduction, formatting and the [native C boundary](../spec/NativeInterop.md#declarations-and-scalar-results) to Rmath.
+
+Freeze that array interface for an independent distance calculation. Select the first and third columns of a column-major matrix with rows `[1,3,5]` and `[2,4,6]`. Compute squared distances from those two observations to `[1,2]`, `[1,4]` and `[5,6]`. The two result rows must be `[0,4,32]` and `[32,20,0]`. Wrong axes or packed-storage assumptions change the answer. Check writeback through a writable view and rejection after its owner expires. Matrices, axes and strides belong in the library over CoD's [one-dimensional arrays](../spec/libraries/Collections.md#indexed-storage-and-traversal).
+
+## BUI.cod
+
+Put a plot beside a button in a native window. Drag across the plot edge, resize it, redraw two damaged rectangles in one frame and close during a pending redraw. Check event routing, clipping, one model update and resource release on normal and failed paths. Exercise native handles and callbacks. Reuse existing native graphics facilities where they meet the caller's needs. This compiled application already accepts interactive input.
+
+## Bokeh.cod
+
+Use BokehJS WebGL as a visual reference for a native CoD figure. The [plotting study](https://github.com/complyue/cod-project/blob/c58a5efd025d03b26c21a077c28f0a9cabdac35a/design/BUIAndBokehPortability.md#a-julia-view-used-by-two-figures) connects both previous packages.
+
+Take the second row of a column-major matrix with rows `[10,20,30]` and `[11,21,31]`. The resulting stride-two view exposes `11, 21, 31` through the shared [series interface](CollectionsAndBuiltinContainers.md#series-as-a-container-abstraction). The plotting layer's `ColumnarDataSource` associates these values with rows A, B and C. Show B and C on the left and all three on the right. Selecting the first visible point on the left must select **B, value 21** in both.
+
+Give each figure its own region for materialized rendering data. Close the left figure, retire its graphics resources when pending work permits, redraw the right figure and read 21 from the source. Repeat with an ordinary CoD series. Preserve the same row selection and picture.
+
+## Interactive CoD
+
+Introduce the REPL once Bokeh.cod is usable. Keep the main process alive while it starts, stops or restarts either of two **separate OS processes** on demand.
+
+| Process | Responsibility |
+| --- | --- |
+| REPL main process | Retain the session, source revisions, compilation results, plotting definitions and current data version. Evaluate commands, route diagnostics and supervise both children. |
+| Data preparation | Load inputs, perform analysis, construct a private result and publish a complete immutable DBMR version. |
+| UI rendering | Own the windows, event loop and graphics resources. Open the selected data read-only and redraw the figures. |
+
+Change the analysis while the previous plot remains usable. A compile error leaves the running application intact. If data preparation fails before publication, keep the previous version available. If the worker dies after [publication](../spec/Regions.md#publishing-a-private-graph) but before reporting success, check the published version before retrying. A successful switch allows old readers to finish with their existing mappings. Restart the UI from retained definitions and the selected data without repeating the analysis. Restart data preparation without closing the UI.
+
+Interprocess communication carries commands, version identities, results and errors. The immutable image carries the shared data. A [go process](../spec/Concurrency.md#launch-and-completion) starts on a dedicated thread in a target swarm. That alone provides no independently restartable OS process. A [channel send](../spec/Concurrency.md#typed-messages) alone gives no evidence of completion. Decide the control protocol, acknowledgement and restart policy against the failure cases above. Leave live code replacement and incremental compilation open until the REPL workload needs them.
+
+## Wider Julia ecosystem
+
+Choose further ports by the new requirement each exposes. Candidates include distributions and stable numerical APIs, tabular processing and schemas, linear algebra and native backends, optimization and higher-order calls, automatic differentiation and specialization cost, differential equations and solver callbacks, and parallel computing across owners. Use upstream examples and tests to compare results and record what still needs an adapter. This stage has no fixed package inventory.
