@@ -179,7 +179,9 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 ## 7. 生产编译器的 CoD 解析组合子
 
-[生产编译器路线图](../design/ProductionCompilerRoadmap.md)把首版 pcl 解析器列入 `e-wrks/cod` 的第一个里程碑。等 booter 下一里程碑确认后，再对照正式语言契约审查哪些 CoD 实现值得提取。首版需要能解析自己的源码，并独立检查和运行一组真实的多模块程序。自举到能编译自身是另一项验收。
+[生产编译器路线图](../design/ProductionCompilerRoadmap.md#first-production-milestone)把首版 pcl 解析器列入 `e-wrks/cod` 的第一个里程碑。讨论和开展代码提取前，要确认 C++ seed 能编译用 CoD 编写的 booter，还要确认 booter 已实现足够的 CoD 0.6.0 特性，能编译生产编译器。booter 的自检验证的是它能否检查自身源码并构建下一代 booter。
+
+首版生产编译器需要能解析自己的源码，并独立检查和运行一组真实的多模块程序。生产编译器自举到能编译自身是另一项验收。
 
 **编译器分工。** `pcl.cod` 先在 `e-wrks/cod-seed` 中通过运行时构建的内存文法打磨。生产编译器 `e-wrks/cod` 在自己的 lexer 和 parser 中使用该库，并参照 Edh 组织产生式。booter 自身继续用递归下降处理 bootstrap 子集和固定优先级。生产实现完成后，另行决定是否将其中一部分回移到 booter。[Edh 解析器](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs)
 

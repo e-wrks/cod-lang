@@ -15,7 +15,14 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 ## First production milestone
 
-**Review extraction after the next booter milestone is confirmed.** Use the actual verified sources, failing callers and costs at that point to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open. The initial parser is planned around pcl. Production adoption still requires the user's separate decision after [grammar review](https://github.com/e-wrks/cod-effects/issues/10).
+**Defer both the extraction discussion and extraction itself until two prerequisites hold.**
+
+1. The C++ seed can compile the trusted CoD sources of the booter.
+2. The CoD booter supports enough of [CoD 0.6.0](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/README.md) to compile the production compiler. Assess this against the language and library features the production compiler needs.
+
+At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Whether the booter can compile the production compiler remains unverified.
+
+Once both prerequisites hold, use the verified sources, failing callers and costs to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open. The initial parser is planned around pcl. Production adoption still requires the user's separate decision after [grammar review](https://github.com/e-wrks/cod-effects/issues/10).
 
 Start with the released meaning of each operation. Extract CoD implementations that express it directly. For example, shared Unicode classification can serve both source reading and pcl. The booter's fixed operator repertoire cannot decide which operators a production client imports. Keep bootstrap restrictions and experiment-specific shortcuts out of the production model. Retain useful workloads, counterexamples and the handwritten reader for comparison on common inputs.
 
