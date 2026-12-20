@@ -236,9 +236,9 @@ A nominal String brand can derive [`Eq[B]`](libraries/Ordering.md#same-type-equa
 | Reference binding | Retain a selected target/actual owner; do not duplicate the referent. |
 | Callable-view construction/capture | Preserve the complete callable environment and its borrowed dependencies. This supplies no generic aggregate-copy operation. |
 | Whole-region ownership transfer | Consume/pass release responsibility under the explicit owned contract; regional objects remain the same graph. |
-| Graph transfer | A [declared field policy or selected implementation](Transfer.md) governs construction and mapping in the destination owner. |
+| Graph transfer | A [declared field policy or selected implementation](Transfer.md) governs initialization and mapping in the destination owner. |
 
-A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A separate graph transfer constructs or maps the graph in the destination under the selected library contract for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.
+A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A graph transfer maps the graph in the destination under the selected policy for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.
 
 ### Bits payloads
 
@@ -269,7 +269,7 @@ An abstract type can inherit from several abstract parents. A concrete data type
 | --- | --- |
 | [`make ℩ T in O`](#read-only-singleton-results) for a stateless owned callable | Establish the singleton on first success and reuse it thereafter. Return a read-only reference. |
 | Bare `make DCtor [in o]` for a fieldless sum alternative with zero initializer overloads | Shorthand for make by init with empty braces. Complete the selected alternative. Allocation still requires its ordinary owner capability and may fail. |
-| Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Required field initialization and constructor obligations must be satisfied before readable publication. |
+| Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Satisfy the chosen initialization operation's obligations before readable publication. [Intrinsic transfer](Transfer.md#intrinsic-transfer) can initialize the target without calling a ctor. |
 | Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |
 
 A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.

@@ -482,7 +482,8 @@ transfer Range { first, last }
 
 For a one-token range, `out <- input` leaves `out.first is out.last` true. Two different
 tokens with the same code stay distinct. Test that relationship instead of counting
-allocations. Use a handwritten `(<-)` for a different policy, such as interning tokens.
+allocations. Even a freshly reserved token receives the stored code and mapped link
+without rerunning a ctor. Use a handwritten `(<-)` for a different policy, such as interning tokens.
 Choose [reuse fields](../spec/BuiltinModules.md#manager-selection-and-field-policy)
 separately. Sharing a token during transfer gives no permission to retire it twice.
 
