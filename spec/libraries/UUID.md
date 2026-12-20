@@ -33,6 +33,8 @@ The default selection is `{ UUID, InvalidUUIDException, parse_uuid, uuid4, Eq { 
 | `UUID <: Hashable` | The public readonly function `.hash() -> UInt64` hashes the complete value under the [hash key contract](Collections.md#hashable-keys). |
 | `UUID <: DisplayRenderable` | The public readonly procedure `.emitStr() -> void` writes the canonical text to the current `@sout` under the [rendering contract](String.md#building-and-rendering). |
 
+For example, `make UUID(7 -> low, 3 -> high)` and `make UUID(3, 7)` produce equal values. The [constructor example](../../design/DomainLanguageDesign.md#constructor-labels-that-match-field-names) shows how the method binds its inputs locally.
+
 All 128 bits participate in equality. Equal keys have equal hashes. Resolve hash collisions by equality. A UUID carries no owner, pointer or reference to its input. Ordinary bits transfer preserves the value.
 
 ## Text and word order
