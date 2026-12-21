@@ -56,7 +56,7 @@ The [workload index](https://github.com/e-wrks/cod-seed/blob/main/workloads/READ
 
 ### Planned production tools
 
-The [production compiler roadmap](design/ProductionCompilerRoadmap.md) starts with both `cod` and `cfe` built by the CoD booter, with a planned pcl-based parser. The commands share [one initial backend](design/ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone) and a [package cache](design/ProductionCompilerRoadmap.md#package-cache). A scientific data explorer then drives `julia.cod`, `BUI.cod` and `Bokeh.cod`. The [multi-process REPL](design/ProductionCompilerRoadmap.md#interactive-cod) follows working linked plots.
+The [production compiler roadmap](design/ProductionCompilerRoadmap.md) starts with both `cod` and `cfe` built by the CoD booter, with a planned pcl-based parser. The commands share [one initial backend](design/ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone) and a [dependency cache](design/ProductionCompilerRoadmap.md#package-cache). Each invocation processes the package being edited from source. A scientific data explorer then drives `julia.cod`, `BUI.cod` and `Bokeh.cod`. The [multi-process REPL](design/ProductionCompilerRoadmap.md#interactive-cod) follows working linked plots.
 
 `e-wrks/cod` is the planned home of [four commands](docs/Glossary.md#project-and-tools). `cod` will compile and run an entry on the host. `cfe` will save an executable for the host or a supported cross target without running it. `codp` will manage packages, and `ffe` will format source.
 

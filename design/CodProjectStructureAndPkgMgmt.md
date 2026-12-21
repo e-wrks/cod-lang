@@ -36,12 +36,27 @@ executable stay outside the project tree. Check the same sources with `cfe`
 and launch its saved executable separately. Native providers, resources and
 project metadata also count as project inputs.
 
-Both commands share the [production package cache](ProductionCompilerRoadmap.md#package-cache).
-When this project is a Git package, `greet` and `preview` share one current DBMR
-file for its repository URL and stable branch. Selecting another commit on
-that branch regenerates the file. Selecting a second stable branch gives
-that package its own file. A local edit to `format.cod` must reach both
-commands even when the commit hash stays unchanged.
+Here the project root identifies `greetings` as the package being edited.
+Both `cod` and `cfe` read and process the selected sources afresh on every
+invocation. Neither reads or writes a cache file for `greetings`. After a
+successful build, introduce a type error in `greet/format.cod` without committing.
+Building either entry must diagnose the edit. Fixing the file takes effect
+immediately.
+
+### Production dependency sources
+
+| Package selected for this build | Source used by `cod` and `cfe` | Persistent compiler cache |
+| --- | --- | --- |
+| Package being edited, identified by the project layout | Current project files | None |
+| Dependency added manually to the project | Current files in the selected directory or worktree | None |
+| Dependency managed by the toolchain | Local checkout under `~/.cache/cod/` | One current intermediate DBMR under `~/.cache/cod/` per repository URL and stable branch |
+
+An explicit local selection takes precedence over a cached checkout of the
+same package. The compiler leaves developer-owned worktrees alone.
+Only dependencies selected for this build participate in lookup. An unrelated
+checkout under `~/.cache/cod/` cannot make a module visible or ambiguous.
+The [production cache policy](ProductionCompilerRoadmap.md#package-cache)
+uses the selected commit hash to decide when to regenerate the package image.
 
 ## Directory layout
 
