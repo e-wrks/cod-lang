@@ -45,6 +45,8 @@ Accept exactly 36 ASCII bytes. Read groups of 8, 4, 4, 4 and 12 hexadecimal digi
 
 On failure, report the first mismatch at a zero-based UTF-8 byte offset. An early end reports the input length. Any byte following a valid spelling, including U+0000, fails at 36. Deliver no partial UUID. The exception carries the offset independently of the input's lifetime.
 
+Compiler [package and declaration UUIDs](../Modules.md#stable-uuid-derivation) use this same octet order and text representation. Their deterministic version 8 derivation is independent of `uuid4()` and of the hash used for collection lookup.
+
 ## Generation
 
 Each successful `uuid4()` obtains fresh randomness from a cryptographically secure host source and sets the [version and variant](https://www.rfc-editor.org/rfc/rfc9562.html#section-5.4). In the octet order above, set the top four bits of byte 6 to `0100` and the top two bits of byte 8 to `10`, retaining the other 122 random bits. If the source cannot supply the required randomness, fail without a result. No clock, name or counter fallback is permitted.

@@ -50,11 +50,25 @@ Check root readiness and persistent layout. Trim only the unused tail, set capac
 | Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
 | The machine loses power | Process-exit visibility alone does not specify directory durability. The power-loss contract remains open. |
 
+## Layout checksums
+
+When another build consumes a concrete `data` representation, associate the [declaration UUID and concrete arguments](Storage.md#values-and-member-types) with a separate layout checksum. This applies to typed access to a persisted layout and to a separately compiled interface that depends on the layout. Keep this evidence in the applicable layout metadata. It need not occur in every value, edge or graph node.
+
+Use the full 32 octets of SHA-256 over `K("data-layout", profile, fields…)` with the [same field framing](Modules.md#stable-uuid-derivation) as declaration IDs. The profile identifies a versioned layout agreement. It fixes the descriptor encoding, including which facts it supplies implicitly. The profile and descriptor together must account for the following facts where applicable.
+
+* Include the concrete representation, size, alignment, byte order, relevant pointer widths and variant discriminants.
+* Preserve the mapping of declared fields to offsets, sizes, types and storage modes. Include ordered variants, array strides, presence and edge representations. Distinguish swapped meanings even for fields with identical byte widths.
+* Identify referenced nominal types by their defining identities and actual arguments. Check every required dependent layout. A descriptor can refer to another entry by identity. Check each reachable entry once, including across cycles, without recursively expanding an edge back to the same layout.
+
+Before granting typed access, verify the recorded layout against the expected one. A missing required descriptor or checksum, unsupported profile, mismatch or conflicting description fails the check. A matching digest cannot override a known disagreement. A layout change can invalidate a representation while the declaration UUID stays the same. A different UUID with an identical layout still denotes a different declaration. [Swapped parcel fields](../design/ModuleWorlds.md#checking-a-reused-parcel-layout)
+
+Keep the [payload checksum](#publishing-a-private-graph), root and reference validation, and callable selection checks independent. The layout checksum covers the descriptor. The payload checksum covers a particular image. A writer and reader may use an existing versioned format’s layout metadata where it supplies the required evidence. These rules do not specify a new on-disk type table or grant access to an older unchecked representation.
+
 ## Migrating a DBMR between stable branches
 
 A single local migration entry can select the old and new branches of the same Git package. A package-defined nominal type in a persistent schema keeps its defining package identity at every occurrence, including nested fields and concrete type arguments. A stored callable selection likewise retains the defining identities needed to interpret it. A compatible reader built from another checkout of the same package can reopen the image. Distinct branches can publish types and callable families with identical names while retaining distinct identities. [Selecting both branches with a dependency alias](Modules.md#dependency-aliases-for-coexisting-branches)
 
-A [declaration UUID](Modules.md#declaration-identities) identifies a definition. It cannot establish layout or schema compatibility by itself. This rule leaves the DBMR encoding unchanged.
+A [declaration UUID](Modules.md#declaration-identities) identifies a defining key. Recreating the key can reproduce the UUID. Require the [layout checksums](#layout-checksums) and the expected schema even when the UUID matches.
 
 The production toolchain resolves the source DBMR in the context of the expected old schema. An entry can bind the old branch’s exported `Archive` as `LegacyArchive` and use it in `own region src:const LegacyArchive <- make const region(old_file, old_width -> ptr_bits)`. This establishes the expected schema before reading the file. For a format carrying stable identities, resolve each required stored type and callable selection against its defining package, module and interpretation in the reader. This includes referenced definitions from other packages. The entry’s dependency alias and its local name `LegacyArchive` never enter that comparison. An incompatible layout or an unresolved identity required for the typed open fails before graph access. A stored callable must resolve to a unique compatible selection before it can be used.
 

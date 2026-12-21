@@ -250,6 +250,51 @@ A compiler can intern UUIDs once and use compact references for local lookups. B
 
 The compiler also needs an ordinary value for comparing and indexing these IDs. The [bundled `uuid` module](../spec/libraries/UUID.md) supplies a nominal bits product with two words. This works with ordinary bits transfer, [hash collections](../spec/libraries/Collections.md#selecting-key-operations) and the existing text writer. It needs no special literal or arithmetic conversion. Only public random generation needs a host source. A fresh request ID is a good use of `uuid4()`. Resolving a second path to a declared symbol must recover the existing ID instead.
 
+### Rebuilding the parcel module
+
+The parcel desk recompiles `shipping.cod` after a pricing change. A customer also imports its Parcel type through a façade as Item. Which IDs should the second build reproduce?
+
+Use the [stable derivation](../spec/Modules.md#stable-uuid-derivation) with repository URL `https://example.org/store` and stable branch `stable`. Put the [parcel comparisons](#two-orders-for-the-same-parcels) and the [two quote overloads](#one-required-quote-and-two-callable-overloads) in that module, with one declaration of Parcel. These values are reproducible examples of the specification. CoD in the table stands for the fixed namespace UUID.
+
+| Key | Derivation | UUID |
+| --- | --- | --- |
+| P | `D(CoD, "package", "https://example.org/store", "stable")` | `b742aa36-c96b-8b68-b2eb-2ea702de6b48` |
+| M | `D(P, "module", "shipping.cod")` | `2a010924-d98b-8098-a9f8-e9d6674cf48c` |
+| T | `D(M, "type", "Parcel")` | `5ec46621-e9d2-8e16-883b-fa9bb810bd70` |
+| H | `D(M, "knowhow", "ByWeight")` | `07888958-6f55-8c17-92ae-4019de499210` |
+| V | `D(M, "knowhow", "ByVolume")` | `b519d5a9-2b7e-8ed7-ae19-11c85d9537da` |
+| ByWeight::cmp | `D(H, "family", "cmp")` | `500d8284-7f37-8746-b19d-b1fedf87f57a` |
+| ByVolume::cmp | `D(V, "family", "cmp")` | `865e3ec8-da74-8b23-9ffb-24a4e6a7fdac` |
+| F | `D(M, "family", "quote")` | `036681dd-c0b9-8bd3-aa12-c2b02f437770` |
+| Unary quote | `D(M, "method", F, K("free"), K(K("const-ref", T, "0")))` | `b5f4d646-18ad-8244-9712-eda42120aecd` |
+
+The façade’s Item keeps T. Explicit `using ByWeight[T]::cmp` in FreightOrder preserves the ByWeight operation UUID. Both quote methods belong to F. The tier method has a second parameter and therefore its own [method definition key](../spec/Modules.md#method-definition-keys). Rename the unary method’s owner binder, change the charge, reverse the declaration order or remove the tier overload. The unary method ID stays the same.
+
+Changing only the stable branch to `legacy` gives package UUID `ff86793e-444f-8560-bc09-224d82fb3c80` and changes its descendants. A genuine rename of Parcel to Item also changes the type UUID, even if a façade publishes the new type as Parcel. Reintroducing Parcel in its old module restores T without a registry. These outcomes follow from the defining keys. Only the original module and enclosing declaration can supply them. [Decision in #84](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7904129606)
+
+### Checking a reused parcel layout
+
+Consider two versions of the same declaration under T, built separately.
+
+```cod
+data Parcel { mass:UInt64, volume:UInt64 }
+```
+
+```cod
+data Parcel { volume:UInt64, mass:UInt64 }
+```
+
+Both occupy 16 bytes in this example. Reading the old parcel of mass 12 and volume 3 with the new offsets would report a mass of 3. A valid payload checksum on the old bytes cannot detect that mistake.
+
+For this example only, the profile `example-u64-le-v1` fixes two little-endian UInt64 fields in offset order, size 16, alignment 8. Each field record is `K(name, decimalOffset)`. Apply the [layout checksum rule](../spec/Regions.md#layout-checksums) with that profile and the two records.
+
+| Ordered field records | SHA-256 checksum |
+| --- | --- |
+| `K("mass", "0"), K("volume", "8")` | `cba19cce6344b10310d14b0c99972a1cf0223396ee039b8328da3e018f20d155` |
+| `K("volume", "0"), K("mass", "8")` | `84f1ad297f060bb2886bc145a7961ea641e2587b425d6073733b2ac6efdf499c` |
+
+Reject the incompatible typed read before inspecting either field. To retain the data, [read with the old schema and migrate](../spec/Regions.md#migrating-a-dbmr-between-stable-branches). An edit confined to a method body leaves both the type UUID and the layout checksum intact.
+
 ### Two orders for the same parcels
 
 **Follow-up to [#84](https://github.com/e-wrks/cod-lang/issues/84).** A depot sends heavy parcels down one line and bulky parcels down another. The same parcel can come first on one line and last on the other. Both policies naturally call their operation `cmp`. Start with [distinct operation families](../spec/Calls.md#knowhow-operation-identity-and-calls) even when the supplier declares both in the same module.

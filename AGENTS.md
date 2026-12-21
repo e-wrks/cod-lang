@@ -116,7 +116,10 @@ delivery, tool changes and working-paper revisions. The
   with the library that consumes it.
   [Named library capabilities](spec/Storage.md#named-library-capabilities)
 - Check [declaration identities](spec/Modules.md#declaration-identities)
-  independently of visibility. Never use import or export spellings as IDs.
+  independently of visibility. Use the [defining key](spec/Modules.md#stable-uuid-derivation).
+  Never use import or export spellings as IDs. Check that recreating a key
+  restores the UUID and that incompatible [layouts](spec/Regions.md#layout-checksums)
+  fail independently of that match.
   Verify that independent declarations with the same spelling stay distinct
   and that renamed paths to one definition preserve its UUID. For knowhow
   operations, test the declarations before introducing a client selector.

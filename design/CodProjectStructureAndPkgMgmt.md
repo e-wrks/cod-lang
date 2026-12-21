@@ -92,6 +92,8 @@ publish(dst, new_file)
 
 Opening the old image resolves its root, the type of `src.filing` and any required saved callables against the old package and its declared dependencies. The production type table can map an image-local type number to the stored defining identity and then to its compatible reader definition. Changing the entry’s alias from `legacy` to `prior` still opens the same bytes. Having the current branch’s same-named type in scope grants no fallback. An old filing action keeps its old selection. A migration that retains the job decides how to construct the destination action from the data it reads. Opening or inspecting the job executes no filing effect. [Acquisition and migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
 
+The [package UUID](../spec/Modules.md#stable-uuid-derivation) stays fixed for all checkouts of the old stable branch. The new branch gets a different one. Editing a field in an unpublished worktree can preserve the type UUID on that branch while invalidating an earlier [layout checksum](../spec/Regions.md#layout-checksums). Check both before granting a typed view of the filing.
+
 ### Production migration acceptance
 
 The production package manager and reader in `e-wrks/cod` share this end-to-end case.
