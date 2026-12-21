@@ -24,9 +24,19 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Whether the booter can compile the production compiler remains unverified.
 
-Once both prerequisites hold, use the verified sources, failing callers and costs to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open. The initial parser is planned around pcl. Production adoption still requires the user's separate decision after [grammar review](https://github.com/e-wrks/cod-effects/issues/10).
+Once both prerequisites hold, use the verified sources, failing callers and costs to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open.
 
 Start with the released meaning of each operation. Extract CoD implementations that express it directly. For example, shared Unicode classification can serve both source reading and pcl. The booter's fixed operator repertoire cannot decide which operators a production client imports. Keep bootstrap restrictions and experiment-specific shortcuts out of the production model. Retain useful workloads, counterexamples and the handwritten reader for comparison on common inputs.
+
+### The production parser
+
+**Adopt pcl for the CoD lexer and parser in both commands.** Following the [grammar authoring review](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7892405231), we consider pcl ready for production use. The production compiler still has to demonstrate its own readiness on [real CoD programs](#what-the-first-compiler-must-demonstrate). Let those programs drive further improvements to pcl.
+
+`e-wrks/cod` will carry its own pcl sources. Develop them independently of the copy in `e-wrks/cod-seed` for now. Choose a common home later. The public namespace remains [`pcl`](../spec/Modules.md#parser-combinator-library-namespace). The booter keeps its handwritten parser. Consider a [backport](../docs/DesignTopics.md#production-parser-combinators) separately when there is a demonstrable benefit.
+
+Use combinators where they express the grammar clearly. A production can also use ordinary CoD procedures, loops and recursion with the same pcl session. For example, the expression reader consults the [current module's operator vocabulary](#one-expression-two-imports) before parsing the right operand. Both styles share [transactional parsing state](ParserCombinatorLibSupport.md#module-worlds-during-parsing), commitment and recovery.
+
+Build the grammar graph in lexical scope initially. When the graph needs to outlive that scope, construct it in an owned region with a grammar root. Publishing and loading a [`cod.grammar` DBMR](ParserCombinatorLibSupport.md#packaged-production-parser) is a later, optional optimization. Both commands can use the in-memory grammar independently of the [package cache](#package-cache).
 
 ### Two commands from the first milestone
 
@@ -86,10 +96,9 @@ Start with whole-package regeneration. Leave the exact [intermediate contents](h
 * Build both commands with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with the production compiler is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
 * Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain which binding and path authorize each selection in its caller’s world.
-* Parse damaged files into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
+* Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.
-
-The [packaged grammar design](ParserCombinatorLibSupport.md#packaged-production-parser) sets a distinct delivery test. Build a reader, publish a compatible `cod.grammar` DBMR later, then open it read-only outside the checkout. Reject incompatible operations and typed connections before a grammar action runs. The [stored expression workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/stored-expression-rule) exercises a smaller case.
+* Measure parsing time and peak memory on real projects, including an edit followed by a fresh parse of the active package. Distinguish grammar construction from parsing so the cost of retaining or loading the graph can be evaluated.
 
 ### One type, two module worlds
 

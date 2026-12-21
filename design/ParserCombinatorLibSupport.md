@@ -1,6 +1,6 @@
 # Parser combinator lib support
 
-Research WIP · revision 17
+[Production decision](ProductionCompilerRoadmap.md#the-production-parser) · [Module worlds during parsing](#module-worlds-during-parsing) · [Optional grammar image](#packaged-production-parser)
 
 Can a grammar author put two productions with a shared prefix in either order without rewriting their bodies? The [pcl decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7868323643) puts backtracking at the choice. Megaparsec 9.8.3 supplies an independent implementation for comparison. Its API and its rules for commitment and error selection need not carry over. The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
@@ -26,17 +26,51 @@ Use [`token` and `lexeme`](../spec/libraries/Parser.md#rune-predicates-and-lexem
 * Check a declared and an undeclared `·+`. The [bounded caller](https://github.com/e-wrks/cod-seed/tree/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/authored-operators) needs the full span `[2,5)` in `1 ·+ 2` even if only `·` is available. A limit inside `·` cannot supply a partial match. Check an invalid byte at entry and after a valid prefix. Leave the following line available to recovery.
 * Check both the compiler and the library on `while变量`, `金额·税率`, `甲⊗+乙`, a combining continuation and a supplementary-plane start. Retain the manifest's ASCII cases, zero lengths and explicit byte limits. Its old lowercase initial predicate is a grammar choice available through the two-predicate form.
 
-These are [0.6.0 acceptance cases](https://github.com/e-wrks/cod-lang/issues/108). The [regular lexer at 5124c7f](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/booter/cod/syntax/Lexer.cod#L531-L535) still starts names with ASCII letters or underscore.
+The [v0.6.0 acceptance cases](https://github.com/e-wrks/cod-lang/issues/108) cover the [Unicode profile shared by the lexer and pcl](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-2/unicode-profile).
+
+## Module worlds during parsing
+
+Two modules use the same grammar and contain the same expression. One selects `⊗` at rank 1450, the other at 1550. Both see addition at 1500.
+
+```cod
+func score(a:UInt64, b:UInt64, c:UInt64) -> UInt64 {
+    return a ⊗ b + c
+}
+```
+
+The parser needs the [selection in the current module world](../spec/Modules.md#selecting-user-defined-infix-operators) to choose between `a ⊗ (b + c)` and `(a ⊗ b) + c`. If both families implement multiplication, [`score(2, 3, 4)`](ProductionCompilerRoadmap.md#one-expression-two-imports) gives 14 and 10 respectively. Preserve the original family's fixity through renaming and re-export. Keep an imported helper's own grouping. [Grouping precedes method selection](../spec/Source.md#user-defined-infix-fixity).
+
+The CoD grammar maintains the evolving view of the module world needed for parsing, including operator identities, visible spellings and fixities. Resolve selections under the module rules. For example, a default group can refer to [later definitions](../spec/Modules.md#publication-prefixes-and-module-defaults). The order in which the parser discovers declarations cannot decide visibility. The reader can retain an unresolved chain until it knows the selected vocabulary.
+
+Use pcl's [transactional parsing state](../spec/libraries/Parser.md#transactional-parsing-state) for this view. Each parse supplies its own input, writable AST owner, checkpoint and recovery state, and live bindings. Ordinary procedures and combinators use the same session. The grammar identifies the visible layer with `ParseState.visible`. A `GrammarMark` has meaning within that session. Keep the reusable grammar graph independent of these layers.
+
+* A successful child can expose a tentative operator to its parent. If the enclosing alternative rejects, its sibling starts with the entry vocabulary, even at the same byte offset. A farther diagnostic from the rejected arm can survive without reviving the operator.
+* After [`cut()`](../spec/libraries/Parser.md#committing-to-a-production), a failed item still gives recovery its entry vocabulary. Earlier completed items remain visible. Keep tentative nodes and reports out of the published result. Restoring a mark cannot undo arbitrary writes or reclaim storage.
+* Keep the whole token. If the source reads `甲⊗+乙` and the module selects only `⊗` and `+`, diagnose the unavailable `⊗+` at its full byte span. Splitting the spelling would change the source program.
+
+### Recovering two missing initializers
+
+Consider two damaged declarations with explicit statement boundaries.
+
+```cod
+proc answer() -> UInt64 {
+    val first <- ;
+    val second <- ;
+    return 42
+}
+```
+
+Keep both missing initializers as distinct zero-width error nodes, report both locations and retain the `return`. The file fails compilation. Recovery supplies the partial tree to tools. Reuse the grammar for a second file and check that releasing either tree leaves the other usable.
 
 ## Packaged production parser
 
-The booter compiles the CoD grammar builder and the production frontend with the bundled parser-combinator library, **pcl.cod**. Clients select its public entry as `pcl`. Put the shared rule and combinator code in modules under `pcl/`; the example grammar can supply its own expression and AST types. The builder publishes `cod.grammar`, the typed grammar program, as an external DBMR. The installed `e-wrks/cod` frontend opens that image read-only and runs its entry on the parsing HLVM supplied by the parser-combinator library. The booter’s existing parser can read both bootstrap inputs. Other clients can use the same library to compose their own rules in a lexical scope. [Namespace and client selection](../spec/Modules.md#parser-combinator-library-namespace)
+**Start in lexical scope.** Build and use the grammar graph within its lexical lifetime. The [production frontend](ProductionCompilerRoadmap.md#the-production-parser) can combine ordinary CoD rules and pcl operations directly. Use an owned region with a grammar root when the graph needs an independent lifetime. Keep temporary callbacks, source loans and the destination for each parse out of the retained graph. [Rule interface](#the-rule-interface) · [Combinator behavior](#how-the-combinators-route-control)
 
-The grammar stores reusable rules and typed child connections. Each parse supplies the input, a writable output owner, checkpoint and recovery state, dynamic bindings and four live continuations. The library implements sequence, ordered choice and checkpoint behavior once for all grammar authors. Either ordinary failure allows the next alternative to start from the saved state. An empty success selects its branch. Preserve consumption for progress, sequencing and hints. [Rule interface](#the-rule-interface) · [Combinator behavior](#how-the-combinators-route-control)
+**Optional later optimization.** If retaining a grammar across processes is worthwhile, a builder can publish its reusable rules and typed child connections as a read-only `cod.grammar` DBMR. The installed frontend could execute that graph with a parsing [HLVM](../docs/Glossary.md#hlvm). Neither the image nor an interpreter is required for the first compiler. The [stored expression rule](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/stored-expression-rule) exercises a smaller case.
 
-Build the reader first. Install a later compatible grammar assembled from its supported vocabulary, then run the ordinary compiler outside the source checkout. The reader opens the grammar under the existing typed DBMR contract with its expected root and pointer width. It validates the required operations and typed rule connections before parsing. A branch producing a name for an expression needs an explicit conversion even when both types are known. An unsupported required operation or incompatible connection reports the problem before a grammar action executes. Keep schema and interpretation evidence meaningful across builds. [Independent grammar-reader observations](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#external-codgrammar-as-the-first-hlvm-workload) · [DBMR access](ConstructionAndAcquisition.md#dbmr-modes)
+**If the image is introduced**, build the reader first. Install a later compatible grammar assembled from its supported vocabulary, then run the ordinary compiler outside the source checkout. The reader opens the grammar under the existing typed DBMR contract with its expected root and pointer width. It validates the required operations and typed rule connections before parsing. A branch producing a name for an expression needs an explicit conversion even when both types are known. An unsupported required operation or incompatible connection reports the problem before a grammar action executes. Keep schema and interpretation evidence meaningful across builds. [Independent grammar-reader observations](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#external-codgrammar-as-the-first-hlvm-workload) · [DBMR access](ConstructionAndAcquisition.md#dbmr-modes)
 
-Parse `((x))` with `x` bound and check tree shape and spans. Parse two malformed initializers followed by a valid `return` and retain the two diagnostics and the return statement. Reuse the same image in two parses, release the first output owner and read the second tree. Repeat against a compatible image in a fresh process at a different base. The integer-array grammar experiment demonstrates later composition and recursive recognition at both pointer widths. Typed action fields, AST construction and recovery through the installed parser remain open.
+Parse `((x))` with `x` bound and check tree shape and spans. Repeat the [two missing initializers](#recovering-two-missing-initializers) case and retain the same diagnostics and return statement. Reuse the same image in two parses, release the first output owner and read the second tree. Repeat against a compatible image in a fresh process at a different base. The integer-array grammar experiment demonstrates later composition and recursive recognition at both pointer widths. Typed action fields, AST construction and recovery through the installed parser remain open.
 
 ## The rule interface
 
@@ -77,7 +111,7 @@ One concrete `ExprRule` works with the v0.3.0 synchronous `here` contract. The d
 
 The linked driver produced `101 105 202 400 300 41` at both 32 and 64 bits. The two successes consumed one and five bytes. The missing close in `(x` failed after two bytes, and `?` failed at offset zero without consuming input. At EOF the fourth callback adapted the empty failure to an empty success carrying the exact zero-width `Missing` node installed in the caller’s arena. In the last call a single-brace callback returned `41` to its lexical supplier, with one callback invocation and one cleanup. [Driver observations](https://github.com/complyue/cod-project/blob/e15997ff932e9fa7e15be37f8730320c7c7d20ee/applications/cod-booter/workloads/stored-expression-rule/__main__.cod) · [Design review](https://github.com/e-wrks/cod-lang/issues/6)
 
-Revisit the public interface when a caller needs to store independently authored child rules with different receiver layouts while preserving each call’s output owner, or needs an answer type the concrete `void` callbacks cannot express. Bring the first such operation and its expected result. The installed frontend opening an independently published `cod.grammar` remains a production workload. [Reusable rule representations](#reusable-rules-and-the-scope-of-language-support) · [Packaged parser](#packaged-production-parser)
+Revisit the public interface when a caller needs to store independently authored child rules with different receiver layouts while preserving each call’s output owner, or needs an answer type the concrete `void` callbacks cannot express. Bring the first such operation and its expected result. An independently published `cod.grammar` remains an optional later workload. [Reusable rule representations](#reusable-rules-and-the-scope-of-language-support) · [Packaged parser](#packaged-production-parser)
 
 ## Tail transfer between productions
 
@@ -270,7 +304,7 @@ These examples use the [Monad and Alternative operations](../spec/libraries/Mona
 
 ### Declarative composition with type literals
 
-**Authoring experiment.** The [next pcl comparison](https://github.com/e-wrks/cod-effects/issues/10) starts with an edit to the manifest grammar. Add `copy dispatch from notice` beside `frame dispatch = notice`. Both produce the same reference node. Keep the two productions distinct from the AST type. A configured callable object can carry a limit or delimiter, while a rule with no configuration can be named directly.
+**Research alternative.** The [authoring review](https://github.com/e-wrks/cod-effects/issues/10) used action operands. Start with an edit to the manifest grammar. Add `copy dispatch from notice` beside `frame dispatch = notice`. Both produce the same reference node. Keep the two productions distinct from the AST type. A configured callable object can carry a limit or delimiter, while a rule with no configuration can be named directly.
 
 ```cod
 Note <|> InlineFrame <|> FrameReference <|> CopyReference <|> Route
@@ -289,7 +323,7 @@ func (<|>)(left:Type[L], right:Type[R]) -> Type[Choice[L,R]]
 
 Each result can be an operand of the next combination. This needs no evaluation of an infix expression in a type position. The consuming library can invoke an explicit [type-qualified method](../spec/Calls.md#type-qualified-methods) such as `T::parse()` or use a factory convention such as `T::value()`. Neither spelling is required by CoD. Compare with mixed combinations where one or both operands are configured receivers. A stored receiver, a lexical functor value or action, and a completed AST have separate storage contracts.
 
-Test the parser overload alongside [monad](../spec/libraries/Monad.md)'s Boolean operations. A successful parser producing false still succeeds. Either ordinary rejection admits the next alternative. Keep checkpoint restoration, hints and recovery in the library. Use [forwarded placement](../spec/Calls.md#forwarded-lexical-placement) for lexical factories, an explicit grammar owner for retained nodes and fresh per-run state. Bind a borrowed view or a rejection handler only for its live extent. Use terminal transfer only after proving that every continuation input survives cleanup.
+Keep the behavior of [`either` and parser choice](../spec/libraries/Monad.md#capabilities-for-composition) distinct. A successful parser producing false still succeeds. Either ordinary rejection admits the next alternative. Keep checkpoint restoration, hints and recovery in the library. Use [forwarded placement](../spec/Calls.md#forwarded-lexical-placement) for lexical factories, an explicit grammar owner for retained nodes and fresh per-run state. Bind a borrowed view or a rejection handler only for its live extent. Use terminal transfer only after proving that every continuation input survives cleanup.
 
 Compare the complete production and its edit with Megaparsec, including the support for mapping, a dependent payload length, a named recursive rule and reordered alternatives. Count supporting declarations, retained storage and specialization costs. Exercise a mismatched result, reentry, failure and two runs with independent output owners. These parser spellings are candidates for evaluation. The [public parser contract](../spec/libraries/Parser.md) remains separate.
 
@@ -322,4 +356,4 @@ Use the reference interpreter and a CoD driver on the same inputs. Capture callb
 | Value-dependent production and recursive receiver | Read the left expression and operator, consult the active precedence/fixity environment, then parse the right side at the selected threshold. A weaker operator belongs to the enclosing production. Equal-precedence left/right grouping and a disallowed nonassociative pair expose incorrect state restoration. Parse `((x))` through the same receiver to detect shared invocation state. [Edh production](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs#L2219-L2278) |
 | Two missing initializers and a later valid `return` | Recover through EOF, publish two distinct zero-width error nodes in the expected roles and retain the return. No losing branch publishes an extra node or report. A bounded-resource run instead reports incomplete processing. |
 
-The first experiment uses concrete ADTs, four synchronous callbacks and independently constructed grammar/output owners. It can settle routing, diagnostics and ownership before choosing a new value type. Use the receiver-bound action contract for a returned computation. Exercise the additional rule protocol with two independently authored children that agree on the result type and the current invocation’s output owner. Compare that workload with specialization, including source readability and proof of child/output ownership. Report the additional work on common prefixes and the cases where automatic retry changes the selected diagnostic. The [roadmap](../docs/DesignTopics.md#production-parser-combinators) gives the independent trigger for a later booter backport.
+The first experiment uses concrete ADTs, four synchronous callbacks and independently constructed grammar/output owners. It can settle routing, diagnostics and ownership before choosing a new value type. Use the receiver-bound action contract for a returned computation. Exercise the additional rule protocol with two independently authored children that agree on the result type and the current invocation’s output owner. Compare that workload with specialization, including source readability and proof of child/output ownership. Report the additional work on common prefixes and the cases where automatic retry changes the selected diagnostic. The [design guide](../docs/DesignTopics.md#production-parser-combinators) gives the independent trigger for a later booter backport.
