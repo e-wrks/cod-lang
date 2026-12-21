@@ -30,6 +30,16 @@ Start with the released meaning of each operation. Extract CoD implementations t
 
 The [charter](Manifesto.md#核心原则) gives `cod` the fast host compile-and-run path. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, the module and declaration environments, checked operations and native execution. Give the CLI a reusable compiler entry with explicit inputs, structured diagnostics and identifiable outputs. The eventual REPL can use the same entry. Keep optimized and cross-target builds in `cfe`. Let actual package and formatting needs drive `codp` and `ffe`.
 
+### Bootstrap output and production parallelism
+
+**Seed and booter.** Keep the translated CoD driver in one LLVM module per build stage. In an ordinary build, write a single bitcode file (`.bc`) for native compilation or emit a single object (`.o`) directly. Keep textual LLVM IR (`.ll`) available on demand for diagnosis, including when the ordinary path emits an object. Export it from the IR before object emission or from retained bitcode. Provider code and runtime objects remain separate link inputs.
+
+At [cod-seed 312bb46](https://github.com/e-wrks/cod-seed/blob/312bb4645e35050ace6a6a577947bbac07dcf19b/Makefile#L67-L91), the C++ seed translates the trusted booter source to `first/driver.ll` and Clang compiles it. The seed [already offers bitcode and text output](https://github.com/e-wrks/cod-seed/blob/312bb4645e35050ace6a6a577947bbac07dcf19b/seed/main.cc#L79-L80). The first CoD booter checks the source and emits `second/driver.o` directly for the successor. Switching the first stage's default output is [bootstrap build work](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-7907996186).
+
+**Production architecture.** From the outset, design `e-wrks/cod` to emit multiple LLVM modules and to analyze and check independent work in parallel. Make the dependencies between semantic decisions explicit. Choose code generation boundaries independently of the [module worlds](#one-type-two-module-worlds) that govern source interpretation. For example, the adapter and the client must each retain their own meaning of `Parcel::minimum()` whether checked together or separately. Neither partitioning nor completion order may change the selected operations or the diagnostics owed to the caller.
+
+**Execution order.** Start with serial execution. Implement parallel self-compilation only after the [OS-thread-based swarm](../spec/Concurrency.md#launch-and-completion) is available. The initial booter build of `cod`, its first independent clients and serial self-hosting can all proceed before that runtime dependency is ready.
+
 ### What the first compiler must demonstrate
 
 * Build with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with `cod` itself is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
