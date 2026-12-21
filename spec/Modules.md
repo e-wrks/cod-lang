@@ -6,6 +6,8 @@ A package is the unit of dependency resolution. A namespace locates modules insi
 
 A Git package's identity is the pair **(Git repository URL, stable branch)**. The branch is the author's compatibility line. A checkout path, staging label or selected revision can change while the package identity stays the same. A module defined by the package retains its defining module name within that package through imports and re-exports.
 
+Use the [package UUID](#stable-uuid-derivation) for that pair. The resolver supplies the canonical repository URL recorded for the package and the exact stable branch name. A mirror, a fetch URL, a temporary checkout branch or a detached revision cannot replace either input. Two URL spellings agree only if resolution gives the same identity URL. Never infer equivalence from a common checkout, commit or repository contents.
+
 A local project can select a Git worktree as the source of a dependency. A build with that selection reads the package inputs present in the worktree, including local commits and uncommitted changes. The worktree or its commits may exist only locally. Dependency resolution must honor that selection even when a different revision is published or cached. A worktree's location identifies where to read those sources for this build. The dependency retains its Git URL and stable branch for type and module identity.
 
 ### Dependency aliases for coexisting branches
@@ -129,13 +131,58 @@ The bundled parser-combinator library is known as *pcl.cod*. Its public CoD name
 
 Give every independently defined entity an explicit identity. The compiler represents each such identity by an opaque [UUID](libraries/UUID.md). This applies to nominal types and type families, knowhow heads, method families, individual method definitions, caps, symbols and globals, including their builtin counterparts. The ID belongs to the entity. A declaration that contributes to an existing family retains that family’s UUID for the contribution and has a separate identity for any new method it defines.
 
-Resolve a spelling in its scope to find an identity. **Never use an export name, import name, alias or qualified spelling as the identity**, including by encoding or hashing that text. A public name can be absent, and the same entity can have many names. Show the written spelling and the canonical qualified origin in diagnostics for aliases. An opaque UUID alone cannot explain a failed selection.
+Derive the UUID once from the [defining key](#stable-uuid-derivation). Resolve a spelling in its scope to find that identity. **Never derive an identity from export or import spellings, aliases or qualification at a use.** A public name can be absent, and the same entity can have many names. Show the written spelling and the canonical qualified origin in diagnostics for aliases. An opaque UUID alone cannot explain a failed selection.
 
 * Carry the defining UUID through publication, selection, renaming, re-export and use in another module world. All paths to one definition must agree. Separate declarations introducing distinct entities have distinct UUIDs even when their text is identical. Reject inconsistent identity records before combining them.
 * Keep the selected interpretation and permissions alongside the identity. Two views of one family can expose different implementations. A repeated path through an equivalent interpretation contributes once. Identity alone grants no access, evidence or extension permission.
 * Preserve the existing equality rules for [member types](Storage.md#values-and-member-types), structural types and binder correspondence. A fresh local spelling or a repeated type application cannot create a new nominal type. A dynamic installation changes the active binding of a [symbol](Calls.md#symbol-declarations-and-installations) while retaining its identity.
 
 The compiler may use compact local references to UUID records. A local index has meaning only in its own table. A receiving compiler must recover the defining identity when combining separately produced inputs. Keep the [package and module origin](#git-package-identity-and-local-worktree-dependencies) intact. The language requires no UUID literal, extra field in a value or runtime lookup per call. [Examples and implementation choices](../design/ModuleWorlds.md#carrying-declaration-identities)
+
+### Stable UUID derivation
+
+The fixed CoD namespace UUID is `2dc9d982-6c87-4666-9b48-170605f0bf3f`. Every producer uses that same constant. The notation `D(parent, fields…)` describes the following compiler operation and adds no source syntax or public generator.
+
+1. Encode the parent as its 16 [canonical octets](libraries/UUID.md#text-and-word-order). Append `K(fields…)`. K concatenates the fields in order, prefixing **each** with its unsigned 32-bit big-endian byte length. Encode text as exact UTF-8, UUIDs as their 16 octets and nested K results as bytes. Include no padding, terminator or field count. Reject a field whose length cannot be represented.
+2. Compute SHA-256 over those bytes and take the first 16 octets. Number octets from zero. Set the high four bits of octet 6 to `1000` and the high two bits of octet 8 to `10`. Preserve all other bits. This is the [RFC 9562 UUIDv8 construction with SHA-256](https://www.rfc-editor.org/rfc/rfc9562.html#appendix-B.2).
+
+Use exactly the tags below. P denotes the package UUID, M the defining module UUID, S the immediately enclosing declaring scope’s UUID and F the original method family UUID. At module level S is M.
+
+| Entity | Derivation |
+| --- | --- |
+| Git package | `D(CoD, "package", repositoryURL, stableBranch)` |
+| Language builtin or bundled catalog without a Git package | `D(CoD, "catalog", "builtin")` or `D(CoD, "catalog", "bundled")` respectively, in place of P |
+| Module | `D(P, "module", logicalPath)` |
+| Nominal type or type family, including a region type | `D(S, "type", name)` |
+| Knowhow head, cap, symbol or global | `D(S, kind, name)` with `"knowhow"`, `"cap"`, `"symbol"` or `"global"` respectively |
+| Named method family, including an operator | `D(S, "family", name)` |
+| Constructor family | `D(S, "constructor", name)` under the constructed type, with the type name for its ordinary constructor |
+| Individual method definition | `D(M, "method", F, context, inputs)` in the [contributing module](#method-definition-keys) |
+
+The logical path is the resolved module file path within the package, with `/` separators, no leading `./` or redundant path components, and the actual filename including `.cod`. A namespace entry and a direct selection of its `__modu__.cod` have one path. For a catalog resource use its canonical catalog name. Keep the [exact scalar sequence](Source.md#unicode-names-and-operator-characters) of each original name. Use the identifier without the symbol marker or the operator token without grouping parentheses. The call operator uses `()`. The three [indexing operations](libraries/Collections.md#bounds-and-indexed-destinations) use `[]`, `[]<-` and `[]=`.
+
+Resolve the declaring scope before deriving a member ID. A fresh operation of a knowhow belongs to the head. A direct cap member belongs to the cap. A type-owned method family belongs to its declaring type. An explicit reference, inclusion, inherited path, extension or implementation of an existing family retains its UUID. An application retains the defining family and its actual arguments under the existing member equality rules.
+
+**Continuity.** A change of defining package, logical module, enclosing scope, kind or original name changes the key. Relocating a checkout, editing a body, reordering declarations or changing a selection spelling preserves the key. Removing a declaration and later recreating its key reuses the UUID. A name retained only as a re-export cannot preserve the former identity of a moved definition. Reuse requires [separate compatibility checks](#compatibility-checksums).
+
+Reject duplicate declarations under the ordinary rules. Reject different keys with the same UUID when detected. Never resolve a conflict by declaration order, random generation or renumbering. A tool with only loose source files and no package identity can use graph-local references for that compilation. It cannot claim stable package IDs or publish them for later use. [Worked derivations](../design/ModuleWorlds.md#rebuilding-the-parcel-module)
+
+### Method definition keys
+
+Use the original family UUID even for a method contributed under an alias. The contributing module supplies M. The remaining two fields describe the definition under the language’s existing overload distinctions.
+
+* **Context.** Use `K("free")` for a free definition. For a method in an implementation block use `K("implementation", headUUID, arguments…)` with the block’s declared head argument patterns. For a type-owned definition use `K("receiver", receiverPattern)`. Retain the receiver’s mode and access where applicable.
+* **Inputs.** Use `K(parameter₁, …, parameterₙ)` in declaration order. Use the declared formal patterns before instantiation. Preserve distinctions in type, mode, owner relationships and other constraints that distinguish legal overloads. Resolve named entities to defining UUIDs. Number corresponding bound roles by first occurrence within their binding scope, starting at zero, using decimal ASCII without leading zeros. Preserve binder kind, nesting and repeated uses. Use the same representation for equivalent [input owner equalities](Calls.md#specificity-of-input-owner-equalities).
+
+For a nominal type without type arguments, encode a bits value parameter as `K("val", typeUUID)` and a required readonly reference with a bound owner as `K("const-ref", typeUUID, ownerNumber)`. An empty parameter list uses `K()`, the empty byte sequence. For more complex patterns the producing and consuming tools must agree on a canonical encoding of the resolved distinctions, including the arguments of applied types, component order and binding scopes. A tool without such an agreement must diagnose unsupported interchange. Never fall back to source text, a declaration offset or a local table index.
+
+Do not key on parameter variable names, choice of binder spelling, the set of other overloads, a caller’s actuals or a method body. Adding another overload preserves existing IDs. These keys cannot make a duplicate legal, rank candidates or confer implementation permission. Verify any additional contract facts needed by a consumer separately.
+
+### Compatibility checksums
+
+Where an independently produced artifact relies on a property beyond identity, carry a separate checksum for that property alongside the relevant identity in its metadata. In particular, a consumer relying on a concrete `data` layout must [verify its layout checksum](Regions.md#layout-checksums) before using that representation. A UUID answers which declaration a record describes. The checksum covers the representation or contract the consumer expects. Changes to those facts need not change the declaration UUID.
+
+The producer and consumer must agree on the property, descriptor version and canonical encoding. Reject a missing required checksum, unknown encoding or mismatch before relying on the property. A match does not grant permissions, establish unrelated guarantees or replace ordinary validation. No checksum is required in each instance or on each local call.
 
 ### Method identities in error reports
 

@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.7.1
+
+**Stable UUIDs.** The [defining key](Modules.md#stable-uuid-derivation) starts with the repository URL and stable branch. Moving a checkout, renaming an import or adding an overload preserves existing identities. Moving or renaming the original declaration changes its key. Recreating the old key reproduces its UUID. [Method errors](Modules.md#method-identities-in-error-reports) show the module-qualified use, original declaration and full UUID of the family or individual method.
+
+**Compatibility.** A reader relying on an independently built `data` layout checks a [separate layout checksum](Regions.md#layout-checksums). [Swapping two fields](../design/ModuleWorlds.md#checking-a-reused-parcel-layout) can change their interpretation without changing the type’s ID or byte count. Rebuild identity records produced with earlier graph-local coordinates before exchanging them as stable IDs.
+
+**UUID constructors.** The [constructor example](../design/DomainLanguageDesign.md#constructor-labels-that-match-field-names) keeps the public labels `high` and `low` and gives their parameters distinct local names. The [bundled UUID API](libraries/UUID.md) is unchanged.
+
 <a id="changes-since-v060"></a>
 
 ## Changes in v0.7.0
@@ -10,7 +18,7 @@ Use the specification to look up a source form, public name, signature, result o
 
 **Owner sets and overloads.** A reader can [collect the possible owners](Calls.md#owner-set-parameters) of its inputs in `∃[owner set S]`. An invocation supplies no argument for S. Among otherwise aligned applicable overloads, prefer [strictly stronger input owner equalities](Calls.md#specificity-of-input-owner-equalities). Crossed requirements can remain ambiguous.
 
-**Declaration identities.** The compiler preserves a [UUID for each defining identity](Modules.md#declaration-identities), including method families, nominal types and symbols. Imports and exports bind names to these identities. A rename preserves the ID.
+**Declaration identities.** The compiler preserves a [UUID for each defining identity](Modules.md#declaration-identities), including method families, nominal types and symbols. Imports and exports bind names to these identities. Renaming a selection preserves the ID.
 
 **UUID values.** The bundled [`uuid` module](libraries/UUID.md) provides a two-word value, equality and hashing, `parse_uuid(text)`, rendering through `str(id)` and public `uuid4()` generation.
 
@@ -50,9 +58,9 @@ Use the specification to look up a source form, public name, signature, result o
 | --- | --- |
 | [Reading CoD source](Source.md) | [Unicode names and operators](Source.md#unicode-names-and-operator-characters), delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
 | [Product and graph transfer](Transfer.md) | Ordinary fields, mapped edges, identity, joint initialization, manager selection and failure. |
-| [Modules and program execution](Modules.md) | Git package identity, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
+| [Modules and program execution](Modules.md) | Git package identity, stable UUID derivation, method error reports, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [Rune scalar values](Storage.md#rune-scalar-values), [nominal and opaque brands](Storage.md#nominal-and-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
-| [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, stable receiver identity. |
+| [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, layout checksums, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, [knowhow reductions and fallback implementations](Calls.md#knowhow-relations), argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer), deferred execution, return state and exception ownership. |
 | [Ranges, slices and synchronous iteration](Iteration.md) | Range and slice construction, generator declarations, loop receivers, feedback, nonlocal exits and cleanup. |

@@ -8,6 +8,8 @@ A nominal type carries its [defining UUID](Modules.md#declaration-identities). A
 
 For `enum E:B`, the declared members are values of E with integer backing B. A member supplies its code in a by-value B context. Converting an integer to E requires exact membership. In an expression, resolve an ordinary lexical binding first. If there is none, a single independently established expected enum type can supply the member, including in a return or the result arm of a `case`. An ambiguous ordinary lookup is an error. The expected result type and the subject type of a case have independent roles. [Expected enum members](Source.md#expected-enum-members)
 
+Where a consumer depends on the physical representation of a concrete member type across builds, carry its [layout checksum](Regions.md#layout-checksums) separately. Changing the fields of a `data` declaration can change that checksum while preserving its [defining key](Modules.md#stable-uuid-derivation).
+
 ### Type family specializations and callable kind
 
 The defining module can give disjoint groups of member types different fields, constructors and methods by writing narrower `data` heads. The full head contributes declarations common to every member. Overlapping narrower heads are an error at declaration. An import or rename preserves the defining family and its argument meanings.

@@ -53,7 +53,7 @@ Using a system does not require authoring its programs. A clerk can flag a singl
 
 #### Package, namespace and module
 
-A **package** is a unit of dependency resolution. A Git URL and stable branch identify a Git package. A **namespace** groups modules and nested namespaces. A **module** has its own declarations, imports and exports.
+A **package** is a unit of dependency resolution. A Git repository URL and stable branch determine its [package UUID](../spec/Modules.md#stable-uuid-derivation). A **namespace** groups modules and nested namespaces. A **module** has its own declarations, imports and exports.
 
 A **module doclet** is the triple-quoted documentation before a module’s opening
 `default { ... }` group. A **definition doclet** documents the following named definition.
@@ -71,7 +71,9 @@ A **dependency alias** selects a package for module lookup. A **rename** (`X as 
 
 #### Declaration identity
 
-A [**declaration identity**](../spec/Modules.md#declaration-identities) distinguishes an independently defined entity from every other one. The compiler represents it with a [**UUID**](../spec/libraries/UUID.md) (universally unique identifier). Several names can denote one identity. Two modules can also export different identities under the same name. Keep the defining identity when selecting, renaming or re-exporting a declaration.
+A [**declaration identity**](../spec/Modules.md#declaration-identities) distinguishes an independently defined entity from every other one. The compiler represents it with a [**UUID**](../spec/libraries/UUID.md) (universally unique identifier). The **defining key** records the entity’s logical origin, kind and declaration within its scope. A method definition also distinguishes the overload it contributes. A selection alias preserves the key. A rename of the original declaration changes it. Recreating the same key restores the UUID.
+
+A [**layout checksum**](../spec/Regions.md#layout-checksums) records the physical representation a reader expects. The same declaration can have different layouts across builds. Separately check the identity, the layout and the integrity of the stored bytes.
 
 #### Module world and TLS world
 
