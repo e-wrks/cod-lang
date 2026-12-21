@@ -6,7 +6,7 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 | Order | Driver | Result to demonstrate |
 | --- | --- | --- |
-| 1 | [Production compiler](#first-production-milestone) | The booter builds an independent `cod` with an initial pcl-based CoD parser. |
+| 1 | [Production compiler](#first-production-milestone) | The booter builds one compiler with both `cod` and `cfe` entries and an initial pcl-based CoD parser. |
 | 2 | [Basic julia.cod](#basic-juliacod) | Run statistical and matrix computations from the command line. |
 | 3 | [BUI.cod](#buicod) | Inspect the results in a native window. |
 | 4 | [Bokeh.cod](#bokehcod) | Select one observation across two linked figures. |
@@ -28,22 +28,63 @@ Once both prerequisites hold, use the verified sources, failing callers and cost
 
 Start with the released meaning of each operation. Extract CoD implementations that express it directly. For example, shared Unicode classification can serve both source reading and pcl. The booter's fixed operator repertoire cannot decide which operators a production client imports. Keep bootstrap restrictions and experiment-specific shortcuts out of the production model. Retain useful workloads, counterexamples and the handwritten reader for comparison on common inputs.
 
-The [charter](Manifesto.md#核心原则) gives `cod` the fast host compile-and-run path. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, the module and declaration environments, checked operations and native execution. Give the CLI a reusable compiler entry with explicit inputs, structured diagnostics and identifiable outputs. The eventual REPL can use the same entry. Keep optimized and cross-target builds in `cfe`. Let actual package and formatting needs drive `codp` and `ffe`.
+### Two commands from the first milestone
+
+Build **both `cod` and `cfe` from the start**. Consider an entry that prints the rate from the [billing package](CodProjectStructureAndPkgMgmt.md#directory-layout).
+
+```cod
+using "billing" { rate }
+symbol from "std:io" @print;
+behave @print(rate());
+```
+
+| Entry | What happens with a rate of 42 |
+| --- | --- |
+| `cod` | Compile for the host and run immediately, like the booter’s `--run`. Print 42 once. Leave the user's installed executable untouched. |
+| `cfe` | Build and save the executable without starting it. There is no `--run` mode. Launching the saved program later prints 42 once. |
+
+Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
+
+**Initial backend.** Emit verified LLVM bitcode (`.bc`) and use the matching Clang at `-O1` for both commands. This gives the first host clients one code generation path to exercise. The [charter](Manifesto.md#核心原则) sets different priorities. Measure time from an edit to entering the program for `cod`. For `cfe`, weigh build time against executable size and repeated execution time. The settings can diverge when production workloads justify it.
+
+The [bootstrap measurements](https://github.com/e-wrks/cod-seed/issues/8) explain the starting point. Using bitcode and `-O1` to build the checked booter successor reduced its executable size by 85.5%. A separate experiment held the first booter fixed and varied how it built applications.
+
+| Application | Direct object | Bitcode and `-O0` | Bitcode and `-O1` |
+| --- | ---: | ---: | ---: |
+| Counted range | 75 ms | 89 ms | 94 ms |
+| Booleans | 139 ms | 140 ms | 152 ms |
+| pcl Keyword | 3,174 ms | 1,325 ms | 1,734 ms |
+
+These shared-host medians include linking, execution and cleanup. At `-O0` Keyword finished sooner but produced a 1,260,552-byte executable against 128,728 bytes at `-O1`. Measure both cold and cached production builds before drawing conclusions about either command.
+
+### Package cache
+
+**Select sources before consulting the cache.** Both commands use the [project layout](CodProjectStructureAndPkgMgmt.md#production-dependency-sources) to distinguish the active package, dependencies the developer added manually and dependencies the toolchain manages. Make this decision for each package, including transitive dependencies.
+
+**Rebuild the active package and manual dependencies from source.** On every invocation, read their current inputs, parse the modules reached from the entry and check them afresh. Read and write no cache files for these packages, even with clean worktrees and unchanged commits. This applies even if another project previously cached the same package. Within one invocation, share completed work across repeated imports. Discard temporary build files after use. The executable saved by `cfe` is a requested output.
+
+**Cache managed dependencies under `~/.cache/cod/`.** Keep the local checkout and one current [DBMR](../docs/Glossary.md#dbmr) file of reusable compiler intermediates there for each managed Git package. Both commands use the same cache. The [package UUID](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies) identifies the canonical repository URL and stable branch. Record the resolved commit hash in the image. If the selected commit changes, bring the checkout to that revision and regenerate the package file, including when the branch moves back. The package UUID stays the same. Two stable branches have separate files even if both select the same commit.
+
+Suppose the toolchain manages the billing dependency above. Run the caller with `cod`, then build it with `cfe`. Both reprocess the application. Both can reuse the same compatible billing results. Move only the selected billing branch to a commit returning 43. Regenerate its image and invalidate results that depended on the earlier rate. The next `cod` run and a newly built executable must give 43. A saved copy of the original executable still gives 42.
+
+* **Honor manual selection.** Now add a [local billing worktree](CodProjectStructureAndPkgMgmt.md#building-against-an-unpublished-dependency) to the project and edit the rate to 44 without committing. Both commands must use 44 and leave the managed checkout and its image untouched. A loose source needs no invented package identity.
+* **Reuse only compatible facts.** Check the dependencies and [module interpretation](#one-type-two-module-worlds) required by the result, the compiler and grammar versions, and any relevant options, target and ABI. Recompute when those facts are unavailable or disagree. A package file can hold results from several modules. It confers no visibility and imposes no LLVM module boundary.
+* **Keep publication immutable.** Validate the [image and required layouts](../spec/Regions.md#layout-checksums) before typed access. Treat an absent, incomplete or incompatible cache as a miss. Build privately, [publish under a fresh name](../spec/Regions.md#publishing-a-private-graph), then switch the package’s current selection. Readers already using the previous image can finish. A failed refresh leaves the previous file intact and cannot make it valid for the new inputs.
+
+Start with whole-package regeneration. Leave the exact [intermediate contents](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#candidate-artifact-boundaries), file naming and eviction policy to implementation. Live LLVM handles and process addresses stay local. Measure the cost of a package edit before adding finer invalidation.
 
 ### Bootstrap output and production parallelism
 
-**Seed and booter.** Keep the translated CoD driver in one LLVM module per build stage. In an ordinary build, write a single bitcode file (`.bc`) for native compilation or emit a single object (`.o`) directly. Keep textual LLVM IR (`.ll`) available on demand for diagnosis, including when the ordinary path emits an object. Export it from the IR before object emission or from retained bitcode. Provider code and runtime objects remain separate link inputs.
-
-At [cod-seed 312bb46](https://github.com/e-wrks/cod-seed/blob/312bb4645e35050ace6a6a577947bbac07dcf19b/Makefile#L67-L91), the C++ seed translates the trusted booter source to `first/driver.ll` and Clang compiles it. The seed [already offers bitcode and text output](https://github.com/e-wrks/cod-seed/blob/312bb4645e35050ace6a6a577947bbac07dcf19b/seed/main.cc#L79-L80). The first CoD booter checks the source and emits `second/driver.o` directly for the successor. Switching the first stage's default output is [bootstrap build work](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-7907996186).
+**Seed and booter.** Keep the translated CoD driver in one LLVM module per build stage. At [cod-seed 72ccdcf](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/Makefile#L67-L100), the C++ seed translates trusted sources to `first/driver.bc` for Clang `-O1`. The first CoD booter checks the source and emits `second/driver.o` directly. The [approved bootstrap follow-up](https://github.com/e-wrks/cod-seed/issues/8) uses bitcode and Clang `-O1` for both the checked successor and hosted `--run`. Keep textual IR (`.ll`) available on demand and the bootstrap provider and runtime as separate link inputs.
 
 **Production architecture.** From the outset, design `e-wrks/cod` to emit multiple LLVM modules and to analyze and check independent work in parallel. Make the dependencies between semantic decisions explicit. Choose code generation boundaries independently of the [module worlds](#one-type-two-module-worlds) that govern source interpretation. For example, the adapter and the client must each retain their own meaning of `Parcel::minimum()` whether checked together or separately. Neither partitioning nor completion order may change the selected operations or the diagnostics owed to the caller.
 
-**Execution order.** Start with serial execution. Implement parallel self-compilation only after the [OS-thread-based swarm](../spec/Concurrency.md#launch-and-completion) is available. The initial booter build of `cod`, its first independent clients and serial self-hosting can all proceed before that runtime dependency is ready.
+**Execution order.** Start with serial execution. Implement parallel self-compilation only after the [OS-thread-based swarm](../spec/Concurrency.md#launch-and-completion) is available. The booter build of both commands, their first independent clients and serial self-hosting can all proceed before that runtime dependency is ready.
 
 ### What the first compiler must demonstrate
 
-* Build with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with `cod` itself is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
-* Compile and run representative multi-module programs on the host. For the stated subset, `cod` resolves, checks and lowers them itself. Report unsupported inputs at their source locations. No silent handoff to the booter.
+* Build both commands with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with the production compiler is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
+* Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain which binding and path authorize each selection in its caller’s world.
 * Parse damaged files into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.

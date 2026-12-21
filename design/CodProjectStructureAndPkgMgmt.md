@@ -33,8 +33,30 @@ to its package root. A root-level `__main__.cod` has zero namespace segments.
 
 When `cod` can run this project, verify that its intermediates and temporary
 executable stay outside the project tree. Check the same sources with `cfe`
-and its separately published executable. Native providers, resources and
+and launch its saved executable separately. Native providers, resources and
 project metadata also count as project inputs.
+
+Here the project root identifies `greetings` as the package being edited.
+Both `cod` and `cfe` read and process the selected sources afresh on every
+invocation. Neither reads or writes a cache file for `greetings`. After a
+successful build, introduce a type error in `greet/format.cod` without committing.
+Building either entry must diagnose the edit. Fixing the file takes effect
+immediately.
+
+### Production dependency sources
+
+| Package selected for this build | Source used by `cod` and `cfe` | Persistent compiler cache |
+| --- | --- | --- |
+| Package being edited, identified by the project layout | Current project files | None |
+| Dependency added manually to the project | Current files in the selected directory or worktree | None |
+| Dependency managed by the toolchain | Local checkout under `~/.cache/cod/` | One current intermediate DBMR under `~/.cache/cod/` per repository URL and stable branch |
+
+An explicit local selection takes precedence over a cached checkout of the
+same package. The compiler leaves developer-owned worktrees alone.
+Only dependencies selected for this build participate in lookup. An unrelated
+checkout under `~/.cache/cod/` cannot make a module visible or ambiguous.
+The [production cache policy](ProductionCompilerRoadmap.md#package-cache)
+uses the selected commit hash to decide when to regenerate the package image.
 
 ## Directory layout
 
