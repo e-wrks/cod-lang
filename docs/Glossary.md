@@ -82,6 +82,8 @@ A [**layout checksum**](../spec/Regions.md#layout-checksums) records the physica
 | **Module world** | The identities, types, callable contracts and methods visible in one module’s interpretation. |
 | **TLS world** | The typed dynamic bindings currently active in a thread’s thread-local storage (TLS). |
 
+Ask which declaration a UUID identifies, then ask **via which path** that declaration is available to the caller and with which permissions. Two worlds can see the same type with different methods. [The parcel counterexample](../design/ModuleWorlds.md#global-registration-anti-pattern) shows why a UUID alone cannot answer the second question.
+
 [The two worlds](../design/ModuleWorlds.md#the-two-sets-of-entities) · [Visibility and family identity](../spec/Modules.md#visibility-and-family-identity) · [Active bindings](../spec/Calls.md#incoming-bindings-and-checked-departures)
 
 #### Vocabulary module

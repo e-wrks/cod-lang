@@ -1980,7 +1980,7 @@ H-492 permits declaration-only module dependency cycles: establish declared iden
 
 H-502 makes initialization-block boundaries determine available binding versions. A block containing both x=1 and x=2 finishes before another scheduled block can observe that source state; separate blocks allow a consumer between them to see 1. There is no extra final-source-write barrier. Existing explicit resource selection, retained receiver values, complete captures and actual module contexts determine which binding an operation reads. [D-15](ModuleWorlds.md#binding-visibility-at-block-boundaries) owns examples and proof boundaries.
 
-H-106 separates registration of the dependency set from execution compilation. The module top level admits symbol/function definitions and bits globals initialized by literals or function calls, plus effect/perform/behave expressions under H-107. Procedure bodies are registered during scanning; executable expressions and initializers are retained without invoking them or materializing captures.
+H-106 separates static preparation of the dependency set from execution compilation. The module top level admits symbol/function definitions and bits globals initialized by literals or function calls, plus effect/perform/behave expressions under H-107. Scanning records each declaration in its module world and retains executable expressions and initializers without invoking them or materializing captures. Check the path available to each use separately from the declaration's identity and the value's readiness. [Global registration anti-pattern](ModuleWorlds.md#global-registration-anti-pattern)
 
 | Phase | Required work | Declaration/value distinction |
 | --- | --- | --- |
