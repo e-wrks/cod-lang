@@ -13,6 +13,8 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 | 5 | [Interactive CoD](#interactive-cod) | Change the analysis at a REPL and restart either worker independently. |
 | 6 | [Wider Julia ecosystem](#wider-julia-ecosystem) | Port further packages against their own reference results. |
 
+**CoD¹ focuses on practical engineering.** Let real callers guide [how much analysis to implement](#deciding-how-much-analysis-to-implement). The [study of language-level proofs](#language-level-proofs) begins with CoD² and adds no prerequisites to these milestones.
+
 ## First production milestone
 
 **Defer both the extraction discussion and extraction itself until two prerequisites hold.**
@@ -102,3 +104,20 @@ Interprocess communication carries commands, version identities, results and err
 ## Wider Julia ecosystem
 
 Choose further ports by the new requirement each exposes. Candidates include distributions and stable numerical APIs, tabular processing and schemas, linear algebra and native backends, optimization and higher-order calls, automatic differentiation and specialization cost, differential equations and solver callbacks, and parallel computing across owners. Use upstream examples and tests to compare results and record what still needs an adapter. This stage has no fixed package inventory.
+
+<a id="language-level-proofs"></a>
+
+## Early CoD² research on language-level proofs
+
+A [warehouse planner](https://github.com/e-wrks/cod-effects/blob/a49bd5a055c7b2e19e1092bf4f4f0c1bc4e001aa/papers/AlgebraicEffectsIsAllYouNeed.md#what-the-planner-can-check) wants retail orders to stop requesting stock from B. Urgent orders should still try B if C declines. After A declines a retail order, a faulty implementation could ask B, discard the reply and return the expected backorder decision. **How could an independent checker establish that no retail order ever requests B?**
+
+The references below point to [Rattle’s December 2026 preview](https://github.com/anthropics/rattle/tree/3237c1496bb7566637d2bacf51c67d8c984d4e56). When the study begins, compare the latest Rattle revision with `3237c14` and revisit the examples against the applicable CoD release. The proof language, checker and integration with CoD remain open.
+
+| Question for CoD² | Starting point in Rattle |
+| --- | --- |
+| Which facts must hold throughout execution? Check the reservation requests even if execution stops before a reply. State separately what holds on return, what [failure and cleanup](../spec/ResultsAndCleanup.md#deferred-failures-and-return-state) can change and when progress is assured. | The zlib example distinguishes [`OnCourse` and `Exits`](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/zlib/README.md#from-functions-to-executables). |
+| Can a reviewer keep the human-confirmed agreement fixed while an agent replaces the graph and proof? Try [rechecking the evidence](ComprehendOnDemand.md#cod-2-proofs) without the agent or its conversation. | [Separate specifications, implementations and proofs](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#setting-up-a-crate). |
+| Can a proof follow the `Eq` implementation and `.hash()` selected together at dictionary construction? For [bin codes](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code), ASCII case folding requires equal hashes for `A1` and `a1`. Exact equality permits a collision. [CoD v0.7.1](https://github.com/e-wrks/cod-lang/blob/v0.7.1/spec/libraries/Collections.md#selecting-key-operations) leaves these laws to the author. | [Laws for handwritten comparisons](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#other-features). |
+| What does the proof assume about the interpreter, compiler, native provider and external service? If a trace shows a request but no reply, what evidence establishes delivery to B or a change in stock? | [Trusted components and limits of I/O guarantees](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). |
+
+**Question for CoD³.** Rattle’s [compressor checks the matches proposed by its planner](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/zlib/README.md#the-algorithms). Could a small checker validate a proposed specialization against the original graph? Try code that inlines a preview handler, then switch to live reservations. Which assumptions fail and which evidence can the [verification rules](ComprehendOnDemand.md#verification-triggers) reuse before each execution?
