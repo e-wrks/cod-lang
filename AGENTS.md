@@ -169,7 +169,9 @@ delivery, tool changes and working-paper revisions. The
   treat a recovered file with errors as a compilation failure. For a resolved
   name/identity alias, show both the spelling at the use and the canonical
   fully qualified name, including through renamed re-exports and runtime
-  reports tied to a named source use.
+  reports tied to a named source use. For [method errors](spec/Modules.md#method-identities-in-error-reports),
+  check both module namespaces and spellings and the full UUID of the
+  family or individual method definition identified.
 - Use manually prepared project and package roots in bootstrap examples. The
   project and each immediate directory under `.cod/packages/` are module
   roots. Production package management belongs to `e-wrks/cod`.

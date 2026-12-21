@@ -310,6 +310,43 @@ For a stronger test, add a second required operation `weigh` to ByWeight and ful
 
 The [ordering library](../spec/libraries/Ordering.md#same-type-equality) tests the other direction of reuse. The existing free equality family is deliberately shared. A plain declaration under Eq would create a fresh identity. Globally merging families by signature would also merge the two parcel policies. Requiring wrappers for every shared operation would introduce competing definitions where an explicit reference suffices. The [operation identity rules](../spec/Calls.md#knowhow-operation-identity-and-calls) preserve both distinctions.
 
+### Identifying a method in an error
+
+Which operation should the author investigate when `charge(a)` fails in another module? In the [parcel example](#two-orders-for-the-same-parcels), give FreightOrder the prerequisite `∀[ByWeight[T]]`. Have ByWeight and ByVolume each declare `export proc weigh(x:const T in O) -> UInt64 ∀[const owner O]`. Their implementations return mass and volume respectively. Deliberately give ByVolume a misleading local alias in the helper.
+
+```cod
+using "./shipping.cod" { ByVolume as Weight, FreightOrder as Desk }
+export proc charge(x:const T in O) -> UInt64 ∀[T, Desk[T], const owner O] {
+    return Weight::weigh(x)
+}
+```
+
+Save that helper in `fees.cod`. Use this caller in `__main__.cod`.
+
+```cod
+using "./shipping.cod" { Parcel, FreightOrder, ByVolume, ByWeight }
+using "./fees.cod" charge
+using symbol "std:io" @print
+proc bill() -> void {
+    const ref a = make Parcel { mass <- 12:UInt64; volume <- 3:UInt64 }
+    behave @print(charge(a))
+}
+bill();
+```
+
+The prerequisite establishes ByWeight. The helper asks for ByVolume. The [error report](../spec/Modules.md#method-identities-in-error-reports) should let the author find the expression and its original declaration from the failed call. This illustration uses a sample UUID.
+
+```text
+__main__.cod:6:19  missing evidence for the required operation
+fees.cod:3:12      use          fees.cod::Weight::weigh
+                   definition   shipping.cod::ByVolume::weigh
+                   family UUID  00112233-4455-6677-8899-aabbccddeeff
+```
+
+No method body has been selected. The UUID identifies the ByVolume operation family. Re-exporting ByVolume as Size from a relay and selecting Size as Weight in the helper preserves both displayed names and the family identity. In a single resolved graph, a direct use of `ByVolume::weigh` must identify that same family. The independent `ByWeight::weigh` has a different UUID.
+
+Changing the helper’s import to `ByWeight as Weight` gives 12. Keeping the import and requiring `Weight[T]` as well as `Desk[T]` gives 3. The local spelling alone cannot distinguish those fixes. [Diagnostic review in #84](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7903599203)
+
 ### One required quote and two callable overloads
 
 A checkout needs a base price for every item. The parcel desk also offers a quote by service tier. Can the checkout require just the first operation while the desk keeps both? [Required overloads](../spec/Calls.md#required-overloads-of-a-shared-family)

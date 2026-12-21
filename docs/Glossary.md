@@ -131,6 +131,8 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 
 A **method family** groups callable methods under one [declaration identity](#declaration-identity). The family UUID identifies the family as a whole. Each method definition has its own identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
 
+In a [method error](../spec/Modules.md#method-identities-in-error-reports), the two module-qualified names locate the use and the original declaration. The UUID identifies the family or the particular method definition that the error concerns.
+
 In a knowhow, the [required signatures of a shared family](../spec/Calls.md#required-overloads-of-a-shared-family) state the minimum set of calls an implementation must support. The family can supply further overloads. A caller relying only on the knowhow has evidence for the required subset.
 
 For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance dispatch](../spec/Calls.md#named-instance-dispatch)

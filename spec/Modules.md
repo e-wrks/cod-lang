@@ -137,6 +137,20 @@ Resolve a spelling in its scope to find an identity. **Never use an export name,
 
 The compiler may use compact local references to UUID records. A local index has meaning only in its own table. A receiving compiler must recover the defining identity when combining separately produced inputs. Keep the [package and module origin](#git-package-identity-and-local-worktree-dependencies) intact. The language requires no UUID literal, extra field in a value or runtime lookup per call. [Examples and implementation choices](../design/ModuleWorlds.md#carrying-declaration-identities)
 
+### Method identities in error reports
+
+When a compiler error or a runtime error tied to a source use identifies a method family or an individual method definition, report all three together, even when the two spellings coincide.
+
+| Information | Required content |
+| --- | --- |
+| Use | The module namespace containing the use and the name as written there, including local aliases and qualifiers. |
+| Definition | The original defining module namespace and the spelling at that declaration, including any alias used there and the declaring head or type where applicable. |
+| UUID | The identified entity’s full UUID in [canonical text](libraries/UUID.md#text-and-word-order). Distinguish a family UUID from a method definition UUID. |
+
+Preserve both endpoints across renaming and re-export. If a call in a generic helper fails when another module instantiates it, retain the helper’s use alongside the instantiating call site. Diagnostic qualification is display notation. It grants no source-level access.
+
+If only the family is known, report its declaration and UUID. For a particular method, report the definition and its own UUID, even when another module introduced the family. Attribute each identified alternative separately in a conflict. If lookup resolves no identity, locate the failed spelling without inventing a definition or UUID. [Parcel example](../design/ModuleWorlds.md#identifying-a-method-in-an-error)
+
 ## Visibility and family identity
 
 Assign a [family UUID](#declaration-identities) to every method family, including free functions and procedures, operators, knowhow operations, and type-owned families such as constructors, call operators and indexing operations. Group overloads and authorized extensions under that ID. Preserve the identity of each contributing definition separately. Determine the family before checking overload applicability or ranking. An identical signature on an unrelated family supplies no candidate.
