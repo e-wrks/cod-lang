@@ -52,6 +52,13 @@ delivery, tool changes and working-paper revisions. The
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
   of comparable cost, prefer the form that states the author's intent directly.
+- Treat [using tests to guard a mental model](design/README.md#when-tests-cannot-settle-a-design-question)
+  as a serious engineering anti-pattern. Review the meaning of prose, examples,
+  diagrams, diagnostics and implementation assumptions against the contract.
+  Never add a test merely to enforce a wording or design preference. Identify
+  the observable fault and the independent expectation it can check. During
+  CoD¹, record each such design counterexample with its rule as a potential
+  CoD² specification proof requirement.
 - During design exploration, [defer stronger analysis](design/README.md#when-to-defer-stronger-analysis)
   as a routine decision when its cost outweighs the demonstrated benefit
   and a small, checked declaration or branch preserves the caller's intent.
