@@ -477,7 +477,7 @@ For a with exact X and ab with bound `(X,Y)`, both `a <|> ab` and `ab <|> a` col
 | `ab *> c` | Z | Only c supplies the tree. |
 | `ab <* c` | X, Y | Retain the tree from ab through c. |
 
-Reusing S for both inputs and the result of `*>` would needlessly lose the guarantee that the tree belongs to Z. A consumer receiving it in Z distinguishes the two signatures. The two-set spelling of choice can still use `within (S | U)`. It gives the same bound as collecting one S. These are alternative declarations for comparison. Collection gives no preference in [overload selection](https://github.com/e-wrks/cod-lang/issues/73).
+Reusing S for both inputs and the result of `*>` would needlessly lose the guarantee that the tree belongs to Z. A consumer receiving it in Z distinguishes the two signatures. The two-set spelling of choice can still use `within (S | U)`. It gives the same bound as collecting one S. These are alternative declarations for comparison. Collection gives no preference in [overload selection](../spec/Calls.md#specificity-of-input-owner-equalities).
 
 ### Which two trees share an owner?
 
@@ -616,4 +616,8 @@ In [SharedOwner](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level
 
 ## Verification
 
-Check storage, repeated invocation with different actuals and public requirements with reordered private binders. A single call with coincident owners cannot establish a general promise. Report a failure with the smallest ordinary caller that demonstrates it in the [implementation record](https://github.com/e-wrks/cod-lang/issues/77). The [independent question about knowhow specificity](https://github.com/e-wrks/cod-lang/issues/73) stays deferred.
+Check storage, repeated invocation with different actuals and public requirements with reordered private binders. A single call with coincident owners cannot establish a general promise.
+
+For example, save one choice between two readers whose trees live in separate regions A and B. Give the choice the contract `action[-> [const owner H within (A,B)] ref const Tree in H] with Parsing in G`. Forward it through a helper and call it twice, selecting a different tree each time. Each successful call [opens its own result owner](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader). Check both results after scratch closes and the region backings move. The first selection cannot narrow the [published bound](../spec/ResultsAndCleanup.md#collecting-bounds-from-readers) for the second call.
+
+The [verification record](https://github.com/e-wrks/cod-lang/issues/77) distinguishes this case from two retained results where each choice used one backing for its candidate trees. The [separate discussion of knowhow specificity](https://github.com/e-wrks/cod-lang/issues/73) closed without adding a ranking rule.
