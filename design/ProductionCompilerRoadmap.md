@@ -34,7 +34,7 @@ The [charter](Manifesto.md#核心原则) gives `cod` the fast host compile-and-r
 
 * Build with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with `cod` itself is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
 * Compile and run representative multi-module programs on the host. For the stated subset, `cod` resolves, checks and lowers them itself. Report unsupported inputs at their source locations. No silent handoff to the booter.
-* Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Check the adapter and client independently.
+* Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain which binding and path authorize each selection in its caller’s world.
 * Parse damaged files into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.
 
@@ -42,9 +42,7 @@ The [packaged grammar design](ParserCombinatorLibSupport.md#packaged-production-
 
 ### One type, two module worlds
 
-When establishing `e-wrks/cod`, carry the [global registration anti-pattern](ModuleWorlds.md#global-registration-anti-pattern) into its contributor guidance and module-resolution tests. Include the [parcel caller](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) and [rate definitions](https://github.com/e-wrks/cod-seed/blob/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/Rates.cod) in the first multi-module review. The implementation may share declaration records. Require evidence for the path, interpretation and permissions of each use in its own world.
-
-The adapter's `policy()` must return 130 and the client's `Parcel::minimum()` must return 100 for the same type UUID. Reverse the calls while keeping the selections in their written order. Each price must stay with its call. Also check the renamed and missing client selections. The type known to the adapter must never become an implicit binding in the client. Link the production test and its observed results from [the roadmap issue](https://github.com/e-wrks/cod-lang/issues/110).
+When establishing `e-wrks/cod`, carry the [global registration anti-pattern](ModuleWorlds.md#global-registration-anti-pattern) and the [limits of tests in design review](README.md#when-tests-cannot-settle-a-design-question) into contributor guidance and the module resolver's design notes. Review where the resolver gets its evidence for a path, interpretation and permissions in the caller's world. Trace that evidence through reuse. The [existing parcel example](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) illustrates the consequence. It adds no production test requirement.
 
 ### One expression, two imports
 
@@ -74,7 +72,7 @@ For each stage, identify what the caller needs, who establishes it and the small
 
 Keep diagnostics actionable from the first milestone. Identify the failing use and the relevant declarations. Distinguish unavailable compiler support from an invalid program. Detailed proof explanations and automatic repair suggestions can follow recurring examples.
 
-Develop the compiler, the application and the checks together. Keep positive results, rejected inputs and resource lifetimes reproducible in the [graded workload layout](../README.md#planned-production-tools). Carry earlier tests forward as the application grows.
+Develop the compiler, the application and the checks together. Keep positive results, rejected inputs and resource lifetimes reproducible in the [graded workload layout](../README.md#planned-production-tools). Carry a test forward while it distinguishes an observable failure that matters to the application.
 
 ## Basic julia.cod
 
@@ -127,4 +125,16 @@ The references below point to [Rattle’s December 2026 preview](https://github.
 | Can a proof follow the `Eq` implementation and `.hash()` selected together at dictionary construction? For [bin codes](../docs/IdiomaticCoD.md#keep-the-first-spelling-of-a-bin-code), ASCII case folding requires equal hashes for `A1` and `a1`. Exact equality permits a collision. [CoD v0.7.1](https://github.com/e-wrks/cod-lang/blob/v0.7.1/spec/libraries/Collections.md#selecting-key-operations) leaves these laws to the author. | [Laws for handwritten comparisons](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#other-features). |
 | What does the proof assume about the interpreter, compiler, native provider and external service? If a trace shows a request but no reply, what evidence establishes delivery to B or a change in stock? | [Trusted components and limits of I/O guarantees](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/THREAT_MODEL.md). |
 
-**Question for CoD³.** Rattle’s [compressor checks the matches proposed by its planner](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/zlib/README.md#the-algorithms). Could a small checker validate a proposed specialization against the original graph? Try code that inlines a preview handler, then switch to live reservations. Which assumptions fail and which evidence can the [verification rules](ComprehendOnDemand.md#verification-triggers) reuse before each execution?
+### Counterexamples for proof research
+
+Collect the [design counterexamples](README.md#when-tests-cannot-settle-a-design-question) encountered during CoD¹ as potential requirements for CoD². Use [Rattle's separation of specifications, code and proofs](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#setting-up-a-crate) as a research reference. For each case, ask what a person must confirm, which proposition captures it, what the implementation would have to demonstrate and which assumptions an independent checker would trust.
+
+* **Module worlds.** For every resolved use, can the checker establish that the effective interpretation and permissions follow from bindings and selection paths admitted in that world? A trace of the keys hashed during compilation leaves this question open. Could the checker reestablish the claim when reusing a cached result? The [parcel example](#one-type-two-module-worlds) exposes a missing premise even when two prices happen to agree.
+* **Scope of a guarantee.** A [returned reader](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) can choose a fresh owner at each successful invocation. What additional evidence would justify promising a single owner for all invocations? Can the checker identify where an explanation silently moves the choice outside the call?
+* **Examples in context.** In the [two parser callers](https://github.com/e-wrks/cod-seed/tree/312bb4645e35050ace6a6a577947bbac07dcf19b/workloads/level-2/borrowed-result-owners#keeping-the-source-and-selected-tree), the same text can name a local cap in one module and an imported cap in another. Can we state which [owner relationships](../spec/ResultsAndCleanup.md#collecting-bounds-from-readers) both callers preserve, allowing different bindings and harmless editorial changes?
+* **Documentation changes.** A [generic clause](../spec/Source.md#generic-clause-introducers) can keep the same introducer while a revision changes which parameter borrows a handle. Can a reviewer compare the roles, permissions and obligations claimed in the example with the ones in the declaration? A count of occurrences cannot detect that change.
+* **Meaning of an explanation.** Can a reviewer trace “this client may call the method” to the particular binding and permission that justify it? A proof of UUID equality alone leaves that claim unsupported. Explore how to identify the first unsupported inference in a document, diagram or diagnostic. People still judge whether the [formal statement captures the intended meaning](ComprehendOnDemand.md#cod-2-proofs).
+
+### Question for CoD³
+
+Rattle’s [compressor checks the matches proposed by its planner](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/examples/zlib/README.md#the-algorithms). Could a small checker validate a proposed specialization against the original graph? Try code that inlines a preview handler, then switch to live reservations. Which assumptions fail and which evidence can the [verification rules](ComprehendOnDemand.md#verification-triggers) reuse before each execution?

@@ -71,9 +71,11 @@ This is the **global registration** anti-pattern in CoD. It treats a fact establ
 | Available via which path, in which world? | The adapter imports `Parcel` and adds `Handling`. The client selects `policy` from the adapter and `Parcel` from Shipment. Selecting the function gives the client no private conformance or permission to extend the type. |
 | Which behavior applies? | The body of `policy` retains its adapter interpretation. The client resolves its own call against [its view of the type](../spec/Modules.md#a-type-in-the-receiving-module-world). |
 
-Remove only `using "./Shipment.cod" Parcel` from the client. The compiler still needs the type to check `policy`. The client can still call `policy()`, but its own `Parcel::minimum()` must fail name resolution. Restore the selection as `using "./Shipment.cod" Parcel as Box`. The client can now call `Box::minimum()` and get 100.
+The adapter needs `Parcel` to check `policy`. A client selecting only `policy` can call that function without gaining a binding for `Parcel`. The compiler can therefore know the type's UUID even where the client cannot name the type.
 
-Conversely, when several selected paths contribute to one type in a single world, its aliases see the [combined view](#combining-the-same-type-through-two-selections). Preserve the written selection order when varying compiler traversal or cache reuse.
+Conversely, when several selected paths contribute to one type in a single world, its aliases see the [combined view](#combining-the-same-type-through-two-selections).
+
+The prices illustrate the consequence of choosing a view. If both policies happened to quote 100, the private conformance could leak and every observed price could still be correct. [Review the justification for each selection](README.md#when-tests-cannot-settle-a-design-question). The general obligation is a [candidate for CoD² research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
 
 The [module-value probe](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7896523529) illustrates the same mistake at startup. An entry-local `val` that prints 42 establishes a local binding. It establishes neither a path from another declaration nor a separate registration mechanism for globals. A module-level value would follow the ordinary identity and visibility rules. Whether its value is [ready to read](../spec/Modules.md#entry-and-lifetime) is a further question. [Engineering correction](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7907192701)
 

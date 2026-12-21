@@ -2,6 +2,26 @@
 
 The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
+## When tests cannot settle a design question
+
+**Using tests to guard a mental model is a serious engineering anti-pattern.** Consider the [two parcel quotes](ModuleWorlds.md#global-registration-anti-pattern). A compiler can print 130 and 100 while still consulting the wrong module world on other calls. An author can also describe the two outcomes correctly while teaching that every known declaration is visible everywhere.
+
+The wording matters. “Every visible method family has a UUID” follows from [declaration identity](../spec/Modules.md#declaration-identities). “Every method family with a UUID is visible” reverses the implication. Both sentences contain the same key terms. Ask the reviewer what the client may call when it selects only the adapter's policy. That question exposes the difference.
+
+Scope can change a promise just as easily. Compare “each successful call chooses one owner” with “one owner is chosen for all successful calls”. A reader that returns a tree from A, then one from B, satisfies only the first statement. A demonstration that calls the reader once can support either reading. Review the [position of the owner binder](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) before approving the explanation.
+
+| Design area | What a mechanical check can establish | What the reviewer must decide |
+| --- | --- | --- |
+| Specification, glossary and translation | Links resolve and examples parse. | Who may do what, in which scope, under which conditions? Has a permission become an obligation, or a one-way guarantee become an equivalence? |
+| Diagrams and API examples | An example runs and the labels exist. | Does an arrow mean lookup, ownership or permission to extend? Does the example rely on a private selection that the reader lacks? |
+| Diagnostics | The [use, definition and UUID](../spec/Modules.md#method-identities-in-error-reports) identify the right entities for this failure. | Does the explanation distinguish missing permission from missing compiler support? Would its advice preserve the author's intent? |
+| Compiler architecture | A given caller gets its expected result. | Which facts justify the selection? Could a different caller, module world or cached interpretation invalidate them? |
+| Release notes and implementation claims | A tag exists and a workload ran against a particular compiler. | Which rule did the release adopt? Which inputs did the compiler actually handle? Does the summary claim more than either establishes? |
+
+**Do not add ineffective tests.** Before adding one, identify an observable failure it can distinguish, the independent reason for the expected outcome and what existing coverage misses. If the defect is a misleading explanation or an unsound design assumption, correct it at its source. Keyword counts, banned phrases, prose snapshots and tests that pin an internal representation cannot certify meaning. Exact spelling can matter when it is itself part of a public contract.
+
+During CoD¹, record each such counterexample with the affected design or issue as a [candidate for CoD² proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research). Preserve the intended claim, the plausible mistake and a case that separates them. Link to that record wherever the distinction matters.
+
 ## When to defer stronger analysis
 
 **Start with the guarantee.** Identify who establishes the fact, its scope and when the caller needs it. Try a declaration checked once at the producer. Preserve what clients may infer, including through forwarding, replacement and cleanup. If an equivalent explicit step costs little and stronger analysis buys no demonstrated benefit, defer that analysis as a routine design decision.
