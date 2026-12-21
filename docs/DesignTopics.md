@@ -179,22 +179,20 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 ## 7. 生产编译器的 CoD 解析组合子
 
-[生产编译器路线图](../design/ProductionCompilerRoadmap.md#first-production-milestone)把首版 pcl 解析器列入 `e-wrks/cod` 的第一个里程碑。讨论和开展代码提取前，要确认 C++ seed 能编译用 CoD 编写的 booter，还要确认 booter 已实现足够的 CoD 0.6.0 特性，能编译生产编译器。booter 的自检验证的是它能否检查自身源码并构建下一代 booter。
+**已决定采用 pcl。** 经过[文法编写评审](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7892405231)，我们认为 pcl 已可用于生产。正式编译器 `e-wrks/cod` 的 `cod` 和 `cfe` 共用基于 pcl 的词法和语法分析器。正式编译器在处理真实项目时遇到的需求会继续推动 pcl 改进。
 
-首版生产编译器需要能解析自己的源码，并独立检查和运行一组真实的多模块程序。生产编译器自举到能编译自身是另一项验收。
+**源码归属。** `e-wrks/cod` 自带一份 pcl 源码，暂时与 `e-wrks/cod-seed` 中的版本分别开发，日后择机统一维护。两边都使用[顶层命名空间 `pcl`](../spec/Modules.md#parser-combinator-library-namespace)。booter 继续使用现有手写解析器。讨论和开展代码提取仍须满足[两个前提](../design/ProductionCompilerRoadmap.md#first-production-milestone)。
 
-**编译器分工。** `pcl.cod` 先在 `e-wrks/cod-seed` 中通过运行时构建的内存文法打磨。生产编译器 `e-wrks/cod` 在自己的 lexer 和 parser 中使用该库，并参照 Edh 组织产生式。booter 自身继续用递归下降处理 bootstrap 子集和固定优先级。生产实现完成后，另行决定是否将其中一部分回移到 booter。[Edh 解析器](https://github.com/e-wrks/edh/blob/a2e9b95ef1f84cc5677499512c69d4b03a12cbdc/elr/src/Language/Edh/Parser.hs)
+**文法生命周期。** 前期在词法作用域内构建并使用文法图。需要独立生命周期时，用带有文法根的 region 持有它。日后若值得跨进程复用，再考虑把文法发布为 [`cod.grammar` DBMR 文件](../design/ParserCombinatorLibSupport.md#packaged-production-parser)并只读加载。首版无需独立文法文件或解析 HLVM。
 
-**生产规划。** booter 编译 CoD 文法构建程序和通过顶层命名空间 `pcl` 使用捆绑解析组合子库（pcl.cod）的 `e-wrks/cod` 前端。构建程序发布独立的 DBMR 文件 `cod.grammar`，安装后的前端只读打开它，交给解析 HLVM 执行。已有 reader 可执行之后用受支持操作构成的新文法，在开始解析前诊断不兼容的操作和类型连接。每次解析分别提供输入、检查点、四条同步续延及可写的 AST owner。其它库使用者仍可在一个 lexical scope 中组合规则并消费结果。编译器分工 (planned `e-wrks/cod-seed`) · [安装版用例](../design/ParserCombinatorLibSupport.md#packaged-production-parser)
-
-[Parser combinator lib support 预研 WIP](../design/ParserCombinatorLibSupport.md) 保留了一组独立生命周期用例：复用同一文法，释放第一棵 AST 后仍能使用第二棵。首选研究接口用四个同步 `here` 回调区分消费与否、成功与失败，以 Megaparsec 9.8.3 对照分支路由、状态恢复、诊断和整文件恢复。区域 action 字段保存同一 owner 中的接收者；异构子规则还需要验证每条连接的结果类型和本次调用的输出 owner。
+**首版验收。** [生产编译器](../design/ProductionCompilerRoadmap.md#what-the-first-compiler-must-demonstrate)要能解析自身源码，按各模块选入的操作符正确分组，保留错误节点和后续独立诊断，并在真实项目上测量解析时间和峰值内存。还要能独立检查和运行多模块程序。编译器自举到能编译自身是另一项验收。
 
 ### 怎样检验 CoD 的表达力
 
-选一条右操作数依赖已读运算符的真实产生式。目标是让作者按文法顺序写出读取左侧、查询结合强度、再解析右侧的过程。检验命名 `proc`、有类型的动态作用域 effects 和同步 `here` 正文怎样承担 Edh 中 monadic sequencing 的作用，让读者能从产生式看出值依赖、局部语法环境和失败处理位置。操作符的可见性与结合规则见[模块选择](../spec/Modules.md#selecting-user-defined-infix-operators)与[中缀分组](../spec/Source.md#user-defined-infix-fixity)。库接口、解析状态的表示和失败的传递方式留给原型比较。[动态调用与绑定](../design/SymbolicDynamicScope.md#lexical-selection-installation-and-invocation) · [同步正文的控制语义](../design/CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
+产生式可以混用组合子、普通 CoD 过程、循环和递归。以 `a ⊗ b + c` 为例，读完左侧和操作符后，查询当前模块选入的结合规则，再按相应优先级读取右侧。两个模块即使共享同一文法，也可能得到[不同的分组](../design/ProductionCompilerRoadmap.md#one-expression-two-imports)。模块中的可见性由[模块选择规则](../spec/Modules.md#selecting-user-defined-infix-operators)确定。在解析过程中，用 pcl 的[事务性状态](../design/ParserCombinatorLibSupport.md#module-worlds-during-parsing)跟踪当前模块世界中解析所需的信息。外层分支失败时，内层暂时可见的操作符也随之撤回。
 
 - **分支试探。** 让两个候选共享一个前缀。左支无论是否已消费输入，普通拒绝都由[选择操作自动回溯](../spec/libraries/Parser.md#backtracking-at-choice)。交换分支顺序，再对比成功后在选择外失败的情形。观察右支从哪里开始、失败位置是否保留、左支暂建的 AST 节点或候选诊断能否泄漏。恢复动态绑定与撤销对其引用目标的写入需要分别说明。[Megaparsec 的回溯与前瞻](https://github.com/mrkkrp/megaparsec/blob/0cae4396a870b7fa5058e957efbec188a224dda5/Text/Megaparsec/Internal.hs#L428-L449)
-- **整文件恢复。** 用同一过程体中两条缺初始化器的声明及后续合法 `return`，区分尚待选择的分支错误与已经发布的独立报告。核对两个零宽源码范围、错误节点的角色、保留下来的返回语句，以及物理资源耗尽时的未完成结果。整文件恢复契约和样例 (planned `e-wrks/cod-seed`)
+- **整文件恢复。** 用同一过程体中两条缺初始化器的声明及后续合法 `return`，区分尚待选择的分支错误与已经发布的独立报告。核对两个零宽源码范围、错误节点的角色、保留下来的返回语句，以及物理资源耗尽时的未完成结果。[缺失初始化器的用例](../design/ParserCombinatorLibSupport.md#recovering-two-missing-initializers)
 
 ### 何时考虑回移
 
