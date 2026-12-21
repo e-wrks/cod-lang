@@ -1,59 +1,95 @@
 # CoD project layout and bootstrap dependency roots
 
-
 ## Default production project layout
 
-In `e-wrks/cod`, the project directory itself is the source and namespace root. Default `cod prj` scaffolding omits the `src/` layer. This project places its command and library in sibling namespaces.
+The project directory is the source and namespace root. The planned `cod prj`
+scaffolding in `e-wrks/cod` omits the `src/` layer. Suppose the author wants
+two commands to share a greeting formatter.
 
 ```text
 greetings/
-  greet/             # command namespace
-    __main__.cod     # entry selected by this namespace
-  words/
-    format.cod       # reusable module
+  greet/
+    __main__.cod
+    __modu__.cod
+    format.cod
+  preview/
+    __main__.cod
 ```
 
-From `greet/`, the logical import `using "words/format.cod" { format }` identifies the library under the project root. A second command can occupy a sibling namespace. Native provider sources, resources and project metadata are also project inputs. The directory names in the example are chosen by the author. The [entry contract](ModuleWorlds.md#packages-namespaces-and-entry-selection) governs entry selection within a command namespace.
+| Author's choice | File selected |
+| --- | --- |
+| Run the `greet` command | `greet/__main__.cod` |
+| Write `using "greet" format` in either command | `greet/__modu__.cod`, which publishes `format` |
+| Write `using "./format.cod" format` in that interface | `greet/format.cod`, which can keep `format` private |
 
-Implement this default when `e-wrks/cod` first creates and resolves a project. When it first runs the example with `cod`, verify that the command imports the library and runs with the compiler's intermediates and temporary runnable outside the project tree. When `cfe` can build that command, verify the same input tree and the separately published executable. Build cache and executable destinations (planned `e-wrks/cod-seed`)
+The parent interface publishes the selected helper with `export format`.
+Even the adjacent command needs a public path to that private helper.
+Running `preview` reaches the library through its selection of `greet` and
+leaves `greet/__main__.cod` unexecuted. Neither command can import the other
+entry. A file-path launch still needs one unambiguous logical command relative
+to its package root. A root-level `__main__.cod` has zero namespace segments.
+[Entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection) ·
+[Private helpers](NamespaceModules.md#one-public-operation-backed-by-private-modules)
+
+When `cod` can run this project, verify that its intermediates and temporary
+executable stay outside the project tree. Check the same sources with `cfe`
+and its separately published executable. Native providers, resources and
+project metadata also count as project inputs.
 
 ## Directory layout
 
-See [Project roots and entry files](../spec/Modules.md#project-roots-and-entry-files).
-
-Put the project's own sources under the project root. Place each dependency's source tree in one immediate subdirectory of `.cod/packages/`. Stage the full set needed by the entry, including transitive dependencies, at that same level. An empty `.cod/packages/` marks a project with no staged dependencies.
+For bootstrap compilation, stage each dependency in an immediate subdirectory
+of `.cod/packages/` under the project root. Include transitive dependencies
+at the same level. An empty `.cod/packages/` marks a project with no staged
+dependencies. [Project roots and entry files](../spec/Modules.md#project-roots-and-entry-files)
 
 ```text
 project/
   app/
-    Main.cod
-.cod/
+    __main__.cod
+  .cod/
     packages/
       vendor-a/
         billing/
-          rates.cod
+          __modu__.cod
 ```
 
-This bootstrap example passes `app/Main.cod` explicitly as the input file. Here `project` and `project/.cod/packages/vendor-a` are the two source roots. The label `vendor-a` organizes the staged directories. The namespace path starts inside that root.
+Pass `app/__main__.cod` as the input file from `project/`. The two source
+roots are `project/` and `project/.cod/packages/vendor-a/`. The namespace
+`billing` starts inside the second root. The staging label `vendor-a` contributes
+no path segment and supplies no [package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies).
 
-`app/Main.cod`
+`app/__main__.cod`
 
 ```cod
-using "billing/rates.cod" { rate }
-using symbol "std:io" @print;
-behave @print(rate());
+using "billing" { rate }
+assert rate() == 42;
 ```
 
-`.cod/packages/vendor-a/billing/rates.cod`
+`.cod/packages/vendor-a/billing/__modu__.cod`
 
 ```cod
-export func rate() -> u64 { return 42u64 }
+"""Supply billing rates to checkout commands."""
+default {}
+
+export func rate() -> UInt64 { return 42 }
 ```
 
-Start from the original entry file to find the nearest enclosing project with a `.cod/packages/` directory. The seed's explicit `--project DIR` selects that directory as the project root. Without a dependency directory, this explicit project supplies only its own sources. Every dependency edge in the invocation uses this same set of roots. An entry outside a marked project can use its source-relative imports and the active toolchain library.
+The command checks that `rate()` returns `42`. With `default {}` and no
+`default export`, callers must write a selector. The explicit path in
+`using "billing/__modu__.cod" { rate }` reaches the same module. Adding
+another eligible `.cod/packages/vendor-b/billing/__modu__.cod` makes either
+logical path ambiguous. A unique package match shadows a bundled module
+with a warning. A failed read or check reports the selected module's error.
+Only absence permits bundled fallback. [Module selection](../spec/Modules.md#selecting-a-module) ·
+[Publication and defaults](../spec/Modules.md#publication-prefixes-and-module-defaults)
 
-For the example, a seed run should print `42`. Declaration checking, provider generation and object emission in the booter should select that same file. Adding `vendor-b/billing/rates.cod` under `.cod/packages/` makes the import ambiguous. A project claim that shadows the active toolchain's bundled module wins with a warning. A broken selected module reports its own error. Each new invocation observes the directories as prepared for that run. [Lookup and diagnostics](ModuleWorlds.md#resolving-source-module-paths)
-
+Start from the original input file to find the nearest enclosing project with
+a `.cod/packages/` directory. The seed's explicit `--project DIR` selects that
+project root, using only its own sources if it has no dependency directory.
+All dependency edges use the same set of roots in a bootstrap invocation.
+A source file outside a marked project can still use relative imports and
+the active toolchain library.
 
 ### Building against an unpublished dependency
 
@@ -116,6 +152,6 @@ The broader migration plan for `e-wrks/cod` includes a history of package snapsh
 
 ## Terminology
 
-A **package** is a dependency and versioning unit. A **project root** supplies the project's own namespace tree. A **staged dependency root** supplies one more namespace tree. A **module** has its own declarations and module world. A namespace can contain several modules or an entry. [Namespace and entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
+A **package** is a dependency and versioning unit. A **project root** supplies the project's own namespace tree. A **staged dependency root** supplies one more namespace tree. A **module** has its own declarations and module world. A namespace groups modules and nested namespaces. It can provide a library interface, a command entry, both or neither. [Namespace and entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
 Source acquisition and version selection happen before the bootstrap compiler runs. The user prepares the dependency roots directly. A local build can obtain a dependency’s sources from a selected worktree. The planned `e-wrks/cod` repository owns the package manager `codp` alongside `cod` and `cfe`. Its dependency commands, metadata formats and version policy are future design work. For packages with native sources, the production build uses the toolchain installed by `codup` (planned `e-wrks/cod-mate`).

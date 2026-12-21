@@ -59,7 +59,10 @@ A **module doclet** is the triple-quoted documentation before a module’s openi
 `default { ... }` group. A **definition doclet** documents the following named definition.
 [Doclet attachment](../spec/Source.md#module-and-definition-doclets)
 
-A **command entry** is the selected `__main__.cod`. It starts a program and cannot itself be imported.
+A **command entry** is the selected `__main__.cod`. Running `dispatch` starts
+`dispatch/__main__.cod` with its dependencies. Selecting `"dispatch"` as a
+library reaches `dispatch/__modu__.cod`. A namespace can have either file,
+both or neither. An entry cannot be selected or re-exported as a library.
 
 [Package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies) · [Module selection](../spec/Modules.md#selecting-a-module) · [Entry files](../spec/Modules.md#project-roots-and-entry-files)
 

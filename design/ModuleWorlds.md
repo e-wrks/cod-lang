@@ -616,7 +616,7 @@ Bootstrap package lookup uses the project root and its [hand-prepared dependency
 
 When the package selection shadows a bundled module at the same logical path, use the package module and **warn** at lookup. Identify the requested path, selected package module and shadowed bundled module. An explicit `./` request resolves only against the directory of the selecting source. The warning follows directly from these resolver inputs in the seed and booter. Reaching the same module under two valid spellings preserves its identity and executes its initialization once under the existing module rules. Record the resolved dependency for reuse. A change in the selected package set or a new package module shadowing a previously used builtin must invalidate a stale selection.
 
-For `using` and `import` of CoD source, an extensionless operand selects the namespace’s `__modu__.cod`. An ordinary source module requires its `.cod` suffix. A parent namespace's `__modu__.cod` can explicitly select a private name through a relative operand beginning with `./`, including from a nested namespace or one of its files. A published alias at the requested spelling takes precedence. The author controls publication and may expose the same identity under different names. Ordinary resolution, kind and verb rules apply. [Single-file module](NamespaceModules.md#a-single-file-module) · [Worked tree](NamespaceModules.md#one-freight-library-for-booking-filing-and-audit)
+For `using` and `import` of CoD source, an extensionless operand selects the namespace’s `__modu__.cod`. An ordinary source module requires its `.cod` suffix. A parent namespace's `__modu__.cod` can select a private descendant by name in a `using` or `import` with a path beginning with `./`, even across nested namespaces. Defaults and `{..}` still draw only from the public table. A published alias at the requested spelling takes precedence. The author controls publication and may expose the same identity under different names. Ordinary resolution, kind and verb rules apply. [Single-file module](NamespaceModules.md#a-single-file-module) · [Worked tree](NamespaceModules.md#one-freight-library-for-booking-filing-and-audit)
 
 ### Scope of the bundled cod/lang module
 
@@ -770,7 +770,7 @@ using "./SourceStorage.cod" { SourceBytes, SourcePosition as Position }
 using "./CompilerStatus.cod" { CompilerStatus { Rejected, OpenFailed } }
 ```
 
-The outer braces group public selections. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. A per-item `as` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
+The outer braces group selections from one source. [Path and visibility rules](#resolving-source-module-paths) apply to each name. The braces following `CompilerStatus` select members of that type. The same distinction applies to sum constructors. A per-item `as` and a mixin's `with { ... }` symbol map attach only to their item, wherever that singleton already permits the combination. A parenthesized operator occupies one item. Commas inside a member selector and semicolons inside a symbol map belong to the nested production. An enumerated list requires at least one item and permits a trailing comma. The single-selection spelling remains idiomatic for one item.
 
 The outer `}` completes an explicit module selection group. At end of file or before the next module item, the trailing semicolon is optional for `using`, `import`, `mixin` and grouped `export import`. The rule applies to every admitted item kind and to a module-level `{..}` wherever that verb admits it. For example, both directives here are complete:
 
@@ -994,11 +994,19 @@ H-499 reserves the canonical local entry-module name `__main__`, with two leadin
 ```text
 acme-tools/                         dependency package
   tools/server/__main__.cod         entry in namespace tools/server
+  tools/server/__modu__.cod         reusable server interface
   tools/client/__main__.cod         entry in namespace tools/client
   shared/protocol.cod               ordinary reusable module
 ```
 
-This is an illustrative source layout, not selected CLI argument syntax. Selecting tools/server resolves that namespace's `__main__` and its actual dependency closure. It does not run `tools/client/__main__` or initialize every module in acme-tools. A library package/namespace need not contain an entry. Selecting a namespace without an entry, or without a unique package/namespace identity, rejects; the compiler must not guess among packages, versions or entries. Concrete package qualification, path separators, source-root mapping and CLI flags remain separate surface work.
+Running `tools/server` selects `tools/server/__main__.cod` and its dependency
+closure. A client selecting `"tools/server"` as a library reaches
+`tools/server/__modu__.cod`. The server command initializes that interface
+only if a dependency reaches it. The separate `tools/client` entry stays idle.
+A library namespace may omit the entry.
+Reject a command request if the entry is absent or the package and namespace
+are ambiguous. The example leaves the CLI argument syntax open.
+[Project roots and entry files](../spec/Modules.md#project-roots-and-entry-files)
 
 Every command launch selects one unambiguous logical entry. Reject a direct loose-file launch that supplies no such identity before running any initializer. Compute the entry name from namespace segments relative to the actual package root. For example, a staged package at `.cod/packages/vendor/` supplies `tools/report` for its own `tools/report/__main__.cod`. Its staging directory contributes no segment. The package-root `__main__.cod` has zero segments. [Project and staged package roots](CodProjectStructureAndPkgMgmt.md#directory-layout)
 
