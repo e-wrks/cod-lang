@@ -21,8 +21,8 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 | Planned command | Purpose |
 | --- | --- |
-| `cod` (Compile on Demand) | Compile and run an entry on the current host. |
-| `cfe` (Compile for Ever) | Build an optimized executable for the host or a supported cross target. |
+| `cod` (Compile on Demand) | Compile and run an entry immediately on the current host. Leave no user executable. |
+| `cfe` (Compile for Ever) | Build and save an optimized executable for the host or a supported cross target. There is no `--run` mode. |
 | `codp` | Manage packages. |
 | `ffe` (Format For Ever) | Format CoD source. |
 | `codup` | Install the toolchain and target components. |

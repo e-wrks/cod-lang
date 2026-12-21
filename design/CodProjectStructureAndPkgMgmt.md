@@ -33,8 +33,15 @@ to its package root. A root-level `__main__.cod` has zero namespace segments.
 
 When `cod` can run this project, verify that its intermediates and temporary
 executable stay outside the project tree. Check the same sources with `cfe`
-and its separately published executable. Native providers, resources and
+and launch its saved executable separately. Native providers, resources and
 project metadata also count as project inputs.
+
+Both commands share the [production package cache](ProductionCompilerRoadmap.md#package-cache).
+When this project is a Git package, `greet` and `preview` share one current DBMR
+file for its repository URL and stable branch. Selecting another commit on
+that branch regenerates the file. Selecting a second stable branch gives
+that package its own file. A local edit to `format.cod` must reach both
+commands even when the commit hash stays unchanged.
 
 ## Directory layout
 
