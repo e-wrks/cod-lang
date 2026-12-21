@@ -34,10 +34,17 @@ The [charter](Manifesto.md#核心原则) gives `cod` the fast host compile-and-r
 
 * Build with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with `cod` itself is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
 * Compile and run representative multi-module programs on the host. For the stated subset, `cod` resolves, checks and lowers them itself. Report unsupported inputs at their source locations. No silent handoff to the booter.
+* Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Check the adapter and client independently.
 * Parse damaged files into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.
 
 The [packaged grammar design](ParserCombinatorLibSupport.md#packaged-production-parser) sets a distinct delivery test. Build a reader, publish a compatible `cod.grammar` DBMR later, then open it read-only outside the checkout. Reject incompatible operations and typed connections before a grammar action runs. The [stored expression workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/stored-expression-rule) exercises a smaller case.
+
+### One type, two module worlds
+
+When establishing `e-wrks/cod`, carry the [global registration anti-pattern](ModuleWorlds.md#global-registration-anti-pattern) into its contributor guidance and module-resolution tests. Include the [parcel caller](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) and [rate definitions](https://github.com/e-wrks/cod-seed/blob/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/Rates.cod) in the first multi-module review. The implementation may share declaration records. Require evidence for the path, interpretation and permissions of each use in its own world.
+
+The adapter's `policy()` must return 130 and the client's `Parcel::minimum()` must return 100 for the same type UUID. Reverse the calls while keeping the selections in their written order. Each price must stay with its call. Also check the renamed and missing client selections. The type known to the adapter must never become an implicit binding in the client. Link the production test and its observed results from [the roadmap issue](https://github.com/e-wrks/cod-lang/issues/110).
 
 ### One expression, two imports
 

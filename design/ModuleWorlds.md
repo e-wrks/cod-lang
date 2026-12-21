@@ -59,6 +59,24 @@ The client gets the adapter’s quote without acquiring its private conformance.
 
 **Implementation option.** A compiler can share immutable definitions and use copy-on-write for the receiving world’s type information. On a local change, keep the original declaration and storage layout, and give the receiving world its own changed conformance or method records. All local aliases resolve through the same entry. Publish a stable view for downstream selection. Reuse a computed parent order or a selected body only when its relevant interpretation still agrees. This choice needs no copy of a runtime parcel and no change to regional references.
 
+### Global registration anti-pattern
+
+In the [parcel caller](#extending-a-type-in-the-receiving-world), a compiler finds the UUID of `Shipment.cod::Parcel` twice. Suppose it stores one answer to `Parcel::minimum()` under that UUID for the entire program. Checking the adapter first can give **130 and 130**. Checking the client first can give **100 and 100**. Both violate the contract. The adapter must quote **130** and the client **100**, whichever body the compiler checks first.
+
+This is the **global registration** anti-pattern in CoD. It treats a fact established in one module world as available in every world that knows the declaration. A shared index of immutable definitions is fine. A lookup result needs the interpretation in which it was established.
+
+| Engineering question | Evidence in this caller |
+| --- | --- |
+| Which declaration? | Both paths identify the same [defining UUID](../spec/Modules.md#declaration-identities) for `Parcel`. |
+| Available via which path, in which world? | The adapter imports `Parcel` and adds `Handling`. The client selects `policy` from the adapter and `Parcel` from Shipment. Selecting the function gives the client no private conformance or permission to extend the type. |
+| Which behavior applies? | The body of `policy` retains its adapter interpretation. The client resolves its own call against [its view of the type](../spec/Modules.md#a-type-in-the-receiving-module-world). |
+
+Remove only `using "./Shipment.cod" Parcel` from the client. The compiler still needs the type to check `policy`. The client can still call `policy()`, but its own `Parcel::minimum()` must fail name resolution. Restore the selection as `using "./Shipment.cod" Parcel as Box`. The client can now call `Box::minimum()` and get 100.
+
+Conversely, when several selected paths contribute to one type in a single world, its aliases see the [combined view](#combining-the-same-type-through-two-selections). Preserve the written selection order when varying compiler traversal or cache reuse.
+
+The [module-value probe](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7896523529) illustrates the same mistake at startup. An entry-local `val` that prints 42 establishes a local binding. It establishes neither a path from another declaration nor a separate registration mechanism for globals. A module-level value would follow the ordinary identity and visibility rules. Whether its value is [ready to read](../spec/Modules.md#entry-and-lifetime) is a further question. [Engineering correction](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7907192701)
+
 ### Combining the same type through two selections
 
 Suppose the shipment module publishes a plain parcel with no abstract parent. Two independent adapters contribute a handling rate and a peak rate, each implementing the same `BaseRate::minimum()` family. For this example the two methods return fixed prices of 130 and 200 cents. Neither calls `super::`.

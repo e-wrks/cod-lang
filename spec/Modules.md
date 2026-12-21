@@ -106,7 +106,7 @@ The project directory and each immediate dependency directory under `.cod/packag
 
 The selected entry and its incorporated dependencies start in this order.
 
-1. Populate static namespaces with identities, types, signatures, methods and public-name relationships. Declaring a global makes its name available before its value is ready.
+1. Populate the static namespaces of each module world with identities, types, signatures, methods and public-name relationships. A global’s name is available wherever the ordinary visibility rules admit it, even before its value is ready. Check readiness separately before reading the value.
 2. Make host facilities available before any CoD initializer. Against fresh default TLS, install eligible symbolic procedure families selected by the entry’s `using` or `import`. A family must implement the symbol’s contract and be able to capture all outstanding incoming bindings. An empty family or unavailable capture leaves the existing binding in place. A later installation of a missing input does not retry startup selection.
 3. Execute a ready ordering of the dependency prefixes and all explicit `postpon` blocks, including the entry’s. Each dependency’s ordinary prefix precedes its own blocks, which keep their written order. A ready block of another module may run between them.
 4. Execute the selected entry’s ordinary top-level body after successful initialization. A procedure named `main` runs when called.
@@ -138,6 +138,8 @@ Derive the UUID once from the [defining key](#stable-uuid-derivation). Resolve a
 * Preserve the existing equality rules for [member types](Storage.md#values-and-member-types), structural types and binder correspondence. A fresh local spelling or a repeated type application cannot create a new nominal type. A dynamic installation changes the active binding of a [symbol](Calls.md#symbol-declarations-and-installations) while retaining its identity.
 
 The compiler may use compact local references to UUID records. A local index has meaning only in its own table. A receiving compiler must recover the defining identity when combining separately produced inputs. Keep the [package and module origin](#git-package-identity-and-local-worktree-dependencies) intact. The language requires no UUID literal, extra field in a value or runtime lookup per call. [Examples and implementation choices](../design/ModuleWorlds.md#carrying-declaration-identities)
+
+Recording a UUID creates no path to the declaration in another [module world](../docs/Glossary.md#module-world-and-tls-world). Resolve each use through the bindings and [views available in that world](#visibility-and-family-identity). The same UUID can participate in different interpretations. [One type and two prices](../design/ModuleWorlds.md#global-registration-anti-pattern)
 
 ### Stable UUID derivation
 
