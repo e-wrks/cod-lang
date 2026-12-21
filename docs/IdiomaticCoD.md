@@ -2424,31 +2424,46 @@ alias leaves the root free to offer only `book_shipment` by default. The
 [worked consignment](../design/NamespaceModules.md#follow-one-consignment-through-the-public-interfaces)
 shows where each caller starts and which operation actually reserves capacity.
 
-An omitted selector takes the module's declared defaults. `{..}` selects its complete public
-table. `export from` can publish an upstream public name directly. `export import` can
-publish a receiving-context interpretation. [Selection and publication](../design/ModuleWorlds.md#public-definitions-and-grouped-selections)
+An omitted selector takes the module's declared defaults. When the default set is empty,
+write an explicit selector. `{..}` selects the complete public table. `export from` can
+publish an upstream public name directly. `export import` can publish a receiving-context
+interpretation. [Public selectors](../spec/Modules.md#public-selectors) ·
+[Selection and publication](../design/ModuleWorlds.md#public-definitions-and-grouped-selections)
 
 ### State whether a module path is relative or logical
 
-For `using` and `import`, an extensionless path selects the named directory's `__modu__.cod`.
-An ordinary file requires its `.cod` suffix. From the customs namespace, `"./origin"` selects
-the nested namespace and `"./origin.cod"` selects the sibling file. A parent namespace's
-`__modu__.cod` can explicitly select a private name through a path beginning with `./`,
-including one below another namespace module. An ordinary client uses the published names.
+Use `./` for a path relative to the selecting file. In a source `using` or `import`,
+an extensionless path selects the directory's `__modu__.cod`. From
+`freight/customs/filing.cod`, `"./origin"` and `"./origin/__modu__.cod"` reach the
+same namespace module. Write `"./origin.cod"` for the sibling file. A relative miss
+is an error.
 
-Write the complete logical path even for another module in the same package. Package modules take
-precedence over a bundled module of the same path, with a warning for that shadowing. A failed read
-or check of the selected module reports its error; it does not silently choose the fallback.
-Neither the process working directory nor an ordered directory search list determines the
-interpretation of a logical dependency.
+For a private helper, check who is selecting it. In the example above,
+`freight/__modu__.cod` selects `review_evidence` by name from a descendant through
+a relative `using`. An `import` can use that path too. Copying the selection into
+`freight/booking.cod` fails because the latter is an ordinary module.
 
-A namespace can contain both a library interface (`__modu__.cod`) and a command entry
-(`__main__.cod`). Selecting the library initializes its dependencies. Running the command
-selects its own entry and dependencies.
+For a logical dependency, write the complete path even within one package.
+For example, `"freight/customs/origin"` selects the origin interface under
+the package roots available to the caller. The working directory gives no package
+priority. Multiple eligible package matches are ambiguous.
+One match shadows a bundled module at that path with a warning. Only absence permits
+bundled fallback. A broken selected module reports its own error.
+[Module lookup](../spec/Modules.md#selecting-a-module)
 
-[Source module paths](../design/ModuleWorlds.md#resolving-source-module-paths)
-[Project layout](../design/CodProjectStructureAndPkgMgmt.md#default-production-project-layout)
-[Entry selection](../design/ModuleWorlds.md#packages-namespaces-and-entry-selection)
+### Keep the command entry separate from its library interface
+
+Suppose the booking team adds `freight/__main__.cod`. Running the `freight` command
+selects that entry. An entry that writes `using "freight"` gets `book_shipment`
+from `freight/__modu__.cod`, just like any other client of the library.
+
+Put shared operations in library modules. Callers cannot select or re-export an entry.
+The adjacent interface participates in startup only when a dependency reaches it.
+Repeated paths to one resolved module initialize it once. After successful initialization,
+including the entry's own `postpon` blocks, the entry's ordinary top-level code runs.
+
+[Project layout](../design/CodProjectStructureAndPkgMgmt.md#default-production-project-layout) ·
+[Entry and lifetime](../spec/Modules.md#entry-and-lifetime)
 
 ### Select a symbol's identity before using its current binding
 

@@ -26,7 +26,7 @@ caller receives one family.
 
 ## Select a library by its namespace
 
-For a CoD source operand of `using` or `import`, a path without the `.cod` suffix selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths use the existing package roots and toolchain fallback. Resolution uses the requested target even when a same-stem file and directory coexist.
+For a CoD source operand of `using` or `import`, an extensionless path selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths use the existing package roots and toolchain fallback. Resolution uses the requested target even when a same-stem file and directory coexist.
 
 | Operand | Selected module |
 | --- | --- |
@@ -35,7 +35,13 @@ For a CoD source operand of `using` or `import`, a path without the `.cod` suffi
 | `"./origin.cod"` | The ordinary sibling `origin.cod` |
 | `"./origin/__modu__.cod"` | The same nested module as `"./origin"` |
 
-The two paths to one resolved file share its module identity and once-only initialization. Only actual dependencies initialize. A namespace may also have a `__main__.cod` for command execution. Its library interface is `__modu__.cod`. [Entry and initialization](ModuleWorlds.md#packages-namespaces-and-entry-selection)
+The two paths to the same nested file identify one module and initialize it
+once. A command in that namespace would have its own `origin/__main__.cod`.
+Running it reaches the adjacent interface only through an actual dependency.
+Selecting `"./origin"` as a library always selects the interface. An entry
+cannot be a source dependency or re-export.
+[Module selection](../spec/Modules.md#selecting-a-module) ·
+[Entry and initialization](../spec/Modules.md#entry-and-lifetime)
 
 ## One public operation backed by private modules
 

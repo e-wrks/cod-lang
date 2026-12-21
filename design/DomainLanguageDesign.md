@@ -1152,18 +1152,31 @@ Compound adapted contexts and broader extension permission remain separate revie
 
 #### Explicit exports and private module resources
 
-H-231 requires `export`: every resource without an export declaration is private and cannot be selected by another module through using, import or mixin. This publication boundary applies before local aliasing or method-set composition. Import grants extension permission only after successful public selection; it cannot bypass privacy. H-233 requires an explicit re-export: an imported alias remains private in its receiving module until that module exports it. Export does not by itself grant consumers extension permission or change when module execution is incorporated.
+Module resources start private (H-231). Ordinary clients select published names.
+A parent namespace's `__modu__.cod` can also select a private descendant by
+name through `using` or `import` with a path beginning with `./`. For example,
+the [freight interface](NamespaceModules.md#one-freight-library-for-booking-filing-and-audit)
+selects `review_evidence` from its defining file and publishes it as `audit_origin`.
+The helper stays private in its own file. The same relative selection in
+an adjacent command entry gives no such access.
 
-The native standalone form exports one existing local name:
+Check visibility before aliasing or method composition. A receiving alias
+becomes public through explicit publication (H-233). The caller's selection
+verb determines its permissions. Publishing an alias preserves the defining
+identity and leaves initialization unchanged.
+[Public selectors](../spec/Modules.md#public-selectors) ·
+[Visibility and family identity](../spec/Modules.md#visibility-and-family-identity)
+
+A standalone export publishes an existing local binding. Use `proc` to identify a symbolic procedure family, as in [public selectors](../spec/Modules.md#public-selectors).
 
 ```text
 export Sample;
 export score;
-export @print;
+export proc @print;
 export (+);
 ```
 
-H-233 also confirms export as a modifier before import:
+To publish the receiving interpretation directly, put `export` before `import` (H-233).
 
 ```text
 export import "base.cod" twice;
@@ -1176,13 +1189,34 @@ H-488/H-491 adds `export from "source.cod" name [as public_name];` as publicatio
 
 A symbolic procedure selected by export import is also explicitly public under its receiving alias. Its source captures remain intact; publishing it neither re-executes the source module nor recaptures the caller’s later bindings.
 
-Export import is the confirmed shorthand; analogous modifiers on using or mixin are not selected by this statement. Standalone re-export uses the same single-name export form. Grouped export lists remain an open surface-design detail.
+For a local alias such as `audit_origin`, use a standalone `export`.
+An ordinary client can now select `audit_origin` from `freight`. Directly
+requesting `review_evidence` from its defining file still fails for that client.
+A type appearing in an exported signature also needs its own publication
+for direct selection.
 
-Here Sample, score and @print name existing local bindings, including selected aliases. Exporting score exposes its callable set; exporting Sample alone does not expose private functions whose signatures mention Sample. An inherited public OO method travels with Sample. A public free factory returning Sample has its own selection. A public source-defined callable can still use private helpers internally without making those helpers directly selectable. UoM bundles likewise select exported aliases of their existing conversion entries; a private original spelling stays unavailable, and aliases of one formula/context do not multiply conversion paths. Ordinary callable import alone does not register a new conversion formula; D-11 keeps that broader adaptation/registration boundary explicit. An exported mixin body remains subject to its receiving-context name rules; export supplies no private-name bypass.
+Publishing `score` exposes the family. Publishing `Sample` carries its public
+type-owned behavior, including inherited public methods. A free factory
+returning `Sample` needs its own selection. A [method selector](../spec/Modules.md#selecting-method-families)
+selects a family through an abstract type or knowhow head. It selects no
+individual overload (H-490). Public bodies retain their own private dependencies.
 
-Privacy, explicit re-export and export import are confirmed at the recorded named-resource scope. H-247 defines publication as public alias → identity. H-248 requires identity-centered compiler records with multiple aliases. Consumers resolve the published identity directly; the exporter's current local spelling is not another lookup step. `export import` publishes the actual imported identities, including public type-owned operations, even when a different local binding has that spelling. world-export-alias.cod (planned `e-wrks/cod-seed`) checks both a competing local method and a frozen local helper; the imported identities remain public. A conflicting publication under the same public alias rejects. Grouped lists, broader non-callable bundles and cyclic re-exports remain draft details; H-490 excludes per-method using/import selection. H-491's export-from surface is confirmed but not implemented. A type appearing in an exported signature is not automatically directly selectable.
+H-247 and H-248 associate each public alias with its defining identity.
+Consumers resolve that identity directly. Multiple aliases can refer to the
+same definition. Reject conflicting publications at one public spelling.
+`export import` publishes the selected interpretation even when a local
+helper has the same spelling. The separate-alias example still gives 1, 7, 1.
+In the `twice` example `using` preserves 2 and `import` adapts the result to 14.
+[Declaration identities](../spec/Modules.md#declaration-identities) ·
+[Callable aliases and local unions](#extension-module-callable-identities-and-local-unions)
 
-Acceptance needs a public function using a private helper, rejected direct/private selections through all three reuse forms, alias re-export, private methods staying hidden, and explicitly selected public factories remaining available. Together with the identity increment it must check separate aliases yielding1,7,1, same-alias union deduplication and ambiguity, plus using-preserved2/import-adapted14 and export import publication without implicit re-export. Existing initialization, captures, conformance, concrete dispatch and owner checks remain relevant. Acceptance does not qualify unresolved compound contexts or the complete language contract.
+A unit bundle can select a published alias for an existing conversion while
+its original spelling stays private. Two aliases for one formula in the same
+context contribute one conversion path. Ordinary callable import alone
+registers no new conversion formula. A body mixin still follows the receiving
+context's name rules. The `export import` shorthand gives no corresponding
+`export using` or `export mixin` form. Grouped standalone exports, broader
+non-callable bundles and cyclic re-exports remain separate design questions.
 
 Lean acceptance should exercise explicit conformance without eager body completeness, rejection of undeclared conformance despite matching signatures, unrelated declared abstract constraints remaining ambiguous, and unused missing implementations remaining allowed while demanded missing implementations fail. An adapter's declared conformance must be usable through using without granting declaration permission; an unrelated same-identity view or mere WPO inclusion must not silently publish it. Different field layouts must be irrelevant to interface matching. Module cases need distributed parent/child methods, explicit free callable selections, duplicate-path identity handling, using-only extension rejection and permitted import extension. Alias cases must show aliases for competing public families, unchanged operation identity/source captures, and a failed bare call on an explicitly selected family. The native abstract checkpoint covers the explicit-conformance/applicability portion. The linked increment evidence covers the native association, name-priority and caller-view subset; unimplemented qualifier and owner contracts remain separate; K-400 covers the bounded typed-signature increment.
 
@@ -1191,7 +1225,13 @@ Lean acceptance should exercise explicit conformance without eager body complete
 
 H-492 admits declaration-only module cycles after identities and independent signatures are registered; callable bodies may refer across the cycle. H-495–H-498 requires static definitions in runtime module namespaces before executable initialization. The compiler orders each dependency prefix as one implicit postpon block with all explicit ordered postpon suffixes, retaining each module's context; the entry's ordinary executable prefix runs last, after its own postponed blocks. Emit a fixed native order, rejecting unproved/cyclic readiness without runtime scheduling or block splitting. [D-15](ModuleWorlds.md#module-dependency-cycles-and-initialization) owns ordering, entry default and explicit installation interactions and remaining proof/representation work.
 
-Package means the dependency/version unit; namespace means an internal grouping of modules, and a namespace segment names one level. The CLI selects the namespace containing the reserved local entry module `__main__`, with several selectable entry namespaces permitted per package (H-499/H-500). Other modules cannot select/re-export an entry. Namespace ancestry grants no imports, publication, module ownership or initialization, and unselected sibling entries do not execute. [D-15](ModuleWorlds.md#packages-namespaces-and-entry-selection) owns entry acceptance and the still-unselected CLI grammar/path mapping; existing file-based CLI support is not the new contract.
+A package can provide several commands (H-499/H-500). Each command selects
+its namespace's `__main__.cod` and actual dependencies. A library selection
+such as `using "freight"` reaches `freight/__modu__.cod`. The same namespace
+can supply both. An entry cannot be selected or re-exported as a dependency.
+Namespace ancestry alone grants no imports, publication, module ownership or
+initialization. [Entry and lifetime](../spec/Modules.md#entry-and-lifetime) ·
+[Command selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
 **Confirmed local direction:** functions are lexical, may operate on explicitly supplied mutable memory, and exclude direct dynamic access and ordinary procedure calls (H-197/H-198). A [registered Reuse policy](SymbolicDynamicScope.md#reuse-operations-in-functions) may execute a procedure on a function’s behalf. Procedures may have ordinary lexical names or belong to symbol-identified module families and may access effects in either case. Bare symbolic definitions register/extend methods; explicit effects install compatible views (H-372). Actual argument types select family methods, with admitted combinations compiled ahead of execution (H-375/H-376). `perform` installs captured values temporarily; `behave` uses current dynamic bindings. Module top-level scopes survive initialization until process exit under H-166. H-180 preserves both captured and shadowed regional owners. [D-10](SymbolicDynamicScope.md) specifies callable and selected implementation contexts. The bounded source frontend implements typed dispatch; packet entry-method application and the broader ownership grammar remain separate design work.
 
@@ -1470,7 +1510,7 @@ When evaluating cost, distinguish loading and validation, cold and warm queries,
 
 **Confirmed:** module-defined symbols have strict identity, imported aliases retain it, and independent origins/versions remain distinct. A typed symbol declaration fixes the binding type; use requires a supplied value along the demanded call path. Reads use `@name`; bits/ownership transfer uses `effect @name <- value`, and object-reference rebinding uses `effect @name = value`, restoring on scope exit. Bits symbols reject the equals form; reference effects satisfy their declared owner contract: region-selector/group forms retain their resource constraints, while H-561's explicit owner-parameter form admits proved lexical and ordinary regional owners. Each installation preserves its selected target and actual owner through restoration/capture. Runtime handler definition activation snapshots required symbolic bindings; module method registration does not; `perform` temporarily installs them, `behave` retains current bindings. Demand-driven WPO checks required bindings over caller paths; missing values are compilation errors, not runtime fallback.
 
-**Confirmed module practice:** H-242 vocabulary modules define typed symbols, types (primarily abstract, with some supporting ADTs) and their method collections, with comments explaining their meaning. Selecting the same resolved vocabulary establishes common identities across independent module-world copies; this does not create one shared mutable world. H-242 broadens H-105's earlier symbol-only idiom. The [two-world inventory](ModuleWorlds.md#vocabulary-modules-establish-shared-identities) records the identity role. The following using/import/mixin rules describe the confirmed prototype baseline whose detailed world interaction remains under architecture review: `using` preserves the selected source definition and callable implementation context. `import` retains its source body, non-callable lexical bindings and captures, selects the receiving module's ordinary callable implementation context, and permits extension under H-230/H-232. `mixin` redefines a source body in the receiving lexical/dynamic scopes under H-212. These definition and implementation choices are separate from `perform`/`behave`'s captured/current value choice. D-10 records the native subset and pending compound-selection boundaries. H-231/H-233 requires explicit publication at every module boundary, including re-export.
+**Confirmed module practice:** H-242 vocabulary modules define typed symbols, types (primarily abstract, with some supporting ADTs) and their method collections, with comments explaining their meaning. Selecting the same resolved vocabulary establishes common identities across independent module-world copies; this does not create one shared mutable world. H-242 broadens H-105's earlier symbol-only idiom. The [two-world inventory](ModuleWorlds.md#vocabulary-modules-establish-shared-identities) records the identity role. The following using/import/mixin rules describe the confirmed prototype baseline whose detailed world interaction remains under architecture review: `using` preserves the selected source definition and callable implementation context. `import` retains its source body, non-callable lexical bindings and captures, selects the receiving module's ordinary callable implementation context, and permits extension under H-230/H-232. `mixin` redefines a source body in the receiving lexical/dynamic scopes under H-212. These definition and implementation choices are separate from `perform`/`behave`'s captured/current value choice. D-10 records the native subset and pending compound-selection boundaries. Under H-231/H-233, [selecting a private helper](#explicit-exports-and-private-module-resources) and publishing it for clients are separate choices.
 
 **Confirmed module phases:** H-106/H-107 permit symbol/function definitions and bits globals initialized by literals or function calls, plus top-level `effect`/`perform`/`behave` expressions. Procedure definitions register during scanning; neither their definition semantics nor global initializers/top-level expressions execute during that scan. All entry dependencies are scanned/loaded before entry execution is compiled. Under H-495–H-498, static namespaces precede the fixed initialization sequence, dependency prefixes join that sequence as implicit blocks, and entry execution follows all initialization; source encounter does not override readiness.
 

@@ -76,15 +76,18 @@ The unqualified symbol accepts a **function value**. The owner-qualified symbol 
 
 See [Explicit and shorthand symbol declarations](../spec/Calls.md#symbol-declarations-and-installations).
 
-For the second row, `PublishedBits.cod` declares `export enum Verdict:u8 { Pending = 0u8, Approved = 1u8 }`. The type name/identity alias `Approval` retains that enum’s defining identity and bits classification. With either declaration the following consumer prints 0, 1, then 0.
+Suppose `PublishedBits.cod` declares `export enum Verdict:UInt8 { Pending = 0, Approved = 1 }`.
+The alias `Approval` retains the enum's defining identity and bits classification.
+With either `val symbol @verdict:Approval` or `symbol @verdict:Approval`, the
+expected output is 0, 1, then 0. [Standard output](../spec/BuiltinModules.md#standard-exceptions-and-output)
 
 ```cod
 using "./PublishedBits.cod" { Verdict as Approval {..} }
-using symbol "std:io" @print;
+symbol from "std:io" { @print }
 val symbol @verdict:Approval;
-symbol @read:proc()->u64;
-proc @read() -> u64 {
-    return if (@verdict == (Approved:Approval)) { 1u64 } else { 0u64 }
+symbol @read:proc() -> UInt64;
+proc @read() -> UInt64 {
+    return if (@verdict == (Approved:Approval)) { 1:UInt64 } else { 0:UInt64 }
 }
 effect @verdict <- (Pending:Approval);
 effect proc @read;
@@ -931,7 +934,7 @@ The form `import "module" operation as local_operation;` selects a source-preser
 
 A bare call uses the local callable binding. A dotted call can reach a public free callable in the nominal receiver’s defining module after member lookup and the caller’s free-family selection have supplied no applicable method. Ambiguity at a winning tier is an error. Distributed abstract methods still depend on the declared conformance and the selected views. [Named dotted calls](../spec/Calls.md#named-dotted-calls)
 
-A private helper remains a source lexical definition even when its enclosing imported helper adapts public callable dependencies. That selected implementation context propagates through the private body; an unrelated same-spelled receiving definition does not replace it. Direct using/import/mixin of the private name still requires an export.
+A private helper remains a source lexical definition even when its enclosing imported helper adapts public callable dependencies. That selected implementation context propagates through the private body; an unrelated same-spelled receiving definition does not replace it. An ordinary client needs publication to select the helper directly. A parent interface can use the [named relative selection](ModuleWorlds.md#resolving-source-module-paths) described below.
 
 ### Captured callees and selected implementations
 
@@ -1052,13 +1055,24 @@ A receiver validates applicable local and selected-source constraints against th
 
 ### Explicit publication and extension identities
 
-H-231 makes module resources private unless declared with export. Using/import/mixin, symbol selection and receiver-based lookup must respect that boundary; an alias or selected type cannot bypass it. Public source bodies can use their own private dependencies without making them directly selectable. H-233 requires a receiving alias to have its own explicit export before it can be selected again. The confirmed shorthand export import performs the normal import and publishes everything that statement selects, including the public OO behavior of a selected type, within source privacy constraints. The proposed export list and outstanding conformance/conversion bundle details are in [D-07](DomainLanguageDesign.md#explicit-exports-and-private-module-resources); the prototype supports single-name export declarations and export import. H-491 selects export from with optional public renaming: publish the source object without creating an own local alias or extension target, allowing a distinct private local namesake. This new form, grouped lists and broader bundle support are outside current implementation.
+A public body can reach private helpers in its defining module. Calling that
+body gives the client no selection path to those helpers (H-231). A parent
+`__modu__.cod` may name a private descendant through a relative `using` or
+`import` starting with `./`. An alias, a type selection or a UUID alone cannot
+make a private helper public. [Exports and private resources](DomainLanguageDesign.md#explicit-exports-and-private-module-resources)
+
+To publish the selected alias, export it explicitly (H-233). `export import`
+performs the import and publishes its selections, including the public
+type-owned behavior of a selected type. For an upstream public name,
+`export from` can publish that identity under a new name without creating a
+local alias or extension target (H-491).
+[Publication-only re-export](ModuleWorlds.md#publication-only-re-export)
 
 H-230 requires distinct callable identities for extension modules. Different local aliases preserve their selected method sets; same-alias composition of versions of the same semantic callable creates a virtual union identity in the selecting module. The required base/extended/indirect example is1,7,1. The [helper-context example](DomainLanguageDesign.md#extension-module-callable-identities-and-local-unions) has a confirmed result under H-232: using base twice gives2, while import base twice gives14 through the receiving score implementation. A later using preserves the selected exported context. This adaptation does not change symbol identity, dynamic bindings, capture mode, source globals or general lexical body resolution; mixin remains body redefinition. H-253 requires conflicting inherited and receiver-selected overloads to reject during import adaptation; no alias/identity priority silently selects a winner. Explicit arbitration syntax remains future design.
 
 ### Implementation boundary and acceptance
 
-The selected module contract uses using/import for existing definitions and mixin for receiver-local definitions. Source-preserving selections retain types, lexical resolution and captures; a kind-qualified procedure `using` or `import` introduces the published identity into a free name and reuses a matching identity. A distinct occupied identity conflicts. `symbol from` remains available for explicit identity selection. After startup, a scoped handler is installed by executing an effect expression. Resource selections spell the kind, for example `proc @step`. Direct named-callable extension requires import under the extended local alias. The module contract keeps semantic-family provenance separate from extension/local-union identities and checks exports for every cross-module selector. Original methods with no ordinary callable dependencies deduplicate across contexts; distinct observable contexts are not silently erased. Import stores a receiving implementation context, using preserves the selected context, and scope restoration prevents cross-alias leakage. Selecting a type establishes lower-priority lookup through the source's published namespace, making associated behavior available along with its other public names. A bare ordinary call uses a local or explicitly selected free family. Explicit callable imports retain their extension rules; symbol from establishes the same public-source fallback. The complete new surface is not established by this implementation evidence. Original methods deduplicate across paths. Cross-alias grants and extension of unrelated merged callable families remain separately scoped. These limits do not change the separate declaration rules for compiler operations.
+The selected module contract uses using/import for existing definitions and mixin for receiver-local definitions. Source-preserving selections retain types, lexical resolution and captures; a kind-qualified procedure `using` or `import` introduces the published identity into a free name and reuses a matching identity. A distinct occupied identity conflicts. `symbol from` remains available for explicit identity selection. After startup, a scoped handler is installed by executing an effect expression. Resource selections spell the kind, for example `proc @step`. Direct named-callable extension requires import under the extended local alias. The module contract keeps semantic-family provenance separate from extension/local-union identities and checks visibility for each cross-module selector. Original methods with no ordinary callable dependencies deduplicate across contexts; distinct observable contexts are not silently erased. Import stores a receiving implementation context, using preserves the selected context, and scope restoration prevents cross-alias leakage. Selecting a type establishes lower-priority lookup through the source's published namespace, making associated behavior available along with its other public names. A bare ordinary call uses a local or explicitly selected free family. Explicit callable imports retain their extension rules; symbol from establishes the same public-source fallback. The complete new surface is not established by this implementation evidence. Original methods deduplicate across paths. Cross-alias grants and extension of unrelated merged callable families remain separately scoped. These limits do not change the separate declaration rules for compiler operations.
 
 A body mixin instantiates the template in the receiving context. Source initialization and the source definitions keep their own identities. The [deferred template design](../docs/DesignTopics.md#body-mixin-templates) covers mapping and eligible forms. Unit selection follows its own contract.
 
@@ -1976,7 +1990,14 @@ The reusable-operation case is therefore checked through its complete definition
 
 ### Module scanning and execution composition
 
-H-492 permits declaration-only module dependency cycles: establish declared identities, exports and independently known signatures before body checking, without executing user code. H-493–H-498 fixes ordered top-level postpon suffixes and a single static initialization plan. H-499/H-500 selects a containing namespace's `__main__` as the entry, with multiple entry namespaces allowed within one dependency package. Ordinary modules cannot select/re-export an entry. [D-15](ModuleWorlds.md#module-dependency-cycles-and-initialization) owns the complete startup ordering, entry boundaries and acceptance.
+H-492 allows declaration-only module dependency cycles. Establish declared
+identities, exports and independently known signatures before body checking,
+without executing user code. H-493–H-498 place ordered `postpon` blocks in
+one static initialization plan. Each command selects its own `__main__.cod`
+(H-499/H-500). An adjacent `__modu__.cod` initializes only if a dependency
+reaches it. Entries cannot be selected or re-exported as libraries.
+[Entry and lifetime](../spec/Modules.md#entry-and-lifetime) ·
+[Startup ordering](ModuleWorlds.md#module-dependency-cycles-and-initialization)
 
 H-502 makes initialization-block boundaries determine available binding versions. A block containing both x=1 and x=2 finishes before another scheduled block can observe that source state; separate blocks allow a consumer between them to see 1. There is no extra final-source-write barrier. Existing explicit resource selection, retained receiver values, complete captures and actual module contexts determine which binding an operation reads. [D-15](ModuleWorlds.md#binding-visibility-at-block-boundaries) owns examples and proof boundaries.
 
