@@ -59,7 +59,8 @@ A map lookup borrows the input key under its own owner. Inserting a new key must
 
 | Call or selection | Applicable collection and result |
 | --- | --- |
-| `xs.len()`, `a.size` | Logical element count, or the intrinsic readonly element count of a fixed array. Both yield `UInt64` independently of the axis or key type. |
+| `xs.len()` | A collection's logical element count as an independent `UInt64`, regardless of axis or key type. |
+| `a.size` | The [builtin array's element count](#array-size-and-index-type) as an independent value of its index type. |
 | `xs.contains(k)`, `k in xs`, `k not in xs` | Map or set membership. A stored zero or nullable value counts as present. Infix prepares k first, then xs, once each, calls the Boolean membership member on the prepared receiver and complements the result for `not in`. A failed key skips xs. The ordinary dotted call evaluates its receiver first. |
 | `m.lookup(k)` | Map value slot in the map owner, null on absence. Receiver access limits the borrowed value’s access. |
 | `m.put(k, v)` | Insert or update a writable map. Success returns void. |
@@ -109,9 +110,26 @@ An indexed read supplies the declared value or borrow. Indexed value transfer wr
 
 `visit` observes elements in the collection’s specified order and leaves membership intact on a callback departure. `fold(xs, seed)` returns the seed on an empty input. Where a collection supports removal, `take_at` removes one member and `drain` commits one removal per handoff. An early exit leaves the unvisited suffix. The dedicated exception batch transfers the selected exception’s owner on removal. A nullable pointer can represent a slot loan. Use the bundled tagged `Maybe` when absence must be distinguishable from a present nullable payload. [Observation and removal](#observation-and-removal)
 
+### Array size and index type
+
+For `array[E,I]` and every named builtin array with index type `I`, `a.size` yields the exact number of element slots as an independent value of type `I`. It preserves the declared axis, including a numeric brand or unit. The intrinsic member requires no import and is readonly even on a writable array. Assignment to `a.size` is invalid. A default-axis array has a `UInt32` size, including a [static Rune array](../Source.md#static-rune-arrays).
+
+The count is the exclusive stop of the zero-based index domain. An empty array has size zero and no valid index. A nonempty array of size N has indices from zero through N − 1. N must be nonnegative and exactly representable in `I`. For `UInt32`, the maximum count is 4,294,967,295 and the last index at that count is 4,294,967,294. [Backing byte limits](../Regions.md#graph-edges-and-backing-movement) can impose a smaller maximum. Index type and backing pointer width are independent.
+
+Check the requested count before narrowing or establishing the shape. This requirement also applies with generated bounds checks disabled.
+
+| Source of the shape | Required behavior |
+| --- | --- |
+| Static array literal | Reject a count outside the index type's range at compilation. |
+| Runtime construction, including raw allocation, or an array layout size request | An out-of-range count raises [`InvalidCapacityError`](../BuiltinModules.md#standard-exceptions-and-output). No array is established. A valid count still requires a representable layout and sufficient backing for allocation. |
+| Bounded fit of an array in existing storage | An unrepresentable count fails the fit and returns null. A successful fit exposes the captured size before initialization. |
+| Existing image | Reject an out-of-range stored count before granting typed access. A matching layout alone cannot establish a valid shape. |
+
+A live typed raw view with an established shape exposes the same size. Reading the count requires no element read and grants no additional initialization or access rights. A null pointer alone establishes no shape. [Raw array views](../../design/ConstructionAndAcquisition.md#raw-places-and-explicit-readiness-assertions)
+
 ## Bounds and indexed destinations
 
-Generated bounds checks are enabled by default. On a zero-based array, the unsigned count is independent of its index type. Check an index against the logical domain before reading or writing. An invalid builtin destination with checking enabled raises `IndexOutOfBoundsError` before evaluating the right-hand side. Report the offending index and available bounds, including an axis interval where applicable. With generated bounds checks disabled, an out-of-range builtin access is outside the safe execution contract. The option preserves ordinary type, access, owner, initialization and null obligations. Explicit library guards follow their own source conditions. [Range and slice values](../Iteration.md#range-and-slice-values)
+Generated bounds checks are enabled by default. Check an index against the logical domain before reading or writing. An index equal to the [array size](#array-size-and-index-type) is always outside that domain. An invalid builtin destination with checking enabled raises `IndexOutOfBoundsError` before evaluating the right-hand side. Report the offending index and available bounds, including an axis interval where applicable. With generated bounds checks disabled, an out-of-range builtin access is outside the safe execution contract. The option preserves ordinary type, access, owner, initialization and null obligations. Explicit library guards follow their own source conditions. [Range and slice values](../Iteration.md#range-and-slice-values)
 
 An ordinary bracket call checks the fixed-arity group (including applicable parameter defaults), then the variadic group if the first group is empty. Within a group consider the actual receiver’s OO family first, then visible OO defaults on its nominal abstractions, then the selected free operator family. Select the unique most-specific applicable method within the winning level. Equally specific unrelated abstract defaults are ambiguous. A repeated path to the same inherited definition counts once. An explicit pack expansion selects only variadic methods. A bracket write prepares the receiver, the selectors from left to right, then the right-hand side. The selected transfer method takes the value immediately after the receiver. A guard in that method runs after argument preparation. An explicitly written operator call evaluates its arguments in their own written order.
 

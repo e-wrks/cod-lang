@@ -8,6 +8,14 @@ Evaluate supplied start, stop and step once in source order. Supplied bounds mus
 
 Integer traversal of a range advances by one. Unsigned coordinates can descend using a signed step in a slice. A bounded slice follows its step. Positive steps advance towards an upper stop, negative steps towards a lower stop. A step pointing away from the stop yields no items. Inclusive traversal ends at a representable endpoint without overflowing a final increment. A multidimensional bracket operation receives each range or slice as one selector. [Indexed storage and traversal](libraries/Collections.md#indexed-storage-and-traversal)
 
+### Array indices in a range
+
+An inline `for` header, a parenthesized range and a range saved in a local binding use the same coordinate typing rules. Infer a bare integer bound from an established compatible coordinate type before applying [numeric defaults](Source.md#numeric-inference-and-text-literals). The loop variable has the resulting coordinate type.
+
+For `names:const array[String]`, [`names.size`](libraries/Collections.md#array-size-and-index-type) supplies `UInt32`. In `for (i in 0 .. names.size)`, both zero and `i` have type `UInt32` even under `default UInt64`. Thus `names[i]` needs no assertion. An empty array gives zero iterations. At maximum size, traversal stops at the representable exclusive bound without stepping beyond it.
+
+For an axis with [numeric brand](Storage.md#numeric-brands) `SheetRow`, write `0:SheetRow .. rows.size`. A bare numeral cannot acquire a brand. A different brand with the same backing type cannot supply a coordinate. The range rule preserves unit requirements and grants no implicit narrowing of an already typed value.
+
 ## Generator and loop body
 
 Declare a generator with `func` or `proc`, its ordinary parameters, then `yields Y` or `yields Y -> F`. Y supplies the handoff and F the feedback to that yield. Omitted F is void. Parenthesize a callable type used as the entire Y or F. Labeled components keep their names and modes. The generator itself completes with void. The declaration introduces an implicit first synchronous here parameter named `yield`. A `for` header and a compatible trailing here body invoke the same selected traversal. Establish the protocol from the declaration and independent input evidence before checking the body. A body or feedback expression cannot resolve an overload tie.

@@ -725,7 +725,7 @@ A **range** supplies two bounds and no explicit step. A **slice** omits a bound 
 
 #### Array index and subscript
 
-An **index** selects a position in a collection. A builtin named array is one-dimensional and declares one index domain. A library can supply several axes, choose their origins and define the storage layout. The subscript syntax below invokes three different method families.
+An **index** selects a position in a collection. A builtin named array is one-dimensional and declares one index domain. Its [`.size`](../spec/libraries/Collections.md#array-size-and-index-type) has the index type and counts slots. It is the exclusive stop, always outside the valid indices. A library can supply several axes, choose their origins and define the storage layout. The subscript syntax below invokes three different method families.
 
 | Source | Operation |
 | --- | --- |

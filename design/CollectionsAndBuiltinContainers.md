@@ -322,13 +322,29 @@ Pass the live stock dictionary to a module with a different equality interpretat
 CoD’s only builtin array is one-dimensional. A named regional array declares one index domain and one element type. Libraries and applications define higher-dimensional arrays, including each axis’s origin (zero, one or a custom origin), how coordinates select elements, and whether slicing copies elements or borrows a view. The bundled native interop vocabulary is explicitly selected as `CArray`. The `julia.cod` library can export `Array`. Library-defined arrays and the native C boundary (planned julia.cod repository) · Stepped subscripts (planned julia.cod repository)
 
 <a id="builtin-array-size"></a>
-**Builtin array size.** For a live array view, `xs.size` reads a virtual member and produces an independent `UInt64` element count. It is available on readonly and writable arrays and requires no import. The count is independent of the array’s index type, byte extent and any occupied prefix tracked by a user of that array. Even for a writable array, `xs.size <- 3` rejects. A typed raw array view with an established shape exposes the same count, including a successful fit before initialization. [Raw places](ConstructionAndAcquisition.md#raw-places-and-explicit-readiness-assertions)
+**Builtin array size.** In the factory branch of [CommitNotice.register](https://github.com/e-wrks/cod-effects/blob/6d9ae469bfec8721bd0255b9188e3796dc0f1645/papers/examples/CommitNotice.cod#L67-L79), the array supplies both the names and the limit. The caller can now use the same index throughout the loop.
 
 ```cod
-array Samples[UInt64]:UInt32
+const ref names = ["Jo", "Lin"]
+for (i in 0 .. names.size) {
+    recipient = lookup(book, names[i])
+    on_commit(tx, make_callback(recipient))
+}
+```
+
+The [array size](../spec/libraries/Collections.md#array-size-and-index-type) and [range coordinate](../spec/Iteration.md#array-indices-in-a-range) are both `UInt32`. The factory still prepares the selected Person for retention in the transaction's owner. Traversing the indices grants no permission to retain an element loan.
+
+[CoD v0.7.2](https://github.com/e-wrks/cod-lang/blob/v0.7.2/spec/libraries/Collections.md#collection-operations) gave every array a `UInt64` count. With that upper bound, `names[i:UInt32]` required an assertion on each use. A separate traversal of indices could preserve all 2³² slots, but would leave the type mismatch for other uses of the count. [Decision #132](https://github.com/e-wrks/cod-lang/issues/132) gives up one slot so the exclusive stop always fits. A branded count carries the same domain as its indices. Use an explicit conversion when a caller needs the underlying integer.
+
+**CoD² proof candidate.** For every admitted count N, the half-open range from zero to N visits each valid index once, in order. At zero there is no first item. At the largest count the final advance reaches N exactly. Admitting one more element on a `UInt32` axis and truncating the count would make a full array appear empty.
+
+The readonly virtual member counts slots, independently of the byte extent and any occupied prefix. A [typed raw array](ConstructionAndAcquisition.md#raw-places-and-explicit-readiness-assertions) exposes the count as soon as its shape is established. A collection can widen that count for its ordinary length method.
+
+```cod
+array Samples[UInt32]:UInt32
 
 export const func Samples.len() -> UInt64 {
-    return self.size
+    return self.size:UInt64
 }
 ```
 
@@ -344,7 +360,7 @@ The [first edition](#first-edition-scope) assigns these operations to bundled an
 
 ### Static array literals
 
-The intrinsic type `array[E, I]` names a one-dimensional array with element type `E` and index domain `I`. Writing `array[E]` supplies `UInt32` for `I`. Equal canonical arguments identify the same intrinsic member across modules. Independently declared named arrays retain their nominal identities and declared axes. With a zero-based `UInt32` axis there are at most 2³² elements, subject also to the backing's byte limit. The independent `.size` is a `UInt64` even for an empty literal. The index type imposes no graph-pointer width.
+The intrinsic type `array[E, I]` names a one-dimensional array with element type `E` and index domain `I`. Writing `array[E]` supplies `UInt32` for `I`. Equal canonical arguments identify the same intrinsic member across modules. Independently declared named arrays retain their nominal identities and declared axes. A `UInt32` axis permits at most 2³² − 1 elements, subject also to the backing’s byte limit. Even an empty literal has the [size type of its axis](#builtin-array-size). The index type imposes no graph-pointer width.
 
 For a command-line spelling, `Rune["--run"]` has five scalar elements. A prefix matcher can count the matching pairs from `zip(argument, spelling)` and compare the count with `spelling.size`. A shorter argument never completes the expected prefix. [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [Zipped traversal](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
@@ -359,7 +375,7 @@ const ref adjustments:const array[Int64, SheetRow] in static = [3, -2, 5]
 val adjustment <- adjustments[1:SheetRow]
 ```
 
-The indexed read returns `-2`. An `EditionRow` or a bare `1` cannot select that slot. A literal can be written `E[v, …]` with an explicit element type or `[v, …]` with inferred elements. `Int64[3, -2, 5]` supplies `Int64` and uses the receiving intrinsic array’s index domain when independently established, or `UInt32` otherwise. A written type `array[Int64]` has already selected `UInt32`. Two otherwise equally applicable overloads with different branded axes leave a bare literal ambiguous. A typed binding as above supplies the missing choice. Existing type application and value indexing keep their grammar. [Bracket grouping](DomainLanguageDesign.md#brackets-in-generic-type-heads)
+The indexed read returns `-2`. The size is `3:SheetRow`, so `0:SheetRow .. adjustments.size` covers all three rows. An `EditionRow` or a bare `1` cannot select that slot. A literal can be written `E[v, …]` with an explicit element type or `[v, …]` with inferred elements. `Int64[3, -2, 5]` supplies `Int64` and uses the receiving intrinsic array’s index domain when independently established, or `UInt32` otherwise. A written type `array[Int64]` has already selected `UInt32`. Two otherwise equally applicable overloads with different branded axes leave a bare literal ambiguous. A typed binding as above supplies the missing choice. Existing type application and value indexing keep their grammar. [Bracket grouping](DomainLanguageDesign.md#brackets-in-generic-type-heads)
 
 Literal elements must be image-constructible constants. Evaluating the expression selects the readonly array in the [static owner](RegionalOwnership.md#static-literal-owner). `[3, read_port()]` cannot perform a runtime call as part of a literal. A foldable runtime operation gains no static lifetime from optimization. Runtime array construction uses its ordinary owner and initialization contract. A source form for a runtime element list in a selected owner is outside this decision. `["draft", "posted"]` can infer `String` elements with text and array in the same static owner. In `E[]` the count is zero and the readonly array is present. Bare `[]` requires independent element-type evidence. The [empty variadic expansion](SymbolicDynamicScope.md#runtime-array-expansion-and-one-variadic-parameter) keeps its contextual call rule.
 

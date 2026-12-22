@@ -2,6 +2,10 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## After v0.7.2
+
+**Array size.** [`a.size`](libraries/Collections.md#array-size-and-index-type) now has the array's index type. A default-axis array yields `UInt32`. Recheck overloads and inferred bindings that previously received `UInt64`. A zero-based array's count must fit its axis, so a previously admitted full-axis image with 2³² elements on a `UInt32` axis requires migration. Collection `.len()` remains `UInt64`. [Typed range loops](Iteration.md#array-indices-in-a-range) · [Decision #132](https://github.com/e-wrks/cod-lang/issues/132)
+
 ## Changes in v0.7.2
 
 **Module worlds.** A [declaration UUID](Modules.md#declaration-identities) identifies the same definition wherever it is used. Each use still follows the names and views available in its own module world. In the [parcel example](../design/ModuleWorlds.md#global-registration-anti-pattern), the adapter quotes 130 cents and the client quotes 100 for the same type. At [startup](Modules.md#entry-and-lifetime), a global’s name can be visible before its value is ready to read.
