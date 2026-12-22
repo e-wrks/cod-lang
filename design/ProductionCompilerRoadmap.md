@@ -38,6 +38,12 @@ Use combinators where they express the grammar clearly. A production can also us
 
 Build the grammar graph in lexical scope initially. When the graph needs to outlive that scope, construct it in an owned region with a grammar root. Publishing and loading a [`cod.grammar` DBMR](ParserCombinatorLibSupport.md#packaged-production-parser) is a later, optional optimization. Both commands can use the in-memory grammar independently of the [package cache](#package-cache).
 
+#### Preserving diagnostic hints after failed recovery
+
+When `e-wrks/cod` brings up its own pcl, preserve eligible hints at the retry position through failed recovery and `observing`. The [manifest reader](https://github.com/e-wrks/cod-effects/blob/main/papers/ComposableParsing.md#which-hints-survive-a-failed-recovery) gives the acceptance case. On `frame broken [x]:abc`, the frame arm fails at byte 14 and the route alternative misses at byte 0. After the recovery attempt also fails, `observing` must leave the caller at byte 0 with the `route` hint while returning the original frame diagnostic at 14. Keep the recovery position at 14. A later failure at entry can use the hint without moving the deeper error to byte 0.
+
+Replay the [four manifest cases](https://github.com/e-wrks/cod-seed/blob/47b5362961be71025755dbc3dc0d28f429e4940a/workloads/level-3/transfer-manifest/IndexedManifest.cod#L815-L835) with the entry hint check enabled. Verify the hint, original diagnostic and positions independently. Record the production revision, command and results in `e-wrks/cod`, then update the paper with the production evidence. The [v0.7.2 choice rule](https://github.com/e-wrks/cod-lang/blob/v0.7.2/spec/libraries/Parser.md#backtracking-at-choice) describes ordinary backtracking. This follow-up concerns the observation after failed recovery.
+
 ### Two commands from the first milestone
 
 Build **both `cod` and `cfe` from the start**. Consider an entry that prints the rate from the [billing package](CodProjectStructureAndPkgMgmt.md#directory-layout).
