@@ -34,7 +34,10 @@ The planned constructor is `numerator // denominator`. It preserves the supplied
 
 Standard fraction output uses the same `numerator // denominator` form and displays the stored, potentially unreduced pair. Display is not an implicit call to `canonical`. Spacing and the inclusion of explicit component types and unit annotations in round-trip output remain open. The common separator is confirmed.
 
-The line-comment marker is `#`. The exact token `//` is reserved for fraction types and construction. The lexer (planned `e-wrks/cod-seed`) diagnoses `//` outside comments and quoted paths rather than silently discarding the rest of the line. records the coordinated CoD comment migration and focused native evidence. This reservation does not implement fraction construction or select its precedence.
+The line-comment marker is `#`. Reserve the exact token `//` for fractions.
+Outside comments and quoted text, treating it as a comment would silently
+discard the rest of the line. This reservation leaves construction and
+precedence open.
 
 Operator precedence, unary minus and repeated construction still need a grammar review. One case for that review is a postfix annotation next to construction. In `(n:Int64) // d` the parentheses put the annotated numerator on the value side. The bare form `n:Int64//d` can also look like an annotation with a fraction type target. Examples below use parentheses where that avoids selecting a precedence rule.
 
@@ -79,7 +82,7 @@ Conversion methods specify accepted input types and output representation. Their
 
 Two conversions with identical input types but different outputs require a defined destination-selection mechanism; this draft does not introduce general return-type overload dispatch. A conversion may deliberately change representation or round according to its contract. It does not implicitly canonicalize merely because a fraction participates.
 
-H-260/H-261 selects independent `unit m;` declarations, representation-explicit quantities and lossless primitive widening. Current source coverage (planned `e-wrks/cod-seed`) and the [pending numeric contract](NamedQuantitiesAndNumericCompatibility.md) bound implementation work. These prerequisites do not implement fractions or select fraction-specific promotion rules. records editorial continuity.
+H-260/H-261 selects independent `unit m;` declarations, representation-explicit quantities and lossless primitive widening. The [numeric contract](NamedQuantitiesAndNumericCompatibility.md) leaves fraction-specific promotion rules open.
 
 ## Required review for later language work
 

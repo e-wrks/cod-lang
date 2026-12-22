@@ -90,9 +90,11 @@ ping();                          # Direct procedure call.
 
 **Synchronous work.** A retry library can invoke caller work and catch a failed attempt while the caller is live. This uses the [here callable parameter](#an-effect-in-a-here-callback). A retry library expressed as a generator cannot catch a failure thrown by the supplied loop body. [Generator catch boundary](RangedForAndGenerators.md#generator-catches-handle-generator-work)
 
-**Engineering assessment.** Excluding procedures from the common value-construction and type-admissibility paths is a bounded checker change in principle. Coverage includes inference, argument/result matching, type queries, ordinary and native adapters, and pointers to holders. Direct procedure calls, overload selection, generator handoff and internal handler installation still need their signatures. The seed currently shares image construction between callable kinds and contains both proc-holder and handler probes. Retiring support specific to proc holders while retaining function and handler behavior is migration work. The presence of fixtures supplies evidence of implementation reach, never a reason to retain a language capability. Seed image construction (planned `e-wrks/cod-seed`) · Holder fixture (planned `e-wrks/cod-seed`) · Handler fixture (planned `e-wrks/cod-seed`)
-
-The main additional work for a here formal is to bind the supplied definition per call site, validate all uses and lexical owners across zero or repeated calls, recursion, exceptions and cleanup. An outlined body can use a borrowed activation link with a checked synchronous lifetime. Different call sites can supply different owner counts; each site's body knows the slots it uses. A backend may share code when it preserves the source association and checks. This design needs neither universal inlining nor a public procedural value ABI. No performance figure or prototype is claimed.
+A direct procedure call and a scoped handler need a signature even when
+an ordinary variable cannot store the procedure. A synchronous `here`
+body can see live outer slots only while its supplying activation lives.
+Repeated invocation, recursion and exceptional exit must all respect
+that boundary. [Call preparation and storage](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md)
 
 ## What an invocation needs
 
@@ -336,8 +338,10 @@ At a later `effect proc @price;` or direct lexical call, the checker must prove 
 
 ## Implementation impact and verification
 
-In the seed compiler, `CheckedProgram::captured_symbols` takes the union of symbol demands over the selected implementations. `create_callable_image` combines ordinary captures and those symbols. `cod_lang_callable_create` lays out nested images with relative offsets, and the current copy/free path owns the resulting image. A raw frame link placed in an owning image/child field would be interpreted as an image or freed. During migration keep the borrowed activation reference distinguishable from owned replay data throughout preparation, temporary cleanup and unwind. Existing zero-capture materialization already omits image allocation. A physical split into separate allocations, a fixed-size handle and a permanent ABI are all optional. Checked family evidence (planned `e-wrks/cod-seed`) · Image construction and invocation (planned `e-wrks/cod-seed`) · Native image ownership (planned `e-wrks/cod-seed`)
-
-The costly migration is in source analysis. Replace ordinary outer-value acquisition with diagnostics for ordinary definitions and live-place inputs for here bodies. Carry writes, owner invalidation, hidden dependencies and actual control destinations through call summaries, defaults, query checking and native lowering. Preserve type-only declaration evidence, active-call protection, strong replacement on failure and complete symbolic replay. Saved immutable replay payloads may share backing if independent holder replacement, owner liveness, observable preparation and exactly-once resource release agree. Cost measurements should distinguish view construction, replay, direct invocation and scope teardown. A smaller environment does not establish any speedup by itself.
-
-Acceptance should pair a safe and a failing case at each boundary: two activations of one proc with different symbolic snapshots, a live ref-slot rebind, a nested handler replay and rejection of handler extraction, definition-origin default evaluation, higher-order use of a here formal, incompatible family activation, later-argument replacement, deferred call versus block, recursive activations with identical code, backing growth, owner replacement, conditional/exceptional exits, and query versus native behavior. The existing independent snapshot probes are migration evidence for the old observable result. Retain their distinction as explicit changed-result or rejection cases during migration. Current implementation coverage (planned `e-wrks/cod-seed`)
+Install two procedures from the same definition under different
+symbolic bindings. Each saved selection must replay its own bindings.
+A synchronous `here` body that reads a live reference slot must see a
+later rebind. Treating both as snapshots loses the second observation.
+Keeping both as links to the supplier can outlive the first activation.
+See [stored images and live access](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md#stored-selections-and-live-slots)
+for the representation and checks.

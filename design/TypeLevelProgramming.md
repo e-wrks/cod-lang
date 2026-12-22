@@ -50,11 +50,13 @@ Use the same effective option in an imported library and its generic method spec
 
 ## Bootstrap and production compilers
 
-For the vector’s statement guard, the seed and booter readers skip the quoted type-level text. In the example above they skip the opening fragment `'unless (opt "no-bounds-checks") {'` and the closing fragment `'}'`. They retain the intervening ordinary CoD statements once, in source order and at their original locations. This requires recognizing the delimiters in their source context. The readers need no application grammar, option lookup or functor execution for the wrapper.
+With logical length 1 and two live backing slots, `table[1:VisitId]`
+must raise `IndexOutOfBoundsError(1, 1)` when the guard includes the
+check. The existence of a spare slot cannot justify lending it.
+[Bootstrap treatment of quoted guards](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md#boundaries-of-a-successful-build)
+explains why the ordinary check runs under both option settings there.
 
-Under either option setting, the bootstrap vector checks its logical length. With length 1 and two live backing slots, `table[1:VisitId]` raises `IndexOutOfBoundsError(1, 1)` before lending a slot. The retained body goes through the ordinary compiler path, so an unknown name there cannot be hidden by the option and malformed ordinary syntax is still diagnosed. Builtin indexing inside or after the guard follows the compiler’s existing bounds policy. This bootstrap rule covers statement guards whose ordinary body can always be included. A quoted expression needed to supply a type or value remains outside the bootstrap profile. [Option guard](#selecting-ordinary-statements-with-an-option)
-
-`e-wrks/cod` owns the systematic design and implementation of the type-level HLVM. Its compiler parses quoted `'...'` programs into executable CoD functors and the HLVM runs them during compilation. For the same vector source, evaluating the guard determines which statements enter the method. The selected statements check the index against the logical length and can raise the bounds error when the method runs. Compiler roadmap (planned `e-wrks/cod-seed`)
+`e-wrks/cod` owns the systematic design and implementation of the type-level HLVM. Its compiler parses quoted `'...'` programs into executable CoD functors and the HLVM runs them during compilation. For the same vector source, evaluating the guard determines which statements enter the method. The selected statements check the index against the logical length and can raise the bounds error when the method runs.
 
 ## Type evaluation engine
 

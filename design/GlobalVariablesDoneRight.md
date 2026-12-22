@@ -90,7 +90,7 @@ A resource symbol can declare a direct region-reference type. H-181 prohibits mo
 
 ## Synchronous acceptance
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+See [module startup](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#startup-has-its-own-dependencies) for compiler treatment of initialization and access.
 
 Acceptance must preserve nominal identities, explicit publication, independent receiving worlds, captured/current call contexts, exact cleanup and scoped TLS restoration. Module construction determines definitions; runtime binding changes do not edit method sets. Synchronous acceptance does not establish Actor scheduling or packet lifecycle.
 

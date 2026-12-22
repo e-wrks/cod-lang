@@ -13,6 +13,17 @@ programming guides in `docs/`. Use the owning repository for compiler
 delivery, tool changes and working-paper revisions. The
 [repository map](README.md) identifies those projects.
 
+Keep the [language and engineering records](design/README.md#where-to-follow-a-compiler-decision)
+connected. Preserve the guarantee, motivating caller, counterexample, rationale
+and open alternatives here. Maintain compiler representations, algorithms,
+implementation limits and replay evidence in
+[cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) and, once established,
+`e-wrks/cod/design/` for production. Before shortening an account here,
+check that its engineering decisions and evidence are available there.
+Link to the maintained topic and pin revision-specific claims at the source.
+Check incoming references and anchors in both repositories. Keep production
+plans distinct from delivered behavior.
+
 ## Design issues, pull requests, and releases
 
 - Use this repository's published versions as the authority for the language

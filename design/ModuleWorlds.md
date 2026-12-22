@@ -113,7 +113,8 @@ The client forms one list, `[Handling, Peak]`, for both aliases. [C3](../spec/Ca
 
 The adapters need permission to declare new conformances. The client only combines existing ones. With the two `using` lines above, declaring `data Packed <: ExpressHandling;` would require selecting `ExpressHandling` and changing the selection of `Packed` to `import`. The new conformance would then be visible through `Timed` as well. Neither adapter would change.
 
-**Compiler coverage.** The [booter’s default selection](https://github.com/e-wrks/cod-seed/blob/48f70d4f9147eb5d25415a9f867e399f360322ec/booter/cod/semantics/QualifiedImports.cod#L108-L154) collects the original parent and additional relations separately. At this revision the [two client orders](https://github.com/e-wrks/cod-seed/tree/48f70d4f9147eb5d25415a9f867e399f360322ec/workloads/level-2/type-qualified/public/parcel) diagnose ambiguity at the first call with either `using` or `import`. The [receiver view](https://github.com/e-wrks/cod-seed/blob/48f70d4f9147eb5d25415a9f867e399f360322ec/booter/cod/graph/NamedRecordViews.cod#L132-L183) sorts handles for storage. Implementing the list rule also requires preserving the written order of the contributing selections.
+A representation that sorts handles for lookup can lose the written
+order of the contributing selections. [Bootstrap module selection](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#what-a-shared-lookup-can-lose)
 
 ## Identity records, aliases and publication
 
@@ -678,7 +679,10 @@ A complete definition with an attached `export` already states the kind. For exa
 
 A newline between a module path and an explicit selection is ordinary whitespace. Recognize a path-only directive at an unambiguous grammar boundary, with an explicit semicolon available for disambiguation. Preserve multiline named selectors and an ordinary identifier named `default` wherever the contextual declaration does not apply.
 
-After the [booter cutover](NamespaceModules.md), compile a booter text consumer using `"string"` with a relocated toolchain. Check the ASCII scanner and the declaration-demand caller selecting its deque from [`containers/deque`](../spec/libraries/Collections.md#public-modules). Each migrated library drops its old file path. Exercise the default `str`, `repr` and `(++)` families, a public entry outside the default set, and independent access to a public symbol identity before installation. Check a namespaced same-package module, explicit sibling, package shadow and warning, ambiguous package claim, broken selected package module and absent fallback. Verify both compilers agree across working directories and reuse cached dependencies correctly after adding a shadowing module or changing a default. Migrate actual booter sibling imports and the repository-relative string-library imports alongside the resolver. Preserve intentional named selection, receiver-world extensions and re-exports in the formatter.
+A consumer selecting `"string"` or `"containers/deque"` should still
+resolve the same declarations when its toolchain moves. Preserve named
+selection, receiver-world extensions and re-exports when formatting.
+[Source grouping and lookup](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#from-text-to-a-selected-definition)
 
 ### Selecting a symbolic procedure family
 
@@ -853,7 +857,7 @@ For example, a receiver may use A, define local C, and declare type disjoint A, 
 
 ## Type-level programming through mixin
 
-The [quoted option guard](TypeLevelProgramming.md#selecting-ordinary-statements-with-an-option) applies in an ordinary module, including a bundled library. The type-level expression takes the parsed `CodeBlock` as an argument. The production compiler reads the entire source and binds and checks the statements selected for the artifact. In the seed and booter, the reader skips the quoted fragments and the ordinary statements enter the containing method unconditionally.
+The [quoted option guard](TypeLevelProgramming.md#selecting-ordinary-statements-with-an-option) applies in an ordinary module, including a bundled library. The type-level expression takes the parsed `CodeBlock` as an argument. The production compiler reads the entire source and binds and checks the statements selected for the artifact. [Bootstrap handling of quoted guards](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md#boundaries-of-a-successful-build)
 
 A mixin takes effect in the receiving module’s world. In `e-wrks/cod`, the type-level HLVM runs CoD functors produced from quoted programs. These programs use the graph established by ordinary module analysis and can contribute to the final fused world. The [standalone design](TypeLevelProgramming.md) describes the [evaluation engine](TypeLevelProgramming.md#type-evaluation-engine), [module parameters and nominal identity](TypeLevelProgramming.md#module-parameters-and-nominal-identity), [prefix projections](TypeLevelProgramming.md#product-kinds-and-prefix-projections), and [proposed equations](TypeLevelProgramming.md#quoted-expressions-and-proposed-equation-blocks).
 
@@ -927,9 +931,10 @@ Captured regional references preserve their referents: authorized referent edits
 <a id="rtti-current-implementation-and-decision-boundary"></a>
 ## Actual-type dispatch and concrete-type evidence
 
-The archived source capability reference (planned `e-wrks/cod-seed`) records earlier concrete-type checking and native coverage. A source metadata representation or fixture does not select a general runtime type-information facility, reflection API or persistent layout.
+A source metadata representation leaves runtime type information,
+reflection and persistent layout open.
 
-A region-root type identifier describes the stored root. Dispatch resolves the concrete target of the method call. Compiler types (planned `e-wrks/cod-seed`) · Method selection (planned `e-wrks/cod-seed`) · Native object/TLS layout (planned `e-wrks/cod-seed`)
+A region-root type identifier describes the stored root. Dispatch resolves the concrete target of the method call. [Method selection](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md)
 
 H-375 settles the behavioral requirement: family views dispatch on actual argument types, including abstract parameters/results. A selected Node/Edge result must retain enough evidence for a subsequent Entity-typed call to choose the appropriate method. A one-method or one-concrete-result implementation guard cannot define the language. Direct selection is permitted when equivalent for the selected family/context.
 
@@ -1059,7 +1064,7 @@ Apply the existing [OS path contract](Utf8Strings.md#operating-system-paths) and
 
 The procedure declares `throws IOException`. If the host cannot resolve the current directory, the caller must catch that checked exception or declare it. Earlier successful results remain readable while their owner lives. Allocation follows the existing unchecked allocation and capacity failure rules. For acceptance, exercise an OS query failure after a successful read, as when a Unix process's current directory has been removed. Check the earlier result inside the catch and a caller that propagates the exception through ordinary cleanup. [Storage failures](ExceptionControl.md)
 
-For acceptance, launch a command through a symlink from an unrelated working directory and compare `argv[0]`, both executable paths, the nested entry source and the project root. Repeat by starting an installed command directly. Read a missing, an empty and a nonempty environment variable, retain the last result across a subsequent native update, and change the working directory between two calls to `pwd()` while `launch_dir` retains its initial value. The booter already has distinct native consumers for locating its toolchain (planned `e-wrks/cod-seed`) and canonicalizing an input path (planned `e-wrks/cod-seed`).
+For acceptance, launch a command through a symlink from an unrelated working directory and compare `argv[0]`, both executable paths, the nested entry source and the project root. Repeat by starting an installed command directly. Read a missing, an empty and a nonempty environment variable, retain the last result across a subsequent native update, and change the working directory between two calls to `pwd()` while `launch_dir` retains its initial value. Locating a toolchain and canonicalizing a source path are distinct operations.
 
 #### Source runs and deployed commands
 
@@ -1319,7 +1324,9 @@ The existing source compiler still discovers only acyclic modules and has no pos
 
 ## Architecture implementation boundaries
 
-H-245's implementation goal covers independent module worlds and flat runtime TLS, including H-242's vocabulary identities. The requirement audit covers construction, composition, isolation, compile-time TLS layout and native binding behavior together. Its evidence is organized by those requirements, including rejection paths and source inspection; successful examples alone cannot establish world isolation.
+H-245 requires independent module worlds and flat runtime TLS with
+the vocabulary identities of H-242. Changing one binding must leave
+other worlds' definitions untouched.
 
 The architecture separates three operations:
 
@@ -1331,6 +1338,8 @@ Canonical identity-based composition must follow this ownership boundary. Compil
 
 ## Implementation availability and open work
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+[Module implementation and limits](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#implementation-and-limits)
+and [thread-local slots](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md#thread-local-slots-and-variable-length-state)
+cover the bootstrap choices.
 
 Conflict arbitration, extension of unrelated callable unions, general composition and persistent representation retain separate review scope. Declaration-only cycles follow H-492; initialization order and namespace-selected entry follow H-493–H-500, with dependency-proof and representation mechanisms still under review. No cross-module world editor is a pending deliverable.

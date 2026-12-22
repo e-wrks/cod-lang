@@ -2,9 +2,10 @@
 
 Design revision: 43 · Recorded: 2026-12-09 America/Los_Angeles · Status: AOT execution-preparation behavior and native-coverage contract; bounded experimental evidence; permanent mechanisms retain their separate review scopes.
 
-The C++ seed builds the CoD booter. The booter builds [both production commands from the first milestone](ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone). The ordinary `cod` command compiles for the host and runs the program immediately, leaving no user executable. The seed, booter and first `cod` release target Go-like compilation speed and moderate runtime performance.
-
-`cfe` (Compile for Ever) saves an executable for later use and has no `--run` mode. Both commands start with LLVM bitcode and Clang `-O1`. Over time `cfe` can spend more compile time on optimized host or cross builds. Its [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe) remain experimental availability in the first release and formal support in 2.0.
+The [production roadmap](ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone)
+distinguishes immediate host execution in `cod` from building an executable
+with `cfe`. [Bootstrap and production](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md)
+tracks the engineering choices and evidence for those different workloads.
 
 During AOT compilation, CoD checks the required behavior and prepares native implementations, semantic method selectors and local micro-dispatch paths. Proven call-site facts can resolve selections, demand or reuse specializations and permit direct-call emission. Preparing selection code does not execute that selection or the source program’s runtime effects. At runtime, execution follows the prepared code and performs remaining selections using actual runtime evidence.
 
@@ -24,17 +25,9 @@ Function preparation selects code under a static signature. Here invocation reso
 | Local operations | Resolve known operations and prepare local micro-dispatch paths for unresolved accesses, arithmetic, conversions, writes and other operations. Preserve the required evidence through forwarding. | Execute the prepared local selections and operations, then rejoin shared control flow. These branches are not whole-body specializations. |
 | Call-site native preparation | Demand/reuse an appropriate specialization and emit a direct call when the semantic method and interpretation are established. | Execute the emitted call. A proven direct call needs no runtime selector merely because a general implementation also exists. |
 
-The candidate path separates preparation from execution:
-
-```text
-AOT compilation:
-  selected definitions → checked semantic operations → temporary native control/operation representation
-  → prepared method selectors, general/specialized bodies and local micro-dispatch paths → emission/linking
-Runtime execution:
-  emitted calls and remaining prepared selections → native operations over runtime values
-```
-
-Generating a selector supplies executable decision code; it does not choose a branch using future runtime values. Proven facts may instead establish the target during compilation and remove that runtime decision. There is no assumed existing checker, generic backend or fallback. The bounded experiment explicitly supplies its finite checks, operation templates, generated C++20 and trusted primitives using the existing Clang/LLVM toolchain. A production checked representation/emitter interface remains to be designed.
+Preparing a selector does not choose a branch using future runtime
+values. Proven call facts may already settle the choice at compilation.
+[Preparation and emission](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md)
 
 Method selection remains observable even if the body reads no fields: two admitted signatures may return different opcode categories or constants. Replacing ordinary method selection with field access alone would lose that behavior. Conversely, merely forwarding a value or reading a field with a statically common offset/storage contract needs no redundant discriminator check. Sharing an access path does not make distinct signatures interchangeable.
 
@@ -118,9 +111,12 @@ Prepare an injective mapping before code generation. The fixture decoder rejects
 
 A discriminator inside a region is persistent payload. A compatible newer program must recognize and compare the same concrete type even when unrelated types or discovery order change. Prefer a small stable definition identity. If an encoding needs context, that context must be durable and validated before access; independently numbered indices are not semantic equality. Do not rewrite stored tags or reconstruct the graph to match the reader's numbering.
 
-The prototype uses explicit definition-owned 64-bit IDs, independent of hashes, enumeration order or inventory size. A small catalog stored once in its fixture root binds each relevant ID to a qualified semantic key and the supported size/alignment. The reader validates those bindings before payload access. Conflicting meanings reject; there is no silent global uniqueness assumption, central registry service or remapping pass. The catalog is ordinary fixture data using the existing DBMR API, not a production header/loader change or another tag on every value.
-
-An independently compiled older writer and newer reader, with reordered definitions and an unrelated concrete type added, interpret the same saved bytes with identical results. A reader that swaps Example/Other ID meanings rejects before accessing their payloads. File bytes remain unchanged. This establishes stable discrimination for the documented root layouts; it does not prove arbitrary schema evolution, global identifier allocation or full file validity. Stable identity never authorizes an incompatible layout.
+An older writer and a newer reader with reordered definitions and an
+unrelated concrete type added must interpret the same saved bytes
+consistently. Swapping Example and Other meanings must fail before
+payload access and leave the file unchanged. Even stable identity
+cannot authorize an incompatible layout.
+[Historical fixture and rebuild evidence](https://github.com/e-wrks/cod-seed/blob/main/design/StoredGraphs.md#comparing-builds-in-different-directories)
 
 #### Stable tags for owned callables
 
@@ -128,9 +124,11 @@ Two uses of `filing_batch` in distinct owners select distinct objects. A stored 
 
 An older image may contain a generated receiver for a [v0.5.1 family](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/Regions.md#stable-receiver-identity). The [new declaration](CallableStorageAndHereAccess.md#migrating-a-named-family) can have the same printed name and a different selection or sharing contract. Keep a compatible reader for the published structure or migrate explicitly to a new schema. Matching names alone cannot justify reuse. Reproducing a particular revision's behavior also requires selecting that revision or a compatible implementation.
 
-The booter uses the stable tag directly for the schema and selections it supports. It must detect conflicting meanings in its admitted vocabulary and refuse a required unknown or incompatible selection before using it. A supported DBMR must reopen under an independently compiled reader with reordered declarations and the same compatible definitions. The full per-image type table belongs to the production `e-wrks/cod` toolchain. The tag hash algorithm, width and encoding version require a consistent producer/reader choice for any supported format. [Image-local table and independent-reader case](https://github.com/e-wrks/cod-effects/blob/ea231e43ff94428545d9e97834e9942f8a3bfe5b/applications/monad/protocol.md#image-local-type-references-across-two-cfe-executables)
-
-For a booter build covering a single Git package, two explicit build inputs can associate the author’s Git repository URL and stable branch with that package root. Use the pair and package-relative defining names for both the reachable nominal schema types from that root and the saved callable selections they define. A writer and reader can then build in different directories. Command-line spelling and the versioned encoding for the supported format are implementation choices. [Same-branch direct tags in the booter](../spec/Regions.md#same-branch-direct-tags-in-the-booter)
+A reader must reject conflicting or incompatible meanings before use.
+Reorder declarations and build the reader in another directory. With
+the same definitions and compatible layouts the stored selections must
+still resolve. The complete image-local type table belongs to production.
+[Comparing bootstrap builds](https://github.com/e-wrks/cod-seed/blob/main/design/StoredGraphs.md#comparing-builds-in-different-directories)
 
 ## DBMR root-type compatibility planning
 
@@ -210,7 +208,8 @@ Runtime program termination is separate: an explicitly typed `forever` calling i
 
 ### Acceptance for generic and recursive coverage
 
-Each claimed supported path must meet the following observations. Concrete unsupported paths remain diagnosed and recorded in the source capability reference; this contract does not require every path to be implemented at once. Use source programs and actual native execution/method counts as evidence, with the isolated finite experiment only supporting its stated scope.
+Diagnose unsupported paths. For each supported path compare the
+observable behavior with the following expectations.
 
 | Case | Required observation |
 | --- | --- |
@@ -283,7 +282,9 @@ Each [fresh go process](SymbolicDynamicScope.md#go-process-launch) uses the same
 
 For a symbolic procedure family extended by the entry, a successful default activation establishes the composed handler. If its capture is unavailable, the extension remains legal and the entry can install it explicitly later. Apply the existing cancellation rule to the affected dependency-module-initialization TLS writes when the entry installation qualifies. Skipping an automatic installation does not itself cancel a write or supply a handler to an earlier consumer. Retain operand evaluation, callable construction, effects, failures and temporary cleanup in their normal order. Suppressed writes create no installation/restoration event. Procedure-local installations and source-preserving lexical calls keep their ordinary behavior.
 
-CoD must expose correct roots to LLVM so genuinely unused dependency-world code can be excluded from the final image. Removing a write alone does not prove code elimination. Operand effects or retained source views can keep code reachable. Native reachability/linkage and final-image verification remain production work; the fixture checks the installation boundary, not a complete module composer/linker implementation.
+Removing an installation alone cannot justify dropping its operand's
+effects or a definition still reachable through a captured view.
+See [module startup](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#startup-has-its-own-dependencies).
 
 **Reuse policy at entry.** Compose the methods of the canonical `@reuse` family declared in `"cod/lang"` in the selected entry's interpretation. Include implicit field-list methods and methods explicitly contributed by each item's defining module. Follow canonical identity across renamed imports and re-exports. Make them available before a dependency initializer, an entry `postpon` block or the ordinary entry prefix can call `spare`. At a call, the selected method evaluates its field choices against the actual item. Child calls on the supplied manager share the active traversal. Entry preparation requires only the family definitions. The composed policy remains in effect across scoped handler installations. A child running the same application starts with that compiled policy and fresh TLS. Each call needs its own valid manager under the ordinary owner rules. The design specifies no TLS representation or module-initializer replay. Ordinary effects used by concrete provider code follow their usual rules at the call. [Field policy](RegionalOwnership.md#intrinsic-field-selection-for-reuse) · [Go effects boundary](SymbolicDynamicScope.md#go-process-launch)
 
@@ -303,7 +304,10 @@ H-528 freezes inheritance before execution. H-534's disjoint exemptions are exis
 
 Native body sharing must preserve return/error state and ordered cleanup. Under D-17's H-503/H-505/H-507–H-509/H-541 direction, only bodyless deferred handlers inspect incoming errors FIFO at their own list position; outgoing failures join the tail for later entries. Attached catches handle only their own body; ordinary body/startup errors are excluded from the deferred queue. Optional finally runs once per entry, even when its catch handles several errors. Explicit returns still target the enclosing callable and remaining cleanup must run; later returns replace retained results without erasing unrelated queued failures. D-17-RETURN-STATE owns explicit body-error recovery, ordinary cancellation and locally preserved finally completion. Remaining ownership/pattern and queue integration retain their separate scopes. Recovery without a required return retains missing-return checking. The fixture checks bounded finite completion categories with real LLVM resource acquisition, verifier failure and ordered release; it does not establish the new queue policy. General exception payload graphs and full deferred-handler integration remain unimplemented. H-510–H-515 additionally requires traces to be captured at new exception construction and preserved by ordinary propagation/copies; moving capture to a later throw is invalid. Frame detail/reconstruction and OOM diagnostic storage remain separately reviewed, and current source-site records do not prove this trace contract.
 
-The archived experiment and case descriptions (planned `e-wrks/cod-seed`) covers runtime-only field combinations, abstract forwarding/storage/results, no-field method selection, crossed specificity and rejection, independent layouts, call-site narrowing, invalid/mismatched discriminator rejection and separate recursive/shared root-checksum planning, updates through shared target references, actual owners/remapping, unchanged saved data across separately compiled worlds, selected contexts and native cleanup. It supplies a bounded native implementation from explicit finite contracts, not a full source compiler.
+An abstract reference may select different concrete targets after
+reopening a graph. Cover forwarded arguments, stored fields, results,
+crossed specificity and rejection of an incompatible selection.
+[Preparing executable paths](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md) · [Stored graphs](https://github.com/e-wrks/cod-seed/blob/main/design/StoredGraphs.md)
 
 Phase-sensitive acceptance distinguishes an emitted direct call for proven facts from a prepared selector whose remaining choice uses runtime evidence. Independent local selections rejoin shared control flow without registering native implementations. Compilation of source call sites and bodies must not execute their runtime effects; explicit user compile-time computation retains its separate contract. These observations apply to claimed supported paths and do not expand the bounded experiment’s implementation claims.
 

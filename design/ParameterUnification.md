@@ -55,17 +55,21 @@ return pair(first -> b, advance(first, last) -> a)
 
 In [SharedLoan](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/argument-defaults/SharedLoan.cod#L22), b selects the original target. Preparing a changes that target from 17 to 41 and selects the one holding 31. The calculation is 31 × 100 + 41 = 3141. A premature bits copy would give 3117. Move just the target of b to another store while keeping a's two inputs together. The call must fail even though the two targets have the same element type. Repeat with an independent-owner candidate beside the shared one and change their declaration order. Check which candidate is eligible before considering any ranking.
 
-The installed checked booter accepts Aliased and rejects SameOwner at its implementation. The [direct client](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-2/knowhow/Direct.cod) uses ParcelOrder and gives 41, 42 and 43. It does not exercise a labeled call through Aliased. Keep that stronger test separate.
+Accept Aliased and reject SameOwner at its implementation. A direct
+ParcelOrder call does not exercise labels through Aliased.
 
 ### Which declaration gives a call its labels?
 
-The [private comparison at 7bc0ded](https://github.com/e-wrks/cod-seed/tree/7bc0dededd1d16708b58d69c5a3d9b540f622690/workloads/level-3/scoped-unification#public-correspondence) tested the [original proposal](https://github.com/e-wrks/cod-lang/blob/95f67e2/design/ParameterUnification.md). In the [generic relay](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Infer.cod), U owns the parcel and V owns the limit. Through the requirement, inference, `where [U,V]` and `where [V -> R,U -> L]` all gave 41, 42 and 43 on both shared and split stores, with either implementation.
+In the generic relay, U owns the parcel and V owns the limit. Through
+the requirement, inference, `where [U,V]` and `where [V -> R,U -> L]`
+should all give 41, 42 and 43 on shared and split stores.
 
-An independent replay changed only the requirement's binder order to R then L. The positional clause now needed `[V,U]`. Both `[U -> L,V -> R]` and the partial `[U -> L]` still worked. In a separate edit, naming the public parcel role T and the limit role S required `[U -> T,V -> S]` even though the implementation used those spellings for the opposite roles. The exposed declaration determines the call slots. Uses in the corresponding inputs relate those slots to private roles. Direct calls to the operation outside the relay still hit a compiler limit with explicit owners.
+Change only the requirement's binder order to R then L. The positional clause now needs `[V,U]`. Both `[U -> L,V -> R]` and the partial `[U -> L]` still work. Naming the public parcel role T and the limit role S requires `[U -> T,V -> S]` even though the implementation uses those spellings for the opposite roles. The exposed declaration determines the call slots. Uses in the corresponding inputs relate those slots to private roles.
 
 ### Two operands and four public slots
 
-The [first driver](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/check.py#L199-L218) varied the clause **inside** compare_pair. The [client](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Both.cod#L20-L32) inferred the arguments of compare_pair itself. The [second driver](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L177-L208) varied that outer clause while holding the inner call fixed. Compare the [predictions at 55ce912](https://github.com/e-wrks/cod-lang/blob/55ce912/design/ParameterUnification.md#two-operands-and-four-public-slots) from the working [declaration and call clauses](../spec/Calls.md#declaration-and-call-clauses) with the observations below.
+The clause inside `compare_pair` and the clause supplied by its caller
+each follow the declaration exposed at that call.
 
 ```cod
 export func compare_pair(a:const A in U, b:const B in V) -> Ordering
@@ -76,21 +80,16 @@ export func compare_pair(a:const A in U, b:const B in V) -> Ordering
 
 At the outer call the public slots are A, B, U and V. The requirement `Relative[A,B]` consumes no slot. It applies the [head](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-2/knowhow/Vocabulary.cod#L8-L11) to the relay's A and B. Its operation exposes L and R. There `[U,V]` supplies the two actual owners in order. These are separate applications in one fused program.
 
-For `compare_pair(shipping.parcel, warehouse.limit)` both private builds, 7bc0ded and 31922d9, gave the [same outcomes](https://github.com/e-wrks/cod-seed/tree/31922d9/workloads/level-3/explicit-call-admission#two-operands-and-four-public-slots) with either implementation.
+For `compare_pair(shipping.parcel, warehouse.limit)` the four public
+slots are A, B, U, V. Supplying `[Parcel,Limit,shipping,warehouse]`
+or just `[warehouse -> V,shipping -> U]` should preserve the answers.
+`[Parcel,Limit,warehouse -> V]` leaves U to be inferred from the parcel.
 
-| Outer clause | Observed with A, B, U, V in that order |
-| --- | --- |
-| `where [Parcel,Limit,shipping,warehouse]` | 41, 42 and 43 with all four arguments supplied. |
-| `where [warehouse -> V,shipping -> U]` | 41, 42 and 43 with both types inferred. |
-| `where [Parcel,Limit,warehouse -> V]` | 41, 42 and 43 with U inferred from the parcel. |
-| `where [shipping,warehouse]` | Unsupported type argument. The first slots take types. A precise kind diagnostic remains unverified. |
-| `where [shipping -> L,warehouse -> R]` | Code 9. Those labels belong to the inner requirement. |
-| `where [Parcel,Parcel,shipping,warehouse]` | Code 2. The limit's nominal type disagrees even though each owner matches its operand. |
-| `where [Parcel,Limit,warehouse,shipping]` | Code 5. The owners disagree even though both types match. |
-
-Moving only U to the front changed the full positional form to `[shipping,Parcel,Limit,warehouse]`. The labeled owner pair and the inner `[U,V]` stayed valid. An independent check used the names Pack and Quota for Parcel and Limit and gave both calls explicit clauses. The split call accepted `[warehouse -> V,Quota -> B,shipping -> U,Pack -> A]` and the partial `[warehouse -> V,Pack -> A]` in both declaration orders. The shared call supplied shipping for both owners. Repeating shipping for V in the later split call failed there. Each call checks its own substitutions against the declared positions.
-
-The [ordinary family comparison](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/compiler.patch#L784-L831) can recover owner positions from loans in its restricted profile. Two loan positions alone cannot express these four public slots. The generic relay already retained the ordered declarations. The [direct operation](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-2/knowhow/Direct.cod#L14) worked through inference but stopped at 14:77 with explicit positional owners. Both public and private labels reached a compiler limit. The relay costs an extra declaration.
+Two positional owners alone would occupy type slots. L and R belong to
+the inner requirement. Swapping only the owners still fails when both
+types match, as does using Parcel twice with the correct owners.
+Moving U to the front changes the full positional order and leaves the
+labeled pair valid. [Call-site comparisons and diagnostic limits](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md#checking-the-clause-at-the-right-call)
 
 ## One selection rule in the module world
 
@@ -129,11 +128,12 @@ For x = 17 in red and z = 31 in blue, both calls give 1731. The Boolean method r
 
 The unary method's `return flat` prepares independent UInt64 bits in the [caller's logical result destination](https://github.com/e-wrks/cod-lang/blob/v0.4.0/design/ConstructionAndAcquisition.md#caller-provided-result-destinations). Q identifies the input target. No output loan or additional owner binder follows from that return. The three-input call never enters this body.
 
-The [selection comparison](https://github.com/e-wrks/cod-seed/tree/71c9984805accb138cdafe77d62ef64420e05ae1/workloads/level-3/overload-selection) exercised the two spellings and the unary call together. A bare integer stays open during selection. In a family taking UInt8 or UInt64, `1` leaves a tie even with a default. Only UInt64 admits `256`. The [literal comparison](https://github.com/e-wrks/cod-seed/tree/d5a1747b2493da3bdfdef0ba61385e4de3d8e3a6/workloads/level-3/overload-literals) checks both sites.
+A bare integer stays open during selection. In a family taking UInt8 or UInt64, `1` leaves a tie even with a default. Only UInt64 admits `256`.
 
-As a positive control for a real change in applicability, retain the [original two numeric tiers](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#which-method-runs). With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743.
+With shared inputs 17 and 43 and an exact UInt8 tier, inference gives 60. Naming L and U excludes the shared method and gives 1743.
 
-The [procedure variant](https://github.com/e-wrks/cod-seed/blob/31922d9/workloads/level-3/explicit-call-admission/check.py#L128-L149) used `@rate` only in the Boolean method. The numeric call still required a supply. Installing 59 gave 1731. Moving the read into the selected method gave 1759. Thus the family can require a symbol even when the selected method never reads it.
+A procedure family can require `@rate` even when only the Boolean
+method reads it and the caller selects the numeric method.
 
 ### How can labels change the winning method?
 
@@ -146,7 +146,7 @@ func price(b:UInt64, a:UInt32) -> UInt64 { return 2:UInt64 }
 
 For positional 7 and 8 of type UInt32, each candidate accepts one operand exactly and widens the other. Their preferences cross. Label 7 as a and 8 as b. Now each candidate accepts 7 exactly and widens 8, in either written order. Only now can fewer defaults decide. A comparison by declaration position would miss this change. [Argument binding and defaults](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults)
 
-The [installed checked booter](https://github.com/e-wrks/cod-seed/commit/1259b0c55853a4838c57dacbc60ad5883f509dd4) agreed in both declaration orders during checking, provider generation and hosting. With the original labels all three calls were ambiguous. After the edit the positional call stayed ambiguous and both labeled orders gave 2. Replace the second body with `return (a:UInt64) * 100:UInt64 + b` to observe the mapping. With one family, `price(7:UInt32 -> a, 8:UInt32 -> b)` and its alias `charge(8:UInt32 -> b, 7:UInt32 -> a)` both gave 708. Removing just the labels at charge restored ambiguity there. This is a baseline for the [private comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7805715543).
+With the original labels all three calls are ambiguous. After the edit the positional call stays ambiguous and both labeled orders give 2. Replace the second body with `return (a:UInt64) * 100:UInt64 + b` to observe the mapping. With one family, `price(7:UInt32 -> a, 8:UInt32 -> b)` and its alias `charge(8:UInt32 -> b, 7:UInt32 -> a)` both give 708. Removing just the labels at charge restores ambiguity there.
 
 ## A reader with fresh owners
 
@@ -181,11 +181,15 @@ assert answer.root.past == 2 && second.root.past == 1
 assert end.source[1:UInt64] == 71:UInt8 && answer.source[0:UInt64] == 52:UInt8
 ```
 
-Update the final assertion about `answer.root.past` to expect 2. The independent review observed those values. Supplying `p2 -> P` for the third call disagreed with the actual context and failed. The [independent lifetime caller](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Independent.cod) separately closes each P before examining its result.
+Expect `answer.root.past` to be 2. Supplying `p2 -> P` for the third call disagrees with the actual context. The [independent lifetime caller](https://github.com/e-wrks/cod-seed/blob/67d54f2/workloads/level-3/action-invocation-and-dispatch/invocation/Independent.cod) separately closes each P before examining its result.
 
 The reusable contract relates the two result roles to the first and third roles of Context. The first call's actual owners cannot become part of that contract. Check a receiver returning `Parsed[N,S]` with the original inputs. Check another receiver that always uses the original arena. Both should fail as implementations of the displayed signature, even if a particular test uses the same actual for S and N.
 
-The [later local action](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Third.cod) repeated the third call without the earlier restricted identity helper. [After](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/After.cod) retained the source and tree loans after scratch closed. In the [two-root comparison](https://github.com/e-wrks/cod-lang/blob/e898577/design/ActionReceiverConstraints.md#replacing-a-reader-before-the-first-call), both loans had the same readonly Tree type. The local action worked with one arena and then with two in either order. Exchanging only the implementation's result dependencies and targets failed at binding even without a call. Exchanging both result contracts worked. The action field declaration alone still stopped at 18:5. This separates the local result check from the open storage question.
+Two loans of the same readonly Tree type can use one arena or two in
+either order. Exchanging only the implementation's dependencies and
+targets must fail at binding, even without a call. Exchanging both result
+contracts preserves the correspondence. Storing the action in a field
+remains a separate question.
 
 ## Scoped matching
 
@@ -544,9 +548,12 @@ Each leaf can meet the written contract because it supplies both targets from on
 
 This tests an explicit common result. [Direct collection](../spec/Calls.md#collecting-producer-bounds) on a single readonly loan alone cannot establish a relationship inside a view. Revisit automatic inference across components if repeated annotations become costly or a valid caller cannot state the shared promise.
 
-**Evidence for fixed live targets.** In the [private comparison](https://github.com/e-wrks/cod-seed/tree/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results#from-one-result-to-two), forwarding preserved the pair's shared owner. Publishing independent binders lost that proof even before changing the implementation. A hit and a miss gave true then false. The saved pairs read 41,47 and 53,41 after writes and backing movement. In the [publication control](https://github.com/e-wrks/cod-seed/blob/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results/Publication.inc), failure during the second delivery withheld the result even when the wrapper would have used only the first pair.
-
-For this caller, keep the explicit result. [Two, one and zero written adaptations](https://github.com/e-wrks/cod-seed/tree/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results#ready-niladic-leaves) produced identical lowered code for the same targets. The [measured object text](https://github.com/e-wrks/cod-seed/tree/e3ed96631dfcc259c344d1e1109dd03b1a13f6e5/workloads/level-3/paired-results#measured-costs-and-first-limits) was 19,813 bytes in each case. The separate checker admitted the bounded declarations. The closed program selected a scalar arm and delivered a view of already available targets. A hidden reader supplying new targets would still need to carry both loans, their actual owners and the promised relationship through cleanup. The comparison establishes neither general native transport nor a cost for that path.
+For this caller, keep the explicit result. Forwarding preserves the
+pair's shared owner. Publishing independent binders loses that proof.
+If the second delivery fails, withhold the entire result even when the
+wrapper would use just the first pair. A hidden reader supplying new
+targets must carry both loans and their relationship through cleanup.
+[Fixed live targets and the cost comparison](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md#where-owner-evidence-comes-from)
 
 ### When a cache miss creates the loan target
 
@@ -600,7 +607,8 @@ Keep the [proof at reception](../spec/ResultsAndCleanup.md#receiving-and-testing
 
 Suppose a producer allocates in N while its continuation only reads the completed node. Exact equality of permission declarations would exclude this pair. Compare checking each child against a common invocation that has authority in N. Keep the consumer's path nonallocating. Reverse which child allocates and verify that a readonly outer promise cannot conceal either allocation. The [construction rules](../spec/Storage.md#owner-qualified-construction) still require a qualifying path and a real grant. An occurrence of N in the spelling of a returned view alone establishes neither.
 
-In [Pipeline](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Pipeline.cod), the public inspection contract required authority in Nodes. A separate writable target justified that role. The implementation declared `const owner N` and read the result. Both private declaration orders gave 43. Weakening only the caller failed. Weakening the public requirement too succeeded. These were two ordinary calls. The [private comparison](https://github.com/e-wrks/cod-seed/tree/7bc0ded/workloads/level-3/scoped-unification#scope-and-cost) held at most three owner pairs per comparison. It leaves a generic bind and a general representation open.
+In [Pipeline](https://github.com/e-wrks/cod-seed/blob/7bc0ded/workloads/level-3/scoped-unification/Pipeline.cod), the public inspection contract required authority in Nodes. A separate writable target justified that role. The implementation declared `const owner N` and read the result. Weakening only the caller leaves the public requirement unsatisfied.
+[Pipeline comparison](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md#checking-the-clause-at-the-right-call)
 
 In a call of the composite produced by `x >>= k`, prepare the intermediate result destinations in that invocation. Receive x once. Pass the initialized slots to k under ordinary argument rules. For a fresh view, k can borrow the record synchronously. It can return a loan to a surviving target in N if permitted. Reject a loan to the intermediate lexical slots. Test a failing producer, cleanup failure and a continuation that allocates enough to move N. Keep owner identity and access through that move.
 

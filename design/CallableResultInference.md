@@ -172,7 +172,7 @@ proc demo() -> u64 {
 
 This distinction preserves the [generalized for-loop](RangedForAndGenerators.md#generalized-for-loops). Making the last row return 108 would retarget an existing outward exit and would also change how a loop body returns from its supplier.
 
-Check declared and inferred void procedures, including anonymous bodies, with a final transfer. Check a func and a full-scope here with the same final transfer followed by an empty return. Removing that return exposes the transfer’s value tail and can change the inferred result or make a declared void result invalid. The [formatter rule](../docs/IdiomaticsGuideline.md#canonical-code-style) preserves that difference. Compiler support is tracked in the source reference (planned `e-wrks/cod-seed`).
+Check declared and inferred void procedures, including anonymous bodies, with a final transfer. Check a func and a full-scope here with the same final transfer followed by an empty return. Removing that return exposes the transfer’s value tail and can change the inferred result or make a declared void result invalid. The [formatter rule](../docs/IdiomaticsGuideline.md#canonical-code-style) preserves that difference. [Result destinations](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md)
 
 ## Acceptance
 

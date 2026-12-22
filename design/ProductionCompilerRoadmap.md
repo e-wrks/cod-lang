@@ -55,17 +55,16 @@ behave @print(rate());
 
 Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
 
+The [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe)
+for `cfe` are experimental availability in the first release and formal
+support in 2.0.
+
 **Initial backend.** Emit verified LLVM bitcode (`.bc`) and use the matching Clang at `-O1` for both commands. This gives the first host clients one code generation path to exercise. The [charter](Manifesto.md#核心原则) sets different priorities. Measure time from an edit to entering the program for `cod`. For `cfe`, weigh build time against executable size and repeated execution time. The settings can diverge when production workloads justify it.
 
-The [bootstrap measurements](https://github.com/e-wrks/cod-seed/issues/8) explain the starting point. Using bitcode and `-O1` to build the checked booter successor reduced its executable size by 85.5%. A separate experiment held the first booter fixed and varied how it built applications.
-
-| Application | Direct object | Bitcode and `-O0` | Bitcode and `-O1` |
-| --- | ---: | ---: | ---: |
-| Counted range | 75 ms | 89 ms | 94 ms |
-| Booleans | 139 ms | 140 ms | 152 ms |
-| pcl Keyword | 3,174 ms | 1,325 ms | 1,734 ms |
-
-These shared-host medians include linking, execution and cleanup. At `-O0` Keyword finished sooner but produced a 1,260,552-byte executable against 128,728 bytes at `-O1`. Measure both cold and cached production builds before drawing conclusions about either command.
+The [bootstrap measurements](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)
+show why both build time and executable size matter. Measure cold and
+cached production builds against the actual application before choosing
+defaults for either command.
 
 ### Package cache
 
@@ -85,7 +84,8 @@ Start with whole-package regeneration. Leave the exact [intermediate contents](h
 
 ### Bootstrap output and production parallelism
 
-**Seed and booter.** Keep the translated CoD driver in one LLVM module per build stage. At [cod-seed 72ccdcf](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/Makefile#L67-L100), the C++ seed translates trusted sources to `first/driver.bc` for Clang `-O1`. The first CoD booter checks the source and emits `second/driver.o` directly. The [approved bootstrap follow-up](https://github.com/e-wrks/cod-seed/issues/8) uses bitcode and Clang `-O1` for both the checked successor and hosted `--run`. Keep textual IR (`.ll`) available on demand and the bootstrap provider and runtime as separate link inputs.
+**Seed and booter.** See [bootstrap build choices and evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)
+for the earlier single-module builds. The design below concerns production.
 
 **Production architecture.** From the outset, design `e-wrks/cod` to emit multiple LLVM modules and to analyze and check independent work in parallel. Make the dependencies between semantic decisions explicit. Choose code generation boundaries independently of the [module worlds](#one-type-two-module-worlds) that govern source interpretation. For example, the adapter and the client must each retain their own meaning of `Parcel::minimum()` whether checked together or separately. Neither partitioning nor completion order may change the selected operations or the diagnostics owed to the caller.
 
