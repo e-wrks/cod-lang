@@ -34,17 +34,17 @@ Type inspection retains ordinary source, destination, storage, access and owner 
 
 Validate every incorporated source body, including unused methods, generic bodies and anonymous definitions, in checking-only and emission paths before accepting an executable artifact. Source well-formedness does not depend on a particular call, specialization or runtime branch being reached. Bodyless declarations have no invented execution body.
 
-A read-only source-structure pass may reuse the compiler’s scope validation. Its information includes the current cleanup scope and, when applicable, its enclosing deferred execution site. Explicit full scopes and callable bodies start independent cleanup contexts; leaving one restores the surrounding context. H-371 declaration/effect permissions and loop restrictions retain their own scope rules. The full-scope body is an ordinary callable body under H-FULL-SCOPE-CALLABLE-20261117; its implicit construction/capture remains checked in the enclosing context. This context check does not by itself implement ordinary captures or local control flow.
+An explicit full scope or a callable body starts its own cleanup context.
+A deferred declaration cannot register more work in the same draining
+scope. Check the eagerly prepared callee and operands at registration.
+The delayed body, catches and attached finally run in the deferred
+context. An independently defined callee retains its own context.
 
-At each defer declaration:
+Type inspection never executes a queried expression and cannot erase
+its structural restrictions. H-371 separately governs declarations,
+effects and loops. See [the compiler's source checks](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#three-independent-pieces-of-state).
 
-1. If the current cleanup scope is already draining, report the inner declaration and its enclosing deferred execution site.
-2. For a plain deferred call, check its eagerly prepared callable expression and operands in the current context. The separately checked callee body retains its own callable context.
-3. For a delayed block or bodyless entry, check the delayed body, catches and attached finally in its deferred context.
-
-Check ordinary child expressions in their enclosing context. Check a callable definition’s declaration and construction under that context, and its body independently. Type inspection does not execute queried expressions or erase their structural source constraints. No interprocedural cleanup prohibition, method demand, new flow proof or runtime registration guard is required for this check.
-
-The diagnostic is a compile-time source error with the inner location and an enclosing-defer location or note. Exact wording and ordering against independent source errors are implementation details. No prefix runtime effects or partial LLVM/bitcode output may be published after rejection. Existing resource-limit and unsupported-query diagnostics retain their separate meanings.
+The diagnostic is a compile-time source error with the inner location and an enclosing-defer location or note. Exact wording and ordering against independent source errors are implementation details. No prefix runtime effects or partial executable output may be published after rejection. Existing resource-limit and unsupported-query diagnostics retain their separate meanings.
 
 The check preserves intrinsic owner release and effect restoration. It establishes the bounded source restriction; it does not establish the full deferred-error queue, global shutdown protocol or aggregate ownership mechanism.
 

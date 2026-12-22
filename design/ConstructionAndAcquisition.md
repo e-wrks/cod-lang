@@ -251,7 +251,7 @@ The same explicit-place composition gives `init val var x:T` for a caller bits p
 
 Initialization facts follow the selected storage through local flow, field writes and compatible helper delegation. Successful completion discharges the declared obligations, including mandatory writes; pre-existing readable caller state does not substitute for promised writes. Argument preparation may select an uninitialized destination without reading its old payload, but cannot obtain an object identity from an uninitialized reference slot. The selected place/target and actual owner must remain valid through effects, cleanup and permitted backing growth. Reference identity use is not a payload read and cannot manufacture missing readiness.
 
-Public init writes take effect when executed; exceptions promise neither complete initialization nor rollback. Init region retains its separate already-selected root-storage contract, and ordinary ADT fields, graph readiness, D-16 numeric validity and sound conservative rejection remain. No implicit graph transfer, whole-object copying/moving, arbitrary resource reinitialization, reference-slot encoding conversion or native ABI follows. D-20's native output planning (planned `e-wrks/cod-seed`) consumes these distinctions without selecting its handle representation.
+Public init writes take effect when executed; exceptions promise neither complete initialization nor rollback. Init region retains its separate already-selected root-storage contract, and ordinary ADT fields, graph readiness, D-16 numeric validity and sound conservative rejection remain. No implicit graph transfer, whole-object copying/moving, arbitrary resource reinitialization, reference-slot encoding conversion or native ABI follows. [Native providers](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md)
 
 ### Raw places and explicit readiness assertions
 
@@ -696,7 +696,7 @@ The free block must finish normally with a ready region before make produces its
 
 See [Constructor and initializer forms](../spec/Storage.md#nominal-declarations-and-construction).
 
-Here `T` names a product or a selected sum alternative. The optional placement `in r` supplies the destination owner in either form. The booter’s deque (planned `e-wrks/cod-seed`) illustrates both forms. Callers use make by ctor for the deque. Its push methods use make by init for private links. Use the two terms for the construction expression. `init a(args)` calls a ctor on an existing reserved target.
+Here `T` names a product or a selected sum alternative. The optional placement `in r` supplies the destination owner in either form. Callers use make by ctor for the deque. Its push methods use make by init for private links. Use the two terms for the construction expression. `init a(args)` calls a ctor on an existing reserved target.
 
 For example, suppose a sheet library publishes length-only constructors for both `ReadingColumn[val Reading]` and `ReadingColumn[ptr Reading]`, each taking the same `UInt64`. At `make ReadingColumn(n) in sheet` both concrete members fit the same n. Even a destination declared for nullable readings cannot break the tie. Write `make ReadingColumn[ptr Reading](n) in sheet` to select the member explicitly. With a value-mode default, `make ReadingColumn[Reading](n) in sheet` selects the value member, including when it has no applicable length constructor. [Member type inference in make by ctor](../spec/Storage.md#member-type-inference-in-make-by-ctor)
 

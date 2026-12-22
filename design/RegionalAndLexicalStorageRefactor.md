@@ -30,7 +30,7 @@ For each lexical owner, the first specified width takes effect.
 3. The compilation’s `--ptr-bits 64` or `--ptr-bits 32`.
 4. The language default of 32.
 
-The module setting applies to the whole module, including its top-level owner. Specify the key once per module. A source width must be known at compile time and have value 32 or 64. Diagnose an invalid selection at the directive or command option. The module option rules (planned `e-wrks/cod-seed`) govern imports and compilation defaults.
+The module setting applies to the whole module, including its top-level owner. Specify the key once per module. A source width must be known at compile time and have value 32 or 64. Diagnose an invalid selection at the directive or command option. The [module option rules](ModuleWorlds.md) govern imports and compilation defaults.
 
 For the catalog acceptance, compile with `--ptr-bits 64`. A report module with `default (32 -> ptr_bits)` builds an ordinary 32-bit lexical catalog and creates a second catalog in a full scope beginning with `owner here(64 -> ptr_bits)`. Pass both catalogs to the same imported reader. It follows each catalog’s links at that owner’s width, including when a selected link survives backing growth. Its own lexical scratch uses its defining module’s settings. A module with no selection gets the command width. In that same invocation a bare `make region` still creates a 32-bit graph. Explicit region construction and the expected width when reopening a DBMR follow the [region options](ConstructionAndAcquisition.md#arguments-to-built-in-region-construction).
 
@@ -53,7 +53,10 @@ H-437 fixes sharing of actual-owner identity/address information; the private tr
 
 H-437 requires the compiler to track every `in o` declaration and arrange shared runtime information about the actual owner's identity and address, sufficient for every admitted dereference without redundant per-pointer owner tracking/storage. This includes owner relations established by inference under H-417, formal/actual substitutions, inherited field owners, aliases, borrowed results and permitted captures; omission of surface `in` spelling cannot drop provenance. The rule applies to lexical and regional owners, with their respective addressing and lifetime contracts.
 
-A logical owner context denotes the actual owner and supplies the address-resolution information required by admitted representations. References proven to share that owner reuse this information; each still supplies its own target/place information and access/initialization facts. This is a sharing requirement, not a mandatory heap descriptor, global registry, numeric owner-ID format, fat pointer or exact ABI. Static facts may erase owner data or pass it once for a group of parameters/captures. Metadata may be split across a frame/environment and direct hidden arguments when that preserves the same obligations. Same-owner ADT fields reuse their containing owner association; regional relative edges gain no per-edge owner record. The compiler need not emit a runtime owner check on every access when static evidence already establishes the required facts.
+References proved to share one actual owner reuse its identity and resolution
+information. Each retains its selected target, permissions and readiness.
+Same-owner fields reuse their containing owner association. Regional edges
+need no per-edge owner record. The choice of ABI remains open.
 
 ```text
 proc add_into(dst:u64 in O, src:const u64 in O) ∀[owner O] {
@@ -72,11 +75,13 @@ The following consequences are settled by the existing owner rules plus H-437:
 - Every dereference must have sufficient live owner/resolution, selected target, type/layout, access and initialization evidence, either retained at runtime or established statically. An owner context alone does not identify every object's concrete type or grant access.
 - Null remains associated with its fixed owner. Null testing does not read a target and does not permit an ambiguous owner or expired reference.
 - Passing, returning or storing an admitted view adapts its payload and shares/retains the corresponding owner information. Prepared references, aliases, deferred work and complete callable values must preserve the relevant relationship without adding capture permission or extending owner lifetime.
-- Register/stack optimization may remove physical slots, offsets or owner metadata when all observable semantics remain. Conversely, a shared context must remain valid wherever the generated code still needs it; copying raw addresses cannot replace that obligation.
 
 An `in O` relation tracks provenance and lifetime. H-438 separately makes allocation permission explicit in the owner qualifier described below. Sharing identity/resolution information does not merge differently qualified access paths, grant ownership or retain O after scope exit. H-439 separately provides language reference identity; native raw-address exposure and persistent layouts retain their own contracts.
 
-Acceptance compares many references to one owner with references to several owners, explicit versus inferred relations, same-named recursive owner instances, forwarding, null, prepared calls/returns/defer and backing growth. Inspection must establish that repeated pointer fields/variables do not each retain redundant owner identity/base state where a shared or statically erased representation suffices, while all dereferences remain correct. No measured overhead or implementation claim is made here.
+Compare two references to different fields of one owner with two equal
+offsets in distinct recursive activations. Only the first pair can share
+on the strength of the owner relation. See the [representation decision](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#what-can-be-shared)
+and [how to inspect actual sharing](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#reviewing-a-change).
 
 ## Owner-qualified construction
 
@@ -285,15 +290,14 @@ In the caller, p's slot and n have the same lexical owner. The callee's x/q slot
 
 ### Physical allocation and optimization
 
-The lexical placement proof above governs register allocation, scalar replacement and fixed stack storage. Native pointers may be used for proven nongraph locals over a valid interval. Dynamic lexical capacity is a language capability, not a mandatory heap allocation for every scope or variable. The compiler may eliminate an offset calculation or the slot itself when it preserves all observable owner, alias, access, initialization, evaluation and cleanup behavior.
-
-Taking a reference does not by itself mandate heap allocation. All surviving aliases and calls must still share the correct target. If a chosen register/stack representation cannot satisfy those access paths, lowering must materialize compatible addressable storage or use another proved-correct representation. It must not encode a fixed stack address as an ordinary offset into a movable fragment and then assume fragment growth preserves that target. Exact materialization/ABI strategies remain open; no optimization grants new source placement or escape permission.
-
-An actual full-scope activation that needs dynamic backing uses one contiguous virtual address span for its dynamic storage. Materialize the span on the first allocation that needs it. Choose a page-rounded initial capacity that covers that request and the initial-size heuristic. A scope with only optimized register or stack storage needs no span. Each live activation has exclusive use of its span. The backend may supply a suitable idle span or acquire new backing. After ordinary cleanup it can retain the span for a later activation.
-
-The shared owner context supplies the span’s current base and allocation state. Same-scope payload offsets and variable-slot offsets can use that context. External references retain their own target-owner interpretation. Recursion has distinct owners. Plain grouping blocks follow D-17 and do not create owners. The anchor lives outside the movable span. Its physical storage and transport remain open.
-
-The owner anchor/resolution metadata cannot depend on an untracked raw address into the fragment being replaced. Its exact storage/cleanup arrangement is open. Relocation must preserve object offsets, alignment, initialized bits and all admitted embedded representations. Callable environments, selected places, cleanup records and native interop cannot be assumed relocatable merely because ordinary data pointer fields use offsets. Ordinary CoD objects acquire no user-visible copy/move operation.
+An activation using dynamic lexical storage has exclusive use of one
+contiguous span for that storage. Dynamic capacity need not force a heap
+allocation for every local. Physical placement may vary when all observable
+owner, alias, access, initialization, evaluation and cleanup behavior survives.
+In particular, lending a local and then writing through another alias must
+still change the same object. The [current compiler policy](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#representation-decision)
+uses owner-relative locations even where a more direct representation
+might eventually be proved safe.
 
 ### Selected addresses across allocation
 
@@ -305,55 +309,47 @@ p <- value_that_allocates_in_the_same_scope();
 
 The lhs is selected before the RHS. For a target in growable lexical backing, lowering retains its target-owner context and location information, evaluates the RHS once, then resolves that same target against the current backing before storing. An external target keeps its own target-owner representation; growth of the pointer variable's slot owner alone does not relocate that external target. It must not rerun an indexed/field selection or reload a rebound pointer variable and accidentally choose a different target. Reference assignment analogously retains the selected destination slot's locator and encodes its new contents under the fixed target-owner contract. Selected aliases, calls/returns, recursion, deferred work and all allowed captures need the same treatment. A generic helper cannot keep a raw pointer alive across an operation that may relocate its owner.
 
-The compiler can retain a resolved address across operations proven unable to relocate that owner. Otherwise it must resolve again after possible growth. H-443 requires foreign adapters to respect this same correctness boundary. An adapter may use a raw address only while its validity is established; it cannot assume that CoD refreshes arbitrary foreign pointers. Foreign expectations do not introduce lexical pinning, suppress ordinary growth or add a new growth-failure condition. CoD-generated native code and its runtime remain fully responsible for preserving the language semantics.
+The [lowering of a selected target](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#from-selection-to-use)
+must also handle a right-hand side that rebinds the original slot.
 
 ### Growth, transfer and failure
 
-Compute the required extent with the ordinary allocation alignment. Grow only when this extent exceeds capacity. Double the current capacity as many times as necessary to cover the request and target that final size directly in one growth operation. Use checked alignment, extent and doubling arithmetic before changing any mapping. Capacities are whole host pages and bases are page aligned. Select a destination that preserves the alignment of every live object at its existing offset. For example, an object aligned more strictly than a page may need a particular destination-base alignment. Honor any larger mapping granularity required by the host.
+Growth preserves the actual owner, aligned offsets, initialized contents
+and existing selections. When the contiguous span moves, the old backing
+forms the prefix without copying payload bytes or rewriting individual
+edges. A change of base must preserve even alignment stricter than a page.
+Publish the new extent only when usable. On failure the previous backing
+and used extent remain valid. Earlier completed effects stand.
 
-Extend the span at its current base where possible. When it must move, remap the existing backing into the prefix of a larger contiguous virtual span and provide new backing for its tail. Old offsets, initialized contents and actual owner and target identities are preserved. Growth copies no existing payload bytes and performs no per-edge fixups or individual object relocation. It can still incur page-table and TLB work. Only the final span is retained after success.
-
-The following facilities are candidates for implementing the hosted contract. A forced-move Linux probe ran in the design discussion. The macOS and Windows paths have API evidence. Integrated CoD qualification remains open on all three hosts.
-
-- **Linux.** Keep the ordinary growable mapping in a single compatible anonymous mapping and use `mremap` with `MREMAP_MAYMOVE`. The kernel can extend it or move it and relinquish the old address range as one operation. Use a controlled aligned destination when ordinary page alignment is insufficient. [Linux manual](https://man7.org/linux/man-pages/man2/mremap.2.html)
-- **macOS.** Reserve a larger destination, map the old backing at the destination prefix with `mach_vm_remap` and `copy=false`, and establish the new tail. Keep the old view until the complete replacement is usable. [Apple documentation](https://developer.apple.com/documentation/kernel/1402218-mach_vm_remap) · [XNU implementation](https://github.com/apple-oss-distributions/xnu/blob/main/osfmk/vm/vm_user.c)
-- **Windows.** Use pagefile-backed sections from first allocation. Reserve the larger range with placeholders and map the existing section views at their former offsets using `MapViewOfFile3`. Map the new tail with its own backing section. Adjacent native views can implement one contiguous CoD span. Split the destination placeholders to match the base and size of each replacement view. Keep the old views until the full replacement is usable. [VirtualAlloc2 placeholder example](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc2#examples) · [MapViewOfFile3](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-mapviewoffile3)
-
-Publish the new base and capacity only when the full span is usable and before any subsequent access through the owner. Complete any fallible preparation before a successful host operation that invalidates the old view. After that point, installing the prepared anchor state must succeed. Retire old views with their matching native operations when the host has left them mapped. On a failed grow, release only temporary resources, retain the old mapping and allocation state, and report failure through the applicable allocation contract. Ordinary unwinding can still end the scope. Earlier completed effects stand. This internal growth preserves the owner’s existing cleanup obligation and requires no object-level rollback. Exact native transport and validation on each supported host remain implementation work.
+See [capacity and alignment](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#from-a-request-to-a-live-extent)
+and [host facilities and observations](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#host-alternatives-and-discriminating-observations)
+for the implementation choices.
 
 Bits transfer still reads and writes typed payloads after resolving each side. A graph-transfer library still constructs destination targets and maps topology according to its contract. Encode a mapped destination target relative to the destination backing base, using that graph’s pointer width. Copying an offset between owners does not establish that mapping. A single nominal ADT remains the UX candidate, with distinct native layout/access evidence.
 
-When a workload uses register or stack placement, check its observable behavior against the ordinary storage rules. Force growth between operand selection and access, independently in the slot and target owners, through nested calls and caller-scope allocation, with same-scope versus other-owner references, aliased slots, null, recursive scope instances, sharing/cycles, abrupt completion and allocation failure. Verify no stale raw address or relocated-anchor dependency survives and cover interval, range, alignment and null encoding. On each supported backend, block in-place growth to exercise a moved base, verify page-rounded doubling and that the existing backing is reused, and force a growth failure to check retained data, capacity and cleanup. Include a request that crosses more than one doubling and an unrepresentable extent. Platform API inspection and a standalone OS probe are separate from compiler/runtime acceptance.
-
 ### Reusing spans after lexical cleanup
-
-The native backend maintains a bounded cache of whole spans for dynamic lexical storage. The current per-extent allocation and release path is transitional. Migrate each caller once its selected places and outstanding native uses can survive the required backing moves. Retire the per-extent path when the replacement covers its callers.
 
 On normal or abrupt exit, finish the owner's ordinary cleanup while its storage remains available. End that owner before making its span eligible for another activation. A cache hit gives the new owner exclusive use, starting with an empty allocation prefix. Every new object follows ordinary initialization rules even if its bytes are still present. Prior references expire with their original owner. Nested and recursive activations with overlapping lifetimes use distinct spans. Register- and stack-only activations need no cache operation. User-level `Reuse` continues to manage offered storage within a live owner under its own contract.
 
-Budget idle virtual address space and retained backing pages separately. A frequently reused span can keep its backing. An oversized idle span can give up pages while keeping its address reservation, or the backend can release the whole span. Live growth and its failure disposition follow the [growth contract](#growth-transfer-and-failure).
-
-For acceptance, use successive calls that need dynamic storage and observe a cache hit with a fresh owner and empty prefix. Keep two activations live together and verify their storage is isolated. Exercise cleanup on both normal and abrupt exit before a later acquisition. Under bounded retention, observe page backing relinquished or a whole idle span released as the applicable budget requires. Force a live growth failure and verify the original contents, allocation state and cleanup still work. This stage requires correctness only.
+The [retention policy](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#after-owner-cleanup)
+cannot extend a loan or change these initialization requirements.
 
 ### Future e-wrks/cod reservation profiling
 
-Plan this facility for dynamic lexical storage and for private built-in region construction in production `e-wrks/cod`. Identify lexical reservations, RAM regions and file-backed DBMR builders in the report so an operator can trace growth to the responsible allocation site. A readonly open of a published image uses its recorded extent.
-
-Give each static initial-reservation site a stable slot number in the compiled artifact and associate it with its source location. The number is stable across runs of that artifact, including changes to profiling or overrides. Repeated and recursive activations of the same site contribute to the same slot while retaining independent owners and backing spans. Bind profile data and overrides to the compatible site table so a stale number cannot silently refer to a different source site.
-
-Provide an opt-in command-line profiling mode for an actual application run. Report each observed site’s effective initial reservation after rounding, its observed growth range and a suggested initial size. Use the observed required extent, including alignment, to inform the suggestion. Report the capacity reached during growth separately from the suggested initial capacity. Include the source location and guidance for writing a local pragma when a useful initial size is known statically.
-
-A later run can override an initial reservation by slot from the command line using the same compiled program. Resolve an explicit site override ahead of a source sizing pragma, constructor hint or default heuristic and apply normal alignment and extent rules. At a region site the written `capacity_hint` supplies the source estimate. Evaluate all written constructor inputs once in their ordinary order even when tuning overrides the estimate. The explicit `max_backing_size`, actual root requirements, ownership and publication filesystem keep their ordinary meaning. The tuning affects the starting size only. Further growth follows the existing policy for that backing. The flag names, profile format, pragma spelling and default heuristic remain open under the production compiler modes (planned `e-wrks/cod-seed`).
-
-Initial-reservation tuning controls how much space a site requests when an activation first needs dynamic storage. Retention tuning controls what the backend keeps after owners end. For lexical spans and built-in regions, account separately for idle virtual reservations and retained physical backing. A live region stays charged to its owner, including after ownership transfer. Only resources eligible for reuse after final cleanup enter idle accounting. For a DBMR builder, finish publication or discard private staging under the DBMR contract. A published image and its readers retain their file backing. Any reusable reservation must start the next owner with an empty allocation prefix and preserve stage-file isolation. An implementation may release all backing of a given kind at owner end. The production goal is to let users tune both reservation and eligible retention from actual deployment observations. Retention controls, limits, defaults and command-line spelling remain open for that work.
-
-For acceptance, profile a catalog revision that uses lexical scratch while repeatedly constructing private regions. Exercise a RAM build and a private DBMR build with the previous published revision still open. Report the source site, effective initial size, growth and recommendation for each. Run the same artifact with one regional site overridden and verify that the scratch and other region sites keep their settings, the hard byte ceiling still applies, and the published size and contents agree. Observe idle address and page retention separately after cleanup, preserving the older reader. Diagnose unmatched slots and incompatible profile tables. The production workload will guide deployment controls for a `cfe` artifact while preserving the application’s own arguments.
+A production application might use its observed high-water marks to tune
+initial reservations for lexical scratch and private regions. Repeated
+visits to a site still create fresh owners. A tuning override cannot
+change a hard budget or the meaning of a source allocation.
+[Production profiling plan](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#future-production-reservation-profiling)
 
 ## Live growth of private regions
 
 The optional `capacity_hint` passed to `make region` is an initial sizing hint for a private built-in RAM region or private DBMR builder. Reserve a virtual span at the nearest whole host-page size to the requested size that can hold the actual initial allocation. Account for required header space, root layout, alignment and any larger host mapping granularity. Where the OS supports a physical-backing commitment hint, supply the requested capacity as that hint. Otherwise pages can acquire backing on demand. The OS controls residency. See the [region constructor arguments](ConstructionAndAcquisition.md#arguments-to-built-in-region-construction) for defaults. The optional `max_backing_size` limits the total logical backing in bytes, including magic, header, root, alignment padding and graph data. OS page rounding can extend the mapping beyond that limit.
 
-Built-in regions use the same [physical-page migration strategy as dynamic lexical backing](#growth-transfer-and-failure). Extend the contiguous virtual span in place when possible. When the base must change, remap the existing backing at its original offsets into the prefix of a larger span and provide backing for the tail. This preserves the existing pages without a payload copy or per-edge repair. For a private DBMR builder the pages retain their backing in the private file on the selected publication filesystem. The host mapping operations can differ for anonymous and file-backed pages.
+The same [growth guarantees](#growth-transfer-and-failure) apply to
+private built-in regions. A private DBMR builder keeps its backing in
+the private file on the selected publication filesystem.
+[Host implementation](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#what-the-linux-runtime-does)
 
 Growth preserves the actual owner and its single cleanup responsibility. Every existing object keeps its offset and alignment. Stored regional edges, including edges in a Reuse manager, resolve at the new base without per-edge changes. Existing references and deferred borrows still select their original targets. If the left operand of an assignment selects a field or indexed element and its right operand grows the region, complete the write to the originally selected place. Evaluate its selection expressions once. A C adapter may keep the live owner context and original locator over a callback. Each later access to CoD-owned payload resolves from that selection in the frame doing the access. [C reentry contract](NativeInterop.md#regional-loans-across-callbacks)
 
@@ -413,7 +409,8 @@ H-431 chooses D-17 E4 exactly; there is no resize-specific ownership recovery ex
 
 A catch does not undo the transfer or make the consumed input name usable. Choosing an owning return inside the callee does not deliver it before finally/deferred cleanup completes. If caller-side receiving work later fails, normal temporary/local result cleanup applies; that is not restoration of input ownership. A successful ordinary consuming function may deliberately return the same region, but that is an explicit owning result rather than rollback; resize supplies the stronger replacement rule.
 
-The contract is semantic. The archived source capability reference (planned `e-wrks/cod-seed`) excludes regional values from implemented coverage; existing historical fixtures do not establish current resize support. Implementation acceptance must exercise the complete entry/result/cleanup boundaries with exact resource accounting.
+Follow [changes of holder](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md#checking-a-change-of-holder)
+through entry, result delivery and cleanup to account for each resource.
 
 ## Integrated operations and lifetimes
 
@@ -453,9 +450,9 @@ Readonly target access, function/procedure kind and register promotion are not b
 
 Lexical and intrinsic regional graphs encode same-owner fields using their backing’s `ptr_bits`. An ordinary temporary can borrow a target under a different owner when its callable and lifetime contract permits that view.
 
-H-478 selects **one nominal ADT** across its eligible regional and lexical placements. H-563 forbids callable-view values in regions; anonymous syntax or a lexical representation cannot waive that restriction. D-22’s return-only structural result proposal maps outputs to independent lexical variables; it does not introduce another ADT category or relax these stored-edge rules. H-567/H-568 makes storage eligibility independent of whole-payload transfer: only pure bits admit that operation, and CoD has no C++ object copying/moving model. An otherwise admissible pointer-bearing ADT may use either placement under the same owner/access/initialization rules, with the actual placement supplying layout and addressing evidence. Business declarations, conformance and semantic methods are shared. The compiler must adapt admitted field/view operations automatically. The seed compiler (planned `e-wrks/cod-seed`) constructs fixed lexical products with same-owner ref and ptr fields. The seed accepts finite required-reference components built through ordinary first bindings and proved ready before publication. Named direct calls can borrow those products, inspect acyclic field paths and return a whole view across a recursive edge. Ordinary calls can rebind embedded slots under their same-owner contract and publish the updated selection on normal and exceptional completion. Prepared defer with a changing embedded selection, overlap with unproved owner equality, recursive interior access beyond the expanded projection, staging the first required edge in cleanup, growable lexical backing and regional placement remain implementation gaps. Concrete layout, ABI and complete proof coverage retain their separate design boundaries. Layout equality is neither required nor sufficient for nominal equality; pointers encoded as integers remain non-bits.
+H-478 selects **one nominal ADT** across its eligible regional and lexical placements. H-563 forbids callable-view values in regions; anonymous syntax or a lexical representation cannot waive that restriction. D-22’s return-only structural result proposal maps outputs to independent lexical variables; it does not introduce another ADT category or relax these stored-edge rules. H-567/H-568 makes storage eligibility independent of whole-payload transfer: only pure bits admit that operation, and CoD has no C++ object copying/moving model. An otherwise admissible pointer-bearing ADT may use either placement under the same owner/access/initialization rules, with the actual placement supplying layout and addressing evidence. Business declarations, conformance and semantic methods are shared. The compiler must adapt admitted field/view operations automatically. Concrete layout, ABI and complete proof coverage retain their separate design boundaries. Layout equality is neither required nor sufficient for nominal equality; pointers encoded as integers remain non-bits.
 
-The seed can return the selected whole view in this example from an admitted lexical allocation.
+For example, a reader can return the selected whole view from an eligible lexical placement.
 
 ```text
 data Node { value:u64, ptr next:Node }
@@ -522,15 +519,16 @@ For a catalog record at byte 24, writing the record to its first nullable pointe
 
 ### Composed acceptance and engineering sequence
 
-The source contract is settled for the scope above; readiness is checked by composed evidence, not by the existence of a local offset struct.
+Consider a `Node` shared by two paths in a cycle. An owner-generic
+reader must see the same node through both paths in either placement.
+If a call grows the backing after selecting a field, its result and any
+registered cleanup still use that selection. A transfer must preserve
+the required sharing even when the destination uses a different layout.
+Neither a successful read nor a matching layout proves permission to
+capture a view or publish an uninitialized edge.
 
-1. Check one nominal Node and its conformance through both placements, a common owner-generic reader/constructor, and calls where binding scope differs from target owner. Keep owner/access qualifiers and reject cross-owner fields and local escapes.
-2. Cover direct bits, nullable edges, aliases and same-owner cycles within admitted initialization rules.
-3. Exercise allocation/backing changes during argument preparation, field writes, returned views and cleanup, preserving selected places and shared actual-owner metadata. Preserve region relocation and consuming resize boundaries.
-4. Exercise library transfers across all four storage pairs, including shared nodes/cycles, source/destination growth and exceptional partial effects, without byte-copying pointer encodings or adding automatic traversal.
-5. Reject unauthorized captures/TLS placement, owning fields, unproved initialization and unsupported aggregate layouts. Verify pure bits/fraction constraints and existing source behavior remain unchanged.
-
-Use a shared semantic place/view operation for regional and lexical access, then supply concrete owner/layout resolution at lowering. Integrate aggregate construction and initialization summaries with that operation instead of introducing a second nominal type system or parallel checker. Share evidence by proven owner/layout facts; specialize access paths only when useful. The graph format fixes stored offset widths. Private descriptor layout and native code sharing remain implementation choices. Measure both memory/code costs and the complete acceptance cases before claiming overhead or coverage; no benchmark or compiler support is asserted by this document.
+See [construction](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md) and [graph transfer](https://github.com/e-wrks/cod-seed/blob/main/design/GraphTransfer.md)
+for the corresponding engineering work.
 
 ### Graph transfer with growing source or destination
 
@@ -572,11 +570,13 @@ Regional images and DBMR preserve their physical graph/storage contracts. A lexi
 
 ## Global contract and source impact
 
-The table identifies required design integration and current source audit surfaces. It is an impact plan, not permission to activate pending mechanisms. Existing qualified behavior remains the acceptance baseline; only the named extensions remain under review.
+These contracts apply together across storage placements. The
+[implementation map](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#implementation-map)
+tracks which paths have been migrated.
 
 | Contract / surface | Required integration | Boundary retained |
 | --- | --- | --- |
-| Native region storage (planned `e-wrks/cod-seed`) | Use the graph’s base and selected width for stored edges. Preserve provenance for temporary inter-owner loans. | Preserve range, alignment, allocator pairing and whole-image relocation. |
+| Regional storage | Use the graph’s base and selected width for stored edges. Preserve provenance for temporary inter-owner loans. | Preserve range, alignment, allocator pairing and whole-image relocation. |
 | [D-07 / data and layouts](DomainLanguageDesign.md) | Apply H-478's one-ADT placement contract with sufficient concrete field/sum/array evidence. | Bits eligibility, nominal type/conformance identity and SoA-related constraints; unsupported lexical layouts retain explicit diagnostics. |
 | [D-14 / owners and assignment](RegionalOwnership.md) | Retain slot owner versus target owner through rebind, swaps, aliases, initializers and borrowed results. | Fixed owner, access, nullability, initialization and destination-result identity. |
 | [D-22 / construction](ConstructionAndAcquisition.md) | Implement owner-qualified construction, graph publication and representation-aware initialization. | Explicit actual owner; H-438 allocation access; allowed effects and no checkpoint/rewind. |
@@ -586,6 +586,4 @@ The table identifies required design integration and current source audit surfac
 | [D-21 / native preparation](AheadOfTimeExecutionPreparation.md), [D-26 / coverage](AheadOfTimeExecutionPreparation.md#generic-and-recursive-native-coverage) | Cover each admitted layout/access path, allowing shared code or prepared specialization. Keep layout facts separate from same-T evidence. | No semantic type per layout, implementation per owner instance, runtime method registration or loss of outside-catalog behavior. |
 | [D-10 / symbols](SymbolicDynamicScope.md), [D-15 / worlds](ModuleWorlds.md) | Preserve current/captured symbolic reference interpretation and owner dependencies during adaptation/restoration. | No TLS category or backing expansion, foreign-world access or retained-owner authority. |
 | [D-16 / fractions](FixedWidthFractions.md), numeric preparation | Apply typed payload transfer after resolving locations; preserve validity and representation-independent units. | No fraction implementation, promotion, zero-validity or pointer-as-bits classification. |
-| Seed translation data in lang_checked_program.hh (planned `e-wrks/cod-seed`). Earlier verifier representation (planned `e-wrks/cod-seed`) | Review selected slots/targets, actual owners, alias selections, available/initialized state and completion effects. Add sufficient representation facts only after the corresponding contract is qualified. | Existing proofs must not be replaced by a raw address or a runtime tag that excuses ambiguous ownership. |
-| Native path: `cod/lang_llvm.hh`, `cod/runtime/cod_lang_runtime.c` | Audit `binding_slot`, `binding_address`, local construction, rebind/transfer/swap, argument/result projection, deferred records and cleanup. Their current address-based paths are not evidence of moving-frame support. | Once-only selection, ordered evaluation and correct native behavior for the current admitted subset. |
 | Foreign adapters, diagnostics and tooling | Document adapter representation/access/lifetime limits and unsupported shapes; display semantic owner/target identity across relocation. | H-443 requires adaptation to CoD semantics without extra stable-address/pinning promises or changed ordinary growth. No implicit raw-pointer cast, general foreign ABI or persistent stack snapshot. |

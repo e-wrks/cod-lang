@@ -11,13 +11,10 @@ Checkedness is a semantic type contract, not a test of the identifier's suffix. 
 
 **Assertion responsibility.** A program reaching a false assertion has violated its author's assertion; raising AssertionFailedError is the correct CoD behavior, not evidence of a CoD soundness defect. A failed explicit type assertion likewise raises TypeAssertionFailedError. Both differ from the established-typing backstop UnsoundRuntimeTypingError. Soundness would instead be at issue if a required check were omitted or a false/invalidated assertion fact were used to permit unsafe work. Successful-continuation facts, static rejection under H-470, once-only effects and ordinary cleanup retain their contracts. Diagnostic message/payload layout remains engineering work.
 
-For currently implemented categories, the compiler descriptors (planned `e-wrks/cod-seed`) supply canonical names to vocabulary selection, native emission and services. Concrete supported categories retain their checkedness. The checker enforces declared Exception obligations separately from exact-category facts. The Error root and arbitrary user exception payloads remain unimplemented. Only canonical imports are admitted; no compatibility aliases for retired names are provided. User-selected aliases retain the resolved type's obligations.
-
-The [standard exception catalog](../spec/BuiltinModules.md#standard-exceptions-and-output) gives each public identity, its classification and the condition it describes. The following implementation notes belong to the original bootstrap review.
-
-- The checker distinguished common-root catches, declared obligations, null selections and bounds failures. It tracked `StaticallyUnknownTypeException` in checked declarations. Assertions, general user exception graphs, checked integer conversions and full wrapper integration had separate delivery work.
-- The seed forwarded the deferred aggregate and retained its FIFO members and separate body failure internally. Source projections and member operations had their own delivery boundary.
-- The reviewed allocation paths included callable, deferred-record and cause allocation. DBMR construction and publication, regional capacity checks and out-of-catalog typing validation require their corresponding providers.
+The [standard exception catalog](../spec/BuiltinModules.md#standard-exceptions-and-output)
+gives each public identity, classification and condition. See the
+[bootstrap exception paths and limits](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#implementation-and-limits)
+for the checked and delivered cases.
 
 **Acceptance:** every concrete canonical built-in name agrees with its existing checkedness; root Exception accepts both categories; aliases retain obligations; assertion failure is attributed to the author's assertion without weakening checks/refinement; existing catches, declared failures, causes and cleanup preserve their semantics. Vocabulary, diagnostics and services use the same canonical descriptors. A typed Exception catch follows the ordinary catch-all path, including aliases and generic substitutions, without catching sibling-handler failures or weakening checked rethrow obligations. It does not by itself implement missing assertion/bounds operations or qualify broader user exception graphs. No backward-compatibility aliases are selected here.
 
@@ -188,15 +185,11 @@ If the only later use is to report the immediate cause, the readonly `wrapped.ca
 
 **Disposition:** keep the H-263 same-region rule and defer compiler support for a typed borrow used after `from original`. The source `exception` binding remains consumed. Until the compiler can prove the surviving borrow, diagnose its post-handoff use as unsupported. An application needing only an ID or code can receive its bits before wrapping. The caller can also inspect the immediate cause while the wrapper lives when a readonly root-typed view suffices.
 
-The checker (planned `e-wrks/cod-seed`) has separate availability, target and owner facts. Its `owner_alive` recognizes external owners and active lexical scopes. Membership in an active scope cannot establish that a releasable region instance still has a live holder. The checked result modes (planned `e-wrks/cod-seed`) cover values, borrowed refs and borrowed ptrs. The LLVM exception value (planned `e-wrks/cod-seed`) contains five scalar fields. The runtime cause table (planned `e-wrks/cod-seed`) stores diagnostic records by index. A borrow of an intrinsic value or its lexical slot therefore cannot serve as proof or native transport of the original business object inside a transferred region.
-
-| Work | Engineering estimate and scope |
-| --- | --- |
-| Shared owning-exception groundwork | Multi-week work from the present compiler, with low schedule confidence until the representation is selected. Represent the actual region and selected target on normal and thrown outcomes, place typed payloads in it, preserve a distinct incoming tip when applicable, and validate the exact construction/publication/cleanup boundary. These are dependencies of owning exceptions themselves. |
-| Direct named local handoff, once those dependencies work | Roughly 1–2 engineer-days for checker and lowering integration, assuming a stable target locator and reusable region-instance liveness evidence. Retain the original locator, reassign responsibility on the success edge and use the existing ownership state on the failure edge. |
-| Focused verification of that direct case | Roughly 1–3 engineer-days. Check that success reads the original subtype’s field, use of the consumed name rejects, a local catch of initializer failure retains the source, and use after releasing or potentially consuming the final holder rejects. Check consistent behavior on shared and specialized native paths and one release per region, including injected allocation failure. The archived region cleanup fixtures (planned `e-wrks/cod-seed`) provide patterns. The intrinsic exception borrow fixtures (planned `e-wrks/cod-seed`) exercise a different representation. |
-
-These are planning ranges for one engineer familiar with the seed compiler. Revisit the direct case when the checker can distinguish a holder from the instance it covers and both native outcome paths transfer the selected object and owner with exact cleanup. The incremental estimate is 2–5 engineer-days at that point. It excludes proving the same fact through arbitrary calls, captures, loop iterations, deferred work or joins with different owners. Accept those additional cases as their ordinary proofs become available. A cast, a still-live lexical name or a second release obligation cannot stand in for the missing proof.
+The hard case is a reference to a subtype field whose original owning
+binding has been consumed. A surviving loan needs proof that the same
+exception instance still lives under the wrapper. Merely extending the
+consumed binding's availability would allow a second transfer.
+[Implementation dependencies and verification](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#keeping-the-original-exception-live)
 
 ### Returning a locally caught exception
 
@@ -216,7 +209,7 @@ catch (e:const Exception) {
 
 Here report accepts a readonly Exception target. The null test reads no target. On the guarded path c supplies the proven non-null target. A read of `e.tip` always supplies a target, even when e arrived unwrapped. Both views require a single statically provable owner and valid backing for each use, including later use by a reporter. Binding or passing the view supplies no independent lifetime extension. A capture or return of the exception carries its actual owner dependency. See [exception object owners and release](#exception-object-owners-and-release).
 
-Each exception has at most one immediate cause. Follow successive `.cause` links for deeper history. This is independent of `UnhandledDeferError.exceptions`, which contains distinct failures from the deferred pass. The indexed `cause_at` intrinsic is removed from the language design. The archived source capability reference (planned `e-wrks/cod-seed`) tracks the compiler migration.
+Each exception has at most one immediate cause. Follow successive `.cause` links for deeper history. This is independent of `UnhandledDeferError.exceptions`, which contains distinct failures from the deferred pass. The indexed `cause_at` intrinsic is removed from the language design.
 
 For an incoming chain W2 → W1 → E → C, where E is the first application exception, an ordinary catch binds e to E. Then `e.cause` is C, `e.tip` is W2, and `e.tip.cause` is W1. Cause selection follows one link on the specified receiver. It does not perform the catch-local substitution that applies to `throw e;`.
 
@@ -339,7 +332,7 @@ One native strategy reserves a stable range at acquisition, enables backing a pa
 
 Windows separates address reservation from commit charge, and page access determines physical residency. Linux accounts private writable mappings under the host's overcommit policy. Reserving inaccessible address space and enabling a writable prefix incrementally can defer that charge. Strict overcommit ignores `MAP_NORESERVE`. Exact RSS, page granularity and survival under OS-enforced memory pressure are host properties. The portable target is to avoid eagerly backing or touching the full capacity. [Windows virtual memory allocation](https://learn.microsoft.com/en-us/windows/win32/api/memoryapi/nf-memoryapi-virtualalloc) and [Linux overcommit accounting](https://docs.kernel.org/mm/overcommit-accounting.html).
 
-**Aggregate larger than the image default.** After the defer pass the residual count is known. At construction select the larger of the image default and the checked extent required for the aggregate root, all member holders, the separate body field when present, and their layout/alignment. The member payloads remain in their own regions. Their capacities and the budgets at the original throw sites do not enter this calculation. Each existing exception region keeps its selected budget. Failure to construct the complete aggregate follows the [publication rule](#when-a-defer-pass-cannot-publish-its-aggregate). Backend acceptance covers stable locators, many live small failures, full capacity, allocator failure and exact nested cleanup. The next-stage native runtime plan (planned `e-wrks/cod-seed`) records where to investigate these guarantees.
+**Aggregate larger than the image default.** After the defer pass the residual count is known. At construction select the larger of the image default and the checked extent required for the aggregate root, all member holders, the separate body field when present, and their layout/alignment. The member payloads remain in their own regions. Their capacities and the budgets at the original throw sites do not enter this calculation. Each existing exception region keeps its selected budget. Failure to construct the complete aggregate follows the [publication rule](#when-a-defer-pass-cannot-publish-its-aggregate).
 
 #### Capacity at a fresh construction site
 
@@ -580,7 +573,7 @@ Every valid consecutive standard-wrapper prefix consequently has one checkedness
 
 **Acceptance:** checked-to-checked and unchecked-to-unchecked named construction; symmetric mismatch rejection and diagnostic suggestions; missing causes; implicit constructor-rethrow causes; root-typed known/refined versus mixed causes; automatic selection inside/outside catches; aliases; same-identity helper results; one evaluation and one new wrapper trace; unchanged source exceptions; allocation/preparation failure; and no checkedness change along a valid standard-wrapper prefix. Physical storage and the remaining throws/inspection contracts are not settled by these rules.
 
-**Trace and storage boundary.** An exception constructed at a throw site, caught and returned by a helper retains that construction trace when the caller propagates it later. A new rethrow wrapper records the new construction context while preserving the original exception and its trace as cause. A new UnhandledDeferError likewise has its own construction trace; its exceptions field preserves each member's existing information. No first-throw capture, automatic trace refresh, implicit captured-value recapture or mutation is allowed. Logical/native frame selection, optimized-frame reconstruction, maximum trace detail, access API and persistent representation remain engineering/design scope; the bounded source-site metadata in the current compiler does not establish full traces. Construction can require storage; plain propagation must not require a new wrapper or recapture allocation. Ordinary creation/chain-allocation failure and deferred-queue membership/replacement must be kept distinct.
+**Trace and storage boundary.** An exception constructed at a throw site, caught and returned by a helper retains that construction trace when the caller propagates it later. A new rethrow wrapper records the new construction context while preserving the original exception and its trace as cause. A new UnhandledDeferError likewise has its own construction trace; its exceptions field preserves each member's existing information. No first-throw capture, automatic trace refresh, implicit captured-value recapture or mutation is allowed. Logical/native frame selection, optimized-frame reconstruction, maximum trace detail, access API and persistent representation remain engineering/design scope. Construction can require storage; plain propagation must not require a new wrapper or recapture allocation. Ordinary creation/chain-allocation failure and deferred-queue membership/replacement must be kept distinct.
 
 **Acceptance:** compare direct propagation with aliases, helper calls, copies, stored returns and delayed propagation; distinguish creation trace from throw site; cover named/bare rethrow, checked/root-typed values, explicit/implicit/absent causes, nested catches, captured causes, rejection of cause constructor parameters and invalid outside-catch defaults, unchanged input values on construction failure, and finally without a sibling catch binding. Ordinary return/owner rules, explicit exception identities, independent deferred entries and D-16 remain constraints. The selected forms and trace rule are not implemented by this documentation revision.
 
@@ -706,9 +699,9 @@ An explicit compiler option may disable generated bounds checks. The programmer 
 
 A library can explicitly select its own guard with the [type-level option query](TypeLevelProgramming.md#selecting-ordinary-statements-with-an-option). For the vector’s unsigned visit index, `throw IndexOutOfBoundsError(index, length)` constructs and raises the canonical unchecked error at the written throw site. Its arguments give the requested index and the vector’s logical length. With length 1 and two backing slots, reading `table[1:VisitId]` in the default build raises before returning a loan. A handler can still read backing slot 1 directly. An unguarded explicit throw retains its ordinary behavior under either option setting.
 
-The option controls generated builtin bounds checks. In `e-wrks/cod` a library can query it to omit an explicit guard. The seed and booter skip the quoted wrapper, so the vector’s ordinary logical bounds check executes under either option setting. Compiler/runtime internal consistency checks retain their own policy. All selected CoD remains subject to ordinary type, owner, lifetime, access and definite-initialization checks, checked NPE obligations, numeric validity and other runtime checks. It is not a compiler fallback for an unproved initialization or aliasing case under D-28-INIT/P-400. Static proof that an access is in range permits ordinary elimination of its redundant bounds check with no opt-out; lack of a range proof in the default mode requires the runtime check rather than unsafe acceptance.
+The option controls generated builtin bounds checks. In `e-wrks/cod` a library can query it to omit an explicit guard. See [bootstrap treatment of the guard](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md#boundaries-of-a-successful-build). Compiler/runtime internal consistency checks retain their own policy. All selected CoD remains subject to ordinary type, owner, lifetime, access and definite-initialization checks, checked NPE obligations, numeric validity and other runtime checks. It is not a compiler fallback for an unproved initialization or aliasing case under D-28-INIT/P-400. Static proof that an access is in range permits ordinary elimination of its redundant bounds check with no opt-out; lack of a range proof in the default mode requires the runtime check rather than unsafe acceptance.
 
-The current source compiler exposes `--no-bounds-checks` for an entire compiled source artifact, including imported modules and every general/specialized implementation. Generated calls retain the selected policy independently of runtime-source emission. For a builtin zero-based access the requested index and available count give the failing value and the domain from zero up to the count, exclusive. The general [bounds error report](#logical-index-bounds) also covers nonzero-based library domains. The source capability reference owns runnable coverage. Broader indexing, separate artifact/link/cache integration and static range diagnosis remain implementation work. Generated/shared/cached code must preserve the requested policy: an unchecked variant cannot silently satisfy a request for default-checked execution. This policy selects no permanent ABI or runtime registry.
+An artifact built with `--no-bounds-checks` applies that selection across imported modules and specialized bodies. For a builtin zero-based access the requested index and available count give the failing value and the domain from zero up to the count, exclusive. The general [bounds error report](#logical-index-bounds) also covers nonzero-based library domains. A cached unchecked variant cannot satisfy a request for default-checked execution.
 
 Acceptance requires default no-throws invocation, optional catch with normal cleanup, empty/boundary accesses, preserved operand effects, consistent read/write/view behavior, proven check elision, and an explicit opt-out affecting only its chosen bounds checks. Opt-out acceptance must not assert a particular result from invalid unchecked execution. Current capability evidence must distinguish implemented source/native indexing paths from the remaining acceptance scope.
 
@@ -755,7 +748,7 @@ Acceptance covers direct/module and callee-boundary rejection, explicit propagat
 
 Generic syntax or valid uninterpreted passage alone creates no unknown-type obligation. A voluntary `throws StaticallyUnknownTypeException` declaration retains the fixed caller obligation, including known-type calls whose bodies succeed. Selected exception types, callable views, handlers and deferred invocations preserve this contract. Acceptance includes declaration coverage, retained categories and causes, ordered failure routing and exact release in specialized and shared native execution.
 
-The source capability reference distinguishes category/declaration support from outside-catalog input and required-interpretation detection. This integration selects no new input validation protocol, carrier, permanent ABI, dynamic cast or runtime compilation mechanism; those D-26 boundaries remain separately scoped.
+Category declarations alone do not establish handling of an outside-catalog input or detection of a missing interpretation. This integration selects no new input validation protocol, carrier, permanent ABI, dynamic cast or runtime compilation mechanism; those D-26 boundaries remain separately scoped.
 
 ## Numeric conversion failures
 
@@ -1182,7 +1175,8 @@ H-363 selects the `pure` declaration keyword for the const-function form whose b
 
 ### Implementation availability
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+See [deferred preparation and routing](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#three-independent-pieces-of-state)
+and [stored selections and live slots](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md#stored-selections-and-live-slots).
 
 Prepared values retain their independent snapshots; borrowed arguments retain the selected target and actual owner. Payload reads occur at invocation. Deferred registration contributes effects only after successful preparation; queue choices, failure paths and completion determine whether initialization is established. These are qualified behavioral obligations, not a mandated solver or runtime representation.
 
@@ -1196,14 +1190,12 @@ Deferred calls retain the selected callable view and prepared operands; a family
 
 ### Immediate implementation and acceptance
 
-H-356 authorizes implementing this language work independently of the LLVM binding pilot. The compiler distinguishes ordinary grouping from full scopes and iteration effect boundaries. Complete scope-owned deferred work and explicit returns while preserving the existing exception and regional invariants:
-
-1. Parse deferred calls separately from deferred blocks. Validate the call shape without executing the final invocation or assigning timing significance to redundant parentheses.
-2. Reuse typed call preparation for callee evaluation, ordered argument conversions, stored callable values and borrowed operands. Retain prepared state in the owning scope and register it only on successful preparation. Keep block bodies delayed.
-3. Integrate deferred execution with normal and exceptional scope exit, pending results, effects and intrinsic owner cleanup. Use existing LLVM call/cleanup machinery and D-18 storage; no new general closure or persistence framework is implied.
-4. Verify a compact set of composed cases: initializer-returned cleanup; saved values versus delayed block reads; later callable replacement; argument/conversion order and preparation failure; reverse-order cleanup on normal/exceptional paths; whole-loop versus per-iteration explicit scopes, direct loop defer accumulation and invalid borrowed-owner use. Record allocation and emitted-IR costs for repeated scoped use and accumulated registrations.
-
-Before claiming complete coverage, verify H-370’s owning-argument boundary and resolve any uncovered integration choice involving checked exceptions from cleanup or cleanup failure while another completion is pending. Existing D-17 rules remain authoritative where they already apply. Neither a parser-only change nor execution of a standalone cleanup sample satisfies acceptance.
+Distinguish ordinary grouping, a full scope and an iteration effect
+boundary. When `init(res_var)` returns a cleanup callable, a later
+replacement must leave that prepared call intact. A block that reads
+the variable at exit sees the later binding. Check both when an earlier
+return or failure is pending. H-370 still governs owning arguments.
+The [compiler account](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md) follows these cases across scope exit.
 
 A [trailing callback](SymbolicDynamicScope.md#trailing-callback-arguments) supplies the first here parameter. Double braces retain local completion and ordinary checked failure propagation. Single braces use the supplying callable’s control targets.
 
@@ -1325,7 +1317,11 @@ try {
 }
 ```
 
-For currently implemented intrinsic categories, a typed catch matches its exact category. The selected standard-wrapper extension follows the source-order prefix rules above and is not yet implemented. Duplicate categories reject; an optional final catch-all matches the remaining supported categories. No subtype search or clause-order priority among distinct exact categories is needed. The current compiler represents catch parameters with intrinsic bits and uses the common system-exception type for the catch-all. Its representation requires migration to [owner-bound exception objects](#exception-object-owners-and-release). This does not change ordinary parameter borrowing rules. Public field/accessor spelling is a routine API detail within the bounded payload, not authority to expose arbitrary runtime metadata.
+An exact typed catch matches its category. Reject duplicate categories.
+The optional final catch-all receives the remainder. The standard-wrapper
+extension follows the source-order prefix rules above. A matching handler
+must preserve the [exception object's owner](#exception-object-owners-and-release).
+The bounded payload gives no authority to expose arbitrary runtime metadata.
 
 Normal and handled arms must have the same result type under the existing conditional-expression rule; exceptional paths supply no normal value. Require `finally` to yield void. `try` may have catches, finally, or both, but at least one is required. `throw error` and bare `throw;` propagate existing values unchanged. New cause relationships are established at exception construction through from; rethrow uses the constructor/bare-wrapper forms above. Ordinary catch/finally does not add a cause automatically. Source creation of arbitrary user exception values/graphs is deferred. Catch bodies are outside their own sibling catch coverage. After all relevant cleanups/finally blocks, an uncaught exception gets a minimal diagnostic and a nonzero exit status at the program boundary.
 
@@ -1366,8 +1362,6 @@ The bounded lifecycle contract covers typed region construction and named-root a
 
 Ordinary owner reassignment/reinitialization, occupied owner destinations, general reference-assignment/const-view overloads, mailbox transport, user exception graphs and general RTTI are outside this increment. Existing typed memory operations can demonstrate root edits without pretending that the complete assignment surface is implemented. Exceptions must not roll back prior graph edits or ownership transfers.
 
-Implementation includes the actual allocation-to-publication cleanup repair, the direct LLVM control path, the required build and focused CoD-language and native region validation. Native system-call failure translation is internal; the implementation must preserve the user semantics above without exposing an ABI or adding an alternative backend. Acceptance covers complete construction/edit/call/transfer/release, captured/hidden owner preservation, normal and exceptional control, pre-entry versus in-callee failure, invalid owner/view use and deterministic low-memory failure injection. Source, diagnostics and evidence should be reviewable before any broader feature is added.
-
 Cancellation, asynchronous faults, restartable/resumable exceptions and cross-process exception delivery remain outside this first contract. The compiler/runtime route described below is an implementation recommendation subject to the accepted semantics, not another user-visible mechanism to approve.
 
 ### Bounded process OOM information
@@ -1384,19 +1378,19 @@ Rolling records do not own semantic exception fields or the only copy of a cause
 
 ## Compiler and runtime implementation
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+See [failure routing](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#route-the-failure-without-losing-the-original)
+and [cause history and the process reserve](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md#cause-history-and-reporting-under-allocation-failure)
+for the distinction between current storage and the planned OOM facility.
 
 Native exception handling must preserve checked obligations, explicit causes, scope cleanup, effect restoration and exact release. Intrinsic system-failure information is not general reflection or a mandated user-visible C++ exception ABI. Concrete payload and control-flow representation remain implementation concerns.
 
 ### Retained explicit-cause lifetime
 
-H-269 requires explicit cause relationships to survive returning or storing a caught exception beyond the catch. H-510–H-515 establishes those relationships only when constructing a new exception, with readonly cause thereafter. Runtime-managed storage must retain the relationship without mutating a supplied exception/cause. Ordinary cause-bearing construction may itself raise OutOfMemoryError; basic OOM propagation does not allocate and construction failure does not automatically attach either operand to the new OOM. Existing saved values retain their information. Under H-541, a matched deferred input is consumed and an escaping handler construction failure joins the queue tail; the input is not automatically duplicated or attached as a cause. The current compiler's throw-from operation and numeric cause handles are implementation coverage, not acceptance of the new constructor/rethrow/trace contract.
+H-269 requires explicit cause relationships to survive returning or storing a caught exception beyond the catch. H-510–H-515 establishes those relationships only when constructing a new exception, with readonly cause thereafter. Runtime-managed storage must retain the relationship without mutating a supplied exception/cause. Ordinary cause-bearing construction may itself raise OutOfMemoryError; basic OOM propagation does not allocate and construction failure does not automatically attach either operand to the new OOM. Existing saved values retain their information. Under H-541, a matched deferred input is consumed and an escaping handler construction failure joins the queue tail; the input is not automatically duplicated or attached as a cause.
 
-The bounded runtime uses execution-local numeric handles for immutable cause records. Regional fields contain bits and handles rather than host addresses; copying a regional image within the same execution does not require pointer patching. Generic exception storage also preserves its bounded failure-category discriminator. These handles, like source-site IDs, are not a cross-process persistence or delivery format. General user exception graphs and general RTTI remain excluded.
-
-Retained backing storage is released at execution end, including uncaught failure. The initial implementation retains discarded records until that boundary; repeated explicit chaining consumes that storage and may raise OOM. It does not add per-value destructors, graph ownership or eager collection. Public cause traversal reads one nullable immediate link at a time. Inspection and propagation allocate no cause records. Exact reclamation optimizations can preserve this source lifetime contract later.
-
-The native cause table is created only by explicit chaining. Its TLS slot is a trivial pointer, with no lazy destructor registration on basic OOM propagation or cleanup. Failed table creation, first-record allocation or later growth leaves existing histories intact. The native fault harness fails the actual allocation at each of these three boundaries, verifies a fresh unchained OOM, retries successfully and accounts for all backing allocations/releases.
+Returning the wrapper from a catch and inspecting it later must still
+reveal the original cause. Reusing a rolling diagnostic slot cannot
+discard that relationship.
 
 ### Allocation-to-publication cleanup
 
@@ -1406,10 +1400,12 @@ When root construction fails, the allocator releases any acquired backing exactl
 
 Acceptance requires nested normal/exceptional completion, pre-entry versus callee failure, explicit cause retention, cleanup replacement, deferred queues, failed construction and invalid-borrow rejection. Check exact acquisition/release on supported paths.
 
-Mailbox transport, general user exception graphs, RTTI, cross-process causes and remaining ownership choices retain separate scope. Current implementation limits are maintained in the source capability reference.
+Mailbox transport, general user exception graphs, RTTI, cross-process causes and remaining ownership choices retain separate scope.
 
 ## Type routing and handler scope
 
-A try scope supplies its accepted exception type identities and cleanup/handler destinations. At a statically typed throw, WPO can resolve the destination and emit a direct branch. The routing information is distinct from the exception payload; it does not require general RTTI in each exception value. Plain throw propagation from a catch-all must preserve the arriving exception identity in the propagation context; explicit rethrow instead constructs the selected new primary exception. Merely retaining the handler's accepted identity cannot distinguish otherwise identical incoming values.
-
-The user's H-268 suggestion motivates this separation. A runtime handler-registration table is not required by the source semantics or selected merely by the analogy; compiler-local handler scopes and direct LLVM edges are the first implementation route. Explicit-cause lifetime remains a correctness obligation: no dangling catch-local references, silent truncation or allocation-dependent basic OOM delivery.
+H-268 separates routing from the exception payload. Two different exceptions
+can reach one catch-all. Propagating the original must preserve the arriving
+identity even when the handler accepts both. An explicit rethrow constructs
+the selected new primary exception. No particular runtime handler table
+or per-value type representation follows from this distinction.

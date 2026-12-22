@@ -131,21 +131,29 @@ heads is a duplicate. An `ASCII` slot uses `(LF)` for its nominal member pattern
 
 ## Generated C exchange
 
-Use a checked CoD signature to generate a current-target C typedef of the exact backing width and signedness when a matching C type exists. For `u8`, use `uint8_t`. Generate collision-free module/type-scoped integer constants for **every published spelling**, including two constants of value 1 in the example. Keep each nominal enum in checked callable signatures even when the C typedefs have the same underlying type. Avoid relying on the implementation-defined representation of a C enum. A missing exact mapping rejects that boundary declaration.
+Preserve backing width, signedness and every published spelling across
+a C boundary. Two names for one member still denote one value. Two
+nominal enums with the same backing still denote distinct types.
+[Provider representation](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md#tracing-the-generated-provider)
 
 - Encode a valid CoD value using its declared code. When C supplies an ordinary argument, result or normal callback feedback, check exact membership before calling CoD with it or publishing it to a CoD destination. Sparse domains need membership, not a min/max test. Preserve the full backing range, including valid extreme values. Multiple names for one code decode to one value.
-- An undeclared incoming code is a native boundary failure. The first generated profile reports `COD_NATIVE_BOUNDARY_ERROR` through its existing invalid-provider/entry path. An invalid C argument prevents entry and an invalid normal result leaves the receiving output unpublished. On the CoD side use the same failure/cleanup path as a malformed native provider response. The invalid byte cannot reach a case fallback or become a domain rejection status.
+- An undeclared incoming code is a native boundary failure. An invalid C argument prevents entry and an invalid normal result leaves the receiving output unpublished. On the CoD side use the same failure/cleanup path as a malformed native provider response. The invalid byte cannot reach a case fallback or become a domain rejection status.
 - Inspect completion **before** reading a normal result or feedback slot. A checked constructor failure and a protected here return or throw follow their own carriers and preserve the original failure/control transfer and cleanup. Their normal payload storage may be uninitialized. For a valid normal status, including a nonzero failure reported *as a value*, the native transport itself succeeds.
 - The first native profile covers by-value arguments, ordinary results and the normal feedback/result forwarding required by the CLI. CoD-owned bits storage stays eligible under its ordinary rules. A writable foreign view, foreign pointer, record containing an enum, or file-backed input from another producer would require validation for all observable reads and writes. By-value admission alone cannot authorize such a crossing. Keep those shared-storage interfaces outside this slice, including zero-copy validation and permanent ABI/versioning.
 
 ## First workload and acceptance
 
-CompilerStatus (planned `e-wrks/cod-seed`) defines `Complete=0`, `Rejected=1`, `FormUnsupported=2`, `OpenFailed=3`, `LoweringFailed=4`, `FinishFailed=5`, `ScratchFailed=6` and `SourceOpenFailed=7`. ObjectCompiler.cod (planned `e-wrks/cod-seed`) returns `SourceOpenFailed` for a caught source-open exception. The CLI entry (planned `e-wrks/cod-seed`) carries this type through ordinary results and normal `source_use`, `scratch_use` and `catalog_use` feedback. Preserve all eight CLI exit codes, diagnostic fields and resource cleanup. Raw LLVM operation statuses, OS errors, diagnostic subcodes, launcher-only exit codes and existing arbitrary-`u8` callbacks have separate domains.
+A compiler command reports completion, rejected source and failure to
+open a source through distinct `CompilerStatus` members. A transport
+failure cannot be interpreted as one of those answers. A sparse enum
+should reject an interior hole as well as an out-of-domain upper value.
+An ordinary `u8` callback still accepts every byte.
 
-Acceptance for the seed and seed-built booter includes the following observations.
+Two spellings of one member cannot stand in for a missing member in
+a complete case. Preserve guard effects, fallthrough and the throwing
+fallback. Compare a typed initializer, an argument with a known parameter
+type and explicit integer decoding. A competing enum or ordinary binding
+of the same name must not manufacture a member.
 
-1. Parse, publish and select the enum across modules. Preserve nominal signatures, lexical shadowing, sparse and signed codes where supported, checked numbering and name/identity aliases. Reject duplicate codes, overflow, cross-enum equality and invalid selections. A normal initialized regional bits field retains its typed value.
-2. Demonstrate a complete case using either old or new spelling. Two spellings cannot stand in for a missing member. Exercise a guard that declines, fallthrough and the throwing fallback. Preserve the established static completion rule for value cases, including with a partial member selection.
-3. Generate the header and exercise both directions through real linked stubs. Round-trip every code 0–7. On a sparse test enum reject an interior hole as well as an out-of-domain upper byte. Reject invalid inbound arguments before the body runs and invalid provider results before delivery. Preserve protected callback completion and checked acquisition failure with the correct cleanup count. Preserve arbitrary ordinary byte feedback on interfaces still declared `u8`.
-4. Run actual CLI success, rejected source and source-open failure and verify their distinct ordinary outcomes and diagnostics. Stub-only fixtures establish the other codes without fabricating a production failure. Builds and unsupported implementation paths follow the existing bootstrap acceptance policy (planned `e-wrks/cod-seed`). The generated membership check is small. The larger implementation work is preserving nominal types through selection, stored signatures and callback feedback in both compilers, and implementing the admitted case control flow. Check a sound subset explicitly while coverage grows. A numeric switch that skips guard effects or treats fallthrough as an unconditional body jump cannot implement those arms. Full diagnostics, general reflection and a portable binary ABI are separate work.
-5. Use the expected-type rule in `limit_option` and `option_error` case results and in direct enum returns from `argument_kind`. Check an enum imported without member selection, alias spellings, an ordinary binding with the same name, competing enum parameter types, and a missing member in the expected enum. Compare typed initialization, a fixed-signature argument and explicit integer decoding.
+See [the current declaration and provider checks](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md#tracing-the-generated-provider)
+for the compiler's evolving list of statuses and evidence.

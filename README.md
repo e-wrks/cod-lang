@@ -48,7 +48,7 @@ The most mature drafts come first. Maturity is an editorial judgment about how f
 
 ### Bootstrap compiler
 
-[cod-seed](https://github.com/e-wrks/cod-seed) contains the [C++ seed](https://github.com/e-wrks/cod-seed/tree/main/seed) and the [booter written in CoD](https://github.com/e-wrks/cod-seed/blob/main/booter/README.md). The seed translates trusted source into LLVM IR and C provider declarations. It builds the first booter. The booter checks CoD source, including its own, and builds a successor.
+[cod-seed](https://github.com/e-wrks/cod-seed) contains the [C++ seed](https://github.com/e-wrks/cod-seed/tree/main/seed) and the [booter written in CoD](https://github.com/e-wrks/cod-seed/blob/main/booter/README.md). The seed translates trusted source into LLVM IR and C provider declarations. It builds the first booter. The booter checks CoD source, including its own, and builds a successor. See [compiler engineering decisions](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for both stages.
 
 On Linux x86-64, follow the [build and self-check instructions](https://github.com/e-wrks/cod-seed#build-on-linux-x86-64), then [run the stored grammar example](https://github.com/e-wrks/cod-seed#run-a-workload) in a fresh directory. The program publishes two grammars, reopens them read-only and parses into independent tree owners. The [expected results](https://github.com/e-wrks/cod-seed/blob/main/workloads/level-3/stored-expression-rule/README.md) cover both 32-bit and 64-bit regional references.
 

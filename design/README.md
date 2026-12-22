@@ -2,6 +2,26 @@
 
 The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
+## Where to follow a compiler decision
+
+Start with the caller and the [published contract](https://github.com/e-wrks/cod-lang/releases).
+These notes explain what the caller can rely on, why an alternative fails
+and which choices remain open. Follow the
+[compiler design index](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for how the C++ seed and CoD booter
+implement a decision, what they cover and how to reproduce a result.
+
+| Question about a program | Engineering account |
+| --- | --- |
+| Which definition, method and active bindings does the call use? | [Module worlds](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md), [selection](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md), [call entry](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md) |
+| Which owner and target survive growth or reentry? | [Owner-relative references](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md), [backing growth](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md), [native providers](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md) |
+| What crosses a deferred call or a parser continuation? | [Cleanup](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md), [composed actions](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md), [results](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md) |
+
+The [production roadmap](ProductionCompilerRoadmap.md) describes future
+callers and milestones. When `e-wrks/cod` starts, link to its `design/`
+notes for production decisions after checking them against those callers.
+Keep the [bootstrap evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md) with the
+compiler that produced it.
+
 ## When tests cannot settle a design question
 
 **Using tests to guard a mental model is a serious engineering anti-pattern.** Consider the [two parcel quotes](ModuleWorlds.md#global-registration-anti-pattern). A compiler can print 130 and 100 while still consulting the wrong module world on other calls. An author can also describe the two outcomes correctly while teaching that every known declaration is visible everywhere.

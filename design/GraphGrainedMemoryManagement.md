@@ -19,7 +19,7 @@ A `region type` declaration establishes the package’s nominal interface. Its p
 
 ## Structural region definitions and variable storage
 
-[CallableViewsAndCaptures.md](CallableViewsAndCaptures.md#structural-regions) records the field-subset source requirement and its relation to captured regional slots. Current compiler coverage is separately bounded by the source capability reference. WPO retains concrete layouts and actual owners; structural compatibility does not authorize layout casts, cross-owner stored edges or nominal data-interface conformance.
+[CallableViewsAndCaptures.md](CallableViewsAndCaptures.md#structural-regions) records the field-subset source requirement and its relation to captured regional slots. WPO retains concrete layouts and actual owners; structural compatibility does not authorize layout casts, cross-owner stored edges or nominal data-interface conformance.
 
 Region acquisition/release, capacity, typed placement and reference provenance remain intrinsic services. Free lists, typed pools and item reuse remain CoD library policies under H-190. A native root shell may implement this source contract with relocatable regional storage; it is not a separately exposed CoD object. Overlapping/retyping storage, compaction with outstanding captures and custom physical allocators require separate design.
 
@@ -56,7 +56,7 @@ Structural requirements match names and full field contracts, not ordinal positi
 
 There is no implicit first-root selection or flattening of a referenced object's fields. A single-field region still uses that field's name or a corresponding receiving item. A helper needing a Node receives the selected root; one needing region shape or allocation access receives the region. A policy object is an ordinary named field, such as `r.pool`, whose own abstract interface retains nominal conformance. Structural region compatibility does not invent a product-level nominal object or a packed-prefix layout. A field named root or capacity has only its ordinary declared meaning.
 
-**Implementation boundary:** no builtin or compatibility meaning remains for `root(r)`. The parser treats root as an ordinary name for user callables, lexical storage and imports; intrinsic syntax cannot force whole-root access. An undeclared root follows ordinary lookup failure. Native root-address helpers belong to the storage implementation. This naming rule establishes no regional native or receiving support; the archived source capability reference (planned `e-wrks/cod-seed`) remains authoritative for implementation coverage.
+`root(r)` has no intrinsic meaning. Ordinary lookup applies to a user callable, lexical binding or import named `root`. An undeclared name fails as usual.
 
 **Acceptance:** cover direct and receiving access to bits/ref/ptr roots, single/multiple roots, renamed/reordered/subset selection, actual layout differences, omitted roots left untouched, destination selection/effect order, valid declared place aliases, later rebinding, inherited access, unreadable slots/payloads, nullable-to-ref rejection, missing fields, same shape with different owners, symbolic shadowing and ownership transfer/release/resize. Apply receiving overlap rules to the actual selected reads/writes, not to harmless shared target identities. Reject builtin whole-root access, hidden owner retention and invalid temporary borrows. No regional callable field, owning user-data field, general structural ADT, automatic graph transfer, RTTI or physical allocator change follows; D-16 bits/UoM identities and validity remain unchanged.
 
@@ -142,7 +142,7 @@ Three kinds of information must stay separate:
 
 | Kind | Meaning and proposed checking |
 | --- | --- |
-| Whole-region owning variable or effect binding | Responsible for holding/releasing a region. Ordinary holders transfer it under D-17 E4/E5; dynamic resource bindings cannot be consumed under H-181. The prototype rejects `effect @b <- @a`. H-179 ordinary-to-dynamic installation is implemented by consuming the ordinary holder. Captured replay performs no move. An `effect` creates a new binding frame even when its destination has the same symbol identity as its source. |
+| Whole-region owning variable or effect binding | Responsible for holding/releasing a region. Ordinary holders transfer it under D-17 E4/E5; dynamic resource bindings cannot be consumed under H-181. Reject `effect @b <- @a`. H-179 ordinary-to-dynamic installation consumes the ordinary holder. Captured replay performs no move. An `effect` creates a new binding frame even when its destination has the same symbol identity as its source. |
 | Interior regional reference | Non-owning access to an object, associated with its region instance. It may be a local traversal view or explicit function input, but using it requires that instance to remain accessible. H-482 and H-561 admit explicit ref/ptr symbol bindings to an interior target. Installation, capture and restoration require its actual owner to stay live. A reference cannot prolong lifetime or manufacture a second whole-region owner. |
 | Intrinsic runtime holder | Holds a message between consumption and receipt/disposal, when no user variable owns it. This belongs to system runtime machinery and does not expose a second user storage carrier. Receipt establishes an ordinary packet owner; constructing/installing an effect resource is not an implicit receive operation. |
 
@@ -166,7 +166,7 @@ A dynamic-resource example illustrates the required precision: an outer `@r` own
 
 Capture/replay preserves the graph and its single cleanup responsibility. Acquisition establishes cleanup before root initialization; transfer preserves one responsible owner. Borrowed views retain actual-owner provenance. Dynamic-resource extraction is rejected under H-181. Owning optional values and packet transport retain their separate design scope.
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+[Backing and construction](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md) tracks compiler coverage and limitations.
 
 ### Local errors and source availability
 
@@ -285,4 +285,7 @@ Every effect returns void (H-288), so installation exposes no owner-bearing expr
 
 `define_procedure` retains definition-time values in compiler metadata. Symbolic `perform` selects that environment; `behave` and direct lexical procedure calls use the caller context. Replay does not call `bind` to transfer a region. `bind` rejects an existing dynamic holder as a consuming source; fresh acquisition registers cleanup. `block`/`close_holdings` only close holders created inside the scope being exited.
 
-LLVM effects for known procedure/region values remain compile-time metadata; native cleanup registers fresh acquisitions and restores only entries after its scope mark. The resource-capture fixture defines under R1, invokes perform under R2, checks each selected capacity, then uses R2 and the restored R1 again. The separate native regional harness verifies relocation and one release per allocation. This bounded evidence is not a proof of every lifetime path or packet-transfer behavior.
+Define under R1 and invoke `perform` under R2. Check the selected
+capacity inside the call, then use R2 and the restored R1 again. Every
+fresh acquisition still has one release obligation.
+[Captured owners and restoration](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md#dynamic-requirements)

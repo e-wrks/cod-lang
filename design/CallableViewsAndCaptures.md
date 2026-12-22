@@ -36,7 +36,7 @@ their declared access to the original receivers. This requirement belongs to
 the factory call. Later invocation follows the action's own contract.
 [Owner-qualified construction](RegionalAndLexicalStorageRefactor.md#owner-qualified-construction)
 
-At the shipment field initializer, `issued = pure(issued_id)` means `issued = make pureReportId (planned `e-wrks/cod-seed`) in O`. The field supplies O and construction requires allocation authority there. Select the ordinary one-argument constructor, reserve the fixed receiver, evaluate the argument once, and bind the field when the receiver is ready. A reservation failure skips argument evaluation. An escaping initializer failure leaves the enclosing construction unpublished. Calling the field later uses the receiver’s niladic call method. This library type coexists with the named pure-function declaration. The saved report ID is an independent scalar under ordinary transfer rules. [Library and field construction](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#a-quote-selects-its-continuation)
+At the shipment field initializer, `issued = pure(issued_id)` means `issued = make pure[ReportId](issued_id) in O`. The field supplies O and construction requires allocation authority there. Select the ordinary one-argument constructor, reserve the fixed receiver, evaluate the argument once, and bind the field when the receiver is ready. A reservation failure skips argument evaluation. An escaping initializer failure leaves the enclosing construction unpublished. Calling the field later uses the receiver’s niladic call method. This library type coexists with the named pure-function declaration. The saved report ID is an independent scalar under ordinary transfer rules. [Library and field construction](https://github.com/e-wrks/cod-effects/blob/main/applications/monad/protocol.md#a-quote-selects-its-continuation)
 
 #### Mapping a report action
 
@@ -61,7 +61,7 @@ In the archive, `mapper <$> policy(quote)` selects a filing action during operan
 
 #### Selecting a report by reference
 
-The library’s [mode-aware family](DomainLanguageDesign.md#element-modes-and-placement-in-a-family-head) admits `pure[val A]` and `pure[ref A]`. The usual `pure(issued_id)` selects the value member and snapshots the bits, including when its operand names a mutable field. To retain the report selected by the desk, write `make pureref IssuedReport (planned `e-wrks/cod-seed`) in desk`. After receiver reservation the constructor selects the initialized target once and binds a fixed reference field to it. The target must already be eligible for a stored edge in the receiver’s actual owner. A foreign target, an expired loan or a null selection cannot supply that edge.
+The library’s [mode-aware family](DomainLanguageDesign.md#element-modes-and-placement-in-a-family-head) admits `pure[val A]` and `pure[ref A]`. The usual `pure(issued_id)` selects the value member and snapshots the bits, including when its operand names a mutable field. To retain the report selected by the desk, write `make pure[ref IssuedReport](desk.current) in desk`. After receiver reservation the constructor selects the initialized target once and binds a fixed reference field to it. The target must already be eligible for a stored edge in the receiver’s actual owner. A foreign target, an expired loan or a null selection cannot supply that edge.
 
 Each niladic call returns a borrow of the original target. Its access follows the stored target and receiver view. The `>>=` call passes that borrow to its next stage with the same target, owner and permitted access. A readonly path can observe corrections through another writable alias. The ordinary target lifetime still bounds every use. Selecting a report allocates only the receiver. Rebinding the source field leaves that selection intact, and moving the owner backing preserves it through the stored offset.
 
@@ -91,7 +91,7 @@ Unmodified/val fields store bits directly; ref/ptr fields store same-owner refer
 
 ## Callable completion
 
-The [callable result rules](CallableResultInference.md#results-of-proc-func-and-here-bodies) allow a void procedure to finish naturally. A procedure returning a value still requires a value return. A func or full-scope here may supply a normal value tail. Return from deferred catch/finally targets the enclosing callable, replaces a pending completion and continues remaining cleanup. A deferred entry may inspect its owning callable’s prepared result under [D-17](ExceptionControl.md#return-state-inspection-and-replacement). H-363 records pure declarations with implicit body results while deferring purity implementation. Implementation availability for explicit returns, missing-return delivery and deferred execution is maintained in the source capability reference. These source changes preserve complete values, caller result storage and owner/access checks.
+The [callable result rules](CallableResultInference.md#results-of-proc-func-and-here-bodies) allow a void procedure to finish naturally. A procedure returning a value still requires a value return. A func or full-scope here may supply a normal value tail. Return from deferred catch/finally targets the enclosing callable, replaces a pending completion and continues remaining cleanup. A deferred entry may inspect its owning callable’s prepared result under [D-17](ExceptionControl.md#return-state-inspection-and-replacement). H-363 records pure declarations with implicit body results while deferring purity implementation. See [result delivery](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md). These source changes preserve complete values, caller result storage and owner/access checks.
 
 ## Alias terminology
 
@@ -251,15 +251,15 @@ A definition name retains its lexical meaning through recursion and type queries
 
 ## LLVM compilation scale
 
-Reasonable performance is a development requirement, including during the prototype stage. An MVP may narrow the implemented surface, but each implemented path must preserve the business contract and have defensible runtime and compilation costs. Measurements must distinguish construction and complete-value copying from invocation, expose allocation and cleanup behavior, and include shared/deep composition. Passing a convenient demonstration does not establish generality or scalability. No numeric performance budget or particular optimizer/allocator is selected by this requirement.
-
-WPO determines the demanded program and its semantic contexts; it does not require one indivisible LLVM optimization unit. Native function boundaries must represent recursive cycles and shared dependencies without expanding the dynamic call tree into source copies. Reuse must preserve the selected module world, concrete signature, conformance information and captured context. A shared origin or matching signature alone is insufficient.
-
-Code sharing must preserve selected semantic views, concrete types, actual owners, access, initialization, captures and completion. Reuse is an implementation optimization; it does not memoize runtime values or eliminate required effects. Current emitter organization and measured coverage belong in the source capability reference.
+Shared and recursive compositions must preserve the selected module
+world, concrete signature, conformance facts and captured context.
+Two calls with the same origin or signature can still have different
+owners or effects. Sharing native code does not authorize reuse of a
+runtime result. See [body sharing and its costs](https://github.com/e-wrks/cod-seed/blob/main/design/ExecutionPreparation.md#sharing-native-bodies).
 
 ## Implementation status and review boundaries
 
-Earlier compiler support, implementation entry points and validation commands are recorded in the archived source capability reference (planned `e-wrks/cod-seed`). Language requirements in this document remain subject to their recorded qualification; examples specify acceptance targets, not evidence that every target is implemented.
+[Callable implementation and limits](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md#implementation-and-limits)
 
 H-417 requires one statically provable owner per reference. A here site may use several distinct references, each with its own proven owner. Concrete result discrimination remains a separate representation question.
 
@@ -271,6 +271,6 @@ Concrete evidence must survive parameters/results, stored and nullable reference
 
 ## Examples and validation
 
-Acceptance covers static function selection, type-origin defaults, recursion with overlapping activations, invalidation of a borrowed owner, slot rebinding, nullable invocation and cleanup. Source capability reference (planned `e-wrks/cod-seed`)
+Acceptance covers static function selection, type-origin defaults, recursion with overlapping activations, invalidation of a borrowed owner, slot rebinding, nullable invocation and cleanup.
 
 Measure construction, copy and invocation costs, compilation scale, region release and failure recovery on the supported paths. Reject incompatible kind, owner, access and lifetime; do not infer whole-document qualification from passing examples.

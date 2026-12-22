@@ -184,7 +184,7 @@ A static borrow can outlive a lexical call. A field in a separately owned backed
 
 [CallableViewsAndCaptures.md](CallableViewsAndCaptures.md#value-snapshots-and-invocation-local-captures) specifies aliases, inferred/explicit captures and owner associations. H-553 gives scalar and complete callable captures retained value snapshots plus independent invocation-local bindings. H-554/H-556 forbids hidden shared capture cells or implicit source-lifetime extension. A captured ref/ptr is a snapshot of target/owner/access, not of its source binding slot; later source rebinding does not retarget it, while permitted target writes remain observable. An explicit var alias retains its selected place under H-327/H-329, including through capture when its owner outlives every use; an ordinary ref/ptr copy does not alias its source binding slot. The [compiler rule](CallableViewsAndCaptures.md#compiler-rule-target-sharing-is-not-binding-slot-aliasing) separates place aliasing from shared targets, identity aliases and assignment-family slot capabilities. H-555 also admits explicit lexical-owner references when every use remains within that owner's proven lifetime; no source cell is promoted. D-10 owns explicit symbolic shared-state declarations and installation/restoration constraints. Initialization, const, nullability and unique-owner checks remain.
 
-Owner lifetime does not promise a historical business identity for a reused library slot. [Item validity](#reuse-is-not-whole-region-release) remains a library policy. Lexical callable captures do not change perform/behave's separate dynamic binding semantics. CoD defines callable views rather than a closure abstraction. Current implementation coverage for captures, local writes and owner proofs is recorded separately in the source capability reference.
+Owner lifetime does not promise a historical business identity for a reused library slot. [Item validity](#reuse-is-not-whole-region-release) remains a library policy. Lexical callable captures do not change perform/behave's separate dynamic binding semantics. CoD defines callable views rather than a closure abstraction.
 
 ## Pointer variables and owner-generic parameters
 
@@ -266,7 +266,7 @@ function choose(a:Node in O, b:Node in O, second:bool)
   -> Node in O ∀[owner O];
 ```
 
-For example, `a:Node in O` and `ref a:Node in O` are equivalent parameters. An explicit external ptr accepts absence. Likewise, `second:bool` and `ptr second:bool` both target a callee-local copy. This applies to function and procedure signatures, including signature-only declarations. These forms are confirmed source syntax. The prototype accepts both regional and lexical storage for generic owner constraints.
+For example, `a:Node in O` and `ref a:Node in O` are equivalent parameters. An explicit external ptr accepts absence. Likewise, `second:bool` and `ptr second:bool` both target a callee-local copy. This applies to function and procedure signatures, including signature-only declarations. These forms are confirmed source syntax.
 
 `in O` associates a parameter or borrowed result with an owner variable. `∀[owner O]` and `∀[const owner O]` introduce a fixed lexical owner binding in the callable body, alongside but distinct from type parameters. The binding is inferred per invocation and cannot be rebound. Introducing the owner binder fails if `O` already names a visible symbol identity. The fixed binding identity is distinct from the allocation-access qualifier: owner O permits allocation and const owner O forbids it under H-438. Neither extends a lifetime or grants intrinsic cleanup responsibility. H-437 shares necessary runtime owner information; no particular descriptor or ABI is mandatory. One O constrains all of its occurrences to one actual owner; distinct variables D and S do not assert inequality. A caller need not pass an owner-ID value: the compiler checks the arguments' tracked provenance. O is neither a type identity, a TLS symbol, nor a requirement for RTTI. The same source method can be specialized for different owner instances without erasing their distinction within a call.
 
@@ -447,7 +447,7 @@ A borrowed result uses `-> region :Pool in r`; an owning result uses `-> own reg
 
 ### Integration and acceptance boundaries
 
-The compiler needs to retain a pointer's target type, target storage, fixed owner and access permission separately from a bits value loaded for computation. This is semantic information, not a requirement to allocate a pointer object or runtime owner record for every scalar. LLVM may eliminate storage when the program cannot observe its address or aliases. Same-owner proof must survive nested calls, rebindings and branch joins; inlining cannot extend a source lifetime.
+The compiler needs to retain a pointer's target type, target storage, fixed owner and access permission separately from a bits value loaded for computation. This is semantic information, not a requirement to allocate a pointer object or runtime owner record for every scalar. Unobservable storage can be eliminated. Same-owner proof must survive nested calls, rebindings and branch joins; inlining cannot extend a source lifetime.
 
 The following details remain to be coordinated with the confirmed principle: general owner-bearing optional/result carrier storage; and parameter/result conversions that create new storage. An external-owner annotation cannot be treated as mere documentation while a conversion silently substitutes an unrelated local object. These are affected interfaces, not permission to silently introduce copyable regional objects or runtime owner dispatch. Symbolic effects retain their separate shadow/restore and no-extraction contracts; this pointer declaration rule does not authorize bare `@x = rhs` or `@x <- rhs`.
 
@@ -455,7 +455,7 @@ Acceptance should demonstrate same-owner local rebinding and rejection across ow
 
 ### Pointer and initialization obligations
 
-H-438 owner-qualifier checking and construction access remain to be integrated; the native evidence here does not establish that new contract. Ordinary `ptr` bindings retain target storage independently of a loaded numeric value. Local scalar/quantity/bool targets lower to LLVM storage places; default bits parameters receive independent callee-local targets. `∀[owner O]` accepts a region or lexical owner, while `∀[region r:Root]` accepts only a qualifying region and exposes its borrowed reference. Non-bits parameters require an explicit external owner. A parameter with target-qualified const remains read-only after rebinding within that owner. Leading parameter const instead prevents rebinding that local slot. Signature-only result-owner promises are checked against the selected method's actual returned storage.
+Ordinary `ptr` bindings retain target storage independently of a loaded numeric value. Default bits parameters receive independent callee-local targets. `∀[owner O]` accepts a region or lexical owner, while `∀[region r:Root]` accepts only a qualifying region and exposes its borrowed reference. Non-bits parameters require an explicit external owner. A parameter with target-qualified const remains read-only after rebinding within that owner. Leading parameter const instead prevents rebinding that local slot. Signature-only result-owner promises are checked against the selected method's actual returned storage.
 
 Local construction and initialization must preserve the following storage contract. A plain alias initializer retains its source target, owner and permissions. Bits `<-` writes the target; ordinary-pointer `=` rebinds within its fixed owner. Both associate rightward; builtin `=` preserves the destination access and `<-` yields a read-only target view. A fresh ordinary const bits result is copied; an explicitly owner-qualified result remains a view. A group block's result is discarded. Initializer names resolve before the new declaration enters scope, and each runtime RHS is evaluated once.
 
@@ -465,9 +465,9 @@ Exact initialization facts belong to allocations, so aliases and inlined externa
 
 The bounded `typeof` query reads declaration/operand types without emitting the operand's evaluation. It supports known bindings, scalar literals and operations, fields and indices, selected intrinsic forms and calls with established result contracts; implementation availability is recorded in the source reference. It can inspect an uninitialized slot's type without reading its payload. Omitted callable results may use the independent body evidence specified by [D-24](CallableResultInference.md); unresolved result obligations require an explicit contract. Querying does not execute the body or provide runtime reflection or general RTTI. Storage-exchange queries use the selected operation and declaration contracts, preserving destination shape, fixed-slot, target-access and owner requirements. They inspect the void result without reading or exchanging payloads, requiring initialized/non-null payloads or contributing initialization facts. Assignment queries inspect the destination type with the same storage, binding, access, conversion and owner constraints. Transfer results are readonly target views; reference assignment results preserve destination access and expose no binding slot. Neither query executes its operands, changes a binding or establishes initialization. Broader statement and construction queries retain their separate scope.
 
-Current implementation availability and proof limits are maintained in the source reference (planned `e-wrks/cod-seed`). Ref/ptr/val and region declarations retain their distinct roles; bits ADT construction belongs to D-22, and general graph transfer and fraction execution retain their separate review scope.
-
-LLVM promotion may remove unobservable local storage; source-level owner identity does not require a runtime registry.
+See [owner proof and representation](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md)
+and [construction authority](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md#one-type-actual-owner-layout).
+A runtime registry is unnecessary for the language identity rule.
 
 ### Fixed pointer bindings
 
@@ -499,7 +499,7 @@ for (i in first .. last) {
 
 For the existing finite range loop, this is a small bounded extension: evaluate the bounds once, branch on the initial range test, and reuse normal branch joins and lexical cleanup. The nonempty path contributes the body's initialization facts; the empty path contributes the else block's facts. A read after the loop requires initialization on every normally completing alternative. Neither bounds failure nor a body exception invokes the else block. No runtime initialization flag or iteration counter is needed. A read before the first body write still rejects.
 
-Range `for` has a void result and an else branch without the loop index. [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules) govern declarations, effect resources and deferred work in both body and else. A library fold returns its seed on empty input. Break/continue and future loop forms are outside this bounded assessment. The parser, LLVM control-flow construction, initialization join and lexical dependency scan must preserve these distinct branch and lifetime responsibilities. Focused acceptance covers empty/nonempty dynamic ranges, partial initialization, exceptions and once-only bounds evaluation. This is independent of general loop-carried alias analysis.
+Range `for` has a void result and an else branch without the loop index. [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules) govern declarations, effect resources and deferred work in both body and else. A library fold returns its seed on empty input. Break/continue and future loop forms are outside this bounded assessment.
 
 The branch means **zero body executions only**; it is not an exhaustion callback. The construct yields void regardless of either block's final expression. Dynamic bindings installed by either block restore on that block's exit. Both source blocks are checked even when constant bounds make one unreachable; only feasible, normally completing paths contribute post-loop initialization facts.
 
@@ -546,9 +546,10 @@ The two `in p` declarations select their actual owners when the respective refer
 
 If only one branch performs the replacement, an unconditional read of `before` after the join rejects. A read confined to a proven path on which the original region remains live can succeed. An earlier deferred action that uses `before` after replacement must also reject. This concerns the owner at the time of the deferred access, even when registration was valid. A loop backedge cannot equate different dynamic acquisitions merely because they execute the same `make` site. The allocator may even reuse the same address.
 
-**Implementation cost assessment.** The checked representation (planned `e-wrks/cod-seed`) already separates owner proof identities from executable handles. The checker (planned `e-wrks/cod-seed`) carries owner facts through storage and control flow. Its current `owner_alive` predicate recognizes external owners and active lexical scopes. An independently releasable region needs an additional lifetime fact. A bounded implementation can record which region instance the holder currently owns, attach that instance to selected borrows, and end its liveness at successful replacement. At each use, check that fact on all reaching paths. No scan of outstanding pointers, runtime generation field per reference, or traversal of regional relative edges is required. D-28's [shared owner information](RegionalAndLexicalStorageRefactor.md#shared-owner-information-from-checked-declarations) still governs runtime address resolution.
-
-Straight-line replacement adds modest proof work once ordinary owning expressions and cleanup are available. Integrating normal and exceptional completion, loop backedges, deferred accesses and call/capture evidence is the larger cost. Calls also need proof that a callee or callback cannot release a still-needed instance through another admitted access path. A sound initial checker can diagnose an unproved crossing while accepting fresh borrows and supported ordinary uses. In a loop, discard proof for a prior instance on a replacing backedge unless the proof distinguishes it from the current one. No unbounded sequence of static IDs is required. Validate the example, conditional and deferred rejection, surviving same-instance transfer, and exact resource accounting on success and failed construction. The current compiler coverage (planned `e-wrks/cod-seed`) and archived owning-region fixtures (planned `e-wrks/cod-seed`) distinguish available infrastructure from acceptance of this new operation.
+Changing the holder of a live region does not suffice to prove that a
+borrow survives. Check both exits from a failing replacement and any
+deferred use, loop backedge or callback that might still require the
+previous owner. See [checking a change of holder](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md#checking-a-change-of-holder).
 
 ### Reinitialization and direct self-assignment
 
@@ -593,7 +594,7 @@ H-431 retains D-17 E4: argument evaluation/conversion precedes entry; after entr
 
 ### Construction-to-installation walkthrough
 
-The H-264 construction contract, expressed with the H-307 declaration surface, is `own region packet:Packet <- make region(bytes -> capacity_hint) { sequence <- initial };`: capacity may be a runtime expression, the root initializes directly inside the new region, and the result transfers ownership into the declaration. D-17 governs construction cleanup and unchecked allocation/capacity failures; current source support is limited as recorded in the source capability reference. The extended walkthrough below expresses the target qualifier/field-transfer surface; bits edits use field `<-`, and ref/ptr edge replacement uses `=`. Wider const/resource combinations remain separate from the validated make/call/result lifecycle.
+The H-264 construction contract, expressed with the H-307 declaration surface, is `own region packet:Packet <- make region(bytes -> capacity_hint) { sequence <- initial };`: capacity may be a runtime expression, the root initializes directly inside the new region, and the result transfers ownership into the declaration. D-17 governs construction cleanup and unchecked allocation/capacity failures. The extended walkthrough below expresses the target qualifier/field-transfer surface; bits edits use field `<-`, and ref/ptr edge replacement uses `=`.
 
 ```text
 region Packet { sequence:u64 }
@@ -634,14 +635,14 @@ function update(region packet:Packet, value:const u64) -> void {
 }; # The caller releases its region once; update never owns it.
 ```
 
-D-17 E4 admits a borrowed argument without transferring responsibility. An owning parameter explicitly consumes at callee entry after argument evaluation/conversion; an owning result transfers after required finally work. H-271/H-272 requires an external-owner declaration for the borrowed path. The prototype still accepts bare region parameters as borrows while that source interface awaits migration.
+D-17 E4 admits a borrowed argument without transferring responsibility. An owning parameter explicitly consumes at callee entry after argument evaluation/conversion; an owning result transfers after required finally work. H-271/H-272 requires an external-owner declaration for the borrowed path.
 
 ### Remaining gates and implementation evidence
 
 | Gate | Decision required | Existing implementation and acceptance boundary |
 | --- | --- | --- |
 | Construction | D-17 E5 governs budget failures and every-field initialization in written order. | `make region(bytes -> capacity_hint) { field <- value }` reserves root storage before evaluating fields and releases unfinished construction on exception. Named root access selects borrowed fields under the actual owner; no whole-product intrinsic is exposed. |
-| Access and assignment | H-302 fixes ordinary reference-assignment qualifier selection; wider const/place propagation remains bounded. | LLVM storage places support explicit field/element edits. Fresh owning region declarations use `<-`; unqualified region parameters/results borrow. |
+| Access and assignment | H-302 fixes ordinary reference-assignment qualifier selection; wider const/place propagation remains bounded. | Fresh owning region declarations use `<-`; unqualified region parameters/results borrow. |
 | Ownership flow | D-17 E4 fixes consuming entry/result boundaries; owner reassignment remains excluded. | Holder availability and region liveness are separate compiler facts. Normal/exceptional joins track consumed names and permit different fresh owning results; potentially ended borrows reject. |
 | Failure and exit | D-17 fixes exact intrinsic catches, finally replacement and cleanup without graph rollback. H-269 retains explicit causes beyond catch exit; K-414 validates their fallible creation and storage. | Native checks cover failure before entry, failure inside the callee, failed root initialization and abandoned owning results. |
 | Typed chan transport | Decide receiving ownership, sender-view invalidation, the exact consumption point and ownership on a qualifying systemic communication fault. | Ordinary sending remains fire-and-forget. Local retention is not reception or application-completion evidence. |
@@ -752,7 +753,7 @@ Use the same checked layout calculation as array construction and fit, including
 
 For just the inline element layout, write `raw ptr request:E in O = null`. This also works on the first allocation of an empty collection. When the actual element is needed, `raw ptr element:E in O = a[i]` selects its place in a present array, evaluating the index and checking the bounds. On successful selection both declarations give the same layout answers for the same fixed-layout `E` and `O`. The selected place retains its bounds and access for erasure or initialization. Following a stored reference requires a ready reference slot. Its encoded width and the layout of its pointee are separate quantities.
 
-On the supply side, `raw ptr offered = manager.donor` receives the manager’s `raw ptr donor:void` field. A present erased offer exposes its available `.nbytes` and its usable starting `.alignment`. The erased type has no target layout to query. After choosing a bin, fit the actual offer with `offered:T` or `offered:VectorCellsE (planned `e-wrks/cod-seed`)` before withdrawing it. In the 33-byte example above, the fitted target’s 24-byte layout alone cannot recover the original 8-byte prefix or 1-byte suffix. [Stored offsets and bounds](RegionalAndLexicalStorageRefactor.md#backed-graph-pointer-layout)
+On the supply side, `raw ptr offered = manager.donor` receives the manager’s `raw ptr donor:void` field. A present erased offer exposes its available `.nbytes` and its usable starting `.alignment`. The erased type has no target layout to query. After choosing a bin, fit the actual offer with `offered:T` or `offered:VectorCells[E](n)` before withdrawing it. In the 33-byte example above, the fitted target’s 24-byte layout alone cannot recover the original 8-byte prefix or 1-byte suffix. [Stored offsets and bounds](RegionalAndLexicalStorageRefactor.md#backed-graph-pointer-layout)
 
 ### Reuse managers and owner roots
 
@@ -780,7 +781,7 @@ Every user- or library-constructed `Reuse` manager must be constructed for a roo
 
 The intrinsic `noreuse` policy requires neither a manager allocation nor root registration. Select it directly as `by noreuse` in an eligible allocation owner. An ordinary allocation can select this policy in an owner with no manager root. A managed collection with a declared placement requirement can receive the same intrinsic through its required binding, including directly through [`noreuse as reuser` in the placement cast](#owner-root-binding-at-placement). That binding supplies the collection field. Registering a constructed manager is a different operation. The policy value supplies no storage owner or allocation permission of its own. In particular, a compiler representing it in a stored manager field must preserve the enclosing graph’s same-owner and relocation rules. A shallow handoff to this policy retains no extent and allocates no retirement record. [Managed backing construction](ConstructionAndAcquisition.md#managed-backing-construction)
 
-Registration belongs to the constructed instance. An alias, a helper parameter, a collection’s fixed `reuser` field and a `by` clause can all select an already registered manager. They need no second registration. In the mixed-root workload (planned `e-wrks/cod-seed`), the region constructs managers 13 and 29 in its roots. Rebinding `store.selected` to `store.other` leaves the first vector with 13 and gives a newly placed vector 29. Both are valid while their owner and targets are live. This rule requires no global registry, per-call root scan or mandatory runtime diagnostic for UB.
+Registration belongs to the constructed instance. An alias, a helper parameter, a collection’s fixed `reuser` field and a `by` clause can all select an already registered manager. They need no second registration. In the mixed-root example, the region constructs managers 13 and 29 in its roots. Rebinding `store.selected` to `store.other` leaves the first vector with 13 and gives a newly placed vector 29. Both are valid while their owner and targets are live. This rule requires no global registry, per-call root scan or mandatory runtime diagnostic for UB.
 
 The intrinsic owner written `in handle` is read-only and has no Reuse manager. The distinct `crt` owner supplies one fixed root, `crt.reuser`, established by the runtime. This is the only valid manager for that owner. It accepts a whole outstanding CRT allocation for immediate release under the [manual heap contract](ConstructionAndAcquisition.md#manual-heap-placement-in-crt). Regional and full lexical owners retain bounded field and residual offers and can register several manager instances in the same owner.
 
@@ -973,7 +974,7 @@ These are alternatives for discussion, not implemented grammar. A declaration of
 
 ### Required construction semantics
 
-1. **Allocation capability:** H-197/H-198 permits construction and explicit-memory editing inside functions while excluding dynamic-variable access and procedure calls. The prototype can allocate payloads in an explicitly supplied region. Whole-region make still requires the construction and ownership type contracts below; there is no ordinary read-only snapshot baseline.
+1. **Allocation capability:** H-197/H-198 permits construction and explicit-memory editing inside functions while excluding dynamic-variable access and procedure calls. Whole-region make still requires the construction and ownership type contracts below; there is no ordinary read-only snapshot baseline.
 2. **Construction access:** the body needs access to the region while building it. It must not obtain that access by irreversibly installing the same owner into an ordinary user dynamic resource and later moving it back out; H-181 forbids that. The construction-local access syntax still needs design.
 3. **Final regional placement:** create root and nested objects in their region, preserving sharing, cycles and self-relative references. No temporary regional object is copied from the stack into its final position.
 4. **Completion:** decide what makes a construction result usable, including its typed root and required initialized fields. This draft selects neither a graph-wide validator nor an auxiliary runtime structure.
@@ -991,7 +992,9 @@ Three use cases keep the draft grounded:
 
 D-17 E1–E5 supplies the coordinated local resource/construction/call/result/cleanup contract. Optional-source extraction remains separate and is not required for every named owner. Dynamic-source extraction and wrapper laundering reject. A factory returning an owned region is explicit in its signature; not every function result is a fresh owner.
 
-The prototype supports typed ordinary owners through D-17 E4/E5: initialized make, root borrowing/editing, consuming function/procedure parameters/results, installation into non-extractable effects and scope cleanup. Fresh owner declarations use `own region packet:Packet <- ...`; unqualified region parameters borrow. Compiler checks distinguish consumed source names from valid views under a surviving local owner. Full const/reference-assignment, owner reassignment, optional and chan outcomes remain outside this increment.
+A consumed source name and a still-valid view under a surviving owner
+have different availability. See [changes of holder](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md#checking-a-change-of-holder)
+for the checks across entry, delivery and cleanup.
 
 For this effect-owned subset, liveness follows the responsible resource lifetime. An explicit full scope or loop iteration closes its local acquisitions; ordinary conditional grouping introduces no independent lifetime. Captured and hidden enclosing resources remain protected under [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules). Module acquisitions remain live through process exit, and captured replay changes lookup without closing a holding. Reference joins still require one region, returned views cannot outlive their owner, and unscoped conditional effect rebinding is rejected.
 
@@ -1010,11 +1013,11 @@ The library-pool example below already demonstrates allocator policy in CoD. It 
 
 ### Native user-library example
 
-pool-interface.cod (planned `e-wrks/cod-seed`) defines the shared `Slot` UoM and nominal store interfaces. reusable-pool.cod (planned `e-wrks/cod-seed`) uses that identity for separate payload/link arrays and an initialized regional root containing a free-list head and references to those arrays. Functions read, initialize, acquire and release slots through borrowed Pool views; no dynamic binding is accessed inside those functions. The `create(region arena, capacity:u32)` overload allocates in a caller-supplied region and returns a borrowed Pool view. The `create(bytes:u64, capacity:u32) -> own region :Pool` overload constructs its typed root with make, allocates the two arrays, initializes the free chain and returns ownership. The root is not published before initialization succeeds; partial construction retains one cleanup responsibility. The library has no host heap, per-object owner or new compiler intrinsic.
+The pool interface defines the shared `Slot` UoM and nominal store interfaces. The implementation uses that identity for separate payload/link arrays and an initialized regional root containing a free-list head and references to those arrays. Functions read, initialize, acquire and release slots through borrowed Pool views; no dynamic binding is accessed inside those functions. The `create(region arena, capacity:u32)` overload allocates in a caller-supplied region and returns a borrowed Pool view. The `create(bytes:u64, capacity:u32) -> own region :Pool` overload constructs its typed root with make, allocates the two arrays, initializes the free chain and returns ownership. The root is not published before initialization succeeds; partial construction retains one cleanup responsibility. The library has no host heap, per-object owner or new compiler intrinsic.
 
 The capacity index is the library's exhaustion sentinel; an exhausted acquire leaves storage unchanged. A slot belongs to this pool only until its next release. Returning a still-acquired slot exactly once, and discarding references to its previous logical item, are explicit caller preconditions. The example does not claim double-return or stale-logical-item detection; no membership/generation array is allocated merely to anticipate those requirements. Language bounds checks remain effective for actual array access.
 
-The pool library example (planned `e-wrks/cod-seed`) specifies typed-root allocation, exhaustion, reuse and returned payload-cell aliasing. Source algorithms (planned `e-wrks/cod-seed`) define replace/peek/locate against interfaces; the adapter (planned `e-wrks/cod-seed`) selects concrete storage methods and explicitly re-exports the adapted helpers. Acceptance requires demanded implementation checks, exact release on partial construction failure, rejected scope escape/cross-region edges and relocation without pointer repair. Independent image relocation does not establish resumption of CoD execution against a moved region.
+The pool exposes replace, peek and locate through its interfaces. Acceptance requires demanded implementation checks, exact release on partial construction failure, rejected scope escape/cross-region edges and relocation without pointer repair. Independent image relocation does not establish resumption of CoD execution against a moved region.
 
 ### Algorithms across existing regions
 
@@ -1068,7 +1071,7 @@ In particular, `region symbol @state:Packet` can remain a direct resource type u
 
 Functions operate on explicitly supplied regional data and may read or modify it without accessing dynamic context. Returned object references retain their region provenance; function return does not itself end a caller-owned region. H-197/H-198 supplies the mutable baseline, with the implementation boundary recorded below.
 
-H-478/D-28-ADT selects one nominal ADT across lexical and regional placement, including same-owner pointer-bearing graphs. Region-only non-bits coverage remains an implementation fallback until the lexical layout/initialization contract is delivered; it is not a separate semantic type. H-383/H-384 admits recursively finite bits ADTs to lexical or regional storage and refines H-193’s broader allocation boundary; [D-22](ConstructionAndAcquisition.md#confirmed-requirements) defines the confirmed predicate and pending integration. H-209 uses `data` for concrete representations and `type` for abstractions. The prototype implements regional product data with positional `alloc` construction and borrowed views/results. It rejects representation bodies on type declarations, regional type modifiers and ordinary by-value data constructors. Composite results may use caller-provided regional storage; the layout/index example allocates one reusable result slot. Primitive bits and scalar UoMs retain scalar representations. The current implementation does not supply aggregate bits globals, captures or lexical temporaries; this limitation is not a rejection of the confirmed bits-ADT category. Typed make initializes concrete product roots. Sum construction and implicit borrowed-field notation remain separate work.
+H-478/D-28-ADT selects one nominal ADT across lexical and regional placement, including same-owner pointer-bearing graphs. H-383/H-384 admits recursively finite bits ADTs to lexical or regional storage and refines H-193’s broader allocation boundary; [D-22](ConstructionAndAcquisition.md#confirmed-requirements) defines the confirmed predicate and pending integration. H-209 uses `data` for concrete representations and `type` for abstractions.
 
 ### Reference provenance and escape checking
 
@@ -1097,7 +1100,7 @@ region Packet { sequence:u64 }
 };
 ```
 
-H-264 establishes the in-place root initializer. D-22 defines the optional arguments to the allocator. H-307 supplies the owning region declaration shown here. D-17 E5 governs this construction; current implementation coverage remains in the source capability reference. Typed root access must preserve the same region provenance as the existing object-access operations. The receiving type `Packet` supplies the structural root schema; the result carries whole-region ownership, while unqualified `region :Packet` supplies borrowed access. The initializer is an in-place root initializer in the newly allocated region, not evaluation of a stack Packet followed by copying it. Named root selection transfers no ownership.
+H-264 establishes the in-place root initializer. D-22 defines the optional arguments to the allocator. H-307 supplies the owning region declaration shown here. D-17 E5 governs this construction. Typed root access must preserve the same region provenance as the existing object-access operations. The receiving type `Packet` supplies the structural root schema; the result carries whole-region ownership, while unqualified `region :Packet` supplies borrowed access. The initializer is an in-place root initializer in the newly allocated region, not evaluation of a stack Packet followed by copying it. Named root selection transfers no ownership.
 
 A private RAM region can omit the allocator arguments. Use `capacity_hint` for an estimate, `max_backing_size` for a total byte limit and `ptr_bits` for the pointer layout. The braces initialize the root's fields. A root may have a field named `capacity` or `ptr_bits`. Its initializer belongs in the braces. Allocator arguments may be runtime expressions. For private built-in regions, `capacity_hint` guides the whole-page virtual reservation and at backing commitment where the OS supports it. The actual aligned root allocation must fit. Ordinary allocation grows the [private-region backing](RegionalAndLexicalStorageRefactor.md#live-growth-of-private-regions) as needed. An explicitly selected hard limit bounds subsequent placement.
 
@@ -1320,9 +1323,13 @@ Independent scalar results can be lowered without preserving callee stack addres
 
 For non-bits objects, H-202 defines `const Packet` as read-only borrowed access. It does not copy/freeze the object or promise unchanged contents; a writable alias may change what later reads observe. This preserves the region lifetime dependency and narrows H-201's independent-value rule to bits. `own region :const RT` retains the existing single-owner consumption/result rules while restricting target access; no owner may be duplicated through a const view.
 
-Semantic borrowing also does not mandate a physical pointer or stack slot for every scalar. Once source aliasing and lifetime behavior are fixed, LLVM can keep unobservable storage in registers and eliminate loads/stores as usual. This is ordinary lowering, not permission to erase observable aliases or rescue an invalid escaping reference through WPO.
+Scalar borrowing preserves aliasing, evaluation and lifetime, even when
+physical storage is unobservable. An escaping reference still needs a
+surviving owner.
 
-Acceptance must distinguish caller-visible external borrows from default callee-local bits parameters and ordinary scalar value results, reject local-storage escapes and unsupported local aggregate construction until H-478 coverage is implemented, preserve borrowed caller-object returns, and keep compact regional bits fields/arrays relocation-safe. These are design acceptance obligations, not newly implemented or tested features. Existing K-311 native evidence covers the earlier explicit-reference mutable-function subset only.
+Compare a caller-visible external borrow with a default callee-local
+bits parameter. A caller can receive a view of its own surviving object.
+A view of the callee's local copy cannot escape.
 
 ### Const access and allocation-owner validity
 
@@ -1510,7 +1517,9 @@ Builtin indexed reads, writes and view selection follow [D-17-BOUNDS](ExceptionC
 
 A nonvoid indexed method declares a const view in the destination container's owner. The method supplies the logical destination view; the compiler checks its lifetime, owner and access without inventing a physical element for an arbitrary container. The ordinary `(<-)` safeguard continues to require its original destination. Function and procedure methods use the existing pure/current-dynamic-context rules. Operands are evaluated once, left-to-right, and selected input conversions finish before the next operand. Destination conversions cannot replace writable storage with a numeric temporary. A void write used as a chain's intermediate value fails ordinary type checking.
 
-indexed-transfer.cod (planned `e-wrks/cod-seed`) and region-declarations.cod (planned `e-wrks/cod-seed`) specify packed payloads, destination views, void writes, owner pairing and surviving local views. Their execution coverage is governed by the current source reference.
+For implementation evidence about packed payloads, indexing and surviving
+loans, see [owner-relative references](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#implementation-map)
+and [graph transfer](https://github.com/e-wrks/cod-seed/blob/main/design/GraphTransfer.md).
 
 ### Symbolic destinations in ordinary transfer expressions
 
