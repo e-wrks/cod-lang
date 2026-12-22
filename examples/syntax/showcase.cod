@@ -654,6 +654,11 @@ export func (const String in O).iter() -> RuneIter[O] ∀[const owner O] {
 view actual := argument.iter()
 view expected := Rune["--run"].iter()
 
+# Direct traversal and its explicit cursor equivalent
+for (letter in Rune["a界\u{1F680}"]) {
+    observe(letter)
+}
+
 view letters := Rune["a界\u{1F680}"].iter()
 while (letters.has_current()) {
     {{

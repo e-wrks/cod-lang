@@ -2,7 +2,9 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## After v0.7.2
+## Changes in v0.7.3
+
+**Direct iteration.** [`for (name in ["Jo", "Lin"])`](Iteration.md#direct-iteration-over-an-iterable) visits each name in order. The same loop accepts a source with a unique visible `Iterable[T]` contract. [Builtin arrays](libraries/Collections.md#array-iteration) supply independent bits values or readonly loans. Their conformance also applies to `zip` and generic calls. Recheck overloads that depend on `Iterable`. [Decision #134](https://github.com/e-wrks/cod-lang/issues/134)
 
 **Array size.** [`a.size`](libraries/Collections.md#array-size-and-index-type) now has the array's index type. A default-axis array yields `UInt32`. Recheck overloads and inferred bindings that previously received `UInt64`. A zero-based array's count must fit its axis, so a previously admitted full-axis image with 2³² elements on a `UInt32` axis requires migration. Collection `.len()` remains `UInt64`. [Typed range loops](Iteration.md#array-indices-in-a-range) · [Decision #132](https://github.com/e-wrks/cod-lang/issues/132)
 
@@ -75,7 +77,7 @@ Use the specification to look up a source form, public name, signature, result o
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, layout checksums, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, [knowhow reductions and fallback implementations](Calls.md#knowhow-relations), argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
 | [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer), deferred execution, return state and exception ownership. |
-| [Ranges, slices and synchronous iteration](Iteration.md) | Range and slice construction, generator declarations, loop receivers, feedback, nonlocal exits and cleanup. |
+| [Ranges, slices and synchronous iteration](Iteration.md) | Ranges, slices, direct iteration, generators, loop receivers, feedback, nonlocal exits and cleanup. |
 | [Native C calls and handles](NativeInterop.md) | Scalar result transport, owner-relative borrowed locations through callbacks, C strings, owned and borrowed native handles. |
 | [Actors, swarms and typed channels](Concurrency.md) | Launch and completion, TLS, same-swarm ownership, channel transfer and delivery observations. |
 
