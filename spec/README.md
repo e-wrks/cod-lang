@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.7.2
+
+**Module worlds.** A [declaration UUID](Modules.md#declaration-identities) identifies the same definition wherever it is used. Each use still follows the names and views available in its own module world. In the [parcel example](../design/ModuleWorlds.md#global-registration-anti-pattern), the adapter quotes 130 cents and the client quotes 100 for the same type. At [startup](Modules.md#entry-and-lifetime), a global’s name can be visible before its value is ready to read.
+
+**Action calls.** The [invocation rules](Calls.md#owners-bound-at-action-invocation) drop an obsolete open question. A niladic action using a borrowed view symbol still checks the effective installation on every call, including after shadowing and restoration.
+
+**Compatibility.** These clarifications require no source or data migration from v0.7.1. The [design index](../design/README.md#where-to-follow-a-compiler-decision) links language decisions to compiler guidance and implementation evidence.
+
 ## Changes in v0.7.1
 
 **Stable UUIDs.** The [defining key](Modules.md#stable-uuid-derivation) starts with the repository URL and stable branch. Moving a checkout, renaming an import or adding an overload preserves existing identities. Moving or renaming the original declaration changes its key. Recreating the old key reproduces its UUID. [Method errors](Modules.md#method-identities-in-error-reports) show the module-qualified use, original declaration and full UUID of the family or individual method.
