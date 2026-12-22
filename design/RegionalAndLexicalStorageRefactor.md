@@ -47,16 +47,13 @@ For the catalog acceptance, compile with `--ptr-bits 64`. A report module with `
 
 The owner of a binding slot and the owner of its referent are separate facts. Loading a graph reference field yields an offset in the containing graph. Borrowed inputs and temporary views retain the actual target owner and its supported layout. Their storage in an activation confers no permission to store an external edge in the graph.
 
-H-437 fixes sharing of actual-owner identity/address information; the private transport for owner evidence remains open. Resolved native addresses remain temporary implementation values. A raw address, a native address plus separately retained owner/type evidence, and an external regional handle are not automatically interchangeable ABIs. Static evidence may erase some runtime metadata without erasing the language obligations.
-
 ## Shared owner information from checked declarations
 
-H-437 requires the compiler to track every `in o` declaration and arrange shared runtime information about the actual owner's identity and address, sufficient for every admitted dereference without redundant per-pointer owner tracking/storage. This includes owner relations established by inference under H-417, formal/actual substitutions, inherited field owners, aliases, borrowed results and permitted captures; omission of surface `in` spelling cannot drop provenance. The rule applies to lexical and regional owners, with their respective addressing and lifetime contracts.
-
-References proved to share one actual owner reuse its identity and resolution
-information. Each retains its selected target, permissions and readiness.
-Same-owner fields reuse their containing owner association. Regional edges
-need no per-edge owner record. The choice of ABI remains open.
+H-437 requires the compiler to track the actual owner of every `in O`
+declaration, including relations inferred under H-417. References proved to
+share a lexical or regional owner share its identity and the information
+needed to locate its current backing. Each keeps its own selected target,
+layout, permissions and readiness.
 
 ```text
 proc add_into(dst:u64 in O, src:const u64 in O) ∀[owner O] {
@@ -65,23 +62,29 @@ proc add_into(dst:u64 in O, src:const u64 in O) ∀[owner O] {
 }
 ```
 
-All three bindings retain the same actual O. The runtime need not store O's identity and base separately beside each target locator. The callee must nevertheless interpret its local slots separately from the external-owner contents under H-436. A later permitted allocation in O must make all subsequent resolutions use current backing; grouping metadata is not permission to cache a stale base at entry.
+Here `dst`, `src` and `again` all refer into the caller’s O. The local slot
+for `again` belongs to the callee (H-436). A permitted allocation that
+moves O’s backing leaves the selected targets intact. The next access
+must reach the original target in the current backing. Consuming region
+replacement ends the old owner and cannot redirect its borrowed views.
 
-The following consequences are settled by the existing owner rules plus H-437:
+Two fields of one object inherit the same owner. By contrast, equal offsets
+in two recursive activations can refer to different objects. Neither the
+spelling `O` nor a reused base address proves owner equality. Conversely,
+two distinct formal owners can denote the same actual owner after substitution.
 
-- Group by proven actual-owner relationships, not textual owner names. Recursive invocations may instantiate the same formal name with distinct actual owners; a forwarded owner may instead be the very same instance across many calls.
-- Merge owner information only where the sharing is sound. Two formal owner roles may reuse one runtime context when supplied the same proved actual owner; distinct/unknown owners do not acquire static equality because their base addresses happen to match or memory was reused.
-- Preserve owner identity independently of current backing address. Lexical backing growth changes resolution state while retaining owner/target identity; consuming region replacement ends the old owner and cannot retarget its borrowed views.
-- Every dereference must have sufficient live owner/resolution, selected target, type/layout, access and initialization evidence, either retained at runtime or established statically. An owner context alone does not identify every object's concrete type or grant access.
-- Null remains associated with its fixed owner. Null testing does not read a target and does not permit an ambiguous owner or expired reference.
-- Passing, returning or storing an admitted view adapts its payload and shares/retains the corresponding owner information. Prepared references, aliases, deferred work and complete callable values must preserve the relevant relationship without adding capture permission or extending owner lifetime.
+Aliases, borrowed results, prepared references, permitted captures and
+deferred work preserve those relationships. Every dereference still needs a
+live owner, the selected target’s type and layout, sufficient access and
+the required initialization. Null retains its fixed owner. Testing for null
+reads no target and cannot make an expired reference usable.
 
-An `in O` relation tracks provenance and lifetime. H-438 separately makes allocation permission explicit in the owner qualifier described below. Sharing identity/resolution information does not merge differently qualified access paths, grant ownership or retain O after scope exit. H-439 separately provides language reference identity; native raw-address exposure and persistent layouts retain their own contracts.
-
-Compare two references to different fields of one owner with two equal
-offsets in distinct recursive activations. Only the first pair can share
-on the strength of the owner relation. See the [representation decision](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#what-can-be-shared)
-and [how to inspect actual sharing](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#reviewing-a-change).
+Sharing an owner grants no extra access, capture permission or lifetime.
+H-438 governs allocation authority and H-439 governs reference identity.
+The [compiler design](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#what-can-be-shared)
+explains how to avoid redundant owner information per pointer and
+[how to check sharing](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md#reviewing-a-change).
+The choice of ABI remains open.
 
 ## Owner-qualified construction
 
@@ -325,7 +328,7 @@ See [capacity and alignment](https://github.com/e-wrks/cod-seed/blob/main/design
 and [host facilities and observations](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md#host-alternatives-and-discriminating-observations)
 for the implementation choices.
 
-Bits transfer still reads and writes typed payloads after resolving each side. A graph-transfer library still constructs destination targets and maps topology according to its contract. Encode a mapped destination target relative to the destination backing base, using that graph’s pointer width. Copying an offset between owners does not establish that mapping. A single nominal ADT remains the UX candidate, with distinct native layout/access evidence.
+Bits transfer still reads and writes typed payloads after resolving each side. A graph-transfer library still constructs destination targets and maps topology according to its contract. Encode a mapped destination target relative to the destination backing base, using that graph’s pointer width. Copying an offset between owners does not establish that mapping. H-478 preserves [one nominal ADT](#consequences-of-one-nominal-adt) across eligible placements. Each access still depends on the actual layout.
 
 ### Reusing spans after lexical cleanup
 
