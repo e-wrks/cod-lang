@@ -429,6 +429,12 @@ index must distinguish a bin from another kind of row, declare `type BinRow =: U
 and use `array BinLedger[T][BinRow]:T`. The same read now takes `stock[1:BinRow]`.
 `stock[1]` and an index branded for a different domain both reject. [Numeric brands](../design/ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
 
+Use the [array’s own size](../spec/libraries/Collections.md#array-size-and-index-type) as the exclusive stop.
+For the original ledger, `for (i in 0 .. stock.size)` supplies a `UInt64` index.
+For the branded ledger, write `for (i in 0:BinRow .. stock.size)`. Both let you read
+`stock[i]` directly. A literal such as `["Jo", "Lin"]` uses the default `UInt32` axis,
+so [the same loop with a bare zero](../spec/Iteration.md#array-indices-in-a-range) gives a `UInt32` index.
+
 A warehouse grid that distinguishes aisles and shelves can give a library type an indexed read
 taking two typed arguments. `grid[aisle, shelf]` calls that operation once. `grid[aisle][shelf]`
 first selects a result from the grid and then indexes that result. Distinct axis types can catch
