@@ -315,6 +315,22 @@ Each step starts below 2⁵⁶, so multiplying by 131 and adding at most 256 fit
 
 Pass the live stock dictionary to a module with a different equality interpretation. The receiver still finds the first entry for `"a1"` after the second step. Selecting its local equality on each call could turn an update into another insertion. Keep the [selected key operations](../spec/libraries/Collections.md#selecting-key-operations) through the handoff. Test a renamed re-export, an independently owned probe after the scanner closes and a lookup after the dictionary backing moves. Failed key preparation or index growth must preserve the two entries and their positions. The corresponding hash set keeps the first spelling and returns false for the second addition of that bin.
 
+## One cursor for a direct loop
+
+In [CommitNotice.register](https://github.com/e-wrks/cod-effects/blob/61565fe63ad3257947abc0a9c816c441b680ffa6/papers/examples/CommitNotice.cod#L52-L71), the factory needs a name. It has no use for the index. The [direct loop](../spec/Iteration.md#direct-iteration-over-an-iterable) makes the registration order visible.
+
+```cod
+for (name in ["Jo", "Lin"]) {
+    on_commit(tx, make_callback(log, name))
+}
+```
+
+The array supplies two readonly String loans. The factory constructs each retained name in G and gives each notice a separate selection before commit. With two copies of `"Jo"` there are still two registrations. With `String[]` there are none. The [shared selection](https://github.com/e-wrks/cod-effects/blob/61565fe63ad3257947abc0a9c816c441b680ffa6/papers/examples/CommitNotice.cod#L73-L82) deliberately makes both callbacks consult the same slot at commit. A different loop spelling cannot give that slot two independent histories.
+
+[CoD v0.7.2](https://github.com/e-wrks/cod-lang/blob/v0.7.2/spec/libraries/Collections.md#iterables-and-zipped-traversal) already used a lexical cursor for Rune arrays and a synchronous handoff for `zip`. [Decision #134](https://github.com/e-wrks/cod-lang/issues/134) generalizes the [array cursor](../spec/libraries/Collections.md#array-iteration) and lets a loop use one iterable directly. A literal-only expansion would leave a bound array behind. A separate array-only loop would duplicate traversal rules and leave independently authored iterables out. One input needs neither a new public generator nor an additional `zip` overload.
+
+**CoD² proof candidate.** Compare a direct loop with reading successive slots of the once-selected array. Given two writable bits cells holding 17 and 29, change the first to 42 and the second to 59 during the first visit. The first received value stays 17 and the next is 59. This distinguishes a writable alias from a value and detects an eager snapshot of the whole array. Rebinding the original array variable or moving the backing preserves the selected input. With an independently authored cursor that records advances, `break` on the first item must leave the advance count at zero. A bare `continue` must advance once.
+
 <a id="builtin-containers-and-related-forms"></a>
 
 ## Language-defined forms used by collections

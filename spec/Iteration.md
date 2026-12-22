@@ -16,6 +16,24 @@ For `names:const array[String]`, [`names.size`](libraries/Collections.md#array-s
 
 For an axis with [numeric brand](Storage.md#numeric-brands) `SheetRow`, write `0:SheetRow .. rows.size`. A bare numeral cannot acquire a brand. A different brand with the same backing type cannot supply a coordinate. The range rule preserves unit requirements and grants no implicit narrowing of an already typed value.
 
+## Direct iteration over an iterable
+
+```cod
+for (name in ["Jo", "Lin"]) {
+    on_commit(tx, make_callback(log, name))
+}
+```
+
+In `for (item in source) { body }`, a value source can supply a visible nominal [`Iterable[T]`](libraries/Collections.md#iterables-and-zipped-traversal) contract. Determine the source type and a unique applicable conformance before checking the body. Use the selected type view and its [named OO member](Storage.md#named-library-capabilities) `.iter()`. A same-spelled member alone or a free fallback cannot establish conformance. Reject a missing or ambiguous contract. The item name and body cannot resolve a tie. Existing [range and slice traversal](#range-and-slice-values) and [explicit generator headers](#generator-and-loop-body) keep their own rules.
+
+1. Evaluate `source` once and call `.iter()` once on the result. Keep that fresh lexical cursor for the traversal. Rebinding the variable that supplied the source leaves the cursor on the original input.
+2. Call `.has_current()`. A false result completes the traversal. Otherwise call `.current()` once and introduce a fresh control binding `item` for this body invocation. Receive the declared value or loan, preserving its mode, access, actual owner, nullability and validity interval. The binding is unavailable outside the body.
+3. On normal completion or bare `continue`, call `.advance()` once and repeat from the availability test. Feedback is void. Reject `continue expression`. A `break`, outward `return` or escaping failure skips the advance and all further cursor calls. Run the required cleanup on every exit.
+
+Apply [ordinary loop scope](#loop-body-scope) and [synchronous completion](#completion-and-feedback). Check the source and all selected cursor operations in the caller's effect context, even for an empty source. A failed reception enters no body. A procedure-only cursor cannot be traversed from a function.
+
+The example receives two readonly String loans in order under the [builtin array contract](libraries/Collections.md#array-iteration). The factory prepares each selected recipient for its own destination. Receiving an item grants no additional authority to retain it.
+
 ## Generator and loop body
 
 Declare a generator with `func` or `proc`, its ordinary parameters, then `yields Y` or `yields Y -> F`. Y supplies the handoff and F the feedback to that yield. Omitted F is void. Parenthesize a callable type used as the entire Y or F. Labeled components keep their names and modes. The generator itself completes with void. The declaration introduces an implicit first synchronous here parameter named `yield`. A `for` header and a compatible trailing here body invoke the same selected traversal. Establish the protocol from the declaration and independent input evidence before checking the body. A body or feedback expression cannot resolve an overload tie.

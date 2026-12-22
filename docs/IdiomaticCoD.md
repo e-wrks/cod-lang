@@ -2183,6 +2183,38 @@ The reporting helper must not retain a borrow after the catch releases its holde
 
 ## Traverse and compose through declared protocols
 
+### Traverse one input directly
+
+When you need each name in order, put the array in the loop header. In the
+[notice example](../design/CollectionsAndBuiltinContainers.md#one-cursor-for-a-direct-loop)
+the factory prepares the text it will keep in the transaction's owner.
+
+```cod
+const ref names = ["Jo", "Lin"]
+for (name in names) {
+    on_commit(tx, make_callback(log, name))
+}
+```
+
+Use the [index loop](#choose-an-array-by-its-index-domain) when you need the position
+or want to write a cell. Direct array traversal gives you independent bits values or
+readonly loans. For a generic consumer, state the capability you use. This function
+can count Runes in a static Rune array, text with the String view selected, or an
+independently authored input with functional cursor operations.
+
+```cod
+using "containers/interfaces" Iterable
+
+func rune_count(input:const T in O) -> UInt64 ∀[T <: Iterable[Rune], const owner O] {
+    val count <- 0:UInt64
+    for (rune in input) { count <-:+ 1:UInt64 }
+    return count
+}
+```
+
+Both `Rune["a界"]` and `"a界"` supply two Runes. The [direct loop](../spec/Iteration.md#direct-iteration-over-an-iterable)
+does not require a length or an indexed read.
+
 ### Use the iterator protocol to compare two inputs
 
 The [flag matcher](#match-a-flag-against-a-static-spelling) compares a text argument with a static array one Rune at a time. The two cursors can use different units for their positions. For example, after traversing `"a界"` and `Rune["a界"]`, the text cursor has advanced four bytes and the array cursor has advanced two elements. Both have supplied exactly two Runes.

@@ -713,7 +713,7 @@ A **container interface** defines behavior. A **collection implementation** supp
 
 #### Iterator
 
-An **iterator** is a cursor recording a traversal position. `Iterable[T]` requires `.iter()` to produce a fresh cursor with `.has_current()`, `.current()` and `.advance()`. The free generator `zip` offers complete groups from two through five inputs until one is exhausted.
+An **iterator** is a cursor recording a traversal position. `Iterable[T]` requires `.iter()` to produce a fresh cursor with `.has_current()`, `.current()` and `.advance()`. A [direct loop](../spec/Iteration.md#direct-iteration-over-an-iterable) obtains one cursor and receives each current value or loan in turn. The free generator `zip` offers complete groups from two through five inputs until one is exhausted.
 
 [Traversal contracts](../spec/libraries/Collections.md#iterables-and-zipped-traversal) · [Iterator example](IdiomaticCoD.md#use-the-iterator-protocol-to-compare-two-inputs)
 
