@@ -45,6 +45,20 @@ export cap Logging { export proc @log(message:String) }
 
 The importer can report progress with `behave Logging::@log("read 3 rows")`. The [cap](../spec/Calls.md#cap-declarations-and-parameters) names the requirement. The application installs a handler, for example one writing to stderr. A nested test can install a collector instead. Check restoration on normal and exceptional exit. Importing the cap supplies no handler. An entry with an unsupplied requirement must fail [incoming binding checks](../spec/Calls.md#incoming-bindings-and-checked-departures).
 
+### Compiler diagnostics through Logging
+
+Route diagnostic output from both production commands, `cod` and `cfe`, through the bundled `Logging::@log`. Use the same reporting step for the [interactive compiler](ProductionCompilerRoadmap.md#interactive-cod). Keep the compiler’s structured findings and its decision to accept or reject the program independent of delivery.
+
+**Collect before reporting.** The [two missing initializers](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) in `answer` produce two located errors. Retain the later `return 42` for tools. Logging at each failed parser alternative would also print errors from [abandoned choices](../spec/libraries/Parser.md#backtracking-at-choice). Let recovery select the findings first. When work runs in parallel, return findings to the driver and preserve the compiler’s reporting order regardless of worker completion order.
+
+**Render once per finding.** The driver renders the severity, message, available locations and related notes together, then calls `behave Logging::@log(message)` once for the whole report, even if it spans several lines. This covers warnings, errors and compiler-reported backend failures. Filter optional progress before calling `@log` so the handler never has to recognize an error by parsing text. In the [parcel example](ModuleWorlds.md#identifying-a-method-in-an-error), one report connects the instantiation site to `fees.cod::Weight::weigh`, `shipping.cod::ByVolume::weigh` and the [full family UUID](../spec/Modules.md#method-identities-in-error-reports). Tools can read these fields directly from the findings. The logging library needs no compiler types.
+
+**Install at the command boundary.** The default handler writes directly to borrowed stderr. A caller can instead install a scoped collector. The [`behave` call](../spec/Calls.md#procedure-call-forms) selects the active handler. Keep its destination independent of temporary `@sout` bindings used while formatting. Consume the message synchronously or copy it before retaining it. Restore the previous binding on every exit, including before `cod` starts the compiled program. The program supplies its own effects.
+
+**Proposed failure policy.** The example `@log` has no checked exception allowance. Let the command’s handler catch a checked write failure and record it locally. Check that status and any final flush before launching the program or publishing an executable. On failure, mark reporting incomplete and fail the command without logging recursively or replaying a possibly written prefix. Preserve the original findings. Review this policy with the first production driver.
+
+With a working stderr or collector, expect exactly two error reports for `answer` in source order, empty stdout and a failed compilation. On that input `cod` must skip execution and `cfe` must leave any existing executable intact. With a failed second write, both findings remain available even if only the first report reached the user.
+
 ## First production review
 
 Run the importer through `cod` and a saved `cfe` executable. Compare the JSON, the separately captured log and the binary export. Reopen the export and check the count of three and B's value of 21. Repeat with failed completion and an abandoned builder. Record the results in `e-wrks/cod`.

@@ -61,7 +61,7 @@ behave @print(rate());
 | `cod` | Compile for the host and run immediately, like the booter’s `--run`. Print 42 once. Leave the user's installed executable untouched. |
 | `cfe` | Build and save the executable without starting it. There is no `--run` mode. Launching the saved program later prints 42 once. |
 
-Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
+Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. Both commands route [diagnostic output through the bundled `Logging` cap](ProductionFileIO.md#compiler-diagnostics-through-logging) after selecting the findings to report. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
 
 The [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe)
 for `cfe` are experimental availability in the first release and formal
