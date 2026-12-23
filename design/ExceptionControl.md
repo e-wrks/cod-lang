@@ -1,6 +1,6 @@
 # CoD exception control and regional cleanup
 
-Design revision 169 · 2026-12-14 · Exception, lifecycle, scope, defer and return contracts, including explicit tail transfer in the working specification.
+Design revision 170 · [Loop installation scope](../spec/Iteration.md#loop-body-scope) · [Decision #147](https://github.com/e-wrks/cod-lang/issues/147)
 
 
 ## Built-in failure names and assertion responsibility
@@ -764,7 +764,7 @@ Caller argument and caller-default failures precede entry; definition-default/bo
 
 ## Deferred work and explicit scopes
 
-H-319 distinguishes expression grouping from scope creation. `{ ... }` groups expressions without starting a lexical or dynamic-effect scope. makes `{{ ... }}` equivalent to defining an ordinary niladic callable and immediately invoking it: it owns its local storage lifetimes, restores its effects on exit and runs its deferred work. Calls and module top levels remain inherent full scopes. The [loop scoping rules](#loop-scoping-rules) specify loop-control bindings, iteration effect/resource restoration and enclosing-scope defer registration.
+H-319 distinguishes expression grouping from scope creation. A group `{ ... }` introduces no lexical or dynamic-effect scope. An explicit `{{ ... }}` immediately invokes its own niladic callable. It owns its local storage, restores its effects on exit and runs its deferred work. Calls and module top levels remain inherent full scopes. The [loop scoping rules](#loop-scoping-rules) specify loop-control bindings, the restriction on installing effects and enclosing-scope defer registration.
 
 For resource-management idioms, `defer` is the explicit counterpart to C++ destructor-based scope cleanup. The cleanup obligation belongs to a registered action in a CoD scope; it is not an implicitly selected method on every object's type. Acquisition can supply the action with `defer init(...)()`. This analogy does not add independent destruction lifetimes to regional objects, replace intrinsic whole-region release, or make copied handles/callables acquire independent release authority.
 
@@ -1190,8 +1190,8 @@ Deferred calls retain the selected callable view and prepared operands; a family
 
 ### Immediate implementation and acceptance
 
-Distinguish ordinary grouping, a full scope and an iteration effect
-boundary. When `init(res_var)` returns a cleanup callable, a later
+Distinguish an ordinary loop body from a full scope inside it.
+When `init(res_var)` returns a cleanup callable, a later
 replacement must leave that prepared call intact. A block that reads
 the variable at exit sees the later binding. Check both when an earlier
 return or failure is pending. H-370 still governs owning arguments.
@@ -1201,7 +1201,7 @@ A [trailing callback](SymbolicDynamicScope.md#trailing-callback-arguments) suppl
 
 ## Loop scoping rules
 
-H-365 defines loops directly, without introducing a general-purpose scope abstraction. Ordinary grouping, explicit `{{ ... }}` scopes and inherent callable/module scopes retain their contracts. A loop combines loop-control bindings, per-iteration effects/resource lifetime and deferred work registered to a full scope; these responsibilities have distinct boundaries.
+The [v0.8.1 correction](https://github.com/e-wrks/cod-lang/issues/147) supersedes the implicit iteration lifetime in [H-365](https://github.com/e-wrks/cod-lang/blob/v0.8.0/design/ExceptionControl.md#iteration-effects-and-resources). Keep the loop controls, installation scope and deferred registration rules explicit in the [loop contract](../spec/Iteration.md#loop-body-scope).
 
 ### Bindings and declarations
 
@@ -1209,13 +1209,15 @@ Loop-header index/accumulator bindings belong to the loop construct and follow i
 
 ### Iteration effects and resources
 
-Every iteration restores its entry effect bindings on every exit, including throw and return. A temporary binding cannot leak into the next iteration. Restoration changes bindings, not mutations already made to regional data. A fresh region installed through an effect, such as `effect @arena <- region(bytes)`, belongs to that iteration's resource lifetime: release it at iteration exit and restore the prior binding. Captured and hidden pre-existing owners remain alive; shadowing never frees the enclosing owner.
+In the [units example](../docs/IdiomaticCoD.md#limit-a-temporary-effect-to-the-work-that-needs-it), the report inside `{{ ... }}` reads 78. The next visit and the report after the loop read 73. Removing the inner scope must now produce a diagnostic at the installation, even if the range is empty.
 
-Existing access, transfer and provenance checks apply. An outer deferred action cannot borrow an iteration-owned region or a value dependent on it. Saving a view does not extend lifetime, and a dynamic binding does not permit ownership extraction. No allocator, regional representation or zero-cost-relocation rule changes.
+Under the former rule an iteration restored the preceding binding on exit, even though a plain group with the same braces left it in place. Allowing an installation to persist in the surrounding invocation instead could change the next visit and keep newly acquired resources alive across the loop. Requiring an explicit full scope makes the lifetime visible. Enclose only the temporary work so the caller keeps its loop controls and deferred registrations.
+
+The installing invocation restores the preceding binding on every exit. Release any fresh region it owns exactly once. Preserve hidden owners and writes through live references. An outer deferred action cannot retain a borrow of the temporary region beyond its lifetime. A called procedure follows its own scope and effect permissions.
 
 ### Deferred work and accumulation
 
-Direct `defer` in an ordinary loop body is allowed. The iteration's effect restoration boundary does not own user deferred actions. Each successful dynamic registration goes to the nearest enclosing full scope (`{{ ... }}` or an inherent callable/module scope), skipping loops and ordinary grouping. Every registration remains distinct, and the owning scope runs all actions in global reverse registration order, including registrations before and after the loop. Accumulation is intentional for dynamic resource management; an implementation must not conceal its cost by cleaning up early.
+Direct `defer` in an ordinary loop body is allowed. Each successful dynamic registration goes to the nearest enclosing full scope (`{{ ... }}` or an inherent callable/module scope), skipping loops and ordinary grouping. Every registration remains distinct, and the owning scope runs all actions in global reverse registration order, including registrations before and after the loop. Accumulation is intentional for dynamic resource management. An implementation must not conceal its cost by cleaning up early.
 
 ```text
 {{
@@ -1227,19 +1229,21 @@ Direct `defer` in an ordinary loop body is allowed. The iteration's effect resto
 for (i in 0 .. count) { {{ defer consume(i); }} } # one cleanup per iteration
 ```
 
-Putting `{{ ... }}` around the whole loop forms a cleanup batch. Putting it inside the body creates per-iteration cleanup. Callee evaluation and argument preparation remain eager under H-356; partial preparation registers no action and preserves prior registrations and acquired cleanup obligations. D-17's pending return/error, deferred catches and finally rules apply. Outer deferred calls run after iteration effects have restored; direct procedure invocation sees its current bindings, without an implicit TLS snapshot.
+Putting `{{ ... }}` around the whole loop forms a cleanup batch. Putting it inside the body creates per-iteration cleanup. Callee evaluation and argument preparation remain eager under H-356. Partial preparation registers no action and preserves prior registrations and acquired cleanup obligations. D-17's pending return/error, deferred catches and finally rules apply. An outer deferred call runs with the bindings active when its owning scope drains. Direct procedure invocation takes no implicit TLS snapshot.
 
 ### Loop-control snapshots and borrowing
 
-A delayed defer block cannot retain a loop index past its lifetime. A library fold step parameter follows its own invocation lifetime. `defer consume(i)` saves the current bits argument through ordinary call preparation; `defer { consume(i); }` is invalid. There is no implicit final-value capture, lexical boxing or lifetime extension. A borrowed argument saves the selected reference rather than a deep copy, so its owner must outlive eventual invocation. Call syntax does not make borrowing loop-control storage or iteration-owned resources valid for an outer deferred action.
+A delayed defer block cannot retain a loop index past its lifetime. A library fold step parameter follows its own invocation lifetime. `defer consume(i)` saves the current bits argument through ordinary call preparation. `defer { consume(i); }` is invalid. There is no implicit final-value capture, lexical boxing or lifetime extension. A borrowed argument saves the selected reference rather than a deep copy, so its owner must outlive eventual invocation. Call syntax does not make borrowing loop-control storage or resources owned by a completed inner invocation valid for an outer deferred action.
 
 ### Zero-iteration else
 
-Range `for ... else` executes its else branch only when the body executes zero times, not on exhaustion. The else branch follows the same rules: direct variable declarations are forbidden; its effects restore and fresh effect regions release at branch exit; direct defer registers to the enclosing full scope. A nested explicit `{{ ... }}` permits local declarations and local deferred work. The loop index is unavailable in else. Bound evaluation and initialization joins follow the range loop contract. A library fold supplies its own seed on empty input.
+A range loop runs its `else` only on zero body executions. The index is unavailable there. The same restrictions on direct declarations and installations apply. Ordinary deferred work registers with the enclosing full scope. An inner `{{ ... }}` can own locals, installations and deferred work. Bound evaluation and initialization joins follow the range loop contract.
 
 ### Acceptance
 
-Composed programs must establish outer/iteration effect values, normal/throw/return restoration, exact releases with captured/hidden owner retention, eager snapshots and global LIFO over dynamic registrations. Validate whole-loop and per-iteration cleanup batches; reject declarations through ordinary body/else groups, delayed loop-control captures and outer deferred borrows of iteration resources; accept nested explicit and callable scopes. Cover zero iterations and bound evaluation. Measure live registrations, peak storage and execution/IR costs as registration count grows. These checks must compose with return/error replacement and remaining cleanup. D-16 syntax/comments, numeric promotion, bits layout, transfer and formatting remain unchanged; fraction implementation stays deferred.
+For CoD², compare a forbidden installation nested in an ordinary conditional with the same installation in an explicit full scope. Check both body and empty alternative even when one cannot run. A valid conditional read retains its ordinary incoming requirements. On normal exit, local return and failure, check restoration, release and visibility of writes through the outer reference. A skipped acquisition has nothing to release.
+
+Keep eager snapshots and global reverse order across registrations. Reject delayed access to a departed loop control or inner owner. Distinguish a full scope around the loop from one inside it. Measure live registrations, peak storage and execution and IR costs as registrations accumulate. Preserve completion replacement and remaining cleanup.
 
 ## Expression-oriented control
 

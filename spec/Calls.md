@@ -451,6 +451,8 @@ Prefix a single-name declaration with `export` to publish it. Both `export proc 
 
 ### Installing a declared symbol
 
+An ordinary loop body and its zero-iteration alternative reject direct installations, including in nested groups and branches. Use an inner full scope for a temporary installation. [Loop body scope](Iteration.md#loop-body-scope)
+
 For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
 
 For a procedure family, a local body installs a compatible local method. `effect proc @p` installs the selected family with its required captured bindings. The pre-2.0 requirement is the union over the whole visible family after definite local supplies. A dynamically reached handler must be available and compatible at the use. For a variable, the declared mode determines whether installation saves a payload, a resource, a reference or a borrow of lexical slots. Bare assignment cannot install a symbolic binding. The object-content transfer overload remains a design proposal.

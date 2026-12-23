@@ -2093,12 +2093,41 @@ search.
 
 A direct defer in an ordinary loop body registers with the nearest enclosing full scope. It can
 accumulate work across iterations. Put the registration inside an explicit full scope when cleanup
-must finish for that iteration. Effect restoration at a handoff remains part of the loop contract;
-it does not give direct defers an implicit per-iteration queue.
+must finish for that iteration.
 
 [Full scopes inside a loop body](../design/RangedForAndGenerators.md#full-scopes-inside-a-loop-body)
 and [loop scoping](../design/ExceptionControl.md#loop-scoping-rules). The example sends bits out of
 the inner scope. A reference to its local storage could not survive that exit.
+
+### Limit a temporary effect to the work that needs it
+
+Each visit prints the current units, then reports once with a temporary setting.
+The last report must use the original setting.
+
+```cod
+default UInt64
+using symbol "std:io" @print
+val symbol @units:UInt64;
+
+proc demo() -> void {
+    effect @units <- 73:UInt64
+    for (i in 0 .. 2) {
+        behave @print(@units);
+        {{
+            effect @units <- 78:UInt64
+            behave @print(@units)
+        }}
+    }
+    behave @print(@units)
+}
+demo();
+```
+
+The output is **73 78 73 78 73**. The semicolon separates the first print
+from the block that follows. Without it the braces attach to the call.
+The inner invocation restores `@units` when it exits. A [direct installation](../spec/Iteration.md#loop-body-scope)
+in the loop body is invalid. Keep a `continue`, `break` or outward `return`
+in the ordinary loop body when it must retain its original destination.
 
 ### Register cleanup at the time you mean
 
