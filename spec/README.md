@@ -2,9 +2,11 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## Since v0.8.1
+## Changes in v0.8.2
 
-**Callback scope.** [Every single-brace `here` body](Calls.md#effect-installations-in-here-callbacks) rejects direct effect installations. This extends the loop rule to non-traversal calls and bodies installed on here symbols. Keep the installation and the work that uses it in an inner full scope or a called procedure. [Invoice example](../docs/IdiomaticCoD.md#install-a-temporary-binding-inside-a-callback)
+**Callback scope correction.** [Every single-brace `here` body](Calls.md#effect-installations-in-here-callbacks) rejects direct effect installations. This extends the loop rule to non-traversal calls and bodies installed on here symbols. [Decision #147](https://github.com/e-wrks/cod-lang/issues/147#issuecomment-7998647050) · [PR #149](https://github.com/e-wrks/cod-lang/pull/149)
+
+**Compatibility.** Move the installation and the work that needs it into an inner `{{ ... }}` or a called procedure. Keep any outward return and deferred work intended for the supplier outside that invocation. The [invoice example](../docs/IdiomaticCoD.md#install-a-temporary-binding-inside-a-callback) shows how to preserve the bill and the order of cleanup.
 
 ## Changes in v0.8.1
 
