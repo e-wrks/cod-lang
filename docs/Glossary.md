@@ -599,6 +599,8 @@ A **full scope** has its own [lexical owner](#in-here), return destination and c
 | `() => { return x }` | The enclosing callable that supplied the body. |
 | `() => {{ return x }}` | This invocation of the supplied body. |
 
+A [single-brace `here` body](../spec/Calls.md#effect-installations-in-here-callbacks) cannot directly install an effect binding. An inner full scope can install and restore its own bindings under the ordinary permissions.
+
 [Full scopes](../spec/ResultsAndCleanup.md#establishing-a-callable-result) · [Single-brace bodies](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) · [Compare the results](IdiomaticCoD.md#preserve-the-intended-control-destination)
 
 #### Offer, receiving header and feedback

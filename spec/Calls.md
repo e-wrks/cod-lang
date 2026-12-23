@@ -411,12 +411,22 @@ Synchronous direct access designates the live lexical slots of the particular su
 
 | Source form | Lexical access and control obligations |
 | --- | --- |
-| Block literal | Standalone `{{ ... }}` invokes immediately. At a here parameter, `{{ ... }}` has its own return and cleanup. A trailing `{ ... }` has supplier-directed return and exception propagation, `continue` for invocation feedback and `break` for the originating call. |
+| Block literal | Standalone `{{ ... }}` invokes immediately. At a here parameter, `{{ ... }}` has its own return and cleanup. An inline or trailing `{ ... }` has supplier-directed return and exception propagation, `continue` for invocation feedback and `break` for the originating call. |
 | Here-parameter call, including a `for` body | The supplied body uses its particular defining activation. A receiver may invoke it repeatedly or forward it synchronously to a compatible here formal. The `for` header receives each handoff under its declared modes. In the equivalent single-brace here call, `continue` sends feedback, `break` ends the original call and `return` targets the lexical supplier. [Generator elaboration](Iteration.md#generator-and-loop-body) |
 | `effect @s = (args) => { … }`, here symbol | The supplied body retains the live lexical activation and its return and failure destinations through synchronous dynamic invocation. [Here symbols](#bottom-returning-here-symbols) |
 | `effect @sym(...) { ... }` body | A reached installation may invoke a method that needs lexical slots only while its particular defining activation is available. Module-world family registration alone supplies no live frame. Scoped replay and restoration must prove those slots live. |
 | Module top level | Each incorporated module, including the selected `__main__`, executes its top-level code with direct access to its own initialized lexical slots. Its prefix and `postpon` fragments share that module activation. A callable declared there keeps its own access rules. [Module scope and example](Modules.md#entry-and-lifetime) |
 | Functor used as a here callable | A data receiver with a compatible `()` overload can supply a synchronous here argument. Invocation uses the receiver under its actual owner and access permissions. The bounded callable may be forwarded to another compatible here formal while the receiver remains live. The receiver itself keeps its ordinary data type and storage eligibility. |
+
+### Effect installations in here callbacks
+
+Statically reject a direct [symbol installation](#installing-a-declared-symbol) in **every single-brace `here` body**. This covers inline and trailing arguments, including non-traversal calls, and the body supplied to a [here symbol](#bottom-returning-here-symbols). Check the installation of the symbol itself in its surrounding context. Forwarding, the receiver’s result type, the callback’s result type and the number of invocations do not change the rule.
+
+An installation is direct if no new full scope intervenes between the body and the installation. Check every installation form through ordinary groups and control flow, including unreachable branches. A single-brace callback adds no effect scope or restoration step. A plain group outside a callback inherits the rules of its own context.
+
+For a temporary binding, put the installation and its dependent work in an inner `{{ ... }}` or call a procedure that installs it. A double-brace callback also has its own full scope. Each such invocation follows its ordinary permissions, restores its bindings and releases its temporary resources on every exit.
+
+The body sees the bindings active when it runs. [`perform` and `behave`](#procedure-call-forms) retain their ordinary rules. Writes through existing references persist. A direct [`defer`](ResultsAndCleanup.md#deferred-registration-and-execution) registers with the supplier’s nearest enclosing full scope. [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer) installs no binding and retains its control rules.
 
 ## Symbol declarations and installations
 
@@ -451,7 +461,7 @@ Prefix a single-name declaration with `export` to publish it. Both `export proc 
 
 ### Installing a declared symbol
 
-An ordinary loop body and its zero-iteration alternative reject direct installations, including in nested groups and branches. Use an inner full scope for a temporary installation. [Loop body scope](Iteration.md#loop-body-scope)
+Direct installations are prohibited in [single-brace here callbacks](#effect-installations-in-here-callbacks) and in [ordinary loop bodies and their zero-iteration alternatives](Iteration.md#loop-body-scope). This includes installing a procedure handler or a here symbol. An installed procedure method runs in its own callable scope.
 
 For the invocation behavior of `@p`, `perform` and `behave`, see the [procedure call forms](#procedure-call-forms). An explicit local method installation and a shared-header installation both last until scope exit. The latter installs the methods under the header as one family.
 
@@ -483,7 +493,7 @@ A procedure can install a synchronous exit for use by its callees. `behave` sele
 | Source form | Contract |
 | --- | --- |
 | `here symbol @s(x:T) -> ⊥` or `symbol @s:here (x:T) -> ⊥` | Declare the same synchronous callback contract at a definition site. Either spelling admits an empty parameter list. Preserve the written labels, order, types, modes, access and owner relationships. The type-oriented form also admits the positional signature `symbol @s:here (T1, T2) -> ⊥`. An attached `export` publishes the identity for selection with `symbol from`. |
-| `effect @s = (x, y) => { … }` | Check the inline literal against the declared formals. On reaching the installation, make the body available until scope exit. Installation yields void. The body runs only on invocation. |
+| `effect @s = (x, y) => { … }` | Check the inline literal against the declared formals and the [single-brace installation restriction](#effect-installations-in-here-callbacks). On reaching the installation, make the body available until scope exit. Installation yields void. The body runs only on invocation. |
 | `behave @s(a, b)` | In a procedural context, invoke the effective installation once with the ordinary argument preparation and current dynamic bindings. An argument departure skips the body. Every reachable use requires an active installation, including through a helper. The call has no normal successor. |
 
 **Return destinations.** In a single-brace literal, `return e` belongs to the particular enclosing callable activation that supplied it. Check the operand and its lifetime against that callable's result, and enforce its successful-exit obligations, including promised initialization. A bare return can complete a void supplier. In a double-braced literal the return belongs to the callback itself. Check every installation against `⊥` after its applicable cleanup. Reachable fallthrough, local return or feedback delivering normally to the invoker rejects. An independently permitted throw, a bottom call or divergence can satisfy bottom. The symbol type by itself does not specify a particular return destination. A callback-level `break` in an installed literal has no originating receiving call and rejects. Loops inside the literal retain their own control targets.
