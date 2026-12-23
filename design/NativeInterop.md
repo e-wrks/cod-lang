@@ -114,6 +114,8 @@ Use `defer init(res_var)()` for cleanup written in CoD. At registration, `init(r
 
 See [Native handle declarations and ownership](../spec/NativeInterop.md#native-handles).
 
+The [production GUI plan](ProductionWidgetOwnership.md#which-widget-can-move) explores nominal handle inheritance and transfer of an existing disposal obligation. The editor in that plan can outlive its original panel. A borrowed handle constructed under that panel remains subject to the rules below.
+
 `handle type S;` declares a nominal resource type. CoD constructs an owning instance with `make own handle S(...)`. For `handle type T in S;`, CoD constructs a borrow with `make handle T(...) in s` under a live actual owner of type S. The opposite construction in either case rejects. A declaration alone supplies no constructor. Lending an existing owner to a handle formal and receiving a native loan at a C entry create no new owning instance. Here `LLVMSession` is a nominal type. At the use site, `session` is one live instance. Ordinary module lookup resolves the type identities. A dependent declaration such as `handle type ModuleView in LLVMSession` requires a nominal parent CType. Writing `handle type ModuleView in handle` selects the intrinsic owner and fails that requirement.
 
 ```cod
