@@ -2,6 +2,10 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Since v0.8.1
+
+**Callback scope.** [Every single-brace `here` body](Calls.md#effect-installations-in-here-callbacks) rejects direct effect installations. This extends the loop rule to non-traversal calls and bodies installed on here symbols. Keep the installation and the work that uses it in an inner full scope or a called procedure. [Invoice example](../docs/IdiomaticCoD.md#install-a-temporary-binding-inside-a-callback)
+
 ## Changes in v0.8.1
 
 **Loop scope correction.** [Ordinary loop bodies](Iteration.md#loop-body-scope) and zero-iteration alternatives reject direct effect installations. Move the installation and its dependent work into an inner `{{ ... }}` or a called procedure. Keep loop exits and deferred work intended for the outer scope outside that invocation. [Decision #147](https://github.com/e-wrks/cod-lang/issues/147)

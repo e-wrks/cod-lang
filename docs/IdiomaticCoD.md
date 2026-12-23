@@ -2129,6 +2129,49 @@ The inner invocation restores `@units` when it exits. A [direct installation](..
 in the loop body is invalid. Keep a `continue`, `break` or outward `return`
 in the ordinary loop body when it must retain its original destination.
 
+### Install a temporary binding inside a callback
+
+An invoice bills 81 units. Its report needs to display a temporary count of 78.
+Keep the deferred record with the caller and give only the report a new scope.
+
+```cod
+default UInt64
+using symbol "std:io" @print
+val symbol @units:UInt64;
+
+proc record(n:UInt64) -> void { behave @print(n) }
+
+proc invoice(here report() -> void) -> UInt64 {
+    effect @units <- 81:UInt64
+    report()
+    return @units
+}
+
+proc demo() -> void {
+    effect @units <- 73:UInt64
+    val billed <- invoice() {
+        defer record(@units);
+        {{
+            effect @units <- 78:UInt64
+            record(@units)
+        }}
+    }
+    record(billed)
+    record(@units)
+}
+demo();
+```
+
+This prints **78 81 73 81**. The report prints 78 and restores 81 before
+`invoice` reads the bill. On return, `demo` sees 73 again. Its deferred call
+then prints the 81 it saved before the temporary installation.
+
+Removing just the inner double braces makes the installation invalid in the
+[single-brace callback](../spec/Calls.md#effect-installations-in-here-callbacks).
+The same rule applies to `invoice(() => { ... })`. You can also put the
+temporary work in a separate procedure. Giving the **whole** callback
+double braces would move the deferred call to that callback’s exit.
+
 ### Register cleanup at the time you mean
 
 Use a deferred call to save a particular invocation's inputs. Use a deferred block when its work
