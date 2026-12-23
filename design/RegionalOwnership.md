@@ -501,7 +501,7 @@ For the existing finite range loop, this is a small bounded extension: evaluate 
 
 Range `for` has a void result and an else branch without the loop index. [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules) govern declarations, effect resources and deferred work in both body and else. A library fold returns its seed on empty input. Break/continue and future loop forms are outside this bounded assessment.
 
-The branch means **zero body executions only**; it is not an exhaustion callback. The construct yields void regardless of either block's final expression. Dynamic bindings installed by either block restore on that block's exit. Both source blocks are checked even when constant bounds make one unreachable; only feasible, normally completing paths contribute post-loop initialization facts.
+The branch means **zero body executions only**. It is not an exhaustion callback. The construct yields void regardless of either block's final expression. Both blocks reject direct effect installations. An inner full scope restores its own bindings on exit. Both source blocks are checked even when constant bounds make one unreachable. Only feasible, normally completing paths contribute post-loop initialization facts.
 
 ## Bounded local lifecycle and remaining construction scope
 
@@ -996,7 +996,7 @@ A consumed source name and a still-valid view under a surviving owner
 have different availability. See [changes of holder](https://github.com/e-wrks/cod-seed/blob/main/design/BackingAndConstruction.md#checking-a-change-of-holder)
 for the checks across entry, delivery and cleanup.
 
-For this effect-owned subset, liveness follows the responsible resource lifetime. An explicit full scope or loop iteration closes its local acquisitions; ordinary conditional grouping introduces no independent lifetime. Captured and hidden enclosing resources remain protected under [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules). Module acquisitions remain live through process exit, and captured replay changes lookup without closing a holding. Reference joins still require one region, returned views cannot outlive their owner, and unscoped conditional effect rebinding is rejected.
+For this effect-owned subset, liveness follows the responsible resource lifetime. The installing full scope closes its local acquisitions. Ordinary groups, branches and loop iterations introduce no independent resource lifetime. Captured and hidden enclosing resources remain protected under [D-17’s loop scoping rules](ExceptionControl.md#loop-scoping-rules). Module acquisitions remain live through process exit, and captured replay changes lookup without closing a holding. Reference joins still require one region, returned views cannot outlive their owner, and unscoped conditional effect rebinding is rejected.
 
 ## Remaining syntax, semantics and idiom validation
 
@@ -1617,6 +1617,6 @@ effect @probe = read_state;
 
 `perform` temporarily restores access to R1 and hides R2; it acquires or destroys neither. The top-level owner of R1 lasts until program exit. `effect @other <- @state`, sending `@state`, and routing it through a purported owning identity function remain invalid. Effect installation yields void; an explicit subsequent symbol read gives non-extractable access under the installed owner.
 
-Regional capture acceptance must distinguish live hidden owners, per-iteration cleanup, skipped acquisition and rejected extraction. Routing a dynamic region through a conditional or procedure result does not grant ownership. These requirements do not select ordinary packet-transfer syntax.
+Regional capture acceptance must distinguish live hidden owners, cleanup of a full scope entered on each visit, skipped acquisition and rejected extraction. Routing a dynamic region through a conditional or procedure result does not grant ownership. These requirements do not select ordinary packet-transfer syntax.
 
 Acceptance for the new type/construction increment must demonstrate initialized root access, actual editing, factory return and resource installation with exact cleanup, plus rejection of copies, dynamic extraction and expired views/captures. Named transfer, branches and optional send-error recovery require their coordinated source contract. Capacity/allocation errors require distinct coverage: H-265 selects unchecked ultimate OOM, while D-17 distinguishes an invalid capacity from exceeding an explicit hard budget. The examples must validate the user's lifecycle, not introduce a no-op ownership-disposal API to stand in for it.

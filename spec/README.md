@@ -4,6 +4,8 @@ Use the specification to look up a source form, public name, signature, result o
 
 ## Changes in v0.8.1
 
+**Loop scope correction.** [Ordinary loop bodies](Iteration.md#loop-body-scope) and zero-iteration alternatives reject direct effect installations. Move the installation and its dependent work into an inner `{{ ... }}` or a called procedure. Keep loop exits and deferred work intended for the outer scope outside that invocation. [Decision #147](https://github.com/e-wrks/cod-lang/issues/147)
+
 **Normal tails.** A [void context](ResultsAndCleanup.md#normal-tails-in-a-void-context) discards each normal tail independently. Both brace forms of a [supplied callback](Calls.md#direct-lexical-access) use the selected `here` contract. In the [parser example](../docs/IdiomaticCoD.md#let-the-receiver-decide-when-to-discard), neither Boolean needs an explicit discard. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145)
 
 **Compatibility.** Review discarded full scopes. In `{{ ... }}:void`, write `return sample():void` to discard a value on an explicit local exit. Deferred payload and result-owner patterns now reject there. Fresh unused owning results are disposed of before the invocation drains its deferred work. A suffix on a call leaves its callee’s contract intact. Recheck code that used to inspect a returned payload or depend on later disposal.
