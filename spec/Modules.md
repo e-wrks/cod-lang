@@ -167,7 +167,7 @@ Resolve the declaring scope before deriving a member ID. A fresh operation of a 
 
 **Continuity.** A change of defining package, logical module, enclosing scope, kind or original name changes the key. Relocating a checkout, editing a body, reordering declarations or changing a selection spelling preserves the key. Removing a declaration and later recreating its key reuses the UUID. A name retained only as a re-export cannot preserve the former identity of a moved definition. Reuse requires [separate compatibility checks](#compatibility-checksums).
 
-Reject duplicate declarations under the ordinary rules. Reject different keys with the same UUID when detected. Never resolve a conflict by declaration order, random generation or renumbering. A tool with only loose source files and no package identity can use graph-local references for that compilation. It cannot claim stable package IDs or publish them for later use. [Worked derivations](../design/ModuleWorlds.md#rebuilding-the-parcel-module)
+Reject duplicate declarations under the ordinary rules. Reject different keys with the same UUID when detected. Never resolve a conflict by declaration order, random generation or renumbering. A tool with only loose source files and no package identity can use graph-local references for that compilation. It cannot claim stable package IDs or publish them for later use. The virtual [`adhoc` location marker](BuiltinModules.md#source-locations) cannot supply P for a declaration key. [Worked derivations](../design/ModuleWorlds.md#rebuilding-the-parcel-module)
 
 ### Method definition keys
 

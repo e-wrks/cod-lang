@@ -627,6 +627,32 @@ The [`@transfer` symbol](../spec/BuiltinModules.md#transfer-session-access) belo
 
 The monad library defines and exports the composition families, including `(·)`, `(<$>)` and `(>>=)`. Clients select them from that library. This applies to both overloads of `(·)`, including the one composing two receiver-bound functions. Recognizing a symbolic token or generating efficient code for a selected method gives it no intrinsic dependency. [Function composition](SymbolicDynamicScope.md#function-composition)
 
+### Source locations in helpers
+
+The compiler supplies the location for [`source_location()`](../spec/BuiltinModules.md#source-locations). Its result type and function belong together in `cod/lang` because the operation depends on the written use. The [production logging library](https://github.com/e-wrks/cod-lang/issues/137) is one consumer. An assertion helper can use the same intrinsic without importing logging.
+
+Consider a helper selecting the intrinsic in its own module. The client selects only `report`. Here `record` consumes a readonly source location.
+
+```cod
+using "cod/lang" { SourceLocation, source_location }
+
+export proc report(site:const SourceLocation in static {{ return source_location() }}) -> void {
+    record(site)
+}
+```
+
+Suppose this line starts at column one of line 12 in `frontend/Inference.cod` in the client package.
+
+```cod
+if (label == "界🚀") { report() }
+```
+
+The selected location carries the client package UUID, `frontend/Inference.cod`, line 12 and byte column 27. A rule for that file reaches the report even if the helper is renamed or re-exported. Change the default to `{ source_location() }` and both this client and a second caller identify the default in the helper module. A wrapper that simply calls `report()` identifies the wrapper. Give the wrapper its own caller-context default and call `report(site)` to pass its caller’s location through. These distinctions are [candidates for proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
+
+The prefix before `report` occupies 26 UTF-8 bytes and 22 UTF-16 code units. An editor using zero-based UTF-16 positions needs line 11 and offset 22. Convert against the corresponding source revision. A terminal computes display width separately. A tool that knows the root of this package can show an absolute path. A deployed executable can keep the relative name without access to the checkout. Package identity alone cannot identify a particular revision.
+
+Two independent loose-file compilations can both report `adhoc` and `scratch.cod`. Keep their compilation contexts separate. Using the zero marker to publish a common declaration identity would equate unrelated definitions. An actual package called `adhoc` still has its own package UUID.
+
 ### Default and complete public selections
 
 A library author can mark existing public names as the default selection and can also mark a name at its definition:
