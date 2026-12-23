@@ -10,7 +10,7 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `runtime` | `actor_done() -> ⊥` completes the current Actor. |
 | `uuid` | The bundled [UUID module](libraries/UUID.md) uses ordinary bits values and host randomness for `uuid4()`. |
 | `cod/operators` | Builtin operator definitions, the [Eq constraint on equality](libraries/Ordering.md#same-type-equality) and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
-| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), and the [`@transfer` session](#transfer-session-access). |
+| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), the [`@transfer` session](#transfer-session-access) and [`SourceLocation` and `source_location()`](#source-locations). |
 
 ## Choosing standard receiver members
 
@@ -57,6 +57,38 @@ The bootstrap catalog also exposes linkage for UTF-8 storage and representation,
 | `UnhandledDeferError` | Unchecked | An owning drain aggregates residual deferred failures. |
 
 A program that selects `@print` can invoke it with `behave @print(7u64)` in a context that supplies its binding. Selection publishes no output on its own. For formatted text, the bundled string library defines its own writer interface and `@sout` binding. [Symbol identity and dynamic values](Calls.md#symbol-declarations-and-installations) · [String output](libraries/String.md)
+
+## Source locations
+
+The `cod/lang` module exports the nominal result type and the niladic intrinsic below. [Decision #139](https://github.com/e-wrks/cod-lang/issues/139) requires the following source positions in production. The [bootstrap build](../design/ModuleWorlds.md#building-the-compiler-before-locations-are-available) may use one fixed, correctly typed result in the seed and booter.
+
+```cod
+export data SourceLocation {
+    pkg_uuid:UUID,
+    filename:String,
+    line:UInt64,
+    byte_column:UInt64,
+}
+
+export func source_location() -> ref const SourceLocation in static
+```
+
+Select these names with `using "cod/lang" { SourceLocation, source_location }`. A rename or re-export preserves the intrinsic. A default that selects the intrinsic in the declaring module keeps that selection at the use. The client need not select the intrinsic separately. An unrelated declaration with the same spelling has ordinary call semantics.
+
+| Field | Value at the selected source position |
+| --- | --- |
+| `pkg_uuid` | The [UUID](libraries/UUID.md#public-module) of the package containing the selected source, including the applicable catalog identity for bundled sources. For loose sources use the `adhoc` rule below. |
+| `filename` | The [logical path](Modules.md#stable-uuid-derivation) of the source file relative to its own package root. Use `/` separators and keep the actual filename, including `__main__.cod` or `__modu__.cod`. An import alias, checkout directory or absolute host path contributes no part of this value. |
+| `line` | One-based source line. Count a CRLF pair as one line break. |
+| `byte_column` | One plus the number of UTF-8 bytes from the start of that line to the selected position. A tab counts as one byte. |
+
+**Selecting the position.** A written call to `source_location()` selects the start of that call expression. In a [caller-context default](Calls.md#argument-binding-and-defaults), an intrinsic call written directly in the default selects the start of the call expression that requested the default, whether by omission or an explicit default request. Use the first token of the call, including any written receiver or qualifier. The definition-context form selects the intrinsic call in the declaration. Passing an explicit value skips the default. A call in an ordinary helper body still identifies its own written site. To preserve a prior site, forward the selected value.
+
+Use the original source position before inlining, specialization or code generation. In a generic body, a written call that requests a default belongs to the module containing that body. Instantiating the generic elsewhere does not move the call. [Worked examples](../design/ModuleWorlds.md#source-locations-in-helpers)
+
+**Lifetime.** The result and its filename are immutable in the [static owner](../design/RegionalOwnership.md#static-literal-owner) and live for the program image. The call requires no user allocation, cleanup, dynamic binding, filesystem query or runtime stack walk. The implementation may share image storage. Compare the fields when identifying a position. Reference identity gives no guarantee about the originating site.
+
+**Loose sources.** A compilation with loose source files and no stable package identity uses a virtual `adhoc` package for locations. Reserve `00000000-0000-0000-0000-000000000000` for this marker in `pkg_uuid`. Use paths relative to the source root for that compilation, with the basename for a standalone file at its root. This marker gives no stable identity to a module or declaration. Retain the [graph-local identity rule](Modules.md#stable-uuid-derivation) and the ordinary [entry requirements](Modules.md#project-roots-and-entry-files).
 
 ## Host modules
 

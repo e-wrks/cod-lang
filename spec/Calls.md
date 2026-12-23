@@ -633,6 +633,8 @@ Select using the declared signatures, supplied operands, constraints and default
 
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
 
+For the [`source_location()` intrinsic](BuiltinModules.md#source-locations), `{{ return source_location() }}` supplies the written caller’s position. The default `{ source_location() }` supplies the intrinsic’s position in the definition. Explicitly forwarding a location preserves that selection through another call.
+
 ### Specificity of input owner equalities
 
 Otherwise aligned fixed overloads can differ in the equalities required between their input owners. This changes the [v0.4.0 duplicate signature check](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) for these patterns. Keep the ordinary family priorities, modes, nominal types, access checks and restrictions on collisions from omitted defaults.
