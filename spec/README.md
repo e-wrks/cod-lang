@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.0
+
+**Caller locations.** A helper can use [`source_location()`](BuiltinModules.md#source-locations) in a [caller-context default](Calls.md#argument-binding-and-defaults) to identify the call that requested the default. The readonly `SourceLocation` in `static` carries the package UUID, logical filename, line and UTF-8 byte column. Explicit forwarding preserves the selected location. [Decision #139](https://github.com/e-wrks/cod-lang/issues/139)
+
+**Compatibility and bootstrap.** The new `cod/lang` exports leave existing declaration identities and stored layouts unchanged. The [bootstrap allowance](../design/ModuleWorlds.md#building-the-compiler-before-locations-are-available) permits one fixed, correctly typed record in the seed and booter. Production compilers must supply actual locations. Diagnostic spans still come from the user's source.
+
+**Production plans.** The [file libraries and scoped Logger](../design/ProductionFileIO.md) and [widget ownership and lexical collections](../design/ProductionWidgetOwnership.md) describe future work. Their example interfaces remain outside the v0.8.0 language contract.
+
 ## Changes in v0.7.3
 
 **Direct iteration.** [`for (name in ["Jo", "Lin"])`](Iteration.md#direct-iteration-over-an-iterable) visits each name in order. The same loop accepts a source with a unique visible `Iterable[T]` contract. [Builtin arrays](libraries/Collections.md#array-iteration) supply independent bits values or readonly loans. Their conformance also applies to `zip` and generic calls. Recheck overloads that depend on `Iterable`. [Decision #134](https://github.com/e-wrks/cod-lang/issues/134)
