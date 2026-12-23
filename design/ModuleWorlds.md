@@ -653,6 +653,12 @@ The prefix before `report` occupies 26 UTF-8 bytes and 22 UTF-16 code units. An 
 
 Two independent loose-file compilations can both report `adhoc` and `scratch.cod`. Keep their compilation contexts separate. Using the zero marker to publish a common declaration identity would equate unrelated definitions. An actual package called `adhoc` still has its own package UUID.
 
+### Building the compiler before locations are available
+
+The [production build](ProductionCompilerRoadmap.md#first-production-milestone) needs a small bootstrap exception. Teach the trusted C++ seed and the checking CoD booter to recognize the canonical `source_location()` call, including in the defaults used to build the compiler. Preserve the nominal result, readonly `in static` lifetime and ordinary forwarding. The booter still checks admitted calls and access. Both bootstrap translators may supply the same hardcoded record at every site, for example the zero UUID, `bootstrap.cod`, line 1 and byte column 1. The example reserves no filename.
+
+This stand-in can appear in the compiler’s own log origins when the booter builds it. It cannot locate a finding in the user’s input. Keep those spans from the actual source revision. Even the first production compiler must emit the real locations for programs it compiles. Check the distinction by compiling two calls in different files and observing distinct filenames in the resulting program. The bootstrap build only needs to show that it can receive, read and forward the fixed result. No production logging or file library is required in either bootstrap distribution.
+
 ### Default and complete public selections
 
 A library author can mark existing public names as the default selection and can also mark a name at its definition:

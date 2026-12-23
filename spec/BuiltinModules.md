@@ -60,7 +60,7 @@ A program that selects `@print` can invoke it with `behave @print(7u64)` in a co
 
 ## Source locations
 
-The production `cod/lang` module exports the nominal result type and the niladic intrinsic below. [Decision #139](https://github.com/e-wrks/cod-lang/issues/139) targets `e-wrks/cod` only. It adds no requirement to the seed or booter.
+The `cod/lang` module exports the nominal result type and the niladic intrinsic below. [Decision #139](https://github.com/e-wrks/cod-lang/issues/139) requires the following source positions in production. The [bootstrap build](../design/ModuleWorlds.md#building-the-compiler-before-locations-are-available) may use one fixed, correctly typed result in the seed and booter.
 
 ```cod
 export data SourceLocation {
