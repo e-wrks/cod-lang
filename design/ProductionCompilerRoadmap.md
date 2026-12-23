@@ -15,6 +15,8 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 **CoD¹ focuses on practical engineering.** Let real callers guide [how much analysis to implement](#deciding-how-much-analysis-to-implement). The [study of language-level proofs](#language-level-proofs) begins with CoD² and adds no prerequisites to these milestones.
 
+The [production file and standard I/O plan](ProductionFileIO.md) follows one table from a CSV file or stdin to JSON on stdout, a separate progress log and a binary export. Use this caller to review the bundled libraries without changing the milestone order.
+
 ## First production milestone
 
 **Defer both the extraction discussion and extraction itself until two prerequisites hold.**
@@ -59,7 +61,7 @@ behave @print(rate());
 | `cod` | Compile for the host and run immediately, like the booter’s `--run`. Print 42 once. Leave the user's installed executable untouched. |
 | `cfe` | Build and save the executable without starting it. There is no `--run` mode. Launching the saved program later prints 42 once. |
 
-Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
+Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. After selecting the findings to report, send [structured records to the scoped `@logger`](ProductionFileIO.md#compiler-diagnostics-through-logging) supplied through the bundled `Logging` cap. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
 
 The [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe)
 for `cfe` are experimental availability in the first release and formal
