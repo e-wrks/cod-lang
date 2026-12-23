@@ -4,9 +4,29 @@
 
 An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
 
-A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return. A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
+A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return unless an independent contract requires [void completion](#normal-tails-in-a-void-context). A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
 **Action results.** A declared result supplies the public invocation names and order and constrains every delivery. For inference, first establish a common invocation and capability contract. Require a written result if any corresponding role differs in [public name or position](Calls.md#public-binder-names-on-an-action-result). Diagnose the conflict at the producer independently of any later call.
+
+## Normal tails in a void context
+
+In a void context, a path that completes normally supplies no payload. Evaluate the reached work once and discard its unused result. Preserve the producer’s effects, failures, initialization requirements and cleanup. Discard supplies no conversion, overload preference or missing type argument.
+
+| Source | Where discard applies |
+| --- | --- |
+| Ordinary `proc` | The final item executes as a statement. A non-void procedure still owes an explicit value return. |
+| `func` with an independently established `void` result | Its normal tail, including when a separate declaration gives the result. |
+| Inline or trailing body supplied to `here … -> void` | Each invocation’s normal tail, for both `{ ... }` and `{{ ... }}`. Use the [selected parameter](Calls.md#direct-lexical-access). |
+| Loop with no result receiver | The normal exits of the body and any applicable empty alternative. Preserve [explicit feedback](Iteration.md#completion-and-feedback). |
+| `E:void` | The immediate operand E under the [postfix grouping rules](Source.md#standard-operator-vocabulary). On success the expression has type `void`. |
+
+**Normal paths.** Pass this requirement to the last item of a group and to each normal result path of a terminal `if`, `case` or `try`, including its handlers. A missing payload is allowed. Check each path independently without joining discarded payloads. Evaluate each reached alternative according to its control construct. Keep ordinary control and cleanup rules for guards, fallthrough and `finally`. Check conditions, arguments, initializers, assignment operands and other consumed results under their own contracts. For example, a discarded choice between `true` and `7:UInt64` needs no common type. Passing that choice as one argument still requires a compatible result.
+
+**Scope.** `{ ... }:void` keeps the enclosing control destinations. When discard reaches an immediate `{{ ... }}` on a normal result path, it establishes that invocation’s void result before checking its body. Thus `{{ ... }}:void` completes locally with no payload. A call to an already defined operation still produces its contracted result before the caller discards it. In particular, `visit() {{ ... }}:void` discards the result of `visit`. Its formal determines the callback result. Without an independently established void context, ordinary result inference and required value joins apply. An enclosing statement that ignores a call cannot make an inferred function void.
+
+**Lifetime and disposal.** Check access, readiness and owner lifetime through every actual use. A discarded borrow requires no delivery beyond the block and discard adds no target read. Keep any read the operand itself requests. Complete the ordinary disposal of a fresh unused owning result exactly once at the discard site, before draining the enclosing invocation’s deferred entries. Preserve the order of nested cleanup and the ordinary failure rules for evaluation, partial construction and disposal. Discard cannot extend a loan or discharge obligations retained elsewhere.
+
+**Explicit departures.** Check `return E` against its actual destination without passing implicit discard to E. For a void destination, a normally completing E must itself have type `void`. If `sample()` returns a value, reject `return sample()` and accept `return sample():void`. Successful evaluation of a void operand has the completion of a bare return. An outward return or throw supplies no normal tail. Preserve the respective targets and operand rules of `break`, `continue` and [explicit tail transfer](#explicit-tail-transfer).
 
 ## Explicit tail transfer
 
@@ -138,6 +158,8 @@ Unhandled failures from deferred entries join the pending queue in arrival order
 A successful replacement return during cleanup supersedes a pending transfer. Later deferred entries inspect the new completion. A queued deferred failure alone leaves the transfer pending during the drain. Enter the target only if the transfer still stands and no failure remains at delivery. Release abandoned prepared resources exactly once. Effects already produced during preparation remain visible under the ordinary scope rules.
 
 ## Inspecting a pending return
+
+For an invocation whose result is established as `void`, statically reject a pattern requiring a payload or result owner, including `if returning (val result:UInt64)`. The test concerns the invocation that owns the deferred entry. A single-brace group creates no separate return state. Neither a pattern nor a discarded tail supplies evidence for a value result. The empty test `if returning ()` matches natural void completion and a successful empty return.
 
 An `if returning` in an eligible deferred entry inspects its owning invocation’s retained completion when the test runs. The bare form is written `if returning { … }`. During a pending [explicit tail transfer](#explicit-tail-transfer) only that form matches. Every parenthesized form fails, including `()`, even for a void continuation. There is no result yet. An escaping ordinary body exception matches neither form. Each pattern still undergoes its ordinary static checks. A bound value or borrow obeys its own access rules.
 

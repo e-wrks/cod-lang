@@ -1578,11 +1578,14 @@ A transfer manifest accepts both inline frames and references to earlier frames.
 
 ```cod
 ordered_choice(
-    () => {{ parse_inline_frame(inline, source, lines, run, issue, frame):void }},
+    () => {{ parse_inline_frame(inline, source, lines, run, issue, frame) }},
     () => {{ parse_frame_reference(alias, source, run, issue, reference) }},
     run, issue
 )
 ```
+
+The selected `here` parameters require void. Both bodies can end with the parser call itself.
+Each invoked parser still updates the session. [Discarding normal tails](#let-the-receiver-decide-when-to-discard)
 
 Write each branch as a complete rule. On `frame dispatch = notice` the inline rule reads the keyword and name, then misses `[`. [Choice](../spec/libraries/Parser.md#backtracking-at-choice) restores the entry checkpoint and tries the reference rule at `frame`. Reverse the two rules and `frame dispatch [4]:ABCD` still works. Neither branch needs a rewind wrapper. With ready actions the same edit is a single line.
 
@@ -1860,7 +1863,7 @@ Adding a scope therefore changes what an early return means.
 A function can use its final expression as its result, with explicit returns for early completion.
 Let a void procedure finish after its last operation. It executes the operation and discards its
 result. Use a value return to deliver a non-void procedure result. A full-scope here invocation
-has its own final-expression result. Keep that result separate from the supplier's
+checks its own tail against the result required of that invocation. Keep that result separate from the supplier's
 result and from feedback requested by a receiving operation.
 
 ```cod
@@ -1930,6 +1933,42 @@ the addition. Changing that literal to `() => {{ return waived_total }}` would c
 To name a slot, write the label after the entire literal, as in `() => { return waived_total } -> waiver`.
 The selected slot also supplies a double-brace callback’s checked-failure contract.
 [Inline here arguments](../design/SymbolicDynamicScope.md#inline-here-arguments)
+
+### Let the receiver decide when to discard
+
+A parser often needs the updated session and diagnostic even when it ignores the success flag.
+At the end of a void procedure, write
+
+```cod
+continue_with(run, issue) {{
+    expect_chunk(run, bytes, issue, "x")
+}}
+```
+
+The `here next() -> void` parameter discards the matcher’s Boolean on normal completion.
+The procedure discards the separate Boolean from `continue_with`. You can test the outer call
+in an `if` without changing the callback. A suffix after its closing braces applies to that call.
+
+Omit `:void` on a normal tail when a declaration or the selected parameter already requires
+void. If an otherwise inferred body needs an explicit discard, put it on the whole independent
+group, as in `{ count <-:+ 1 }:void`. Use double braces when the work needs its own locals.
+
+```cod
+func count_batch(ref count:UInt64 in O, size:UInt64) ∀[owner O] {
+    {{
+        val previous <- count
+        count <- previous + size
+    }}:void
+}
+```
+
+Here the full scope and `count_batch` both complete with void. If you declare `-> void` on
+`count_batch`, omit the suffix too. Keep the braces that express the intended return and cleanup
+boundaries. An explicit `return` still checks its operand. When `sample()` produces a value and
+you want an early void exit, write `return sample():void`.
+
+[Normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) ·
+[Parser example and compiler coverage](../design/CallableResultInference.md#why-the-callback-and-the-call-can-both-omit-a-suffix)
 
 ### Choose whether cleanup precedes the next call
 
@@ -2252,7 +2291,7 @@ normally.
 proc candidates() yields UInt64 -> bool {
     try {
         if (not yield(7)) { return }
-        yield(9):void
+        yield(9)
     } finally {
         finish_attempt()
     }
@@ -2624,8 +2663,8 @@ assignment, `ready && !closed` for a negated condition, or `not not flag` for do
 Omit semicolons when token boundaries already make the intended structure clear. Use commas
 between field declarations, enum members and receiving entries. Inside a labeled make by init,
 the field writes are ordinary statements. A semicolon marks an expression boundary. The surrounding
-context still determines how the result is consumed. Use `:void` to discard a typed result. Its effects and
-cleanup still occur. [Fields and receivers](../design/DomainLanguageDesign.md#comma-separated-fields-and-receivers)
+context still determines how the result is consumed. Use [explicit discard](#let-the-receiver-decide-when-to-discard)
+when the enclosing contract leaves the result open. Effects and cleanup still occur. [Fields and receivers](../design/DomainLanguageDesign.md#comma-separated-fields-and-receivers)
 
 For example, suppose `run` has a defaulted niladic callback and `work() -> void` completes normally.
 When the work must run independently after the call, make that boundary explicit:

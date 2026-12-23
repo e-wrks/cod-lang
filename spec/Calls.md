@@ -405,6 +405,8 @@ Result delivery, scalar reception, deferred failures and catch ownership follow 
 
 ## Direct lexical access
 
+Establish the expected `here` signature independently of the supplied body’s results. A void formal gives an inline or trailing body of either brace form a [void context for normal tails](ResultsAndCleanup.md#normal-tails-in-a-void-context). A value formal still requires its result even if the receiving call is discarded. Check an existing callable against the formal with its established signature. Discard gives no implicit adapter and cannot resolve ambiguous candidates.
+
 Synchronous direct access designates the live lexical slots of the particular supplying activation. A retained ordinary function or functor obeys its own storage and capture contract. A nested callback or deferred use must prove the target owner live at each access, including after a rebind or backing move. An optional callback invocation supplies no definite initialization, and repeated invocation cannot consume the same owning binding twice.
 
 | Source form | Lexical access and control obligations |

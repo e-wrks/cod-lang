@@ -342,8 +342,8 @@ func slice_step(selection:const Slice in O) -> Int64 ∀[const owner O] {
 # 08 — Generators, Pipelines, and Cleanup
 
 func candidates() yields UInt64 -> bool {
-    if (not yield(7)) return
-    yield(9):void
+    if (not yield(7)) { return }
+    yield(9)
 }
 
 func first_large() -> UInt64 {

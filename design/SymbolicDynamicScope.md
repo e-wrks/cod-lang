@@ -1321,7 +1321,7 @@ A callable can declare or infer void. A bare return supplies [void inference evi
 
 **Cleanup survives every discard.** Ordinary evaluation and ownership rules determine which obligations exist and who carries them on each path. Discarding a fresh owning result requires its ordinary cleanup exactly once. Discarding a borrowed view adds no referent read and leaves the owner’s release responsibility with its existing holder. Producer, partial-construction and cleanup failures follow their own contracts. This applies equally to implicit discard, omitted result fields and explicit `: void`. [Discarded compound outputs](ConstructionAndAcquisition.md#receiving-specifications)
 
-**Explicit `expr : void`.** Establish the operand’s contract, evaluate it once on the ordinary execution path and discard its result. On success the whole expression has type void. This use of the colon requests discard and requires no runtime membership test, numeric conversion or user-defined conversion. The operation preserves effects, checked failures and the cleanup rule above. Applying it to an already void expression preserves that expression’s behavior.
+**Explicit `expr : void`.** Apply [discard to the normal tails](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) of the immediate operand. Evaluate the reached work once. A directly discarded full scope establishes its own void contract. A separately defined callee keeps its ordinary result contract. On success the whole expression has type void. This use of the colon requests discard and requires no runtime membership test, numeric conversion or user-defined conversion. The operation preserves effects, checked failures and the cleanup rule above. Applying it to an already void expression preserves that expression’s behavior.
 
 ```cod
 func sample() -> u64 { return 7u64; }
@@ -1330,7 +1330,7 @@ proc tick() {
 }
 ```
 
-Here sample returns u64. The call and its explicit discard execute before `tick` completes naturally with a void result. A receiver ignoring `sample()` likewise leaves sample’s signature intact. The operand must already be well typed: an outer discard cannot repair an unresolved overload, invalid owner or an incompatible normal-result join. Paths can explicitly discard at the point where their own results are established, as in `if (flag) { true : void } else { 17u64 : void }`. At a [loop body with no feedback](RangedForAndGenerators.md#loop-bodies-with-no-result-receiver), each terminal alternative can discard its own independently valid result. The loop therefore needs no common payload type for those alternatives.
+Here sample returns u64. The call and its explicit discard execute before `tick` completes naturally with a void result. The procedure would also discard the result on natural completion without the suffix. In `{ if (flag) { true } else { 17:UInt64 } }:void`, each alternative can discard its own result. The same conditional used as an argument still requires a common type. An unresolved overload, an invalid owner or a missing argument remains an error. [Callback and call results](CallableResultInference.md#why-the-callback-and-the-call-can-both-omit-a-suffix)
 
 #### Type membership and branch refinement
 
@@ -1587,7 +1587,7 @@ The initial shorthand covers a single established fixed-arity callback signature
 
 At runtime evaluate the callee and prepare the written arguments in source order, associating each inline or trailing body with its supplying activation at its written position. Then prepare caller-context defaults and enter the callee. The body runs only on invocation. It may run repeatedly or be forwarded synchronously. Deferred use must still fit the original activation and all required owner lifetimes.
 
-Every return belonging to a double-brace callback is local. Each invocation has its own locals, cleanup, owner and return state. Ordinary callback-call propagation and catches apply. A successful local value tail or explicit value return supplies the required callback result. Both brace forms access the live enclosing slots with their actual owners.
+Every return belonging to a double-brace callback is local. Each invocation has its own locals, cleanup, owner and return state. Ordinary callback-call propagation and catches apply. For a value contract, a successful local value tail or explicit value return supplies the required callback result. A void contract discards the normal tail and still checks explicit returns. Both brace forms access the live enclosing slots with their actual owners.
 
 **Parsing boundary and acceptance.** The attached block is part of one call expression, not an immediately executed expression after an incomplete call. A failed callback match is a source error, never a fallback to executing a separate scope. `apply(...); {{ ... }}` explicitly separates the call and an immediate full scope. Enclosing expression/control grammar determines attachment; overload lookup must not reclassify a control statement's body. Complete parser integration remains engineering work.
 

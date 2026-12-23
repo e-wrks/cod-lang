@@ -1072,7 +1072,7 @@ Here `work()` either succeeds or throws the application’s `WorkFailure`. `reco
 
 Each deferred entry sees the state left by earlier cleanup. For example, on an escaping ordinary exception the first entry to run can observe false and explicitly return from the invocation. The next entry observes true. A failure queued by deferred work is settled by the existing FIFO rules and can still prevent ultimate delivery.
 
-For a non-void control, return `7u64` with two deferred entries, one testing `if returning ()` and the other `if returning (val n:u64)`. Both match the same normal completion and only the typed pattern binds 7. With no payload, value/ref/ptr patterns have no result to bind. Binding an explicitly void value rejects. A cleanup return may still supply a required result before final delivery.
+For a non-void control, return `7u64` with two deferred entries, one testing `if returning ()` and the other `if returning (val n:u64)`. Both match the same normal completion and only the typed pattern binds 7. For an invocation established as void, [reject a payload or result-owner pattern statically](../spec/ResultsAndCleanup.md#inspecting-a-pending-return). In a value invocation, a pending exception can still leave an admissible pattern with no result to bind. A cleanup return may still supply a required result before final delivery.
 
 #### Cleanup before a continuation
 
