@@ -74,7 +74,13 @@ Start with independently owning handles and suitable bits keys. A key is data. A
 
 Keep GUI handle bindings and collection views in fixed lexical slots suitable for registers or the stack. Prohibit retaining them in CoD-owned graphs, including through generic wrappers, sum arms, array elements and stored captures, even for a graph placed `in here`. Apply the restriction independently of escape analysis. A dynamic collection of arbitrary borrowed handles, references or views would need a lifetime contract for each retained loan. Exclude those element forms.
 
-An independent construction gives the enclosing scope responsibility for the native backing and the members still held on normal or exceptional exit. A borrowed view such as `panel.children()` preserves the actual lender and its duration. Ending that view releases no member. Borrowing either collection for a call creates no second cleanup. Keep the backing and the one cleanup obligation distinct from the [lexical record's slots](../spec/Storage.md#lexical-records).
+## Independent backing for each collection
+
+Each independently constructed `here_vector`, `here_set` or `here_dict` manages its own dynamic backing. For example, hiding more editors can grow `hidden` without moving a sibling collection or the [DCG](../docs/Glossary.md#dcg) that stores editor state. [Graph growth](../spec/Regions.md#graph-edges-and-backing-movement) likewise leaves the collections in place. Each backing grows and releases storage independently, even within one lexical scope. They can share a native allocator. This needs no scope-wide resource arena or new language-visible owner kind. The graph's `ptr_bits` governs its edges. The provider chooses the native slot layout.
+
+Keep the [lexical slots](../spec/Storage.md#lexical-records) fixed in size. A borrowed view such as `panel.children()` follows the lender's current storage throughout the loan. Two aliases must see the same membership after growth. Caching a copy of the previous buffer address and length can lose newly inserted editors. Keep internal slots private and lend the selected resource only for the callback. Ending a view loan releases neither backing nor members.
+
+The enclosing scope takes one cleanup obligation per independent construction. Borrowing adds none. On normal or exceptional scope exit, each independent collection disposes the members it still owns, then releases its backing through the matching allocator. The actual Application must survive the last dependent disposal. The graph follows its own retirement rules.
 
 ## Ownership at each operation
 
@@ -100,5 +106,6 @@ The compiler checks ownership transfer, lexical reception and cleanup. Library a
 Before specifying the public declarations, settle the consuming parameter and result forms, collection constructors and selectors, missing-key and failure reporting, and native handoff contract. Use the same checks through direct `cod` execution and a `cfe` executable. Carry these [counterexamples into CoD² proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
 
 - Hide editor A with B still attached. Closing the first panel releases B once and A zero times. Restore A, verify its state and undo one edit. Discarding the final removal releases A once. Leaving A hidden through exceptional scope exit also releases it exactly once.
+- Keep a second collection with one widget in an inner scope. Grow `hidden` through one alias and find the new editor through another. Grow the editor-state graph and check both collections again. Leaving the inner scope should release only the second collection's widget and backing. Restore the hidden editor and read its state.
 - Fail destination preparation. Compare the visible editor after `transfer` with the detached local and the discarded temporary after the two `insert` forms. Check release counts through cleanup.
 - Borrow a Button as a Widget. Reject a retained callback loan, a second consumption, a graph wrapper around a handle, a cross-Application attachment and a containment cycle. Close during a pending redraw and verify that no callback reaches a disposed or replacement widget.
