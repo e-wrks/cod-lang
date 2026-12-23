@@ -154,6 +154,8 @@ Freeze that array interface for an independent distance calculation. Select the 
 
 Put a plot beside a button in a native window. Drag across the plot edge, resize it, redraw two damaged rectangles in one frame and close during a pending redraw. Check event routing, clipping, one model update and resource release on normal and failed paths. Exercise native handles and callbacks. Reuse existing native graphics facilities where they meet the caller's needs. This compiled application already accepts interactive input.
 
+Exercise [widget ownership and lexical resource collections](ProductionWidgetOwnership.md) by hiding an editor, closing its panel and restoring the same editor in another panel. Keep its selection, scroll position and undo history. Check which resource each close releases, including a failed transfer with a redraw pending.
+
 ## Bokeh.cod
 
 Use BokehJS WebGL as a visual reference for a native CoD figure. The [plotting study](https://github.com/complyue/cod-project/blob/c58a5efd025d03b26c21a077c28f0a9cabdac35a/design/BUIAndBokehPortability.md#a-julia-view-used-by-two-figures) connects both previous packages.
