@@ -15,6 +15,8 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 **CoD¹ focuses on practical engineering.** Let real callers guide [how much analysis to implement](#deciding-how-much-analysis-to-implement). The [study of language-level proofs](#language-level-proofs) begins with CoD² and adds no prerequisites to these milestones.
 
+The [production file and standard I/O plan](ProductionFileIO.md) follows one table from a CSV file or stdin to JSON on stdout, a separate progress log and a binary export. Use this caller to review the bundled libraries without changing the milestone order.
+
 ## First production milestone
 
 **Defer both the extraction discussion and extraction itself until two prerequisites hold.**
