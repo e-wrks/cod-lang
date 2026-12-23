@@ -1,6 +1,6 @@
 # Callable result-type inference
 
-Design revision 19 · 2026-12-14 · Scoped result inference with unique least common results.
+Design revision 20 · [Normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) · [Decision #145](https://github.com/e-wrks/cod-lang/issues/145)
 
 
 ## Establishing a result contract
@@ -28,7 +28,7 @@ An independently established enum value result supplies the expected type for re
 
 ## Explicit full scopes
 
-H-FULL-SCOPE-CALLABLE-20261117 makes `{{ ... }}` an ordinary implicit niladic callable followed by invocation. Establish its result independently using these same rules. An explicit return or value tail delivers the inner invocation’s result. That call expression can itself be used in an enclosing return or eligible tail. An outer `return {{ return 7u64; }};` may use the independently established inner result as ordinary call evidence. `{{ 7u64; }}` also yields u64, including inside a proc. With no expected result, a standalone throw-only full scope defaults to void. For a valid exception operand e, `typeof({{ throw e; }})` is void and `typeof({{ return 7u64; }})` is u64. An independently established expected result still applies. A throwing path produces no payload. These scope rules also govern full scopes used in caller-context defaults, subject to the parameter’s expected contract. No new capture, effect, owner or expected-type-driven overload selection permission follows. D-10 separately governs trailing callback arguments; the expected callable contract must be established independently before checking their bodies.
+H-FULL-SCOPE-CALLABLE-20261117 makes `{{ ... }}` an ordinary implicit niladic callable followed by invocation. Establish the invocation’s contract before checking its exits. An independent [void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) discards its normal tails and requires explicit returns to deliver void. Otherwise an explicit return or value tail can deliver the inner invocation’s result. That call expression can itself be used in an enclosing return or eligible tail. An outer `return {{ return 7u64; }};` may use the independently established inner result as ordinary call evidence. In a value position, `{{ 7u64; }}` also yields u64, including inside a proc. With no expected result, a standalone throw-only full scope defaults to void. For a valid exception operand e, `typeof({{ throw e; }})` is void and `typeof({{ return 7u64; }})` is u64. An independently established expected result still applies. A throwing path produces no payload. These scope rules also govern full scopes used in caller-context defaults, subject to the parameter’s expected contract. No new capture, effect, owner or expected-type-driven overload selection permission follows. D-10 separately governs trailing callback arguments; the expected callable contract must be established independently before checking their bodies.
 
 ## Independent evidence in recursive bodies
 
@@ -134,8 +134,8 @@ Use the body form to determine which exits provide a result. Apply the same call
 | Source body | Normal completion | Destination of a written return |
 | --- | --- | --- |
 | Ordinary named or anonymous proc | Execute the final item as a statement, including effects, failure and disposal of an unused result. A declared or inferred void proc may finish there or use an empty return. A non-void result requires a value return under the ordinary missing-result rule. | This procedure. |
-| Ordinary named or anonymous func | A reached final value expression supplies the function result. Early explicit returns remain available. | This function. |
-| Full-scope here, including standalone `{{ ... }}` | A reached final expression supplies its own invocation result, whether written in a proc or func. Locals, effect permissions and cleanup follow the existing full-scope rules. | This here invocation. |
+| Ordinary named or anonymous func | A known void contract discards the normal tail. Otherwise a reached final value expression supplies the function result. Early explicit returns remain available. | This function. |
+| Full-scope here, including standalone `{{ ... }}` | A void context gives this invocation a void tail. Otherwise a reached final expression supplies its own result, whether written in a proc or func. Locals, effect permissions and cleanup follow the existing full-scope rules. | This here invocation. |
 | Single-brace supplied here group or generator loop body | Its normal tail supplies feedback according to the here/yield signature. The existing void feedback rule can discard it. | The lexical supplying callable under D-18/D-29. `continue value;` explicitly delivers feedback to the invocation. |
 
 ```cod
@@ -149,7 +149,7 @@ proc tick() {
 }
 ```
 
-For a body with a value tail, use the normally completing final expression as written. A terminating semicolon delimits it. An explicit `: void` discards a known typed result. Never scan backward past a final declaration, cleanup registration or void expression to recover an earlier value. Explicit returns and the normal tail use the same least-common-result rules. In sum_to the explicit zero anchors the recursive contract. A body consisting solely of the recursive addition still needs independent result evidence. A final if, case or try contributes its ordinary expression result. Exceptional paths and preceding unconditional returns supply no invented tail evidence.
+For a body with a value tail, use the normally completing final expression as written. A terminating semicolon delimits it. An explicit `:void` gives the operand a [discard context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context). Never scan backward past a final declaration, cleanup registration or void expression to recover an earlier value. Explicit returns and the normal tail use the same least-common-result rules. In sum_to the explicit zero anchors the recursive contract. A body consisting solely of the recursive addition still needs independent result evidence. A final if, case or try contributes its ordinary expression result. Exceptional paths and preceding unconditional returns supply no invented tail evidence.
 
 For an ordinary function or a full-scope here invocation, a successful value tail has the effect of `return E;` at the end of that body's own scope. Evaluate the whole E once, including its own try/finally, then prepare the retained result before draining the callable’s deferred work. Existing result mode, stable owner, successful-init, replacement and abandoned-result cleanup rules apply. A scalar val snapshots bits; a returned reference needs a live owner. A value-producing tail makes `if returning` in that callable’s deferred entries observe the prepared result just like an explicit value return. Natural void completion of a proc, func or full-scope here enters cleanup with the same observable normal state as an explicit empty return. A procedure ending in `<-` performs the transfer and discards its readonly destination view. A throw during preparation follows ordinary exceptional completion. A cleanup body’s final expression alone never replaces an enclosing callable result. It takes an explicit enclosing return to do so.
 
@@ -172,7 +172,28 @@ proc demo() -> u64 {
 
 This distinction preserves the [generalized for-loop](RangedForAndGenerators.md#generalized-for-loops). Making the last row return 108 would retarget an existing outward exit and would also change how a loop body returns from its supplier.
 
-Check declared and inferred void procedures, including anonymous bodies, with a final transfer. Check a func and a full-scope here with the same final transfer followed by an empty return. Removing that return exposes the transfer’s value tail and can change the inferred result or make a declared void result invalid. The [formatter rule](../docs/IdiomaticsGuideline.md#canonical-code-style) preserves that difference. [Result destinations](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md)
+Check declared and inferred void procedures, including anonymous bodies, with a final transfer. Check a func and a full-scope here with the same final transfer followed by an empty return. Without an independent result contract, removing that return exposes the transfer’s value tail and can change the inferred result. With a declared void contract the exposed transfer is discarded. The [formatter rule](../docs/IdiomaticsGuideline.md#canonical-code-style) preserves that difference. [Result destinations](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md)
+
+### Why the callback and the call can both omit a suffix
+
+In the [parser client](https://github.com/e-wrks/cod-seed/blob/ab0cf0ea1a9881824ef1034938d7ba17de2dc873/workloads/level-3/parser-backtracking/Entry.cod#L7-L11), a failed match must update the session and the diagnostic. The caller can inspect both later. Write the last operation of `miss` as
+
+```cod
+continue_with(run, issue) {{
+    expect_chunk(run, bytes, issue, "x")
+}}
+```
+
+The [matcher](https://github.com/e-wrks/cod-seed/blob/ab0cf0ea1a9881824ef1034938d7ba17de2dc873/booter/library/pcl/ByteStream.cod#L51-L57) returns a Boolean. The [selected parameter](https://github.com/e-wrks/cod-seed/blob/ab0cf0ea1a9881824ef1034938d7ba17de2dc873/booter/library/pcl/Choice.cod#L97-L103) requires `here next() -> void`, so each invocation discards that Boolean locally. The surrounding procedure discards the separate Boolean from `continue_with`. If a caller tests the latter in a condition, the callback still completes with void. A suffix after the closing braces would act on the call. Inferring the callback contract from that suffix would incorrectly permit a missing result from a value callback.
+
+The [v0.8.0 design](https://github.com/e-wrks/cod-lang/blob/v0.8.0/design/SymbolicDynamicScope.md#void-inference-and-explicit-discard) established a common result before explicit discard. That required some authors to annotate individual alternatives and could require delivering a reference whose only use was inside its scope. Passing discard to normal tails reuses [void feedback](RangedForAndGenerators.md#loop-bodies-with-no-result-receiver) while preserving ordinary argument and explicit return checks. See [the compiler observations](https://github.com/e-wrks/cod-lang/issues/145) for the difference between declaration checking and running this caller.
+
+**Counterexamples for [CoD² proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).** In each pair keep evaluation and cleanup observable.
+
+- In `{{ if (skip) return; sample() }}:void`, a value-producing `sample` runs once on the continuing path only. Changing the tail to `return sample()` must fail. Writing `return sample():void` restores the explicit void exit.
+- A terminal choice between a Boolean and a count can discard either outcome. Use the same choice as a required argument and the missing common type matters again.
+- End the scope with a loan into a local object. Discard needs no read or outward delivery. Saving the same loan beyond the owner must fail. For a fresh owning result, observe one disposal before the enclosing deferred marker. If acquisition throws, observe the failure and the marker without disposing of an unacquired resource.
+- A deferred `if returning ()` observes either normal void exit. A payload pattern in that void invocation must fail statically. In a separate value-producing function, the same typed pattern can observe its result even when the caller discards the call.
 
 ## Acceptance
 

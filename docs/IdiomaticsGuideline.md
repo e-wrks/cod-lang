@@ -200,8 +200,16 @@ func set_count(ref n:UInt64 in O) ∀[owner O] {
 ```
 
 Here the function infers void. Deletion would expose the transfer’s readonly destination view
-to result inference. Keep the return. The same check applies to `{{ n <- 1:UInt64; return }}`.
+to result inference. Keep the return. The same check applies to a full scope whose result is inferred independently.
 A semicolon alone does not discard a value tail.
+
+For [normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context),
+omit redundant `:void` in newly written code. When explicit discard is needed for an independent
+block, prefer `{ ... }:void` or `{{ ... }}:void`, including on multiple lines. A trailing callback
+belongs to its call. Moving a suffix across those braces changes its operand. Preserve explicit
+`return value():void`, required value projections, and any suffix that establishes the result.
+Formatting alone must preserve the original binding and control destinations.
+[Examples](IdiomaticCoD.md#let-the-receiver-decide-when-to-discard)
 
 Use all other confirmed style rules consistently. Bring unconfirmed formatting details to design
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This

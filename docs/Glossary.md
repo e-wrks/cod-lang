@@ -629,6 +629,8 @@ A **conditional loop** (`while`) tests a Boolean expression before each iteratio
 
 A **result** is delivered on normal completion after required cleanup. A value result preserves the saved bits. A borrowed result preserves a selected target and its access and owner. A **receiving list** binds or transfers components of a structural result into destinations.
 
+In a **void context**, a path that completes normally supplies no payload. **Discard** evaluates the reached work and releases unused owning results. In [normal tail position](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context), alternatives can discard different results independently. A required operand still needs its own type.
+
 [Scalar results](../spec/ResultsAndCleanup.md#scalar-result-reception) · [Structural results](../spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) · [Overlapping destinations](../spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
 
 #### Cleanup and completion

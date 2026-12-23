@@ -54,6 +54,8 @@ A labelled multi-component yield uses the receiving specification for its fields
 
 ## Completion and feedback
 
+For void feedback, apply [normal tail discard](ResultsAndCleanup.md#normal-tails-in-a-void-context) on fallthrough. A built-in loop that consumes no body result has the same rule. A non-void feedback contract still applies when the generator ignores a response.
+
 | Inside the single-brace body | Destination in both spellings |
 | --- | --- |
 | Normal tail or `continue f;` | Resumes the producer at the current handoff with F. Use bare `continue;` for void feedback. The producer chooses its next step. |

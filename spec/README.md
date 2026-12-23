@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.1
+
+**Normal tails.** A [void context](ResultsAndCleanup.md#normal-tails-in-a-void-context) discards each normal tail independently. Both brace forms of a [supplied callback](Calls.md#direct-lexical-access) use the selected `here` contract. In the [parser example](../docs/IdiomaticCoD.md#let-the-receiver-decide-when-to-discard), neither Boolean needs an explicit discard. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145)
+
+**Compatibility.** Review discarded full scopes. In `{{ ... }}:void`, write `return sample():void` to discard a value on an explicit local exit. Deferred payload and result-owner patterns now reject there. Fresh unused owning results are disposed of before the invocation drains its deferred work. A suffix on a call leaves its callee’s contract intact. Recheck code that used to inspect a returned payload or depend on later disposal.
+
+**Production plan.** The [lexical collection plan](../design/ProductionWidgetOwnership.md#independent-backing-for-each-collection) clarifies independent growth and release for each constructed collection. It adds no bootstrap requirement.
+
 ## Changes in v0.8.0
 
 **Caller locations.** A helper can use [`source_location()`](BuiltinModules.md#source-locations) in a [caller-context default](Calls.md#argument-binding-and-defaults) to identify the call that requested the default. The readonly `SourceLocation` in `static` carries the package UUID, logical filename, line and UTF-8 byte column. Explicit forwarding preserves the selected location. [Decision #139](https://github.com/e-wrks/cod-lang/issues/139)
@@ -84,7 +92,7 @@ Use the specification to look up a source form, public name, signature, result o
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [Rune scalar values](Storage.md#rune-scalar-values), [nominal and opaque brands](Storage.md#nominal-and-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
 | [Regional graphs and persistent images](Regions.md) | Relative references, backing growth and resize, root access, DBMR acquisition, publication and migration, layout checksums, stable receiver identity. |
 | [Calls, effects and failures](Calls.md) | Receiver and overload selection, [knowhow reductions and fallback implementations](Calls.md#knowhow-relations), argument defaults, callable storage, direct lexical access, symbolic installations, checked exceptions and propagation. |
-| [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, scalar and structural reception, overlapping destinations, [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer), deferred execution, return state and exception ownership. |
+| [Results, deferred work and scope exit](ResultsAndCleanup.md) | Inferred and declared results, [void contexts](ResultsAndCleanup.md#normal-tails-in-a-void-context), scalar and structural reception, overlapping destinations, [explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer), deferred execution, return state and exception ownership. |
 | [Ranges, slices and synchronous iteration](Iteration.md) | Ranges, slices, direct iteration, generators, loop receivers, feedback, nonlocal exits and cleanup. |
 | [Native C calls and handles](NativeInterop.md) | Scalar result transport, owner-relative borrowed locations through callbacks, C strings, owned and borrowed native handles. |
 | [Actors, swarms and typed channels](Concurrency.md) | Launch and completion, TLS, same-swarm ownership, channel transfer and delivery observations. |

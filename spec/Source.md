@@ -311,6 +311,8 @@ infix left 500 (>>=)
 | 1700 | `\` | Left. Tightest standard infix. A community family may declare a higher rank. |
 | 1800, 1900 | Prefix `+`, `-`, `!`, `not` (1800), postfix call, index, field selection and `:T` (1900) | Prefix nests inward. Postfix attaches to its operand, as in `f \ rows[i]`. |
 
+The postfix form `E:void` requests [discard](ResultsAndCleanup.md#normal-tails-in-a-void-context). A standalone group or full scope can take the suffix directly, including across lines. A trailing callback belongs to its call before a following suffix is applied. In `visit() { work() }:void` and `visit() {{ work() }}:void`, the operand is the complete call.
+
 Owner projection and an argument’s `value -> label` use their respective grammatical contexts. A callback header ends in `=>`. Bracket reads, transfers and bindings select `([])`, `([]<-)` and `([]=)` through the [bracket rules](libraries/Collections.md#bounds-and-indexed-destinations). The table introduces no power operator and keeps exact `//` reserved.
 
 **Compiler scope.** Production interprets the effective declarations in the selected module world. A client selecting only `cod/operators` cannot use a `monad` infix through that selection. A client also selecting `using "monad" { ($) }` obtains loose binding. The booter uses a fixed *standard subset*. For each family in that subset, check the canonical identity, rank and associativity against the effective declaration in its owning module. For example, if the subset includes `monad`’s `($)`, an owning declaration of `infix left 800 ($)` fails there. Diagnose a missing declaration in the defining module. The seed must read the bundled source reached during bootstrap. These are delivery requirements for the new declarations.
