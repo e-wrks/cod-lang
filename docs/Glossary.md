@@ -6,7 +6,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 
 | Topic | Entries |
 | --- | --- |
-| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
+| Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [律言 (Lv)](#lv) · [太乙 (sameness)](#taiyi) · [易 (change)](#change) · [功用律 (functional predication)](#functional-predication) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
 | Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
@@ -36,8 +36,46 @@ The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-
 | Term | Scope |
 | --- | --- |
 | [CoD¹](../design/ComprehendOnDemand.md#cod-1) | Language and platform design for human–agent authorship, interactive review and direct execution of typed program graphs. |
-| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent, [explaining it with proofs](../design/ComprehendOnDemand.md#cod-2-proofs) and using the Comprehension language to express and execute [rules that trigger verification](../design/ComprehendOnDemand.md#verification-triggers). |
-| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling a verified implementation on demand. Before every run, specialized code must be shown to satisfy the business specification and constraints under the current conditions. |
+| [CoD² · Comprehend on Demand](../design/ComprehendOnDemand.md#cod-2) | Research into deriving a CoD¹ implementation from formal intent, [explaining it with proofs](../design/ComprehendOnDemand.md#cod-2-proofs) and using [Lv](#lv) to express and execute [rules that trigger verification](../design/ComprehendOnDemand.md#verification-triggers). |
+| [CoD³ · Compile on Demand](../design/ComprehendOnDemand.md#cod-3) | Research into compiling a verified implementation on demand. Before every run, specialized code must be shown to satisfy the business specification and constraints under the current conditions. During execution, the program should recognize when no functional predication covers the next decision. The goal is to [suspend and resume at that decision](../design/ComprehendOnDemand.md#resume-after-review) once the authors supply the missing rules in CoD² and the checks for resumption succeed. |
+
+<a id="lv"></a>
+
+#### 律言
+
+**[Lv](../design/SamenessAndConsensus.md#lv)** (律言) is the formal business modeling language under study for CoD². The name pairs 律, from [功用律](#functional-predication), with 言, to put into words. “Handover” names [a change](#change). “Whoever takes over the case becomes responsible for investigating it” states one consequence that the participants can examine, challenge and revise.
+
+<a id="change"></a>
+
+#### 易
+
+In [CoD² research](../design/SamenessAndConsensus.md#change), **易** means **change** and concerns *the act*. Handing a case over to the next shift is itself a change. The payment notices can stay exactly as they were while responsibility passes to another person.
+
+*Interaction potential* explains the scope of a change. Who can interact, under what conditions, and what could follow? The next shift may be able to request a review even if nobody ever does. Lv treats a change as a first-class object. Domain authors can name it, refer to it in several claims and ask for proof that a new implementation preserves its effects.
+
+[Reviewing, correcting and extending the system’s definition](../design/SamenessAndConsensus.md#human-review) are themselves changes. They matter as much as deriving and checking consequences of the current definition.
+
+<a id="taiyi"></a>
+
+#### 太乙
+
+**[太乙](../design/SamenessAndConsensus.md#taiyi)** means **sameness** and concerns both *who* and *what*. **Sameness identification** (同一性认定) is the human capacity to recognize, in the context of the whole activity, when different descriptions refer to the same person, object or event. For example, do “the person who signed” and “the person who took over the case” refer to the same person? A signature alone cannot settle this if one person can sign for another. The same question arises for objects. Is the notice the reviewer retrieved the very one Lin received at handover? Even after identifying both notices, the parties may disagree about whether they record the same payment.
+
+What counts as one handover depends on the [level of description](../design/SamenessAndConsensus.md#sameness-levels). At the **inventory level**, do two entries record the same handover? At the **rule level**, do the procedures, rights and responsibilities at two stores amount to the same handover practice? At the **design level**, do both shifts share a single set of handover rules? Who may amend it, on what authority, and which shifts does an amendment bind?
+
+A [role](../design/SamenessAndConsensus.md#roles) represents people in full agreement within the scope under discussion. A [sameness expression](../design/SamenessAndConsensus.md#sameness-expression) connects all relevant [functional predications](#functional-predication) and records where the participating roles agree or disagree.
+
+<a id="functional-predication"></a>
+
+#### 功用律
+
+**[功用律](../design/SamenessAndConsensus.md#functional-predication)** means **functional predication**. In Lv, it is the linguistic form for describing *who or what* (太乙) and *the act* (易). Domain authors express their modeling claims, shared expectations and anticipated disagreements as functional predications. Together these form a corpus for computer-assisted reasoning. Authors can check the modeled system against stated expectations, uncover unexpected disagreements and compare compromises that could resolve them.
+
+For example, one predication says whoever takes over a case becomes responsible for investigating it. Another gives the investigator permission to inspect the original notices. Once the parties identify Lin as the person who took over the case, those two predications establish Lin’s right to inspect its notices.
+
+The [three proposed levels of description](../design/SamenessAndConsensus.md#stratification) use the same relation twice. **Design-level artifacts** describe the collective behavior of **rule-level artifacts**. Rule-level artifacts in turn describe the collective behavior of **inventory-level artifacts**. For example, a design-level claim can explain how three rules together give someone who signs for a colleague access to the original notices.
+
+[Holism](../design/SamenessAndConsensus.md#holism) concerns how all relevant predications together define each concept. CoD² draws a modeling requirement from [Morin’s hologrammatic principle](../design/SamenessAndConsensus.md#hologrammatic-principle). Each role must share the vast majority of predications across the system. Failure to achieve that degree of sharing is a modeling error.
 
 #### Domain author
 
