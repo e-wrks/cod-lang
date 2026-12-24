@@ -6,7 +6,7 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 | Order | Driver | Result to demonstrate |
 | --- | --- | --- |
-| 1 | [Production compiler](#first-production-milestone) | The booter builds one compiler with both `cod` and `cfe` entries and an initial pcl-based CoD parser. |
+| 1 | [Production compiler](#first-production-milestone) | The [Lean seed](#building-from-lean-4) builds one CoD compiler with both `cod` and `cfe` entries and an initial pcl-based CoD parser. |
 | 2 | [Basic julia.cod](#basic-juliacod) | Run statistical and matrix computations from the command line. |
 | 3 | [BUI.cod](#buicod) | Inspect the results in a native window. |
 | 4 | [Bokeh.cod](#bokehcod) | Select one observation across two linked figures. |
@@ -21,13 +21,23 @@ The [production file and standard I/O plan](ProductionFileIO.md) follows one tab
 
 ### Production greenfield development
 
-Develop [`e-wrks/cod`](https://github.com/e-wrks/cod) independently. This decision retires the plan to extract the booter and ends the broad bootstrap compiler review. Start with the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md) and the released meaning of the caller's operation. Establish the production interfaces on that basis. A complete refactor of the booter is no prerequisite for production work.
+Develop [`e-wrks/cod`](https://github.com/e-wrks/cod) independently. This decision retires the plan to extract the booter and ends the broad bootstrap compiler review. Start with the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md) and the released meaning of the caller's operation. Establish the production interfaces on that basis. The C++ seed and CoD booter stay outside the required build.
 
 For example, a caller can initialize an inline array with its own `Entry` type or select an element type from another file. Each valid construction should work with the selected type. The defining filename contributes to [declaration identity](../spec/Modules.md#declaration-identities). The path by which the caller sees a declaration cannot select a different constructor check. Preserve the world's actual interpretation and permissions. A representation that exposes the local or imported route to that check would recreate the problem.
 
 Use bootstrap examples, failures and costs as evidence. Check [bootstrap topics](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for omissions. A bootstrap choice alone cannot authorize a production decision. Reuse an independent operation when it fits the confirmed production contract, as Unicode classification may do. Keep the handwritten reader for comparison. Leave the concrete representations open.
 
-**The booter still builds the first production compiler.** At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Verify the production build against its actual language and library needs. This remains a milestone outcome distinct from booter self-compilation and production self-hosting.
+### Building from Lean 4
+
+The [revised bootstrap decision](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-8041599240) lets a maintainer start without a working CoD compiler.
+
+**Lean 4 → CoD seed written in Lean → production compiler written in CoD → self-hosted production compiler**
+
+Write the new seed from scratch in Lean 4. Translate trusted sources faithfully. Let the actual idiomatic CoD sources needed to build production determine the seed's scope. Both implementations follow the confirmed engineering principles and prohibitions. Production owns full soundness checking, diagnostics, execution preparation and native code generation. Formal verification remains optional during CoD¹.
+
+Retain the limited Lean seed permanently. A maintainer must still be able to rebuild it independently after production can build itself. Generated CoD programs must have no permanent Lean runtime dependency. The [build handoff](https://github.com/e-wrks/cod/blob/main/design/Bootstrap.md) distinguishes the results at each stage. The Lean seed's parser, representations and backend remain open.
+
+**Earlier evidence.** At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the C++ seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Keep those workloads and counterexamples for comparison.
 
 ### The production parser
 
@@ -91,20 +101,20 @@ Start with whole-package regeneration. Leave the exact [intermediate contents](h
 
 ### Bootstrap output and production parallelism
 
-**Seed and booter.** See [bootstrap build choices and evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)
+**C++ seed and CoD booter.** See [bootstrap build choices and evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)
 for the earlier single-module builds. The design below concerns production.
 
-**Production architecture.** From the outset, design `e-wrks/cod` to emit multiple LLVM modules and to analyze and check independent work in parallel. Make the dependencies between semantic decisions explicit. Choose code generation boundaries independently of the [module worlds](#one-type-two-module-worlds) that govern source interpretation. For example, the adapter and the client must each retain their own meaning of `Parcel::minimum()` whether checked together or separately. Neither partitioning nor completion order may change the selected operations or the diagnostics owed to the caller.
+**Production architecture.** From the outset, design the CoD production compiler to emit multiple LLVM modules and to analyze and check independent work in parallel. Make the dependencies between semantic decisions explicit. Choose code generation boundaries independently of the [module worlds](#one-type-two-module-worlds) that govern source interpretation. For example, the adapter and the client must each retain their own meaning of `Parcel::minimum()` whether checked together or separately. Neither partitioning nor completion order may change the selected operations or the diagnostics owed to the caller.
 
-**Execution order.** Start with serial execution. Implement parallel self-compilation only after the [OS-thread-based swarm](../spec/Concurrency.md#launch-and-completion) is available. The booter build of both commands, their first independent clients and serial self-hosting can all proceed before that runtime dependency is ready.
+**Execution order.** Start with serial execution. Implement parallel self-compilation only after the [OS-thread-based swarm](../spec/Concurrency.md#launch-and-completion) is available. The Lean seed can build both commands before then. Production can also run its first clients and build itself serially before that runtime is ready.
 
 ### What the first compiler must demonstrate
 
-* Build both commands with the CoD booter. Parse the production compiler's own sources with pcl. Building a successor with the production compiler is a separate self-hosting result. The C++ seed translates trusted source and cannot stand in for production checks.
-* Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to the booter.
+* Build the new seed with Lean 4, then build both production entries from their actual CoD sources with that seed. Use production pcl to parse the compiler's own sources. Record independent self-hosting separately when production can build its own successor without a seed or booter.
+* Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to a seed or the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain which binding and path authorize each selection in its caller’s world.
 * Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
-* Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full bootstrap feature parity is unnecessary for this milestone.
+* Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full feature parity with `cod-seed` is unnecessary for this milestone.
 * Measure parsing time and peak memory on real projects, including an edit followed by a fresh parse of the active package. Distinguish grammar construction from parsing so the cost of retaining or loading the graph can be evaluated.
 
 ### One type, two module worlds

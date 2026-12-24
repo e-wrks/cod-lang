@@ -17,9 +17,9 @@ Keep the [language and engineering records](design/README.md#where-to-follow-a-c
 connected. Preserve the guarantee, motivating caller, counterexample, rationale
 and open alternatives here. Maintain compiler representations, algorithms,
 implementation limits and replay evidence in
-[cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for bootstrap and
-[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for production.
-Use bootstrap topics for coverage. Confirm production decisions independently.
+[cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for the C++ seed and booter and
+[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the new Lean seed and production compiler.
+Use `cod-seed/design/` only to check production coverage. Confirm production decisions independently.
 Before shortening an account here,
 check that its engineering decisions and evidence are available there.
 Link to the maintained topic and pin revision-specific claims at the source.
@@ -154,9 +154,11 @@ plans distinct from delivered behavior.
   of accepted programs and diagnoses unsupported forms. Preserve specified
   invalid-input behavior, including the
   [default bounds exception](design/ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks).
-- Keep the distinction between trusted-source translation in the C++ seed and
-  soundness checking in the CoD booter and production compiler. Before 2.0,
-  check the family-wide incoming effect-symbol requirements after accounting
+- Follow the [production bootstrap](design/ProductionCompilerRoadmap.md#building-from-lean-4).
+  The Lean seed translates trusted CoD. Production owns full soundness checking.
+  Both follow the same engineering principles and prohibitions. The C++ seed
+  and checking booter in `cod-seed` remain outside this build.
+- Before 2.0, check the family-wide incoming effect-symbol requirements after accounting
   for local installations.
   [Effect requirements](design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
 - Apply the charter's compiler and concurrency targets in relevant reviews.
@@ -195,7 +197,7 @@ plans distinct from delivered behavior.
   reports tied to a named source use. For [method errors](spec/Modules.md#method-identities-in-error-reports),
   check both module namespaces and spellings and the full UUID of the
   family or individual method definition identified.
-- Use manually prepared project and package roots in bootstrap examples. The
+- Use manually prepared project and package roots in `cod-seed` examples. The
   project and each immediate directory under `.cod/packages/` are module
   roots. Production package management belongs to `e-wrks/cod`.
   [Directory layout](design/CodProjectStructureAndPkgMgmt.md#directory-layout)

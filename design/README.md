@@ -19,7 +19,8 @@ implement a decision, what they cover and how to reproduce a result.
 The [production roadmap](ProductionCompilerRoadmap.md) describes future
 callers and milestones. Follow the [greenfield plan](ProductionCompilerRoadmap.md#production-greenfield-development)
 to the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md).
-Use bootstrap topics to check coverage and trace production rules to their own authority.
+The [new Lean seed](ProductionCompilerRoadmap.md#building-from-lean-4) and the CoD production compiler share that collection.
+Use `cod-seed/design/` to check for omissions. Trace each production rule to its own authority.
 Keep the [bootstrap evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md) with the
 compiler that produced it.
 
