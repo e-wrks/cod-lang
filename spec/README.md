@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.5
+
+**DBMR publication.** [`publish`](Regions.md#publishing-a-private-graph) succeeds at atomic installation of the fresh name. If a subsequent synchronization in that call fails, [`PostPublishSyncException`](BuiltinModules.md#standard-exceptions-and-output) preserves the native error information. The complete image remains installed. This includes synchronization failures caused by space or quota exhaustion. [Decision #110](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-8047106770) · [PR #168](https://github.com/e-wrks/cod-lang/pull/168)
+
+**Compatibility.** An `IOException` handler covers the new checked subtype. [Catch the subtype first](../design/ConstructionAndAcquisition.md#when-synchronization-fails-after-publication) to distinguish successful publication. Before installation succeeds, a space or quota refusal still raises unchecked `DiskSpaceExhaustedError`. The two-argument call stays valid. Future platform options must be usable together on every target. [PR #167](https://github.com/e-wrks/cod-lang/pull/167)
+
 ## Changes in v0.8.4
 
 **Reference identity.** [`is` and `is not` on references](Source.md#reference-identity) require static proof of one actual owner. Reject both a known mismatch and missing proof. [Decision #160](https://github.com/e-wrks/cod-lang/issues/160) · [PR #161](https://github.com/e-wrks/cod-lang/pull/161)
