@@ -49,7 +49,7 @@ CoD¹、CoD² 和 CoD³ 是实现这个目标的三个阶段。第一阶段是�
 
 **在 CoD¹ 中，有类型的[程序图](../docs/Glossary.md#program-graph)完整承载业务逻辑。** 智能体把图渲染成[可交互的二维（2D）界面](SemanticEditing.md#interactive-review)，供人检查、纠正和确认。兼容的原生 HLVM 核对连接和所需能力后就能直接执行这张图。领域数据也保存在区域图中时，执行器可以沿着原有的关系直接存取。若仍由外部数据库承担写入，审阅“追加任职”还要追到实际执行的请求，核对保存后哪些关系仍在。
 
-**[CoD² · 按需理解（Comprehend on Demand）](ComprehendOnDemand.md#cod-2)。** 人和智能体怎样把业务意图写成明确的约定？智能体据此构造 CoD¹ 实现，怎样说明实现保留了原意？我们希望论证能由独立检查器复核。CoD² 的 Comprehension 语言还应能[表达并执行核验触发规则](ComprehendOnDemand.md#verification-triggers)，说明在什么条件下需要核验哪些主张。
+**[CoD² · 按需理解（Comprehend on Demand）](ComprehendOnDemand.md#cod-2)。** 人和智能体怎样把业务意图写成明确的约定？智能体据此构造 CoD¹ 实现，怎样说明实现保留了原意？我们希望论证能由独立检查器复核。CoD² 的形式化业务建模语言[律言（Lv）](../docs/Glossary.md#lv)还应能[表达并执行核验触发规则](ComprehendOnDemand.md#verification-triggers)，说明在什么条件下需要核验哪些主张。
 
 **[CoD³ · 按需编译（Compile on Demand）](ComprehendOnDemand.md#cod-3)。** 我们研究怎样从具体需求出发，把经过核验的实现按需编译成适合目标环境的原生代码。从一次执行回望，仍应能找回这次构建采用的解释、依赖的条件和所依据的业务决定。
 
