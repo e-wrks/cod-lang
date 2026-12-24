@@ -105,7 +105,9 @@ Both production commands and the [interactive compiler](ProductionCompilerRoadma
 
 **Keep required diagnostics visible.** The compiler decides which findings to report, including any applicable warning policy and backend failures. Distinguish required reports from optional tracing in the record. The command logger delivers required reports even with `--log=off`. Changing logging verbosity cannot change program acceptance.
 
-**Proposed failure policy.** Catch checked write failures inside the command logger and record them locally. Check status and final flush before running or publishing. On failure, mark reporting incomplete and fail the command without recursively logging or replaying a possibly written prefix. Preserve the original findings.
+**Standalone compiler commands exit with status 74 on a failed diagnostic write or final flush.** Even a required warning about valid source can encounter this failure. Stop without retrying, replaying a prefix, switching destinations or logging the failure recursively. Finish delivery before launch or publication. `cod` skips execution and `cfe` preserves the previous executable.
+
+Allow command-scope cleanup to finish before the CLI entry calls [`exit`](../spec/BuiltinModules.md#host-modules). A library logger must never terminate its host. Keep the structured findings available to tools. See [the compiler's delivery decision](https://github.com/e-wrks/cod/blob/main/design/Diagnostics.md#delivery).
 
 With working stderr or a collector, expect exactly two reports for `answer` in source order, empty stdout and a failed compilation. On that input `cod` skips execution and `cfe` preserves any existing executable. A failed second write leaves both findings available even if only the first reached the user.
 
@@ -113,4 +115,4 @@ With working stderr or a collector, expect exactly two reports for `answer` in s
 
 Run the importer through `cod` and a saved `cfe` executable. Compare the JSON, the separately captured log and the binary export. Reopen the export and check the count of three and B's value of 21. Repeat with failed completion and an abandoned builder. Record the results in `e-wrks/cod`.
 
-Before specifying the API, settle the handle receiver form, checked `IOException` paths and the command logger’s failure policy. The existing `Utf8StreamOut.writeUtf8` contract has no checked departure. A file adapter must respect that ceiling. If independent writers need a shared interface with checked failures, follow the [named library capability rules](../spec/Storage.md#named-library-capabilities). These callers need no inheritance between concrete handles. A single input can contain both a binary header and UTF-8 text.
+Before specifying the API, settle the handle receiver form and checked `IOException` paths. The existing [`Utf8StreamOut.writeUtf8` contract](../spec/libraries/String.md#building-and-rendering) has no checked departure. A file adapter must respect that ceiling. If independent writers need a shared interface with checked failures, follow the [named library capability rules](../spec/Storage.md#named-library-capabilities). These callers need no inheritance between concrete handles. A single input can contain both a binary header and UTF-8 text.
