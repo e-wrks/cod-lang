@@ -124,7 +124,7 @@ func score(a:UInt64, b:UInt64, c:UInt64) -> UInt64 {
 
 For `score(2, 3, 4)`, addition at rank 1500 gives `2 * (3 + 4)` or **14** in the first client and `(2 * 3) + 4` or **10** in the second. A renamed re-export retains its origin's fixity. Selecting both origins under the same spelling must identify the conflict even if the spelling goes unused.
 
-The [Unicode workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-2/unicode-profile) recognizes token boundaries. The [operator reader](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/operator-declarations) learns declarations within its own grammar. The production case adds [selection by module identity](../spec/Modules.md#selecting-user-defined-infix-operators) and [grouping before method selection](../spec/Source.md#user-defined-infix-fixity).
+The [Unicode workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-2/unicode-profile) recognizes token boundaries. The [operator reader](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-3/operator-declarations) learns declarations within its own grammar. The production case adds [selection by operator family in the caller’s module world](../spec/Modules.md#selecting-user-defined-infix-operators) and [grouping before method selection](../spec/Source.md#user-defined-infix-fixity).
 
 ## Deciding how much analysis to implement
 
