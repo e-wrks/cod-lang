@@ -1052,7 +1052,25 @@ publish(draft, path,
 
 If the last argument is `choose_policy() -> windows_write_through`, the call to `choose_policy()` still runs on Linux. If it throws before entry, `publish` has not consumed `draft`. Dropping that argument during compilation could lose its effects and publish an image that the caller never intended to install.
 
-The ordinary file flush and atomic installation at a fresh name still apply. If a requested directory synchronization fails **after** installation, a reader may already have opened the image. How the caller distinguishes that outcome from a failure before installation remains open.
+### When synchronization fails after publication
+
+Suppose two writers compete for `versions/v2.dbmr`. Finding that file after an I/O failure cannot tell a writer which attempt installed it. [`PostPublishSyncException`](../spec/Regions.md#publishing-a-private-graph) tells the caller that its own publication succeeded. A reader may already have opened the image. The caller can report the failed synchronization without repeating publication.
+
+```cod
+using "std:exceptions" { IOException, PostPublishSyncException }
+
+try {
+    publish(draft, path, true -> linux_fsync_parent)
+} catch (e:const PostPublishSyncException) {
+    report_sync_failure(path, e)
+} catch (e:const IOException) {
+    report_io_failure(path, e)
+}
+```
+
+The option label is illustrative. Catch the subtype first because [catch selection follows source order](ExceptionControl.md#wrapper-aware-catch-matching). A caller that handles both cases alike can keep just the `IOException` clause. The builder has been consumed on either path once the call has entered.
+
+Compare the same quota refusal during the required private flush and during a directory sync after installation. Only the latter establishes publication. The native error information survives in the checked exception. See [production handling](https://github.com/e-wrks/cod/blob/main/design/Graphs.md#when-publication-succeeds-and-synchronization-fails).
 
 ### Building and maintaining DBMR versions
 
@@ -1076,7 +1094,7 @@ For example, suppose `/graphs` and `/archive` are different mounts. A builder cr
 
 #### Filesystem space exhaustion
 
-Use the intrinsic unchecked `DiskSpaceExhaustedError` from `std:exceptions` when the selected filesystem reports insufficient space or an exhausted filesystem quota. Both causes have the same catchable identity. This applies while creating or growing private backing and while writing, flushing or installing a DBMR, including private staging for publication from RAM. Deliver it at the operation that receives the refusal. A successful growth or write may be followed by a space refusal on the required pre-install flush. Linux examples are `ENOSPC` and `EDQUOT`. A generic I/O fault alone supplies no evidence of space exhaustion. [Linux flush errors](https://man7.org/linux/man-pages/man2/fsync.2.html)
+Use the intrinsic unchecked `DiskSpaceExhaustedError` from `std:exceptions` when the selected filesystem reports insufficient space or an exhausted filesystem quota during private construction, growth, writing, the required private flush or a failed installation. This includes private staging for publication from RAM. Deliver it at the operation that receives the refusal. Once installation succeeds, the same refusal during [subsequent synchronization](#when-synchronization-fails-after-publication) raises `PostPublishSyncException`. Linux examples are `ENOSPC` and `EDQUOT`. A generic I/O fault alone supplies no evidence of space exhaustion. [Linux flush errors](https://man7.org/linux/man-pages/man2/fsync.2.html)
 
 A failed nonconsuming growth preserves the original owner, used extent, contents and live borrows. A failed fresh construction cleans up its partial acquisition. Once `publish` has taken the owner, a space refusal before installation releases it once and preserves the destination. A previously published reader continues to see its own version. Exceeding a written byte ceiling raises `RegionCapacityExceededError`. A refusal of required RAM backing raises `OutOfMemoryError`. [Allocation failures](ExceptionControl.md#selected-direction)
 

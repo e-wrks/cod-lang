@@ -42,11 +42,16 @@ The set of accepted `publish` parameters is the same on every target. Any [platf
 
 Check root readiness and persistent layout. Trim only the unused tail, set capacity to the retained extent, preserve required headers, alignment, offsets and internal gaps, and finish the payload checksum and required flush. The completion checksum excludes its own record and distinguishes a completed empty payload from an absent record. End writable access before exposure. Atomically install the complete image at a fresh name. With concurrent publishers at most one can succeed at that name. An existing entry stays intact.
 
+**Publication succeeds at atomic installation of the name.** If a subsequent synchronization performed by this `publish` fails, raise [`PostPublishSyncException`](BuiltinModules.md#standard-exceptions-and-output) from `std:exceptions`. This checked subtype of `IOException` preserves the original native error information, including the native error code when supplied. It covers every such synchronization failure, including space or quota exhaustion. A handler for `IOException` also covers it.
+
+The exception establishes that this call installed the complete image. Preserve that entry and release the consumed builder exactly once. The requested synchronization remains unconfirmed. Before installation succeeds, a space or quota refusal still raises `DiskSpaceExhaustedError`.
+
 | Observation | Required result |
 | --- | --- |
 | The process dies before final-name installation, even after it flushed private pages | This attempt leaves no image at the destination. Any surviving native staging file stays outside ordinary CoD DBMR acquisition and may be reclaimed by the provider. |
 | The process dies during installation | The installation point determines whether this attempt placed a complete image at the name. Another publisher’s entry remains intact. |
 | Installation succeeded, then the process dies before returning or private staging cleanup fails | The complete published image remains openable. A retry at the occupied name preserves it. |
+| Installation succeeded, then synchronization fails | Raise `PostPublishSyncException`. Keep the published image openable. |
 | Sizing, validation, writing or the required private-file flush fails before installation | Report failure, release the consumed builder once and preserve the destination. |
 | The source is a published image and an application needs edits | Read the source readonly, construct the new version privately and publish it separately. |
 | Anonymous builder and final directory are on different filesystems | Fail without creating a destination or copying the build. Discard only the consumed private region. |
