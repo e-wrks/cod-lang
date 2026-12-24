@@ -2,11 +2,11 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## Unreleased changes
+## Changes in v0.8.4
 
-**Reference identity.** [`is` and `is not` on references](Source.md#reference-identity) now require static proof of one actual owner. [Decision #160](https://github.com/e-wrks/cod-lang/issues/160)
+**Reference identity.** [`is` and `is not` on references](Source.md#reference-identity) require static proof of one actual owner. Reject both a known mismatch and missing proof. [Decision #160](https://github.com/e-wrks/cod-lang/issues/160) · [PR #161](https://github.com/e-wrks/cod-lang/pull/161)
 
-**Compatibility.** A comparison accepted by [v0.8.3](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/Source.md#symbolic-tokens-and-operations) can now fail even if the operands always happen to share an owner at runtime. Require a shared owner in the signature or [test the owner names first](../docs/IdiomaticCoD.md#compare-targets-within-one-owner). Bare null tests and payload equality keep their existing behavior.
+**Compatibility.** Code accepted by [v0.8.3](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/Source.md#symbolic-tokens-and-operations) can fail to compile even if every observed call used one owner. Require a shared owner in the signature or [test the owner names first](../docs/IdiomaticCoD.md#compare-targets-within-one-owner). A qualified `null in R` retains R and requires the same proof. Bare null tests and payload equality keep their existing behavior.
 
 ## Changes in v0.8.3
 
