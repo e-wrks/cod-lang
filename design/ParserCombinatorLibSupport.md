@@ -72,6 +72,8 @@ Keep both missing initializers as distinct zero-width error nodes, report both l
 
 Parse `((x))` with `x` bound and check tree shape and spans. Repeat the [two missing initializers](#recovering-two-missing-initializers) case and retain the same diagnostics and return statement. Reuse the same image in two parses, release the first output owner and read the second tree. Repeat against a compatible image in a fresh process at a different base. The integer-array grammar experiment demonstrates later composition and recursive recognition at both pointer widths. Typed action fields, AST construction and recovery through the installed parser remain open.
 
+For an interpreted grammar, apply [the rule for every HLVM](README.md#where-an-hlvm-program-gets-its-meaning). In `(p <|> q) *> r`, let the three rules match `a`, `ab` and `c` respectively. On `abc`, `p` succeeds and `r` rejects at `b`. A driver that reopens the choice and tries `q` would accept the input. The [choice operation](../spec/libraries/Parser.md#backtracking-at-choice) already determines where retry ends.
+
 ## The rule interface
 
 See [Lifetime and control of synchronous callbacks](../spec/Calls.md#direct-lexical-access).

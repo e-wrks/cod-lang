@@ -304,7 +304,7 @@ A **disk-backed memory region** (DBMR) stores a graph in a file that can be mapp
 
 #### HLVM
 
-A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler).
+A **high-level virtual machine** (HLVM) interprets a program graph using the operations of a domain-specific language. A compiled HLVM can execute compatible graphs directly and delegate effect requests to [handlers](#handler). [Where an HLVM program gets its meaning](../design/README.md#where-an-hlvm-program-gets-its-meaning)
 
 [Native execution](../design/ComprehendOnDemand.md#program-execution) · [Instruction representation](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#the-instruction-is-a-regional-functor) · [Execution paths](https://github.com/e-wrks/cod-effects/blob/main/papers/AlgebraicEffectsIsAllYouNeed.md#compare-execution-paths-with-equal-observations)
 
