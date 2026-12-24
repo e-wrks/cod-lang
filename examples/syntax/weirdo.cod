@@ -25,6 +25,20 @@ func step_size(by:Int64) -> Int64 { by }
 func keep_policy(reuse:bool, default:bool) -> bool { reuse or default }
 func retain_value(own:UInt64, from:UInt64) -> UInt64 { own + from }
 func ordinary_name(intrinsic:UInt64, raw:UInt64) -> UInt64 { intrinsic + raw }
+func transfer(cap:UInt64, arg:UInt64) -> UInt64 { cap + arg }
+val functor <- transfer(1, 2)
+val within <- table[set]
+val selected <- T::action()
+val other <- T::functor()
+
+## Only the second forall introduces binders. The formatter writes it as ∀.
+func forall(x:T) -> T forall # A comment is whitespace here.
+    [T] { return x }
+val answer <- forall(42) where [UInt64]
+
+## A table in a separate client, and a result type in another module.
+val entry <- forall[i]
+func results() -> forall[UInt64] { return saved }
 
 
 # 03 — Comments and Line Breaks Inside Declaration Heads
@@ -50,6 +64,13 @@ reuse
 array VectorCells[T]
     ## The second bracket group declares the index domain.
     [RowIndex]:T
+
+
+export cap Logging # Both names are super-caps.
+    extends Clock, Output { using @价格 }
+
+Logging:: # The next word starts a local action declaration, not a call.
+    action log = logger
 
 
 # 04 — Type Arguments and Indexing Across Comments
@@ -87,3 +108,19 @@ func status_priority(code:Int32) -> Int32 {
         ; _       -> code
     }
 }
+
+
+# 07 — Unicode Token Boundaries
+
+## The keyword prefix belongs to the name. The symbol includes its entire name too.
+val while变量 <- 总价2 + @价格
+val Δείγμα <- किरण + 𐐀x
+
+## Assume the corresponding operators are selected. The middle dot separates names;
+## the mixed symbolic run is one operator, not two adjacent operations.
+func 定价 in desk = 金额·税率
+val result <- 甲⊗+乙
+
+## Separate grammar tokens stay distinct even without spaces.
+here symbol @停止() ->⊥
+const ref selected = make ℩readCopy in g

@@ -7,7 +7,6 @@
 
 # 01 — Modules, Numbers, and Text
 
-
 ## Stock keys preserve the first bin spelling. Helpers are in the container design example.
 # bin.cod
 """Give inventory importers a case-insensitive key for ASCII bin codes."""
@@ -60,6 +59,11 @@ val tax <- estimate_tax(subtotal, 0.05:Float32)
 val total <- subtotal + tax
 ref builder = "Total: " ++ total
 ref summary = make String(builder) in report_owner
+
+## The invoice uses the same names as the price list.
+func 总价(单价:UInt64, 数量:UInt64) -> UInt64 { 单价 * 数量 }
+val 金额 <- 总价(125, 4)
+assert 金额 == 500
 
 unit Position
 val offset:Int64(Position) <- Position(5)
@@ -382,6 +386,30 @@ proc process_orders() {
 }
 
 
+## A temporary installation needs a full scope, even inside a loop or a here callback.
+val symbol @units:UInt64
+
+proc demo() -> void {
+    effect @units <- 73
+    for (i in 0 .. 2) {
+        behave @print(@units);
+        {{
+            effect @units <- 78
+            behave @print(@units)
+        }}
+    }
+    behave @print(@units)  # 73 78 73 78 73
+}
+
+## invoice installs 81 before calling report. The deferred call stays with the caller.
+val billed <- invoice() {
+    defer record(@units);
+    {{
+        effect @units <- 78
+        record(@units)
+    }}
+}
+
 ## In a separate billing module, audit calls record the path and complete normally.
 val symbol @rate:UInt64
 
@@ -431,6 +459,17 @@ data Page {
     checksum:UInt64,
 }
 reuse Page { bytes }
+
+## Graph transfer preserves sharing independently of which storage can be retired.
+data Token { code:UInt64, ptr next:Token }
+data Range { ref first:Token, ref last:Token }
+
+transfer Token { next }
+transfer Range { first, last }
+
+## For an input range containing only one token
+out <- input
+assert out.first is out.last
 
 ## Request fresh backing for this allocation or bind that policy to a collection.
 ref fresh = make PageBytes(64, 0) in arena by noreuse
@@ -490,9 +529,19 @@ const proc BoundValue[I, R, A, X, F].(())(rest:R...) -> A throwing X from F {
     return self.target(self.saved, rest...)
 }
 
-## In the shipment client
-## https://github.com/e-wrks/cod-effects/blob/main/applications/monad/shipping.cod
-using "monad" { ($), (\), (·), (<$>), (<&>), (>>=), join }
+## In the shipment client. The three receiver types share the desk owner.
+using "monad" { Ordinary, Monad, ($), (\), (·), (<$>), (<&>), (>>=) }
+
+cap Shipping extends Ordinary { using @tariff, using @report_base, using @print }
+
+proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
+              report:const ReportRequest in O)
+    -> action[-> ReportId] with Shipping throwing QuoteUnavailable in O ∀[owner O] {
+    Shipping::action ask = request
+    action book:[Quote -> BookingOutcome] with Shipping in O = limit
+    Shipping::action file = report
+    return ask >>= book >>= file
+}
 
 export functor filing_batch(id:ReportId) -> FilingBatch {
     return ((id:UInt64) / 1000:UInt64):FilingBatch
@@ -524,19 +573,27 @@ action batch = filing_batch · record \ order $ outcome
 action shelve = file <&> filing_batch <&> shelf_for_batch
 
 ## In a separate approval client, the checks and label mapper share the desk owner.
-using "monad" { both, (<|>), (<&>) }
+using "monad" { both, either, (<&>) }
 
-action approved = both(item, customer <|> supervisor)
+action approved = both(item, either(customer, supervisor))
 action displayed = approved <&> approval_label  # A rejected item still gets a label.
 
-proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
-              report:const ReportRequest in O)
-    -> action[-> ReportId] throwing QuoteUnavailable from (@tariff, @report_base, @print) in O
-    ∀[owner O] {
-    action book:[Quote -> BookingOutcome] from (@print) in O = limit
-    action workflow = request >>= book >>= report
-    return workflow
+## Parser choice retries on ordinary rejection, not on a successful false.
+## Manifest extends Parsing. Both configured rules are under Manifest in g.
+using "monad" { (>>=), (<|>), (<&>) }
+using "pcl/Rules.cod" { Monad, Alternative }
+
+Manifest::functor readCopy() -> bool {
+    named("copy", "copy name")
+    keyword("from")
+    return target("source frame", 2)
 }
+
+functor isEmpty(n:UInt64) -> bool { return n == 0 }
+
+const ref copy = make ℩ readCopy in g
+action frame = (frameLength >>= payload) <&> isEmpty
+action rule = frame <|> readCopy
 
 
 # 13 — Command Exit and Module Initialization
@@ -627,7 +684,7 @@ func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool ∀[const owner S, const owner T] {
     if (!prefix) return cross_eq(text, spelling)
 
-    val matched:UInt64 <- 0
+    val matched:UInt32 <- 0
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
         if (actual != wanted) return false
         matched <-:+ 1
@@ -670,3 +727,55 @@ while (letters.has_current()) {
 for { val a <- first, val b <- second, val c <- third } := zip(xs, ys, zs) {
     observe_three(a, b, c)
 }
+
+
+# 16 — Borrowed Parser State and Action Contracts
+
+view Cursor[owner S] {
+    const ref source:const array[UInt8] in S,
+    val offset:UInt32,
+}
+view symbol @cursor:Cursor[S] ∀[const owner S]
+
+proc skip_byte() -> void {
+    if (@cursor.offset < @cursor.source.size) { @cursor.offset <-:+ 1 }
+}
+
+proc skip_first(view cursor:Cursor[S]) -> void ∀[const owner S] {
+    effect @cursor = cursor
+    skip_byte()
+}
+
+## The continuation accepts the freshly received result. P is local to k.
+proc apply(action x:[-> A] with M in G,
+           ∃[arg P, A -> P] action k:[P -> B] with M in G)
+    -> B ∀[cap M, view A, view B, const owner G] {
+    view a:A := x()
+    return k(a)
+}
+
+## Keep the reader's owner bound when returning a loan alongside a snapshot.
+data Tree { ptr next:Tree, atom:UInt64 }
+view Reading[owner R] { const ref root:const Tree in R, val atom:UInt64 }
+
+∃[owner set S] proc inspect_tree(
+    action read:[-> [const owner N within S] ref const Tree in N] with Parsing in G)
+    -> [const owner R within S] Reading[R] ∀[const owner G] {
+    const ref tree = read()
+    return { tree -> root, tree.atom -> atom }
+}
+
+view result := inspect_tree(reader)
+
+
+# 17 — Caller Locations
+
+## In the reporting module
+using "cod/lang" { SourceLocation, source_location }
+
+export proc report(site:const SourceLocation in static {{ return source_location() }}) -> void {
+    record(site)
+}
+
+## In a client, the call starts at UTF-8 byte column 27.
+if (label == "界🚀") { report() }
