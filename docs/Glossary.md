@@ -405,7 +405,7 @@ A **lexical record** (`view`) is a nominal, fixed-size group of lexical variable
 | **Runtime target aliasing** | Two independent bindings select the same target A. | A write to A is visible through both. Rebinding one slot to B leaves the other selecting A. |
 | **Name/identity aliasing** | A local spelling, such as a renamed import, denotes an existing declaration. | A type selected under the new spelling retains its nominal identity. |
 
-[Alias terminology](../design/CallableViewsAndCaptures.md#alias-terminology) · [Reference identity](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator)
+An [owner test](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) such as `L is R` can establish that two loans have the same actual owner. A [reference identity test](../spec/Source.md#reference-identity) such as `a is b` requires that fact and compares the selected targets or absence. [Alias terminology](../design/CallableViewsAndCaptures.md#alias-terminology)
 
 ### Transfer and rebinding
 

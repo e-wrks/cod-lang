@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Unreleased changes
+
+**Reference identity.** [`is` and `is not` on references](Source.md#reference-identity) now require static proof of one actual owner. [Decision #160](https://github.com/e-wrks/cod-lang/issues/160)
+
+**Compatibility.** A comparison accepted by [v0.8.3](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/Source.md#symbolic-tokens-and-operations) can now fail even if the operands always happen to share an owner at runtime. Require a shared owner in the signature or [test the owner names first](../docs/IdiomaticCoD.md#compare-targets-within-one-owner). Bare null tests and payload equality keep their existing behavior.
+
 ## Changes in v0.8.3
 
 **Declaration identities.** A [top-level type UUID](Modules.md#stable-uuid-derivation) uses the package UUID, type tag, original package-relative filename and declared name directly. Modules have no identity. A renamed selection or re-export preserves the type UUID. [Decision #151](https://github.com/e-wrks/cod-lang/issues/151) · [Worked keys](../design/ModuleWorlds.md#rebuilding-the-parcel-module)
@@ -100,7 +106,7 @@ Use the specification to look up a source form, public name, signature, result o
 
 | Chapter | What to look up |
 | --- | --- |
-| [Reading CoD source](Source.md) | [Unicode names and operators](Source.md#unicode-names-and-operator-characters), delimiters and literals, symbolic operations, enum codes, expected enum members, case heads and control. |
+| [Reading CoD source](Source.md) | [Unicode names and operators](Source.md#unicode-names-and-operator-characters), delimiters and literals, symbolic operations, [reference identity](Source.md#reference-identity), enum codes, expected enum members, case heads and control. |
 | [Product and graph transfer](Transfer.md) | Ordinary fields, mapped edges, identity, joint initialization, manager selection and failure. |
 | [Modules and program execution](Modules.md) | Git package identity, stable UUID derivation, method error reports, local worktree dependencies, module paths and public selection, entry files, family visibility, startup, shutdown and type-level option guards. |
 | [Values, types and owners](Storage.md) | Nominal declarations, specialization, constructor selection, numeric and unit conversions, [Rune scalar values](Storage.md#rune-scalar-values), [nominal and opaque brands](Storage.md#nominal-and-opaque-brands), stored fields, lexical records, transfer, allocation authority and region options. |
