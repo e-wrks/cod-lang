@@ -1037,6 +1037,23 @@ RAM publication and anonymous publication have the same reader-visible result. E
 
 Before exposing a public name, the provider finishes all writes to the image and ensures no CoD access path can still mutate its backing. The publication point is one atomic install under an absent name. If the entry exists, leave it intact. If two publishers race, at most one succeeds. A reader opening the name sees either its prior state or a complete image. A provider that lacks an atomic install-if-absent operation or an equivalent guarantee must report that limitation before exposing an image. Once installation succeeds, cleanup may remove only the remaining private staging resources. It must preserve the published entry even if removing a staging name fails. The existing DL-09 planning direction for explicitly replacing a version is separate from the fresh-name intrinsic. [Snapshot and compaction planning](DomainLanguageDesign.md#dl-09)
 
+### Platform options for publication
+
+An author saving the catalog on several operating systems can state all the intended native operations in one [`publish` call](../spec/Regions.md#publishing-a-private-graph). Keep one parameter list with defaults. Selecting a different target must never make a recognized label unknown or change which parameter an argument fills. The native provider applies only the options relevant to the OS where the program runs. Keep each operation's native meaning. There is no common `durable` switch.
+
+The following labels illustrate the design. Their spellings, exact operations and default values remain open.
+
+```cod
+publish(draft, path,
+    true -> linux_fsync_parent,
+    true -> macos_full_fsync,
+    false -> windows_write_through)
+```
+
+If the last argument is `choose_policy() -> windows_write_through`, the call to `choose_policy()` still runs on Linux. If it throws before entry, `publish` has not consumed `draft`. Dropping that argument during compilation could lose its effects and publish an image that the caller never intended to install.
+
+The ordinary file flush and atomic installation at a fresh name still apply. If a requested directory synchronization fails **after** installation, a reader may already have opened the image. How the caller distinguishes that outcome from a failure before installation remains open.
+
 ### Building and maintaining DBMR versions
 
 For the catalog workload, keep version A open while a private builder outgrows its estimate for version B on the selected filesystem. Publish B under a fresh name and reopen it. Check that the image ends at the retained extent, its checksum validates and A’s reader still sees its original graph. Force a private-file flush failure and a collision at installation. In each case the destination keeps its prior state and the consumed builder releases once. Selecting which published version an application calls current is a separate operation.

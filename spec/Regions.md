@@ -38,6 +38,8 @@ An intrinsic disk-backed memory region (DBMR) publishes immutable versions. The 
 
 `publish(region, filename)` consumes the private owner at call entry after argument preparation. A failure while evaluating the name leaves the caller’s ownership intact unless an earlier operand effect already transferred it. An entered publish releases the consumed builder exactly once on success or ordinary failure. RAM publication prepares a private image on the destination filesystem. An anonymous builder must publish on the filesystem selected at construction by `publish_hint`.
 
+The set of accepted `publish` parameters is the same on every target. Any [platform options](../design/ConstructionAndAcquisition.md#platform-options-for-publication) added to this form must have defaults and be usable together in one call. Apply ordinary [argument binding and defaults](Calls.md#argument-binding-and-defaults), including checking every argument and evaluating explicit arguments once in written order. Only the native operation depends on the platform. This edition specifies the two-argument form.
+
 Check root readiness and persistent layout. Trim only the unused tail, set capacity to the retained extent, preserve required headers, alignment, offsets and internal gaps, and finish the payload checksum and required flush. The completion checksum excludes its own record and distinguishes a completed empty payload from an absent record. End writable access before exposure. Atomically install the complete image at a fresh name. With concurrent publishers at most one can succeed at that name. An existing entry stays intact.
 
 | Observation | Required result |
