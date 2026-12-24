@@ -2,6 +2,10 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Working changes since v0.8.5
+
+[`publish`](Regions.md#publishing-a-private-graph) names three optional parameters on every target. A caller can supply `linux_fsync_parent`, `macos_full_fsync` and `windows_write_through` together. Their default values remain open.
+
 ## Changes in v0.8.5
 
 **DBMR publication.** [`publish`](Regions.md#publishing-a-private-graph) succeeds at atomic installation of the fresh name. If a subsequent synchronization in that call fails, [`PostPublishSyncException`](BuiltinModules.md#standard-exceptions-and-output) preserves the native error information. The complete image remains installed. This includes synchronization failures caused by space or quota exhaustion. [Decision #110](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-8047106770) · [PR #168](https://github.com/e-wrks/cod-lang/pull/168)
