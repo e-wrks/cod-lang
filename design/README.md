@@ -24,6 +24,16 @@ Use `cod-seed/design/` to check for omissions. Trace each production rule to its
 Keep the [bootstrap evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md) with the
 compiler that produced it.
 
+## Where an HLVM program gets its meaning
+
+**Reject a second semantic language around any [HLVM](../docs/Glossary.md#hlvm).** The typed program graph specifies which operations the author selected and how they connect. The interpreter defines what each domain operation means. Together they must determine the program's behavior for the supplied inputs and effects. This [charter principle](Manifesto.md#cod-stages) applies to domain applications and to the compiler's own interpreters.
+
+For example, a graph requests an append to a person's employment history. The append operation preserves existing relationships. If a separate script can silently turn that request into replacement, reading the graph and its operations no longer explains which relationships survive. Writing the script in CoD leaves the same problem.
+
+Ask whether a compatible HLVM can execute the graph directly and obtain the intended behavior without the proposed layer. If a rule is missing, bring it to the domain's design. Reject any workaround that hides it in a driver, an extra instruction language or generated control flow. Sharing code, storage or execution machinery is fine when it preserves the graph's meaning.
+
+See [independent quoted guards](TypeLevelProgramming.md#type-evaluation-engine), [choice in a grammar](ParserCombinatorLibSupport.md#packaged-production-parser) and the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md).
+
 ## When tests cannot settle a design question
 
 **Using tests to guard a mental model is a serious engineering anti-pattern.** Consider the [two parcel quotes](ModuleWorlds.md#global-registration-anti-pattern). A compiler can print 130 and 100 while still consulting the wrong module world on other calls. An author can also describe the two outcomes correctly while teaching that every known declaration is visible everywhere.

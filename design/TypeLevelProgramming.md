@@ -62,7 +62,11 @@ explains why the ordinary check runs under both option settings there.
 
 Before the engine runs, ordinary module checking and analysis have already formed a **directed graph admitting cycles (DCG)**. The graph includes type definitions processed so far and serves as the environment for type-level evaluation. The production **type evaluation engine** executes the CoD functors against that environment. For example, with the `elem` mapping below, evaluating `'elem deque[UInt64]'` yields the existing type `UInt64`. Results can contribute to ordinary module worlds and thereby to the final fused world. [DCG and HLVM terminology](../docs/Glossary.md#regions-and-graphs) · [Checking proposed definitions](#checking-proposed-definitions)
 
-A CoD functor value keeps its bound receiver’s actual owner and checked access. A `here` callable used during evaluation follows its ordinary synchronous lifetime. The quoted source determines expression grouping. How parsed forms are grouped into functors, shared and invoked belongs to the production design. Callable granularity · [Here callables](CallableViewsAndCaptures.md#forms-of-here-callable) · [Functor values](CallableStorageAndHereAccess.md#function-value-and-functor-value)
+The quoted source determines expression grouping. Each complete quoted expression is independently executable. The opening and closing fragments of the [option guard](../spec/Modules.md#compile-time-selection-of-ordinary-statements) surround one `CodeBlock` operand. Together they form one expression.
+
+Suppose the indexed read and indexed value transfer of a vector both use that guard. They can share the implementation of `unless`. Each occurrence selects or omits its own block at its own source location. Reject a compiler-invented `Group` that decides whether the two guards must execute together or how a failure in one affects the other. Neither expression supplies that rule. [The rule for every HLVM](README.md#where-an-hlvm-program-gets-its-meaning) · [Production evaluation](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#which-statements-enter-the-method)
+
+A [CoD functor value](CallableStorageAndHereAccess.md#function-value-and-functor-value) keeps its bound receiver’s actual owner and checked access. A [`here` callable](CallableViewsAndCaptures.md#forms-of-here-callable) used during evaluation follows its ordinary synchronous lifetime.
 
 ## Product kinds and prefix projections
 

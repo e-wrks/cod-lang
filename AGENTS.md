@@ -72,6 +72,11 @@ plans distinct from delivered behavior.
   the observable fault and the independent expectation it can check. During
   CoD¹, record each such design counterexample with its rule as a potential
   CoD² specification proof requirement.
+- For [every HLVM](design/README.md#where-an-hlvm-program-gets-its-meaning),
+  reject proposals that need a second language or an outside controller to
+  supply program meaning. Trace each decision to the typed graph and the
+  interpretation of its domain operations. Bring a missing operation to
+  domain design. Keep this prohibition in force when reviewing optimizations.
 - Reject the “external module” mental model in designs, examples and backlog
   questions. “Which source module supplies the implementation at this use?”
   skips [world formation](spec/Modules.md#a-type-in-the-receiving-module-world).
