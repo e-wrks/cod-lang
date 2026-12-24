@@ -246,7 +246,7 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `&&` or `and`, `\|\|` or `or` | Fixed short-circuit Boolean control. The left operand determines whether the right runs and the branch facts there. |
 | `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
 | `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
-| `is`, `is not` | Fixed reference identity. Compare actual owners and selected targets, including absence. A null test can establish presence. |
+| `is`, `is not` | [Reference identity](#reference-identity). Require static proof of one actual owner, then compare selected targets or absence. |
 | `N1 is N2`, `N1 is not N2` | With two owner names, compare the actual owners alone. The result supplies [branch facts](ResultsAndCleanup.md#receiving-and-testing-an-owner) under the same precedence and negation rules as reference identity. |
 | `<-` and the augmented forms `<-:+`, `<-:-`, `<-:*`, `<-:/`, `<-:%` | Select the [transfer operation](Transfer.md#selecting-the-operation) for the destination and source. An augmented transfer selects the destination once, applies its arithmetic family to the current value and the right operand, then transfers the result to that destination. |
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
@@ -257,6 +257,27 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `>>=`, `<\|>` | [Monad and Alternative operations](libraries/Monad.md#capabilities-for-composition) selected from `monad`. |
 
 Outside literals, `x\y` reads as identifier x, the one-character operator `\`, and identifier y. In `x\+y` the middle token is the single spelling `\+`. Diagnose that complete span when unavailable. The exact tokens `$>`, `<$` and `<$>` keep their separate meanings. Inside a string, `"a\\b"` contains one literal backslash and `"\n"` contains LF. The ordinary operator scanner starts again after the closing quote. A `#` comment consumes the rest of its line. In type-level expressions the existing right-associative `$` applies the type-level function. It selects no value-level family. [Type-level selection](Modules.md#compile-time-selection-of-ordinary-statements)
+
+### Reference identity
+
+For reference operands, admit `a is b` and `a is not b` **only when the checker can prove at the comparison that both operands have the same actual owner**. Reject both a known mismatch and insufficient proof. The compiler must not insert an owner test or fold the comparison to a constant to accept either case. Use the owners of the selected targets, including the owner of a nullable selection, even when the binding slots themselves share storage.
+
+A [shared owner parameter](Storage.md#binding-access-and-placement) suffices. Independent parameters, identical sets of possible owners and equal offsets alone do not. With two owner names, `L is R` and `L is not R` remain [owner tests](ResultsAndCleanup.md#receiving-and-testing-an-owner). They require no prior proof of equality and can establish it on a particular path.
+
+For example, let a and b be references with independently bound owners L and R.
+
+| Expression | Check |
+| --- | --- |
+| `a is b` or `a is not b` | Reject without proof of a shared owner. |
+| `L is R && a is b` | The right operand runs only under the required equality. |
+| `L is not R \|\| a is not b` | The false outcome of the owner test establishes equality on the right. |
+| `a is b && L is R` | Reject. The later test cannot justify the first operand. |
+
+**Targets.** Each operand must designate storage or a permitted null selection. Named value storage and stored fields can supply targets. An independent value result supplies none. Evaluate the operands once each, left to right, retaining the first selection across rebinding or backing movement. Compare without reading either target's payload. In the proven owner, `is` yields `true` for the same target or two absent selections and `false` otherwise. Distinct subobjects remain distinct even at coincident addresses. `is not` negates exactly that result. The ordinary `==` family retains its own operand requirements.
+
+**Null.** A bare `null` takes its reference context and owner from the other operand in either order. Thus `p is null` and `p is not null` remain absence and presence tests. A successful presence check can refine a stable selection. Two bare nulls without an established context are invalid. A typed pointer retains its owner even when absent. An explicit `null in R` retains R, so `p is null in R` also requires proof that p's owner is R.
+
+[Decision and counterexample](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator)
 
 ### User-defined infix fixity
 

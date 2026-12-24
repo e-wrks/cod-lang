@@ -286,8 +286,7 @@ qualifier withholds allocation authority through `O`. It leaves the writable tar
 This ordinary `func` takes inputs that identify the storage it reads and changes. Mutation alone
 does not call for a procedure.
 
-A comparison only needs readonly views. Independent counts should normally have independent owner
-parameters:
+Comparing stock levels only needs readonly views. Give independent counts independent owner parameters.
 
 ```cod
 func same_count(left:const UInt64 in L, right:const UInt64 in R) -> bool
@@ -299,7 +298,7 @@ func same_count(left:const UInt64 in L, right:const UInt64 in R) -> bool
 `L` and `R` may denote the same owner or different owners. Distinct names allow either situation;
 they do not prove disjointness. Repeating one owner parameter would require the arguments to have
 the same actual owner. Use that relationship when the operation needs it, such as installing a
-reference into a same-owner field. A comparison gains no such benefit from coupling its inputs.
+reference into a same-owner field. Equal stock levels alone tell you nothing about shared storage.
 
 By contrast, an owner-free bits parameter such as `amount:UInt64` supplies independent callee-local
 bits. Adding `in O` changes the contract to external storage. Choose it for a borrow whose identity
@@ -308,6 +307,27 @@ or updates matter, rather than adding owner annotations to ordinary numeric inpu
 See [owner-qualified formals](../design/RegionalOwnership.md#owner-qualified-reference-arguments),
 [owner constraints](../design/RegionalOwnership.md#confirmed-owner-syntax) and
 [allocation authority](../design/RegionalOwnership.md#owner-constness-and-allocation).
+
+### Compare targets within one owner
+
+Two displays both show 17. Use `same_count` above to compare the displayed values.
+To learn whether a single update changes both displays, check whether they read the same counter.
+
+```cod
+func same_counter(left:const UInt64 in L, right:const UInt64 in R) -> bool
+    ∀[const owner L, const owner R] {
+    return L is R && left is right
+}
+```
+
+The [owner test](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) gives
+`false` for separate stores and skips the target comparison. In the same store,
+two distinct counters still give `false`. Two loans of one counter give `true`.
+
+If the operation only makes sense within one store, declare both parameters
+`in W` with `∀[const owner W]` and use `left is right` directly. With independent
+owners the unguarded [reference comparison](../spec/Source.md#reference-identity)
+is a static error, even when every call so far used one store.
 
 ### Distinguish a fixed binding from readonly access
 
@@ -1725,7 +1745,8 @@ proc retain(hit:bool, view pair:Roots[X,Y])
 ```
 
 Test the owner before either loan expires. Two different trees in X both pass
-that test. Use `tree is pair.cached` when the operation needs the cached target itself.
+that test. Use `O is X && tree is pair.cached` when the operation needs the
+cached target itself. The first operand justifies the second.
 
 A wrapper around a ready reader need not know how many owners the reader can use. Carry the
 reader's whole [owner set](../spec/Calls.md#owner-set-parameters) through the wrapper when

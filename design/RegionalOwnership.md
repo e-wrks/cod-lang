@@ -1,6 +1,6 @@
 # CoD regional ownership: syntax, semantics and use
 
-Design revision: 170 · Recorded: 2026-12-08 · Status: design draft with scoped confirmed requirements.
+Design revision: 171 · Recorded: 2026-12-24 · Status: design draft with scoped confirmed requirements.
 
 
 ## Ref and ptr declaration direction
@@ -135,11 +135,11 @@ Loop and cleanup checks combine fixed-owner constraints with reaching target, nu
 
 ### Reference identity
 
-H-439 selects is as intrinsic reference identity; H-441 adds is not as its exact negation. H-440/H-441 uses p is null and p is not null for absence/non-null testing. Both comparisons select operands once in the same order; negation changes only the resulting boolean. The [D-28 identity contract](RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator) defines the single criterion: selected actual owner plus normalized target locator, interpreted with current owner resolution information. Identity ignores payload equality and binding-slot identity, preserves readonly views, and survives backing growth. Distinct subobjects remain distinct targets even where raw addresses coincide. Optimizations must preserve these observations.
+The [reference identity rule](../spec/Source.md#reference-identity) requires static proof that both operands have the same actual owner. Use [owner names](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) to establish it on a branch. Within that owner `is` compares the selected targets and `is not` negates the result. Identity ignores payload equality and binding-slot identity, preserves readonly views and survives backing growth. Distinct subobjects remain distinct targets even where raw addresses coincide. See the [two declaration graphs](RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator).
 
 Both operands are evaluated once, left to right, retaining each selected target across later rebinding/growth. The final comparison reads no target payload; intermediate operand evaluation retains ordinary effects, checked NPE and lifetime obligations. Named val storage and direct bits fields can supply existing targets; independent value results do not, and comparison introduces no materialization. This preserves the distinction between owner-free bits and references to their storage.
 
-Bare null obtains the other reference operand’s owner context. Same-owner null pairs compare true, different-owner pairs false; bare null versus bare null without an established owner rejects. Null tests preserve stable-path refinement without extending it across mutation. CoD supplies compatible graph identity-key support; exact transport must preserve same-owner fields, owner-free values and owner lifetimes. No identity operation restores an expired reference, upgrades access or supplies a default graph copier.
+Bare `null` obtains the other operand's owner context. Two absent references require proof of one owner and then compare identical. Two bare nulls without an owner context are invalid. Null tests preserve stable-path refinement without extending it across mutation. CoD supplies compatible graph identity-key support; exact transport must preserve same-owner fields, owner-free values and owner lifetimes. No identity operation restores an expired reference, upgrades access or supplies a default graph copier.
 
 ### Construction and conversion review
 

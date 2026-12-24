@@ -280,7 +280,7 @@ Let X be red, Y be blue and the flags be true and false. The first delivery then
 
 Rejecting the second binding leaves N1 usable throughout its scope. Omit the owner name when no relationship is needed. Use separate names for independent selections and one repeated binder for a correlated delivery.
 
-The reverse distinction also matters. Put two different trees in red. Then `N1 is N2` holds for either pair of choices while `a is b` fails if the selections differ. Growing the backing between selections must preserve both observations. With different owners, equal offsets cannot establish owner identity. The implementation must retain enough evidence to resolve the selected target after movement.
+The reverse distinction also matters. Put two different trees in red. Then `N1 is N2` holds for either pair of choices. Within that branch [`a is b`](../spec/Source.md#reference-identity) gives false if the selections differ. Growing the backing between selections must preserve both observations. With different owners, equal offsets cannot establish owner identity. The implementation must retain enough evidence to resolve the selected target after movement.
 
 #### Diagnosing a repeated owner
 
@@ -587,9 +587,10 @@ const ref b:const Tree in N2 = lookup(true, false, left, right)
 left.atom <- 53:UInt64
 right.atom <- 59:UInt64
 val equal <- N1 is N2 && sameAtom(a, b)
+val same <- N1 is N2 && a is b
 ```
 
-Expect `equal` and `a is again` to be true and `a is b` to be false. Binding `again` performs no lookup. Keep all owners live and repeat the observations after [backing movement](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement). Vary the flags independently.
+Expect `equal` and `a is again` to be true and `same` to be false. The first guard proves no equality after its paths rejoin. The second guard supplies the proof for `a is b`. Binding `again` performs no lookup. Keep all owners live and repeat the observations after [backing movement](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Regions.md#graph-edges-and-backing-movement). Vary the flags independently.
 
 | First and second selections | Same owner | Same target | Atoms after the writes |
 | --- | --- | --- | --- |
@@ -599,7 +600,7 @@ Expect `equal` and `a is again` to be true and `a is b` to be false. Binding `ag
 | Left hit, right hit in one store | Yes | No | 53, 59 |
 | Left miss, right miss in separate stores | No | No | 41, 41 |
 
-One fixed target per branch would conflate the first row's two misses even if the branch records the hit flag. Comparing role names would miss the shared owner in the fourth row. In the last row even identical offsets in separate stores identify different trees. A selector for X or Y plus the returned locator can suffice if the selector resolves to the actual live owner. The example prescribes no particular layout.
+One fixed target per branch would conflate the first row's two misses even if the branch records the hit flag. Comparing role names would miss the shared owner in the fourth row. In the last row the owner test gives false and skips the target comparison. Equal offsets in separate stores cannot supply the proof. A selector for X or Y plus the returned locator can suffice if the selector resolves to the actual live owner. The example prescribes no particular layout.
 
 Keep the [proof at reception](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) independent of the body. With X and Y unconstrained, reusing N1 on the second lookup fails even for two identical calls. A separate N2 and the guard above suffice. Changing only leaf to `const owner O` removes permission to allocate. The readonly result also grants no write access. In a cleanup control, insert `defer { fresh.atom <- 43:UInt64 }` before `return fresh`. A successful miss now reads 43. A cleanup failure that prevents normal delivery must leave the caller without a new loan.
 

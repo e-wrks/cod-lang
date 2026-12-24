@@ -67,7 +67,7 @@ A `ref` must bind a target. A `ptr` can be null and retains its declared owner a
 
 A repeated owner variable denotes the same actual owner at that call. Two distinct owner variables may identify the same owner. Binding with `=` selects a target. Value or graph transfer with `<-` follows the transfer contract of the destination, including a selected library overload. Forwarding a loan preserves the target, access and lifetime. [Transfer terminology](#payload-transfer-and-place-selection)
 
-When receiving a [bounded existential result](ResultsAndCleanup.md#bounded-existential-owners), a fresh owner name binds one actual owner. The [owner set](../docs/Glossary.md#existential-owner-binder) limits which owner the producer can deliver. An identity test can prove that two delivered loans meet a shared owner requirement.
+When receiving a [bounded existential result](ResultsAndCleanup.md#bounded-existential-owners), a fresh owner name binds one actual owner. The [owner set](../docs/Glossary.md#existential-owner-binder) limits which owner the producer can deliver. An [owner-name test](ResultsAndCleanup.md#receiving-and-testing-an-owner) can prove that two delivered loans meet a shared owner requirement. A [reference identity test](Source.md#reference-identity) requires that proof before comparing the targets.
 
 ### Declared place aliases
 
