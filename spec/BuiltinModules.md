@@ -49,9 +49,10 @@ The bootstrap catalog also exposes linkage for UTF-8 storage and representation,
 | `InvalidCapacityError` | Unchecked | A requested capacity is invalid. |
 | `RegionCapacityExceededError` | Unchecked | A request exceeds the region’s supported backing capacity. |
 | `OutOfMemoryError` | Unchecked | An allocation fails for lack of memory. |
-| `DiskSpaceExhaustedError` | Unchecked | The selected filesystem refuses space or quota, including during DBMR publication. |
+| `DiskSpaceExhaustedError` | Unchecked | The selected filesystem refuses space or quota. For DBMR publication this covers private preparation and installation, up to and including a failed attempt to install the name. [Subsequent synchronization](Regions.md#publishing-a-private-graph) has its own exception. |
 | `BackingIOError` | Unchecked | An I/O fault occurs while acquiring or growing private DBMR backing. |
 | `IOException` | Checked | A host operation reports a checked I/O failure, including a failed working-directory query or path lookup. |
+| `PostPublishSyncException` | Checked subtype of `IOException` | This call [published the DBMR](Regions.md#publishing-a-private-graph) and a subsequent synchronization failed, including for lack of space or quota. Preserve the original native error information. |
 | `RethrownException` | Checked | Standard wrapper for a checked cause. |
 | `RethrownError` | Unchecked | Standard wrapper for an unchecked cause. |
 | `UnhandledDeferError` | Unchecked | An owning drain aggregates residual deferred failures. |
