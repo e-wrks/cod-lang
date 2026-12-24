@@ -2480,7 +2480,7 @@ For example, let the launcher install `@amount` with value 7, read it into a sca
 
 If preparing a later actual argument fails, the procedure body is never entered and the call has not consumed its earlier owning arguments. Transfers already performed by argument expressions retain their effects. [Consuming calls](ExceptionControl.md#e4--consuming-calls-and-results)
 
-OS thread creation can also fail. Its failure channel and the exact point at which each owner is consumed on that path remain open for both forms. Any eventual rule must account for each owner's release responsibility. Joining, cancellation, and module startup and shutdown have separate contracts to settle. The selected launch belongs to `e-wrks/cod`.
+OS thread creation can also fail. For both forms, defer the failure channel and the point at which each owner is consumed on that path to the [joint review of Actor mailboxes and go process failures](ActorChannels.md#deferred-review-of-go-process-failures). Any eventual rule must account for each owner's release responsibility. Joining, cancellation, and module startup and shutdown have separate contracts to settle. The selected launch belongs to `e-wrks/cod`.
 
 ### Region holding and transfer
 
