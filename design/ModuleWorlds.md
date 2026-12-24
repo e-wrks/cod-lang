@@ -662,7 +662,7 @@ Two independent loose-file compilations can both report `adhoc` and `scratch.cod
 
 The [v0.8.3 bootstrap allowance](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/BuiltinModules.md#source-locations) concerns the trusted C++ seed and the checking CoD booter in `cod-seed`. Both recognize the canonical `source_location()` call under this plan, including in caller-context defaults. Preserve the nominal result, readonly `in static` lifetime and ordinary forwarding. The booter still checks admitted calls and access. Both bootstrap translators may supply the same hardcoded record at every site, for example the zero UUID, `bootstrap.cod`, line 1 and byte column 1. The example reserves no filename.
 
-In that build, check that a caller can receive, read and forward the fixed record. Neither tool needs to ship the production logging or file libraries. The [Lean seed](ProductionCompilerRoadmap.md#building-from-lean-4) has a different caller. If the production sources use this intrinsic, how the seed supplies the compiler's own log origins remains open.
+In that build, check that a caller can receive, read and forward the fixed record. Neither tool needs to ship the production logging or file libraries. The [Lean seed](https://github.com/e-wrks/cod/blob/main/design/LeanSeed.md#preserve-real-source-locations) supplies real locations for the production compiler's own logs from the first use. The [ordinary site selection rules](../spec/BuiltinModules.md#source-locations) apply even when the call is in a default.
 
 Always locate diagnostics in the actual user input. Even the first production compiler must emit real locations for the programs it compiles. Compile two calls in different files and observe distinct filenames in the resulting program.
 
