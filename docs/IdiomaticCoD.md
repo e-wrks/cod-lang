@@ -23,13 +23,13 @@ update the guide and the showcase together. Look up language terms in the
 - [Choose a storage parent and a receiver interface](#choose-a-storage-parent-and-a-receiver-interface)
 - [Use knowhow to compare independently authored types](#use-knowhow-to-compare-independently-authored-types)
 - [Choose a callable by its dependencies](#choose-a-callable-by-its-dependencies)
-- [Effects Composition](#effects-composition)
+- [Effects Composition](#effects-composition), including [action handoff](#pass-a-fresh-result-to-a-continuation), [parser state](#borrow-the-current-cursor) and [reader bounds](#borrow-a-cached-or-fresh-tree)
 - [Treat absence as part of the interface](#treat-absence-as-part-of-the-interface), including [map lookup and deque pop](#decide-what-to-retain-from-a-lookup-or-pop) and [bin codes](#keep-the-first-spelling-of-a-bin-code)
 - [Choose control and cleanup boundaries](#choose-control-and-cleanup-boundaries), including [cleanup before a call](#choose-whether-cleanup-precedes-the-next-call) and [exits from nested event loops](#let-a-nested-input-handler-finish-the-right-loop)
 - [Traverse and compose through declared protocols](#traverse-and-compose-through-declared-protocols), including [the iterator protocol](#use-the-iterator-protocol-to-compare-two-inputs)
 - [Make module boundaries express intent](#make-module-boundaries-express-intent), including [single-file and multi-file namespaces](#choose-the-public-interface-for-the-workflow)
 - [Give domain values a display vocabulary](#give-domain-values-a-display-vocabulary)
-- [Use canonical source form](#use-canonical-source-form)
+- [Use canonical source form](#use-canonical-source-form), including [Unicode names](#use-the-names-on-the-price-list) and [caller locations](#report-the-callers-location)
 
 ## Model the states your program can observe
 
@@ -1139,7 +1139,7 @@ In the [flag matcher](#match-a-flag-against-a-static-spelling), the exact branch
 
 ### Match a flag against a static spelling
 
-For an exact flag, compare the whole argument with the spelling. For a prefix such as `--ptr-bits=`, accept more text after the spelling. `zip` stops when either input ends, so a run of equal pairs alone cannot distinguish a complete prefix from a truncated argument. Count the matching Runes and compare that count with the array’s size.
+For an exact flag, compare the whole argument with the spelling. For a prefix such as `--ptr-bits=`, accept more text after the spelling. `zip` stops when either input ends, so a run of equal pairs alone cannot distinguish a complete prefix from a truncated argument. Count the matching Runes in the array’s [index type](../spec/libraries/Collections.md#array-size-and-index-type), here `UInt32`, and compare that count with the array’s size.
 
 In a separate client, select just `cross_cmp` from the adapter for the direct call. The `String` selection supplies the text iterator for `zip`. The builtin Rune array already has its iterator. The classifier can borrow a `CString` argument as a readonly `String` while the spelling stays in the static owner.
 
@@ -1153,11 +1153,11 @@ func matches_argument(text:const String in S, spelling:const array[Rune] in T,
     prefix:bool) -> bool ∀[const owner S, const owner T] {
     if (!prefix) { return cross_cmp(text, spelling) == EQ }
 
-    val matched <- 0:UInt64
+    val matched:UInt32 <- 0
     for { val actual <- first, val wanted <- second } := zip(text, spelling) {
         if (actual != wanted) { return false }
-        matched <- matched + 1:UInt64
-    };
+        matched <-:+ 1
+    }
     return matched == spelling.size
 }
 ```
@@ -1265,8 +1265,16 @@ action rule = frame <|> readCopy
 ```
 
 `isEmpty` and `readCopy` each select their own [singleton](../spec/Storage.md#read-only-singleton-results)
-in g. Write the name directly in a composition. Spell out `make ℩ readCopy in g` when you
-need the reference itself. Each call still reads its own input.
+in g. Write the name directly in a composition. When you need the reference itself, name its
+owner explicitly:
+
+```cod
+const ref copy = make ℩ readCopy in g
+const ref same = make ℩ readCopy in g
+assert copy is same
+```
+
+Both references designate the same readonly receiver. Each call still reads its own input.
 
 If neither operand establishes the owner, write `action rule in g = readCopy <|> readRoute`.
 To name the selection, write `action copy in g = readCopy`.
@@ -1486,16 +1494,39 @@ action file:[-> ReportId] from (@report_base, @print) in desk = for_order $ outc
 
 Read the type after each binding. `for_order` still needs a booking outcome. `file` needs zero arguments and still has work to do. Both actions can be built before `@report_base` and `@print` are installed. Later, `file()` uses the bindings active at that invocation. For order 17, outcome 1080 and report base zero, it prints `33` and returns report 171080. Calling `file()` again files again. The desk must remain live while the job is used. [Booking operation](https://github.com/e-wrks/cod-effects/blob/4b97c693e695fe0bf6a1ed6f1ea4bdf30758423b/applications/monad/audit.cod#L7-L10)
 
-A bits argument saves the value it has at binding. A reference argument retains its selected target and declared access. Binding either evaluates the written operand expression. `report $ read_outcome()` calls `read_outcome()` now and saves the outcome for `report`. If the outcome must be computed later, compose the ready quote request with the unary `book` and `report` actions. `book` takes a `Quote` and returns a `BookingOutcome`. `report` files that outcome and returns a `ReportId`.
+A bits argument saves the value it has at binding. A reference argument retains its selected
+target and declared access. `report $ read_outcome()` calls `read_outcome()` now and saves the
+outcome for `report`. To compute the outcome later, have the desk prepare three steps: ask for
+a quote, book at that quote and file the resulting `BookingOutcome`.
 
-Establish the same cap on all three actions and select its Monad implementation. For ordinary sequencing under a desk’s own symbols, the desk can declare a cap extending Ordinary and include those symbols. The [bind migration](../spec/libraries/Monad.md#migration-from-v060) shows the same pattern for a reader.
+The `from` lists above state which symbols the filing jobs need. They do not select a rule for
+sequencing. Declare a common [cap](../spec/Calls.md#asserting-and-forwarding-a-cap) for the three
+steps. `extends Ordinary` lets `Shipping` inherit the selected `Monad[Ordinary]` implementation.
+Including the same three symbols without `extends` would not provide that implementation.
 
 ```cod
-action shipment = request >>= book >>= report
-action shelve = shipment <&> filing_batch <&> shelf_for_batch
+cap Shipping extends Ordinary { using @tariff, using @report_base, using @print }
+
+proc shipment(request:const QuoteRequest in O, limit:const BookingLimit in O,
+              report:const ReportRequest in O)
+    -> action[-> ReportId] with Shipping throwing QuoteUnavailable in O ∀[owner O] {
+    Shipping::action ask = request
+    action book:[Quote -> BookingOutcome] with Shipping in O = limit
+    Shipping::action file = report
+    return ask >>= book >>= file
+}
+
+# In the desk, with the archive policies selected
+action job = shipment(request, limit, report)
+action shelve = job <&> filing_batch <&> shelf_for_batch
 ```
 
-`shelve()` requests a quote, books at that quote, files the outcome and maps the returned report number to a batch and shelf. Report 171080 gives batch 171 and shelf 17. If the quote fails, the same failure reaches the caller and the remaining stages are skipped. `mapper <$> shipment` gives the mapper-first spelling for one result map. If a stage returns another action, that selection is its result. Use `join(request >>= filing_policy)` when the job should also run the filing selected by the policy. [Shipment and filing policy](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L10-L42) · [Mapping the ready shipment](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L99-L103) · [Mapping, sequencing and join](../spec/libraries/Monad.md#operation-families)
+Use `Shipping::action` when only the cap needs stating. Write `with Shipping` when you also
+want to show the input and result, as for `book`. Both binds preserve `Shipping`. The caller
+supplies all three symbols when it invokes the job. The cap installs none of them.
+[Bind and invocation](../spec/libraries/Monad.md#invocation-contracts-under-composition)
+
+`shelve()` requests a quote, books at that quote, files the outcome and maps the returned report number to a batch and shelf. Report 171080 gives batch 171 and shelf 17. If the quote fails, the same failure reaches the caller and the remaining stages are skipped. `mapper <$> job` gives the mapper-first spelling for one result map. If a stage returns another action, that selection is its result. Use `join(ask >>= filing_policy)` when both operands are under `Shipping` and the job should also run the filing selected by the policy. [Earlier shipment and filing policy](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L10-L42) · [Mapping the ready shipment](https://github.com/e-wrks/cod-effects/blob/4879f60559a31375a1ef11a0889013a7ddf17523/applications/monad/shipping.cod#L99-L103) · [Mapping, sequencing and join](../spec/libraries/Monad.md#operation-families)
 
 ### Read tight and loose argument binding
 
@@ -1507,7 +1538,7 @@ action shelve = shipment <&> filing_batch <&> shelf_for_batch
 | `filing_batch · record \ order` | `filing_batch · (record \ order)` | A booking outcome. Calling this stage with it files the report and computes its batch. |
 | `filing_batch · record \ order $ outcome` | `(filing_batch · (record \ order)) $ outcome` | A final `()` files and returns the batch. |
 
-These fragments assume the named receivers are bound in the desk or their `own` forwarding placement there is established. The same precedence explains `f \ x + y` and `f $ x + y`. The first binds `x` before `+`, while the second binds the sum. Constructing the receivers requires storage and can fail. The receivers’ declared incoming effects are needed when they run. [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Standard precedence](../spec/Source.md#standard-operator-vocabulary) [Archive receiver example](#retain-an-archive-policy-in-its-owner)
+These fragments assume the configured receivers are in the desk. A bare `functor` name selects its readonly singleton there once the owner is established. The same precedence explains `f \ x + y` and `f $ x + y`. The first binds `x` before `+`, while the second binds the sum. Constructing the receivers requires storage and can fail. The receivers’ declared incoming effects are needed when they run. [Argument binding](../spec/libraries/Monad.md#binding-one-argument) · [Standard precedence](../spec/Source.md#standard-operator-vocabulary) [Archive receiver example](#retain-an-archive-policy-in-its-owner)
 
 The `monad` author establishes that grouping once, in the module defining these families:
 
@@ -1543,6 +1574,29 @@ For `record $ order`, `R` contains just `BookingOutcome`. Calling `for_order(out
 `file()` supplies no further arguments. A borrowed input in a longer pack keeps its access and
 owner requirements. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) ·
 [Binding factories](../spec/libraries/Monad.md#an-ordinary-residual-receiver)
+
+### Pass a fresh result to a continuation
+
+Suppose a parser delivers a lexical record and the next step only needs to inspect it.
+A library helper can receive the record locally and lend it to the continuation. The same
+helper can pass a scalar to a continuation that takes independent bits.
+
+```cod
+proc apply(action x:[-> A] with M in G,
+           ∃[arg P, A -> P] action k:[P -> B] with M in G)
+    -> B ∀[cap M, view A, view B, const owner G] {
+    view a:A := x()
+    return k(a)
+}
+```
+
+Unlike `>>=`, `apply` runs the actions immediately. The caller supplies the actions, not P.
+The prefix on `k` asks whether the fresh result A can be passed to its actual formal P.
+For a `Hit[G]` record, `view const Hit[G]` can borrow the slots for the call. A continuation
+that needs to keep those slots after `apply` returns cannot use that borrow. For a `UInt64`
+result and a `UInt64` formal, the continuation gets the bits instead.
+[Argument contracts](../spec/Source.md#view-and-argument-contract-binders) ·
+[Passing a result](../spec/Calls.md#passability-at-an-action-parameter)
 
 ### Read it with Haskell experience
 
@@ -1607,6 +1661,33 @@ Put recovery around the complete declaration so that a malformed line leaves a d
 
 Consider what `target $ inline` would save here. An owned action for the inline parser could retain the rule in `G`. Its remaining formal parameter pack would preserve the owner relationships already established for the target. Binding `inline` supplies `G` alone. A typed action field that names `P` needs that owner in scope when its contract is declared. Calling the parser directly inside the branch lets each invocation supply its own `S`, `P` and `N`. [Formal parameter packs](../spec/Calls.md#formal-parameter-packs) · [Binding one argument](../spec/libraries/Monad.md#binding-one-argument)
 
+### Borrow the current cursor
+
+A nested parse must switch the input bytes and the offset together. Put them in one lexical
+record. A [view symbol](../spec/Calls.md#borrowing-a-lexical-record) lets a rule advance the
+caller's cursor without taking a snapshot of the offset.
+
+```cod
+view Cursor[owner S] {
+    const ref source:const array[UInt8] in S,
+    val offset:UInt32,
+}
+view symbol @cursor:Cursor[S] ∀[const owner S]
+
+proc skip_byte() -> void {
+    if (@cursor.offset < @cursor.source.size) { @cursor.offset <-:+ 1 }
+}
+
+proc skip_first(view cursor:Cursor[S]) -> void ∀[const owner S] {
+    effect @cursor = cursor
+    skip_byte()
+}
+```
+
+Start at offset zero with a nonempty input. After `skip_first(cursor)`, the caller sees offset
+one. An empty input stays at zero. The installation borrows the existing slots with `=`.
+On exit the previous binding is restored, but the change to the borrowed offset remains.
+
 ### Borrow a cached or fresh tree
 
 A cache hit lends a tree from X. A miss lends one from the current parse in Y.
@@ -1645,6 +1726,28 @@ proc retain(hit:bool, view pair:Roots[X,Y])
 
 Test the owner before either loan expires. Two different trees in X both pass
 that test. Use `tree is pair.cached` when the operation needs the cached target itself.
+
+A wrapper around a ready reader need not know how many owners the reader can use. Carry the
+reader's whole [owner set](../spec/Calls.md#owner-set-parameters) through the wrapper when
+adding a snapshot to the loan. Here the parser supplies are active at the call.
+
+```cod
+view Reading[owner R] { const ref root:const Tree in R, val atom:UInt64 }
+
+∃[owner set S] proc inspect_tree(
+    action read:[-> [const owner N within S] ref const Tree in N] with Parsing in G)
+    -> [const owner R within S] Reading[R] ∀[const owner G] {
+    const ref tree = read()
+    return { tree -> root, tree.atom -> atom }
+}
+
+view result := inspect_tree(reader)
+```
+
+If `reader` promises a tree in X or Y, S contains both. Each successful call delivers a root
+in one actual owner R. The caller supplies no argument for S. Change the tree's atom through
+a writable alias while the loan is live: `result.root.atom` reflects the change and
+`result.atom` retains the number read at delivery.
 
 ### Read a spelling before its trailing space
 
@@ -2786,6 +2889,53 @@ a return remains a text result.
 [Canonical style](IdiomaticsGuideline.md#canonical-code-style)
 [Separators and whitespace](../design/SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux)
 [Definition doclets](../design/DomainLanguageDesign.md#definition-doclets)
+
+### Use the names on the price list
+
+When the invoice and the price list use the same vocabulary, keep it in the calculation.
+Here the unit price is in cents and the total fits in `UInt64`.
+
+```cod
+func 总价(单价:UInt64, 数量:UInt64) -> UInt64 { 单价 * 数量 }
+val 金额 <- 总价(125, 4)
+assert 金额 == 500
+```
+
+The scanner reads the whole name before checking for a keyword. `while变量` is one name,
+and `@价格` names a symbol. The middle dot in `金额·税率` separates two names even without
+spaces. Use the spaced form `金额 · 税率` when composing two policies.
+[Unicode names and operators](../spec/Source.md#unicode-names-and-operator-characters)
+
+### Report the caller's location
+
+To identify the call that requested a report, give the reporting helper's
+location parameter a caller-context default. Only the helper's module needs to select the
+intrinsic. Here `record` consumes a readonly location.
+
+```cod
+using "cod/lang" { SourceLocation, source_location }
+
+export proc report(site:const SourceLocation in static {{ return source_location() }}) -> void {
+    record(site)
+}
+```
+
+Suppose the client writes this line starting at column one:
+
+```cod
+if (label == "界🚀") { report() }
+```
+
+When the branch runs, the report identifies the client's package-relative filename and this
+line. The call starts at byte column 27: the prefix occupies 26 UTF-8 bytes. A display column
+or a UTF-16 offset would give a different answer.
+
+Use `{ source_location() }` instead to identify the default in the helper's declaration.
+A call written in the helper body likewise identifies its own site. To preserve a location
+through another helper, pass `site` explicitly. The seed and booter may supply a fixed location,
+so use the production contract for the position above.
+[Source locations](../spec/BuiltinModules.md#source-locations) ·
+[Argument defaults](../spec/Calls.md#argument-binding-and-defaults)
 
 ### Write numeric literals in context
 
