@@ -505,7 +505,6 @@ same workloads rather than reopening those decisions.
 | How does pressure reach the sender? | Budget queued regions, assembly, completed output and transport windows separately. | Decide when admission waits, expires or declines, how capacity resumes, and who owns each payload during a wait. |
 | Who can close a chan, and what does close do? | A distinct owner/close capability; account for queued data and blocked receivers. | Specify late sends, drain/discard, shared collectors and the relationship to Actor termination. |
 | How does an Actor stop? | Examine cooperative stopping and defined interruption points, with explicit cleanup and application cancellation messages. | Arbitrary native-thread termination, native faults and uninterruptible foreign calls need their own boundaries; sedh's subprocess SIGKILL is not that contract. |
-| What happens if local thread creation fails? | Follow the owners passed to the entry procedure or named in the block's owner list when the child cannot enter. | Decide where failure is observed and how the provider accounts for each resource. Any release of a swarm region still goes through its live swarm. |
 | How do Actor startup and shared modules interact? | Start with fresh TLS while preserving module semantic identity and established module lifetimes. | Decide module initialization, shared resources and final OS-process shutdown. |
 | How are region boundaries recovered after a stream hole? | Compare region-aware framing over AKCP with a region envelope spanning existing records. | Decide how to identify transfers, detect a missing header/tail, validate complete coverage and root compatibility, and reclaim incomplete storage on expiry or epoch change. |
 
@@ -513,6 +512,12 @@ The one-receiver candidate follows the REPL and result-collector workloads parti
 a recommendation to investigate, not an approval of MPSC semantics or a chan API. Likewise,
 cooperative cancellation is a candidate whose behavior must be reconciled with ordinary exceptions,
 deferred cleanup and blocking/native operations before implementation review.
+
+## Deferred review of go process failures
+
+Revisit launch failure and ownership handoff together when designing the Actor mailbox and the rules for exceptional outcomes of a go process. For [both launch forms](SymbolicDynamicScope.md#go-process-launch), distinguish a worker that cannot start from a child that starts and then fails.
+
+In `go on(s) build_index(part, sink, id)`, who can observe each failure, when can the launcher still use `part` and `sink`, and who must arrange release of each resource? The [swarm and handle obligations](../spec/Concurrency.md#ownership-and-transfer) still apply. The handoff point on launch failure, any intermediate ownership by the swarm and the mailbox's role in reporting failures remain open.
 
 ## Acceptance scenarios
 
