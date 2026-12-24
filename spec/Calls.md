@@ -476,7 +476,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Borrowing a lexical record
 
-Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has module identity. Bind any free owner roles in the declaration's `∀` clause. For example, `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
+Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has its own [declaration UUID](Modules.md#declaration-identities). Bind any free owner roles in the declaration's `∀` clause. For example, `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
 
 **Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
 

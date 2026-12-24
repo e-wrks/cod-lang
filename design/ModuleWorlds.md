@@ -271,6 +271,12 @@ A compiler can intern UUIDs once and use compact references for local lookups. B
 
 The compiler also needs an ordinary value for comparing and indexing these IDs. The [bundled `uuid` module](../spec/libraries/UUID.md) supplies a nominal bits product with two words. This works with ordinary bits transfer, [hash collections](../spec/libraries/Collections.md#selecting-key-operations) and the existing text writer. It needs no special literal or arithmetic conversion. Only public random generation needs a host source. A fresh request ID is a good use of `uuid4()`. Resolving a second path to a declared symbol must recover the existing ID instead.
 
+### The original filename and a renamed row
+
+`Types.cod` exports `data Row { value:UInt64 }` and `array Rows[UInt64]:Row`. A relay re-exports `Row` as `Prior`. A caller constructs `const ref prior = make Prior { value <- 41:UInt64 }` and writes `rows[0] <- prior` into a writable `Rows` with two initialized elements. Reading `rows[0].value` must give **41**, just as it does with the constructor inline.
+
+Both spellings resolve to `D(P, "type", "Types.cod", "Row")`. Using the relay’s filename would split the type. Comparing source positions alone would merge an unrelated `Row` declared at the same position in `Twin.cod`. Changing only the relay to select that declaration must make the transfer fail. A layout match cannot repair the mismatch. A module world determines availability. Only the original declaration supplies the type UUID. [Decision #151](https://github.com/e-wrks/cod-lang/issues/151) · [Compiler engineering](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#no-module-identity)
+
 ### Rebuilding the parcel module
 
 The parcel desk recompiles `shipping.cod` after a pricing change. A customer also imports its Parcel type through a façade as Item. Which IDs should the second build reproduce?
@@ -280,18 +286,17 @@ Use the [stable derivation](../spec/Modules.md#stable-uuid-derivation) with repo
 | Key | Derivation | UUID |
 | --- | --- | --- |
 | P | `D(CoD, "package", "https://example.org/store", "stable")` | `b742aa36-c96b-8b68-b2eb-2ea702de6b48` |
-| M | `D(P, "module", "shipping.cod")` | `2a010924-d98b-8098-a9f8-e9d6674cf48c` |
-| T | `D(M, "type", "Parcel")` | `5ec46621-e9d2-8e16-883b-fa9bb810bd70` |
-| H | `D(M, "knowhow", "ByWeight")` | `07888958-6f55-8c17-92ae-4019de499210` |
-| V | `D(M, "knowhow", "ByVolume")` | `b519d5a9-2b7e-8ed7-ae19-11c85d9537da` |
-| ByWeight::cmp | `D(H, "family", "cmp")` | `500d8284-7f37-8746-b19d-b1fedf87f57a` |
-| ByVolume::cmp | `D(V, "family", "cmp")` | `865e3ec8-da74-8b23-9ffb-24a4e6a7fdac` |
-| F | `D(M, "family", "quote")` | `036681dd-c0b9-8bd3-aa12-c2b02f437770` |
-| Unary quote | `D(M, "method", F, K("free"), K(K("const-ref", T, "0")))` | `b5f4d646-18ad-8244-9712-eda42120aecd` |
+| T | `D(P, "type", "shipping.cod", "Parcel")` | `be6a1469-34d2-88cd-840e-3568874875bb` |
+| H | `D(P, "knowhow", "shipping.cod", "ByWeight")` | `2b4a3c80-33b3-8f13-b10f-74cf9414dbc3` |
+| V | `D(P, "knowhow", "shipping.cod", "ByVolume")` | `2e2da690-64c0-83c5-8c63-0f35d68b428b` |
+| ByWeight::cmp | `D(H, "family", "cmp")` | `d9a5ad57-0a8d-849f-adbd-fa3946f1a404` |
+| ByVolume::cmp | `D(V, "family", "cmp")` | `893e5625-602a-8100-b2f1-ee5117d94aa6` |
+| F | `D(P, "family", "shipping.cod", "quote")` | `e927747e-e012-8ab6-bece-fc0c83c95624` |
+| Unary quote | `D(P, "method", "shipping.cod", F, K("free"), K(K("const-ref", T, "0")))` | `ddc43032-9ffd-8cb8-9f55-66f8fd5d68ae` |
 
 The façade’s Item keeps T. Explicit `using ByWeight[T]::cmp` in FreightOrder preserves the ByWeight operation UUID. Both quote methods belong to F. The tier method has a second parameter and therefore its own [method definition key](../spec/Modules.md#method-definition-keys). Rename the unary method’s owner binder, change the charge, reverse the declaration order or remove the tier overload. The unary method ID stays the same.
 
-Changing only the stable branch to `legacy` gives package UUID `ff86793e-444f-8560-bc09-224d82fb3c80` and changes its descendants. A genuine rename of Parcel to Item also changes the type UUID, even if a façade publishes the new type as Parcel. Reintroducing Parcel in its old module restores T without a registry. These outcomes follow from the defining keys. Only the original module and enclosing declaration can supply them. [Decision in #84](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7904129606)
+Changing only the stable branch to `legacy` gives package UUID `ff86793e-444f-8560-bc09-224d82fb3c80` and changes its descendants. A genuine rename of Parcel to Item also changes the type UUID, even if a façade publishes the new type as Parcel. Reintroducing Parcel in `shipping.cod` restores T without a registry. Moving the definition to `archive/shipping.cod` changes T even though the basename stays the same. [Decision in #84](https://github.com/e-wrks/cod-lang/issues/84#issuecomment-7904129606)
 
 ### Checking a reused parcel layout
 
@@ -1340,7 +1345,7 @@ Only successful registrations participate. Startup failure that escapes local re
 
 The startup exception that triggered shutdown is also offered to the failing module’s already-registered `defer catch` handlers, in arrival order with that module’s later cleanup failures. A handler that consumes it clears the pending original. Handling during shutdown never resumes startup. If the original survives as that module’s only failure, report it directly. If deferred failures also survive, retain the original once in the module aggregate’s `body_exception` alongside the distinct deferred failures in `exceptions`. A failure from another module cannot absorb or duplicate it. Ordinary callable-body exceptions retain the [ordinary defer rules](ExceptionControl.md#module-level-deferred-actions).
 
-After all established module actions drain, the runtime reports every module’s residual `UnhandledDeferError` with its module identity, and any separately outstanding original failure, then finishes unsuccessfully. A successfully handled failure supplies no residual report. Modules retain their original contexts and owner releases throughout. Independent inner full scopes drain their own actions. Existing [aggregate publication failure](ExceptionControl.md#when-a-defer-pass-cannot-publish-its-aggregate) and nested-aggregate ownership rules apply.
+After all established module actions drain, the runtime reports every module’s residual `UnhandledDeferError` with its originating package and filename, and any separately outstanding original failure, then finishes unsuccessfully. A successfully handled failure supplies no residual report. Modules retain their original contexts and owner releases throughout. Independent inner full scopes drain their own actions. Existing [aggregate publication failure](ExceptionControl.md#when-a-defer-pass-cannot-publish-its-aggregate) and nested-aggregate ownership rules apply.
 
 For acceptance, let both flushes throw an unchecked error of the same type. Register A’s matching handler, then B’s failing flush, then A’s failing flush. Shutdown invokes both flushes before A’s handler. That handler sees only A’s failure. B’s residual is reported after the drain. With both failures unhandled, report both modules. Exercise a dependency prefix that calls an imported throwing helper, a successful fallback followed by a dependent block, a fallback missing one required initialization, and an unmatched startup error handled only during shutdown. Check original-only and combined original/cleanup failures for single reporting. Skipped or failed registrations supply no coverage. A child or application-root `actor_done()` exercises the independent [Actor completion cases](ActorChannels.md#finishing-the-current-actor).
 

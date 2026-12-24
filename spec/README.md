@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.3
+
+**Declaration identities.** A [top-level type UUID](Modules.md#stable-uuid-derivation) uses the package UUID, type tag, original package-relative filename and declared name directly. Modules have no identity. A renamed selection or re-export preserves the type UUID. [Decision #151](https://github.com/e-wrks/cod-lang/issues/151) · [Worked keys](../design/ModuleWorlds.md#rebuilding-the-parcel-module)
+
+**Compatibility.** [Package UUIDs stay stable](Modules.md#compatibility-with-v082). Affected declaration and dependent UUIDs change. Rebuild interfaces and use a compatible reader or migrate persisted data carrying earlier keys. [Layout checks](Regions.md#layout-checksums) remain separate.
+
 ## Changes in v0.8.2
 
 **Callback scope correction.** [Every single-brace `here` body](Calls.md#effect-installations-in-here-callbacks) rejects direct effect installations. This extends the loop rule to non-traversal calls and bodies installed on here symbols. [Decision #147](https://github.com/e-wrks/cod-lang/issues/147#issuecomment-7998647050) · [PR #149](https://github.com/e-wrks/cod-lang/pull/149)

@@ -88,7 +88,7 @@ Use the original source position before inlining, specialization or code generat
 
 **Lifetime.** The result and its filename are immutable in the [static owner](../design/RegionalOwnership.md#static-literal-owner) and live for the program image. The call requires no user allocation, cleanup, dynamic binding, filesystem query or runtime stack walk. The implementation may share image storage. Compare the fields when identifying a position. Reference identity gives no guarantee about the originating site.
 
-**Loose sources.** A compilation with loose source files and no stable package identity uses a virtual `adhoc` package for locations. Reserve `00000000-0000-0000-0000-000000000000` for this marker in `pkg_uuid`. Use paths relative to the source root for that compilation, with the basename for a standalone file at its root. This marker gives no stable identity to a module or declaration. Retain the [graph-local identity rule](Modules.md#stable-uuid-derivation) and the ordinary [entry requirements](Modules.md#project-roots-and-entry-files).
+**Loose sources.** A compilation with loose source files and no stable package identity uses a virtual `adhoc` package for locations. Reserve `00000000-0000-0000-0000-000000000000` for this marker in `pkg_uuid`. Use paths relative to the source root for that compilation, with the basename for a standalone file at its root. This marker cannot establish stable declaration UUIDs. Retain the [graph-local identity rule](Modules.md#stable-uuid-derivation) and the ordinary [entry requirements](Modules.md#project-roots-and-entry-files).
 
 ## Host modules
 

@@ -814,11 +814,11 @@ This idiom requires no new source module kind. A vocabulary may provide typed ca
 
 Keep three identities distinct:
 
-1. **Symbol declaration identity:** identifies the exported declaration and its resolved package/module origin. Re-exports and local aliases preserve it. Distinct package versions or independently selected origins remain distinguishable even when every textual name agrees.
+1. **Symbol declaration identity:** identifies the exported declaration by its [defining UUID](../spec/Modules.md#stable-uuid-derivation). Re-exports and local aliases preserve it. Distinct package versions or independently selected origins remain distinguishable even when every textual name agrees.
 2. **Actor binding:** associates that symbol with its current value in this Actor's active execution context. Different Actors do not share a binding merely because they import the same symbol. Each Actor's dedicated OS thread supplies isolated native TLS storage.
 3. **Compiled location:** an offset or other specialized access path chosen for a particular compiled program layout. It is an execution artifact, not the symbol's persistent identity.
 
-A candidate durable identity combines a resolved package-definition identity with a declaration identity. A human-readable version string alone does not distinguish every source/configuration origin; a raw address cannot survive reload. The concrete identity encoding and equivalence of repeated instantiations of the same package remain design choices. Imported aliases must already resolve to the same declaration before layout is assigned.
+A top-level symbol takes its defining package UUID, kind, original package-relative filename and declared name. Resolve aliases to the same declaration before assigning layout. Keep its UUID stable across reloads even when the address changes.
 
 ### The bare symbol name at runtime
 
@@ -2412,7 +2412,7 @@ The runtime can resolve a native address for a region whose lifetime is establis
 
 ## Whole-program layout and specialization
 
-The compilation input is the demanded program composition: package/module identities, module initialization, typed definitions and reachable caller/callee paths. Modules supply definitions and are not independently compiled. Foreign entries must establish a CoD entry context whose binding requirements can be checked; this does not choose an FFI ABI.
+The demanded program composition includes package and declaration identities, module initialization, typed definitions and reachable caller/callee paths. Modules supply definitions and are not independently compiled. Foreign entries must establish a CoD entry context whose binding requirements can be checked; this does not choose an FFI ABI.
 
 Check the complete entry dependencies and initialization order before
 execution. Resolve each symbol in its defining module world, check
