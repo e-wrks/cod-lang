@@ -72,6 +72,12 @@ plans distinct from delivered behavior.
   the observable fault and the independent expectation it can check. During
   CoD¹, record each such design counterexample with its rule as a potential
   CoD² specification proof requirement.
+- Reject the “external module” mental model in designs, examples and backlog
+  questions. “Which source module supplies the implementation at this use?”
+  skips [world formation](spec/Modules.md#a-type-in-the-receiving-module-world).
+  Ask where contributions to the same identity merge. Trace [both aliases](design/ModuleWorlds.md#combining-the-same-type-through-two-selections)
+  through the receiving world's definition. A preselected answer for each
+  alias can hide the mistake even when the checker sees no import path.
 - During design exploration, [defer stronger analysis](design/README.md#when-to-defer-stronger-analysis)
   as a routine decision when its cost outweighs the demonstrated benefit
   and a small, checked declaration or branch preserves the caller's intent.
