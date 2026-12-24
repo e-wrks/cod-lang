@@ -1039,9 +1039,7 @@ Before exposing a public name, the provider finishes all writes to the image and
 
 ### Platform options for publication
 
-An author saving the catalog on several operating systems can state all the intended native operations in one [`publish` call](../spec/Regions.md#publishing-a-private-graph). Keep one parameter list with defaults. Selecting a different target must never make a recognized label unknown or change which parameter an argument fills. The native provider applies only the options relevant to the OS where the program runs. Keep each operation's native meaning. There is no common `durable` switch.
-
-The following labels illustrate the design. Their spellings, exact operations and default values remain open.
+A catalog writer can supply all three [platform options for `publish`](../spec/Regions.md#publishing-a-private-graph) in one call. This writer explicitly requests the Linux and macOS operations and opts out of Windows write-through.
 
 ```cod
 publish(draft, path,
@@ -1049,6 +1047,10 @@ publish(draft, path,
     true -> macos_full_fsync,
     false -> windows_write_through)
 ```
+
+The parameter names are fixed. The values above are the caller’s choices. The defaults remain open. A single `durable` switch would hide which operation the author requested. Linux [`fsync`](https://man7.org/linux/man-pages/man2/fsync.2.html) here applies to the parent directory, macOS [`F_FULLFSYNC`](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man2/fcntl.2.html) applies to the image and Windows [write-through](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-movefileexw) concerns the installation operation. Each retains its native meaning. Every choice preserves the required private flush and atomic installation at a fresh name.
+
+Changing targets must never make a recognized label unknown or change which parameter an argument fills. Only the native provider selects the options relevant to the OS where the program runs.
 
 If the last argument is `choose_policy() -> windows_write_through`, the call to `choose_policy()` still runs on Linux. If it throws before entry, `publish` has not consumed `draft`. Dropping that argument during compilation could lose its effects and publish an image that the caller never intended to install.
 
@@ -1068,7 +1070,7 @@ try {
 }
 ```
 
-The option label is illustrative. Catch the subtype first because [catch selection follows source order](ExceptionControl.md#wrapper-aware-catch-matching). A caller that handles both cases alike can keep just the `IOException` clause. The builder has been consumed on either path once the call has entered.
+Catch the subtype first because [catch selection follows source order](ExceptionControl.md#wrapper-aware-catch-matching). A caller that handles both cases alike can keep just the `IOException` clause. The builder has been consumed on either path once the call has entered.
 
 Compare the same quota refusal during the required private flush and during a directory sync after installation. Only the latter establishes publication. The native error information survives in the checked exception. See [production handling](https://github.com/e-wrks/cod/blob/main/design/Graphs.md#when-publication-succeeds-and-synchronization-fails).
 

@@ -31,14 +31,22 @@ An intrinsic disk-backed memory region (DBMR) publishes immutable versions. The 
 | Operation | While the region is live | Filesystem effect |
 | --- | --- | --- |
 | Shared readonly open | Validate and map the existing image readonly. Each acquisition holds its own mapping and owner. | CoD opens and releases it without writing any file, including reader metadata. Missing, incomplete or incompatible images fail to open. |
-| Publish a RAM region | Build an ordinary owned RAM region. The consuming intrinsic is `publish(region, filename)`. | Produce the persistent image privately on the destination filesystem at publication time, then register the complete image under a fresh name. |
+| Publish a RAM region | Build an ordinary owned RAM region and call the consuming [`publish` intrinsic](#publishing-a-private-graph). | Produce the persistent image privately on the destination filesystem at publication time, then register the complete image under a fresh name. |
 | Exclusive anonymous construction | At `make region` the directory of the path fixes the actual publication filesystem. The filename is a hint. Only the builder can acquire its working image through CoD. Supplying the hint leaves the final name unreserved. | Private dirty pages may reach backing storage during the build. Only an explicit consuming `publish` trims, completes the flush and installs a public name. Dropping the builder releases the private backing. |
 
 ## Publishing a private graph
 
-`publish(region, filename)` consumes the private owner at call entry after argument preparation. A failure while evaluating the name leaves the caller’s ownership intact unless an earlier operand effect already transferred it. An entered publish releases the consumed builder exactly once on success or ordinary failure. RAM publication prepares a private image on the destination filesystem. An anonymous builder must publish on the filesystem selected at construction by `publish_hint`.
+`publish(region, filename)` consumes the private owner at call entry after argument preparation. A failure while evaluating the name or an option leaves the caller’s ownership intact unless an earlier operand effect already transferred it. An entered publish releases the consumed builder exactly once on success or ordinary failure. RAM publication prepares a private image on the destination filesystem. An anonymous builder must publish on the filesystem selected at construction by `publish_hint`.
 
-The set of accepted `publish` parameters is the same on every target. Any [platform options](../design/ConstructionAndAcquisition.md#platform-options-for-publication) added to this form must have defaults and be usable together in one call. Apply ordinary [argument binding and defaults](Calls.md#argument-binding-and-defaults), including checking every argument and evaluating explicit arguments once in written order. Only the native operation depends on the platform. This edition specifies the two-argument form.
+Both kinds of builder accept the same optional `bool` parameters after `filename`. A caller can [supply all three together](../design/ConstructionAndAcquisition.md#platform-options-for-publication) on every target.
+
+| Parameter | What `true` requests on the corresponding platform |
+| --- | --- |
+| `linux_fsync_parent` | Synchronize the parent directory with `fsync` after installing the name on Linux. |
+| `macos_full_fsync` | Request `F_FULLFSYNC` on the image file on macOS. |
+| `windows_write_through` | Request write-through for the name installation on Windows. |
+
+Apply ordinary [argument binding and defaults](Calls.md#argument-binding-and-defaults). Check every argument and evaluate explicit arguments once in written order, even for other platforms. Only the native provider selects which options apply. An explicit `false` omits the corresponding request. All three parameters have defaults so the two-argument call remains valid. The default values remain open.
 
 Check root readiness and persistent layout. Trim only the unused tail, set capacity to the retained extent, preserve required headers, alignment, offsets and internal gaps, and finish the payload checksum and required flush. The completion checksum excludes its own record and distinguishes a completed empty payload from an absent record. End writable access before exposure. Atomically install the complete image at a fresh name. With concurrent publishers at most one can succeed at that name. An existing entry stays intact.
 
