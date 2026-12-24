@@ -179,7 +179,7 @@ cleanup. Explicit region-resource inputs keep their own contracts.
 
 ## Reference identity and the is operator
 
-**[Decision #160](https://github.com/e-wrks/cod-lang/issues/160).** Suppose a compiler stores two declaration graphs in separate regions. An accidentally mixed pair of declaration references can have identical target offsets. [CoD v0.8.3](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/Source.md#symbolic-tokens-and-operations) could return `false` and let the compiler continue with an invalid pair. The [working specification](../spec/Source.md#reference-identity) now requires proof of a shared actual owner. This applies to every use of reference `is` and `is not`, independent of how a compiler stores its own declarations.
+**[Decision #160](https://github.com/e-wrks/cod-lang/issues/160).** Suppose a compiler stores two declaration graphs in separate regions. An accidentally mixed pair of declaration references can have identical target offsets. [CoD v0.8.3](https://github.com/e-wrks/cod-lang/blob/v0.8.3/spec/Source.md#symbolic-tokens-and-operations) could return `false` and let the compiler continue with an invalid pair. The [v0.8.4 rule](../spec/Source.md#reference-identity) requires proof of a shared actual owner. This applies to every use of reference `is` and `is not`, independent of how a compiler stores its own declarations.
 
 ```cod
 func sameTarget(a:const Decl in L, b:const Decl in R) -> bool
