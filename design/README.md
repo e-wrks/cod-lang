@@ -17,8 +17,9 @@ implement a decision, what they cover and how to reproduce a result.
 | What crosses a deferred call or a parser continuation? | [Cleanup](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md), [composed actions](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md), [results](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md) |
 
 The [production roadmap](ProductionCompilerRoadmap.md) describes future
-callers and milestones. When `e-wrks/cod` starts, link to its `design/`
-notes for production decisions after checking them against those callers.
+callers and milestones. Follow the [greenfield plan](ProductionCompilerRoadmap.md#production-greenfield-development)
+to the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md).
+Use bootstrap topics to check coverage and trace production rules to their own authority.
 Keep the [bootstrap evidence](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md) with the
 compiler that produced it.
 

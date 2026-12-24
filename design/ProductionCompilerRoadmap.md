@@ -19,16 +19,15 @@ The [production file and standard I/O plan](ProductionFileIO.md) follows one tab
 
 ## First production milestone
 
-**Defer both the extraction discussion and extraction itself until two prerequisites hold.**
+### Production greenfield development
 
-1. The C++ seed can compile the trusted CoD sources of the booter.
-2. The CoD booter supports enough of [CoD 0.6.0](https://github.com/e-wrks/cod-lang/blob/v0.6.0/spec/README.md) to compile the production compiler. Assess this against the language and library features the production compiler needs.
+Develop [`e-wrks/cod`](https://github.com/e-wrks/cod) independently. This decision retires the plan to extract the booter and ends the broad bootstrap compiler review. Start with the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md) and the released meaning of the caller's operation. Establish the production interfaces on that basis. A complete refactor of the booter is no prerequisite for production work.
 
-At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Whether the booter can compile the production compiler remains unverified.
+For example, a caller can initialize an inline array with its own `Entry` type or select an element type from another file. Each valid construction should work with the selected type. The defining filename contributes to [declaration identity](../spec/Modules.md#declaration-identities). The path by which the caller sees a declaration cannot select a different constructor check. Preserve the world's actual interpretation and permissions. A representation that exposes the local or imported route to that check would recreate the problem.
 
-Once both prerequisites hold, use the verified sources, failing callers and costs to choose what enters `e-wrks/cod`. The file list, internal representations and extraction sequence remain open.
+Use bootstrap examples, failures and costs as evidence. Check [bootstrap topics](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for omissions. A bootstrap choice alone cannot authorize a production decision. Reuse an independent operation when it fits the confirmed production contract, as Unicode classification may do. Keep the handwritten reader for comparison. Leave the concrete representations open.
 
-Start with the released meaning of each operation. Extract CoD implementations that express it directly. For example, shared Unicode classification can serve both source reading and pcl. The booter's fixed operator repertoire cannot decide which operators a production client imports. Keep bootstrap restrictions and experiment-specific shortcuts out of the production model. Retain useful workloads, counterexamples and the handwritten reader for comparison on common inputs.
+**The booter still builds the first production compiler.** At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Verify the production build against its actual language and library needs. This remains a milestone outcome distinct from booter self-compilation and production self-hosting.
 
 ### The production parser
 
@@ -110,7 +109,7 @@ for the earlier single-module builds. The design below concerns production.
 
 ### One type, two module worlds
 
-When establishing `e-wrks/cod`, carry the [global registration anti-pattern](ModuleWorlds.md#global-registration-anti-pattern) and the [limits of tests in design review](README.md#when-tests-cannot-settle-a-design-question) into contributor guidance and the module resolver's design notes. Review where the resolver gets its evidence for a path, interpretation and permissions in the caller's world. Trace that evidence through reuse. The [existing parcel example](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) illustrates the consequence. It adds no production test requirement.
+In [production resolver reviews](https://github.com/e-wrks/cod/blob/main/design/ModuleWorlds.md), reject [global registration](ModuleWorlds.md#global-registration-anti-pattern) and respect the [limits of tests in design review](README.md#when-tests-cannot-settle-a-design-question). Review where the resolver gets its evidence for a path, interpretation and permissions in the caller's world. Trace that evidence through reuse. The [existing parcel example](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) illustrates the consequence. It adds no production test requirement.
 
 ### One expression, two imports
 
@@ -130,7 +129,7 @@ The [Unicode workload](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516
 
 For each stage, identify what the caller needs, who establishes it and the smallest example that would go wrong without the check. Keep the [guarantees of accepted programs](README.md#when-to-defer-stronger-analysis) intact.
 
-**Before CoD 2.0, do not develop or enable any optimization that depends on escape analysis.** This applies from the first milestone of `e-wrks/cod` to both `cod` and `cfe`, including optimized builds. Prefer a simple implementation whose correctness follows directly from the source operation. Keep the checks that enforce ownership, lifetime and access. Carry the [compiler decision](https://github.com/e-wrks/cod-seed/blob/a985f20e38d009cc2483147c904261dbf6eda3fb/design/README.md#correctness-during-bootstrap) into the production engineering notes when that repository starts.
+**Before CoD 2.0, do not develop or enable any optimization that depends on escape analysis.** This applies from the first milestone of `e-wrks/cod` to both `cod` and `cfe`, including optimized builds. Prefer a simple implementation whose correctness follows directly from the source operation. Keep the checks that enforce ownership, lifetime and access. See [production engineering guidance](https://github.com/e-wrks/cod/blob/main/design/Ownership.md).
 
 | Decision | Example |
 | --- | --- |
