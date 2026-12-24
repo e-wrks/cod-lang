@@ -133,7 +133,7 @@ booter 读到自定义中缀声明时静默跳过，继续处理下一条模块�
 
 ## 5. `mixin` 代码模板
 
-`mixin` 按 C++ template 的心智模型理解：把选中的代码体当作在接收模块现场重新写了一遍，按该处的绑定检查。booter 源码不使用 `mixin` 或类型级编程，seed 无须支持两者。后续语法和求值设计面向 `e-wrks/cod`。[接收环境中的定义](../design/SymbolicDynamicScope.md#import-time-alias-translation)
+`mixin` 按 C++ template 的心智模型理解：把选中的代码体当作在接收模块现场重新写了一遍，按该处的绑定检查。`cod-seed` 的 booter 源码不使用 `mixin` 或类型级编程，C++ seed 无须支持两者。[Lean seed](../design/ProductionCompilerRoadmap.md#building-from-lean-4) 的覆盖范围由生产编译器实际使用的 CoD 源码决定。后续语法和求值设计面向 `e-wrks/cod`。[接收环境中的定义](../design/SymbolicDynamicScope.md#import-time-alias-translation)
 
 [CoD 类型级编程设计](../design/TypeLevelProgramming.md) 说明普通模块检查与分析形成的 DCG 怎样为求值提供环境，以及类型级程序怎样参与最终 fused world 的形成。模块参数和名义类型身份、`elem` 投影例子与候选的函数方程集中在该文档。待具体用例检验的包括映射的发布与冲突、块中名字的可见性和重叠方程的处理。
 

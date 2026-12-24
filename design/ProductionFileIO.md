@@ -11,7 +11,7 @@ C,31
 
 Selecting B should write one JSON record `{"id":"B","value":21}` to stdout. An optional progress message `read 3 rows` goes to a separately selected destination. The next command in the pipeline can parse the record unchanged. A binary export of the same table needs to write its row count at the beginning after processing the last row.
 
-[Issue #137](https://github.com/e-wrks/cod-lang/issues/137) records the plan for bundled libraries in the future `e-wrks/cod` distribution. Keep these libraries out of the seed and booter. Their only related prerequisite is a [fixed result for the source location intrinsic](https://github.com/e-wrks/cod-lang/blob/8422cbecadea201d3c84c93b69e2e8266fdce48f/design/ModuleWorlds.md#building-the-compiler-before-locations-are-available) when building the compiler. The [milestone order](ProductionCompilerRoadmap.md) stays intact. Names below guide library design. The starting point is [v0.7.3](https://github.com/e-wrks/cod-lang/releases/tag/v0.7.3).
+[Issue #137](https://github.com/e-wrks/cod-lang/issues/137) records the plan for bundled libraries in the future `e-wrks/cod` distribution. Keep these libraries out of the C++ seed and CoD booter. The [Lean seed](ProductionCompilerRoadmap.md#building-from-lean-4) covers the operations used by the production sources. The [milestone order](ProductionCompilerRoadmap.md) stays intact. Names below guide library design. The starting point is [v0.7.3](https://github.com/e-wrks/cod-lang/releases/tag/v0.7.3).
 
 ## Three ways to use a file
 
@@ -83,7 +83,7 @@ cod --log='frontend/Inference.cod=debug,backend/*=off' demo.cod
 
 With real origin metadata the compiler uses `debug` for `frontend/Inference.cod`, `info` for other frontend files and disables optional backend messages. The program still traces `storage/index.cod`. The compiler consumes its options and preserves application arguments. A saved executable reads its own configuration at launch. Allow per-module controls for showing origins and collecting timings. Keep timestamps, color, output format and routing with the destination. Leave precise option spellings to the command design.
 
-When the booter has emitted a fixed origin for the compiler’s own log calls, only global verbosity can reliably select those calls. Check per-module compiler verbosity with a production-built compiler. Programs compiled by either production entry receive real locations from the start.
+A single fixed origin cannot distinguish compiler modules for verbosity control. The [bootstrap allowance](ModuleWorlds.md#building-the-compiler-before-locations-are-available) concerns `cod-seed`. How the Lean seed supplies the compiler's own log origins remains open. Check per-module compiler verbosity with a production-built compiler. Programs compiled by either production entry receive real locations from the start.
 
 For expensive details, a helper can check `(@logger).enabled(site, level)` before invoking a synchronous `here` body. Skip that body if no destination wants it. When several want it, produce the details once. Ordinary eager arguments still evaluate in call order. The actual log operation applies the policy even if the client skipped the query.
 

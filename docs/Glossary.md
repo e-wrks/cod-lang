@@ -27,7 +27,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | `ffe` (Format For Ever) | Format CoD source. |
 | `codup` | Install the toolchain and target components. |
 
-[Toolchain repositories](../README.md#compiler-repositories) · [Seed and booter](#compiler-stages-and-profiles) · [Compilation and execution targets](../design/AheadOfTimeExecutionPreparation.md)
+[Toolchain repositories](../README.md#compiler-repositories) · [Compiler stages](#compiler-stages-and-profiles) · [Compilation and execution targets](../design/AheadOfTimeExecutionPreparation.md)
 
 #### Design stages
 
@@ -848,11 +848,12 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 
 | Tool | Responsibility |
 | --- | --- |
-| **Seed** | The C++ translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
-| **Booter** | The compiler written in CoD checks source, including its own. It can build a successor compiler. |
-| **Production compiler** | The planned `e-wrks/cod` toolchain owns [`cod` and `cfe`](#project-and-tools), package management and interactive execution. |
+| **Lean seed** | The [planned Lean 4 translator](../design/ProductionCompilerRoadmap.md#building-from-lean-4) in `e-wrks/cod` builds the production compiler from trusted CoD source. It remains independently rebuildable after self-hosting. |
+| **C++ seed** | The `cod-seed` translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
+| **Booter** | The CoD compiler in `cod-seed` checks source, including its own. It can build a successor compiler. |
+| **Production compiler** | The planned CoD compiler in `e-wrks/cod` checks source, prepares execution and generates native code for [`cod` and `cfe`](#project-and-tools). Independent self-hosting means it can build itself without a seed or booter. |
 
-The seed and booter use [manually prepared project and package roots](../design/CodProjectStructureAndPkgMgmt.md#directory-layout).
+The C++ seed and booter use [manually prepared project and package roots](../design/CodProjectStructureAndPkgMgmt.md#directory-layout).
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
 
