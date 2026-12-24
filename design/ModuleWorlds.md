@@ -49,10 +49,10 @@ Here `Handling <: BaseRate`. The adapter sees its own conformance even though th
 # Published.cod
 using "./Private.cod" policy
 using "./Shipment.cod" Parcel
-using symbol "std:io" @print
+using symbol "std:io" @print;
 
-behave @print(policy())           # 130
-behave @print(Parcel::minimum())  # 100
+behave @print(policy());           # 130
+behave @print(Parcel::minimum());  # 100
 ```
 
 The client gets the adapter’s quote without acquiring its private conformance. If the adapter also exports its enriched `Parcel`, a client can select that view explicitly.
@@ -103,10 +103,10 @@ export Parcel;
 # Client.cod
 using "./Handling.cod" Parcel as Packed
 using "./Peak.cod" Parcel as Timed
-using symbol "std:io" @print
+using symbol "std:io" @print;
 
-behave @print(Packed::minimum())  # 130
-behave @print(Timed::minimum())   # 130
+behave @print(Packed::minimum());  # 130
+behave @print(Timed::minimum());   # 130
 ```
 
 The client forms one list, `[Handling, Peak]`, for both aliases. [C3](../spec/Calls.md#c3-for-type-qualified-calls) gives `Parcel, Handling, Peak, BaseRate`. Reversing the two selections puts Peak first and both calls return 200. Replacing either or both `using` selections with `import` keeps the same [parent list](../spec/Modules.md#a-type-in-the-receiving-module-world) for that written order.

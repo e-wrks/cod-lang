@@ -28,6 +28,8 @@ compiler that produced it.
 
 **Using tests to guard a mental model is a serious engineering anti-pattern.** Consider the [two parcel quotes](ModuleWorlds.md#global-registration-anti-pattern). A compiler can print 130 and 100 while still consulting the wrong module world on other calls. An author can also describe the two outcomes correctly while teaching that every known declaration is visible everywhere.
 
+**Watch for the opposite mistake.** “Each use gets its own interpretation” can explain 130 and 100 while incorrectly predicting 130 and 200 for [two aliases in one world](ModuleWorlds.md#combining-the-same-type-through-two-selections). Ask the author to derive both calls from the merged parents. Handing the checker two chosen methods assumes the answer.
+
 The wording matters. “Every visible method family has a UUID” follows from [declaration identity](../spec/Modules.md#declaration-identities). “Every method family with a UUID is visible” reverses the implication. Both sentences contain the same key terms. Ask the reviewer what the client may call when it selects only the adapter's policy. That question exposes the difference.
 
 Scope can change a promise just as easily. Compare “each successful call chooses one owner” with “one owner is chosen for all successful calls”. A reader that returns a tree from A, then one from B, satisfies only the first statement. A demonstration that calls the reader once can support either reading. Review the [position of the owner binder](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) before approving the explanation.

@@ -114,14 +114,19 @@ for the earlier single-module builds. The design below concerns production.
 
 * Build the new seed with Lean 4, then build both production entries from their actual CoD sources with that seed. Use production pcl to parse the compiler's own sources. Record independent self-hosting separately when production can build its own successor without a seed or booter.
 * Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to a seed or the booter.
-* Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain which binding and path authorize each selection in its caller’s world.
+* Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain how bindings and permissions enter each world and where contributions to one identity merge.
 * Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full feature parity with `cod-seed` is unnecessary for this milestone.
 * Measure parsing time and peak memory on real projects, including an edit followed by a fresh parse of the active package. Distinguish grammar construction from parsing so the cost of retaining or loading the graph can be evaluated.
 
 ### One type, two module worlds
 
-In [production resolver reviews](https://github.com/e-wrks/cod/blob/main/design/ModuleWorlds.md), reject [global registration](ModuleWorlds.md#global-registration-anti-pattern) and respect the [limits of tests in design review](README.md#when-tests-cannot-settle-a-design-question). Review where the resolver gets its evidence for a path, interpretation and permissions in the caller's world. Trace that evidence through reuse. The [existing parcel example](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel/local) illustrates the consequence. It adds no production test requirement.
+In [production reviews](https://github.com/e-wrks/cod/blob/main/design/ModuleWorlds.md), ask which contributions are visible in each body's module world.
+
+* In [one client](ModuleWorlds.md#combining-the-same-type-through-two-selections), `Packed` and `Timed` both name `Parcel`. Both calls see the [merged definition](../spec/Modules.md#a-type-in-the-receiving-module-world). Following each alias back to its supplier would give different prices.
+* In the [separate adapter and client bodies](ModuleWorlds.md#global-registration-anti-pattern), `policy` sees the adapter's private conformance. The client's own call sees only the base rate. Global registration would collapse the two prices.
+
+Trace each body's meaning through reuse. The [existing parcel examples](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel) illustrate the consequences. They add no [production test requirement](README.md#when-tests-cannot-settle-a-design-question).
 
 ### One expression, two imports
 
