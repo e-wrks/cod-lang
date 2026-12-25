@@ -2,15 +2,17 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
-## Working changes since v0.8.5
+## Changes in v0.8.6
 
-**Compatibility.** [Type names](Source.md#type-names) exclude `val`, `ref`, `ptr`, `const` and `forall`. Rename affected types, type parameters and aliases and update references to them. The five words retain their contextual roles elsewhere. [Decision #181](https://github.com/e-wrks/cod-lang/issues/181)
+**Compatibility.** [Type names](Source.md#type-names) exclude `val`, `ref`, `ptr`, `const` and `forall`. Rename affected types, type parameters and aliases and update references to them. The five words retain their contextual roles elsewhere. Renaming a nominal definition changes its [defining key](Modules.md#stable-uuid-derivation). Renaming a selection alone preserves that key. [Decision #181](https://github.com/e-wrks/cod-lang/issues/181) · [PR #183](https://github.com/e-wrks/cod-lang/pull/183)
 
-[An infix wins a tie with a prefix or postfix](Source.md#user-defined-infix-fixity). At rank 1800, `-a ⊗ b` groups as `-(a ⊗ b)`. At rank 1900, `a ⊗ b(1)` calls the result of `a ⊗ b`. [Decision #176](https://github.com/e-wrks/cod-lang/issues/176)
+[An infix wins a tie with a prefix or postfix](Source.md#user-defined-infix-fixity). At rank 1800, `-a ⊗ b` groups as `-(a ⊗ b)`. At rank 1900, `a ⊗ b(1)` calls the result of `a ⊗ b`. [Decision #176](https://github.com/e-wrks/cod-lang/issues/176) · [PR #177](https://github.com/e-wrks/cod-lang/pull/177)
 
-[Every nonempty comma-separated list](Source.md#comma-separated-lists) permits one optional trailing comma. The rule for parameters and calls also covers static literals, indexed operations, type arguments, binders and selectors. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174) · [Decision #180](https://github.com/e-wrks/cod-lang/issues/180)
+[Every nonempty comma-separated list](Source.md#comma-separated-lists) permits one optional trailing comma. The rule for parameters and calls also covers static literals, indexed operations, type arguments, binders and selectors. For example, the [argument contract prefix](Source.md#view-and-argument-contract-binders) `∃[arg P, A -> P,]` still has one binder and one requirement. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174) · [PR #175](https://github.com/e-wrks/cod-lang/pull/175) · [Decision #180](https://github.com/e-wrks/cod-lang/issues/180) · [PR #182](https://github.com/e-wrks/cod-lang/pull/182)
 
-[`publish`](Regions.md#publishing-a-private-graph) names three optional parameters on every target. A caller can supply `linux_fsync_parent`, `macos_full_fsync` and `windows_write_through` together. Their default values remain open.
+[`export data default {}`](Modules.md#publication-prefixes-and-module-defaults) declares a public empty product named `default`. Write `export data; default {}` to publish the existing binding `data` and follow it with an empty defaults group. [Decision #178](https://github.com/e-wrks/cod-lang/issues/178) · [PR #179](https://github.com/e-wrks/cod-lang/pull/179)
+
+[`publish`](Regions.md#publishing-a-private-graph) names three optional parameters on every target. A caller can supply `linux_fsync_parent`, `macos_full_fsync` and `windows_write_through` together. The two-argument call remains valid. The default values remain open. [PR #170](https://github.com/e-wrks/cod-lang/pull/170)
 
 ## Changes in v0.8.5
 
