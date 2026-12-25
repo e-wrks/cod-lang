@@ -187,6 +187,8 @@ These lists require commas between entries and allow one trailing comma in a non
 
 | List | Example |
 | --- | --- |
+| Ordinary routine parameters | `func score(a:UInt64, b:UInt64, c:UInt64,) -> UInt64 { return b }` |
+| Ordinary call arguments | `score(2, 3, 4,)` |
 | Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
 | Transfer fields | `transfer Tree { left, right }` |
 | Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
@@ -197,6 +199,8 @@ These lists require commas between entries and allow one trailing comma in a non
 | Positional or labeled reception, including case, standalone, here and generator headers | `Both { val lo, _ }` or `Bounds { val lo <- low, val hi <- high }` |
 | Positional make by init | A comma separates successive positional field initializers. |
 | Named return list | `return { n -> count, ok -> ready }` |
+
+An empty parameter or argument list is `()`. A final comma adds no parameter or argument. `score(2, 3, 4,)` has the same [argument binding](Calls.md#argument-binding-and-defaults) as `score(2, 3, 4)`. Reject `f(,)`, `f(1,,2)` and `f(1,,)` and the corresponding malformed parameter lists.
 
 In a labeled receiving item the omitted source label selects its same-named field. Executable initialization blocks follow statement boundaries. A vertical bar separates sum alternatives.
 
