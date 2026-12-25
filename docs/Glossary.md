@@ -51,6 +51,8 @@ The superscripts mark [three stages toward one goal](../design/Manifesto.md#cod-
 
 In [CoD² research](../design/SamenessAndConsensus.md#change), **易** means **change** and concerns *the act*. Handing a case over to the next shift is itself a change. The payment notices can stay exactly as they were while responsibility passes to another person.
 
+Suppose a store sends reminders only to the investigator. The name on a reminder gives a **proxy measurement** of who bears responsibility. A [functional predication](#functional-predication) can express the **causal expectation** even if nobody sends a reminder. With all else held fixed, a reminder should go to Lin if Lin takes over and to the day shift otherwise.
+
 *Interaction potential* explains the scope of a change. Who can interact, under what conditions, and what could follow? The next shift may be able to request a review even if nobody ever does. Lv treats a change as a first-class object. Domain authors can name it, refer to it in several claims and ask for proof that a new implementation preserves its effects.
 
 [Reviewing, correcting and extending the system’s definition](../design/SamenessAndConsensus.md#human-review) are themselves changes. They matter as much as deriving and checking consequences of the current definition.
@@ -74,6 +76,8 @@ A [role](../design/SamenessAndConsensus.md#roles) represents people in full agre
 For example, one predication says whoever takes over a case becomes responsible for investigating it. Another gives the investigator permission to inspect the original notices. Once the parties identify Lin as the person who took over the case, those two predications establish Lin’s right to inspect its notices.
 
 The [three proposed levels of description](../design/SamenessAndConsensus.md#stratification) use the same relation twice. **Design-level artifacts** describe the collective behavior of **rule-level artifacts**. Rule-level artifacts in turn describe the collective behavior of **inventory-level artifacts**. For example, a design-level claim can explain how three rules together give someone who signs for a colleague access to the original notices.
+
+The [proposed Lv architecture](../design/SamenessAndConsensus.md#lv-artifacts) places the entire data definition language (DDL) and the rule manipulation language (RML) at the design level in `.lv` text source files. At the rule level, an HLVM appliance in DBMR format uses the data manipulation language (DML) to operate on inventory data, also in DBMR format.
 
 [Holism](../design/SamenessAndConsensus.md#holism) concerns how all relevant predications together define each concept. CoD² draws a modeling requirement from [Morin’s hologrammatic principle](../design/SamenessAndConsensus.md#hologrammatic-principle). Each role must share the vast majority of predications across the system. Failure to achieve that degree of sharing is a modeling error.
 
