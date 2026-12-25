@@ -83,6 +83,8 @@ In the [proposed Lv architecture](../design/SamenessAndConsensus.md#lv-artifacts
 
 [Definitions remain open](../design/SamenessAndConsensus.md#open-definitions). Every role can contribute to every concept, including by disputing which conditions matter. The first author has no exclusive say over later contributions. Agreement on a definition today leaves every role free to challenge it tomorrow. Adopting a rule for use requires its own authority.
 
+Lv has no point at which a concept’s definition becomes final. A concept fulfills its purpose through [individual uses](../design/LvDenotation.md#uses). Two shifts can use “the same payment” to state what the next shift must investigate, then finish handing over the case while the answer remains in dispute.
+
 #### Domain author
 
 The **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward they write, maintain and run two kinds of programs. The [HLVM](#hlvm) interpreter source defines what domain operations mean. The source of the programs that build and revise the [program DBMR](#dbmr) specifies which operations to use and how to connect them.
