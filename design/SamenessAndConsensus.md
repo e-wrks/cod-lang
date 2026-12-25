@@ -293,17 +293,20 @@ Morin 在[第 16 节](https://web-archive.southampton.ac.uk/cogprints.org/5217/1
 
 ### 三层各用什么承载
 
-按律言的[初步设想](https://github.com/e-wrks/cod-lang/issues/172)，领域作者用文本写下设计，规则和业务数据都用 [DBMR](../docs/Glossary.md#dbmr) 承载。
+按律言的[初步设想](https://github.com/e-wrks/cod-lang/issues/172)，**DDL（Data Definition Language）全部写在 design 层。它既定义 rule 层的规则数据，也定义 inventory 层的业务数据。**
 
-| 层次 | 承载形式 | 在这一层做什么 |
+| 层次 | 承载形式 | 交班中的例子 |
 | --- | --- | --- |
-| design | 扩展名为 `.lv` 的文本源文件 | 所有数据定义都由本层的 DDL（Data Definition Language）表达。用 RML（Rule Manipulation Language）构造和修订规则。 |
-| rule | DBMR 格式的 [HLVM](../docs/Glossary.md#hlvm) appliance | 用 DML（Data Manipulation Language）操作 inventory 层的数据。 |
-| inventory | DBMR 格式的数据 | 保存这一次交班涉及的具体数据，包括 803 和 804 两条通知及其交接记录。 |
+| design | 扩展名为 `.lv` 的文本源文件 | 用 DDL 定义规则图的节点、参数和连接约束，以及交接记录的结构。用 RML（Rule Manipulation Language）构造和修订规则图。 |
+| rule | [DBMR](../docs/Glossary.md#dbmr) 格式的 [HLVM](../docs/Glossary.md#hlvm) appliance | 规则图本身就是有类型的程序。执行其中的 DML（Data Manipulation Language）操作，按交接记录选出追查人并登记。 |
+| inventory | DBMR 格式的业务数据 | 803 和 804 两条原始通知、这次交接的签字人、实际接手人和登记的追查人。 |
 
-给交接记录增设“追查人”字段，用 DDL。把“由签字人追查”改为“由实际接手人追查”，用 RML。小林接下由 803 和 804 组成的待查事项后，按新规把他登记为追查人，用 DML。
+**在 rule 层，同一张图既是数据，也是程序。** 例如，“登记追查人”节点有一条边，指向从交接记录中选出一个人的操作。
 
-**RML 操作规则，DML 操作数据。** 两者都作用于下一层。它们在多大程度上能共用一套操作语义，仍待讨论。
+- 从 design 层看，这条边是规则数据。DDL 规定它能指向哪一类节点。领域作者用 RML 构造新版规则图，把这条边从“取签字人”改指“取实际接手人”。
+- 在 rule 层，[HLVM 直接解释这张图](ComprehendOnDemand.md#program-execution)。执行到“登记追查人”时，沿同一条边找到选人的操作。小林替小周签字，小周实际接手。拿这份交接记录分别试算，旧版选出小林，新版选出小周。
+
+RML 改接这条边，改变的是选人的办法。DML 按新办法登记小周，改变的是这一次交接的记录。两种操纵在多大程度上能共用一套语义，仍待讨论。
 
 <a id="worlds"></a>
 
