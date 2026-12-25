@@ -4,6 +4,8 @@ Use the specification to look up a source form, public name, signature, result o
 
 ## Working changes since v0.8.5
 
+**Compatibility.** [Type names](Source.md#type-names) exclude `val`, `ref`, `ptr`, `const` and `forall`. Rename affected types, type parameters and aliases and update references to them. The five words retain their contextual roles elsewhere. [Decision #181](https://github.com/e-wrks/cod-lang/issues/181)
+
 [An infix wins a tie with a prefix or postfix](Source.md#user-defined-infix-fixity). At rank 1800, `-a ⊗ b` groups as `-(a ⊗ b)`. At rank 1900, `a ⊗ b(1)` calls the result of `a ⊗ b`. [Decision #176](https://github.com/e-wrks/cod-lang/issues/176)
 
 [Every nonempty comma-separated list](Source.md#comma-separated-lists) permits one optional trailing comma. The rule for parameters and calls also covers static literals, indexed operations, type arguments, binders and selectors. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174) · [Decision #180](https://github.com/e-wrks/cod-lang/issues/180)

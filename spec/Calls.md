@@ -246,6 +246,8 @@ val answer <- identity(42) where [UInt64]
 
 The ASCII declaration `func identity(x:T) -> T forall [T] { return x }` has the same meaning. Keep the clause in the declaration's existing position. The rule covers functions, procedures, methods, constructors, generators, bodyless requirements, conditional knowhow implementations, knowhow relations and symbol declarations. Each nested callable signature with its own generic declaration follows the same rule. Bind its parameters in that signature. Type family and knowhow heads and applications retain their own brackets, as in `data deque[T]`, `deque[UInt64]` and `Comparable[T]`.
 
+A binder that names a type obeys the [type name rule](Source.md#type-names). For example, `∀[ref]` cannot declare a type parameter named `ref`. An ordinary formal named `ref` in `func read(ref:UInt64) -> UInt64 { return ref }` keeps its meaning.
+
 A constraint can refer to a binder in the same list. It contributes no additional slot. In the following operation the caller supplies K and the key establishes O.
 
 ```cod
