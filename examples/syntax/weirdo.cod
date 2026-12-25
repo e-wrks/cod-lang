@@ -36,9 +36,10 @@ func forall(x:T) -> T forall # A comment is whitespace here.
     [T] { return x }
 val answer <- forall(42) where [UInt64]
 
-## A table in a separate client, and a result type in another module.
+## In a separate client forall names a table. The result family has its own name.
 val entry <- forall[i]
-func results() -> forall[UInt64] { return saved }
+func results() -> Result[UInt64] { return saved }
+data Flags { val:UInt64, ref:UInt64, ptr:UInt64, const:UInt64, forall:UInt64 }
 
 
 # 03 — Comments and Line Breaks Inside Declaration Heads

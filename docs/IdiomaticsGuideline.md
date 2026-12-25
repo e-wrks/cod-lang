@@ -339,6 +339,8 @@ flow is an author edit.
 
 ### Formatting generic clauses
 
+Choose a [type name](../spec/Source.md#type-names) other than `val`, `ref`, `ptr`, `const` or `forall`, including for a type parameter or synonym. When updating older source, rename the affected type and its references. Keep unrelated field, routine and variable names intact.
+
 Use `∀[…]` for a [generic declaration clause](../spec/Source.md#generic-clause-introducers). The planned `ffe` formats both `forall [T]` and `∀[T]` as `∀[T]`. Keep a single space before the introducer when it follows the signature on the same line. Keep comments attached to their original occurrences. Preserve the order of all items.
 
 ```cod

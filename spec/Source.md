@@ -120,9 +120,17 @@ The exact words `while` and `knowhow` are reserved outside literals and comments
 
 After the closing bracket of a knowhow head, `reduces to` and `defaults via` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
 
+### Type names
+
+The five exact words `val`, `ref`, `ptr`, `const` and `forall` cannot name a type. Reject them as names of type declarations, type families, type parameters and type aliases, including local names introduced by [selection or re-export](Modules.md#public-selectors). A reference to a type must obey the same rule. The restriction applies to each name in its grammatical role. In `ref const T in O`, `ref` and `const` still specify the result mode and access. T names the type.
+
+In other positions these words remain contextual. For example, `data Flags { val:UInt64, ref:UInt64, ptr:UInt64, const:UInt64, forall:UInt64 }` declares five fields. `Ref` and `value` are unaffected. The separate reservation of `while` and `knowhow` still applies.
+
 ### Generic clause introducers
 
-Read the complete word `forall` contextually in the declaration clause position before `[`. In a name position it remains an ordinary identifier. After a result arrow, a type named `forall` can take its own type arguments. For example, `func forall(x:T) -> T forall [T] { return x }` names a function and declares T. In `forall(42) where [UInt64]` the first word names that function. In an expression using a table named forall, `forall[i]` is an indexed read. The token `∀` (U+2200) introduces the same clause. It has no operator family or precedence. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
+Read the complete word `forall` before `[` in a declaration clause as the introducer. The token `∀` (U+2200) introduces the same clause and has no operator family or precedence. In `func forall(x:T) -> T forall [T] { return x }` the first `forall` names the function and the second introduces the declaration of T. Call it with `forall(42) where [UInt64]`. In a scope with a value table named `forall`, `forall[i]` is an indexed read. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
+
+Reject `func f(x:T) -> val forall[T] { return x }`. Neither `val` as the result type nor `forall` as the result type family is a legal [type name](#type-names). A value result can be written `-> val T forall[T]`. A result with a type application can be written `-> Box[T] forall[T]`. Comments and line breaks between tokens leave these readings unchanged.
 
 A bare bracket group never declares parameters in a generic clause position. Consume the result type with its own type arguments first. In `export const func dict[K,V].len() -> UInt64 [K,V]`, the result is written as `UInt64[K,V]`. Diagnose the invalid type application there. Replacing the space with a newline or comment preserves that parse. Never retry a failed type application as a declaration. Write `-> UInt64 ∀[K,V]` to declare the parameters. [Dictionary example](../design/DomainLanguageDesign.md#brackets-in-generic-type-heads)
 
