@@ -92,6 +92,13 @@ A [module doclet](Source.md#module-and-definition-doclets) can precede the initi
 The [guide's placement rule](../docs/IdiomaticsGuideline.md#publication-and-module-documentation)
 does not restrict other legal positions for exports or default groups.
 
+Read `export data default {}` as one declaration of a public empty product
+named `default`, even when a binding named `data` is in scope. The declaration
+adds no default entry. To publish the binding named `data` and then write
+an empty defaults group, use `export data; default {}`. Whitespace, line
+breaks and comments between tokens preserve this distinction.
+[Example with a renamed selection](../design/ModuleWorlds.md#public-definitions-and-grouped-selections)
+
 ### Selecting user-defined infix operators
 
 To use another module’s user-defined operator in infix notation, the consumer must write a `using` or `import` whose expanded selection includes that operator. A named selection, a published default or an all-public selection can supply it. For example, if `digits` publishes `(<+>)` in `default { (<+>) }`, then `using "digits"` brings `<+>` into infix scope. Selecting only a type leaves `<+>` unavailable in infix notation. Report the unavailable operator at its complete token span.
