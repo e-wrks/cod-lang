@@ -81,6 +81,8 @@ In the [proposed Lv architecture](../design/SamenessAndConsensus.md#lv-artifacts
 
 [Holism](../design/SamenessAndConsensus.md#holism) concerns how all relevant predications together define each concept. CoD² draws a modeling requirement from [Morin’s hologrammatic principle](../design/SamenessAndConsensus.md#hologrammatic-principle). Each role must share the vast majority of predications across the system. Failure to achieve that degree of sharing is a modeling error.
 
+[Definitions remain open](../design/SamenessAndConsensus.md#open-definitions). Every role can contribute to every concept, including by disputing which conditions matter. The first author has no exclusive say over later contributions. Agreement on a definition today leaves every role free to challenge it tomorrow. Adopting a rule for use requires its own authority.
+
 #### Domain author
 
 The **domain author** (领域作者) is the human and the agent working together. From CoD¹ onward they write, maintain and run two kinds of programs. The [HLVM](#hlvm) interpreter source defines what domain operations mean. The source of the programs that build and revise the [program DBMR](#dbmr) specifies which operations to use and how to connect them.
