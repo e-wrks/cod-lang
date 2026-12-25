@@ -106,7 +106,7 @@ A [DCG](../docs/Glossary.md#dcg) lets several operations share one rule. A [regi
 
 Product fields and enum members need unambiguous boundaries when an author splits a declaration across lines.
 
-A product such as `data SourceSpan { first:UInt64, past:UInt64 }` separates its two fields in the same way as a pattern receiving them. [Complete list of comma-separated forms](../spec/Source.md#comma-separated-lists)
+A product such as `data SourceSpan { first:UInt64, past:UInt64 }` separates its two fields in the same way as a pattern receiving them. [Rule for all comma-separated lists](../spec/Source.md#comma-separated-lists) · [Static literals and index arguments](CollectionsAndBuiltinContainers.md#static-array-literals)
 
 The [production parser review](https://github.com/e-wrks/cod/pull/61) raised the same question for ordinary parameters and calls. A developer adding a fourth argument on its own line can leave the previous line intact. In `score(2, 3, 4,)` the closing parenthesis finishes a three-argument call. In `score(2,,4)` the second comma exposes a missing entry. Preserve that distinction during recovery. A grammar for another language can still [require an argument after every comma](ParserCombinatorLibSupport.md#recovering-a-missing-argument). [Decision #174](https://github.com/e-wrks/cod-lang/issues/174)
 

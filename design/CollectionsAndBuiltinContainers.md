@@ -378,6 +378,10 @@ The [first edition](#first-edition-scope) assigns these operations to bundled an
 
 The intrinsic type `array[E, I]` names a one-dimensional array with element type `E` and index domain `I`. Writing `array[E]` supplies `UInt32` for `I`. Equal canonical arguments identify the same intrinsic member across modules. Independently declared named arrays retain their nominal identities and declared axes. A `UInt32` axis permits at most 2³² − 1 elements, subject also to the backing’s byte limit. Even an empty literal has the [size type of its axis](#builtin-array-size). The index type imposes no graph-pointer width.
 
+The [renderer](https://github.com/e-wrks/cod/blob/6bd485ad955eed7f3497d56764912e1ebdb6393d/examples/render/Report.cod#L53-L59) passes 22 bytes to `diagnose`. Its last line ends in `13,10,` before the closing bracket. Adding a byte on the next line should leave that line intact. In the [entry review](https://github.com/e-wrks/cod/pull/141), removing just seven such commas let the production reader finish four more example projects. Restricting this convenience to calls or to multiline literals would make punctuation depend on the caller or on line wrapping. [Decision #180](https://github.com/e-wrks/cod-lang/issues/180) extends the [common list rule](../spec/Source.md#comma-separated-lists) to every comma-separated list.
+
+A CoD² specification proof should show that adding the optional comma preserves the ordered operands at every nesting depth. For example, `m[[r, c,],]` passes one two-element array and `m[r, c,]` passes two coordinates. In `m[r,,c]` a coordinate is missing. Recovery must preserve that position and report the error.
+
 For a command-line spelling, `Rune["--run"]` has five scalar elements. A prefix matcher can count the matching pairs from `zip(argument, spelling)` and compare the count with `spelling.size`. A shorter argument never completes the expected prefix. [Static Rune arrays](../spec/Source.md#static-rune-arrays) · [Zipped traversal](../spec/libraries/Collections.md#iterables-and-zipped-traversal)
 
 A manifest can keep signed adjustments under its own row domain:

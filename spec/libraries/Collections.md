@@ -98,7 +98,7 @@ A caller needing the value observed at a particular time copies it into its own 
 
 ## Indexed storage and traversal
 
-The intrinsic `array[E,I]` is one-dimensional. The default axis is `UInt32`. A named array fixes its own identity and index domain. A same-width foreign strict brand is inapplicable. A comma-separated bracket list supplies positional arguments to one indexing operation. A range or slice is one selector.
+The intrinsic `array[E,I]` is one-dimensional. The default axis is `UInt32`. A named array fixes its own identity and index domain. A same-width foreign strict brand is inapplicable. A [comma-separated bracket list](../Source.md#comma-separated-lists) supplies positional arguments to one indexing operation. A range or slice is one selector. In an indexed read, indexed value transfer or indexed reference binding, `m[r, c,]` supplies two arguments. With a matching overload, `m[[r, c,],]` supplies one array argument.
 
 | Operation | Written use | Selected call |
 | --- | --- | --- |

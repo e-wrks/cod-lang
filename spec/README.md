@@ -6,7 +6,7 @@ Use the specification to look up a source form, public name, signature, result o
 
 [An infix wins a tie with a prefix or postfix](Source.md#user-defined-infix-fixity). At rank 1800, `-a ⊗ b` groups as `-(a ⊗ b)`. At rank 1900, `a ⊗ b(1)` calls the result of `a ⊗ b`. [Decision #176](https://github.com/e-wrks/cod-lang/issues/176)
 
-[Ordinary routine parameters and call arguments](Source.md#comma-separated-lists) allow one optional final comma in a nonempty list. It leaves arity and argument binding unchanged. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174)
+[Every nonempty comma-separated list](Source.md#comma-separated-lists) permits one optional trailing comma. The rule for parameters and calls also covers static literals, indexed operations, type arguments, binders and selectors. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174) · [Decision #180](https://github.com/e-wrks/cod-lang/issues/180)
 
 [`publish`](Regions.md#publishing-a-private-graph) names three optional parameters on every target. A caller can supply `linux_fsync_parent`, `macos_full_fsync` and `windows_write_through` together. Their default values remain open.
 
