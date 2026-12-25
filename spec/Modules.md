@@ -42,6 +42,8 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
 | [Method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
 
+The [comma rule](Source.md#comma-separated-lists) applies independently to an enumerated group and each member list. For example, `using "ASCII" { ASCII { LF, HASH, }, }` selects the type and two members.
+
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
 Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol`, `view symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)

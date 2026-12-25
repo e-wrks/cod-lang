@@ -256,6 +256,8 @@ func hash_of(key:const K in O) -> UInt64 ∀[K <: Hashable, const owner O] {
 val h <- hash_of("A1") where [String -> K]
 ```
 
+The [list rule](Source.md#comma-separated-lists) applies to both clauses. `∀[T,]` binds just T. In `identity(42,) where [UInt64,]`, the call supplies one ordinary argument and one explicit type argument.
+
 An invocation can supply generic arguments with one `where [actual, …]` immediately after its ordinary argument list and before any trailing callback. Each actual is an argument of the binder's kind, optionally followed by `-> name`. A call without a clause uses the ordinary implicit bindings. An empty clause is invalid. The clause has no evaluation step and supplies no ordinary parameter.
 
 | Form | Scope of the explicit arguments |

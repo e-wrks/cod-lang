@@ -151,7 +151,7 @@ For acceptance, use repeated literals with a comment between them and uneven spa
 Preserve meaning while formatting. In particular, retain necessary separators and callback
 attachment, and preserve the distinction between grouping and a full scope. Follow the confirmed
 [semicolon and whitespace rules](../design/SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux).
-Use commas when wrapping [field, member and receiving lists](../design/DomainLanguageDesign.md#comma-separated-fields-and-receivers). Preserve statement boundaries in a labeled make by init block.
+In a [comma-separated list](../spec/Source.md#comma-separated-lists), you can leave a comma after the last item so that adding another line changes only that line. The same rule applies on one line. Preserve [statement boundaries](../design/DomainLanguageDesign.md#comma-separated-fields-and-receivers) in a labeled make by init block.
 When a sum declaration wraps its alternatives onto separate lines, put the head on its own line.
 Start the first alternative with `=` and align each following `|` with it. The alternative names
 then start in the same column. This formats the existing tokens. Moving the newline across `=`

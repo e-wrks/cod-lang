@@ -183,12 +183,22 @@ See [module defaults](Modules.md#publication-prefixes-and-module-defaults) and
 
 ## Comma-separated lists
 
-These lists require commas between entries and allow one trailing comma in a nonempty list. Leading commas, empty interior entries, a second trailing comma and semicolons are syntax errors. Each construct retains its minimum number of entries. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.
+Every comma-separated list in CoD permits one optional comma after its last entry. The list must be nonempty to use this comma. It adds no entry, omitted argument or default. Removing it preserves the list's arity, order and meaning. Apply the rule to each nested list independently.
+
+Use a comma between successive entries. Reject a leading comma, an empty entry between commas, a doubled trailing comma or a semicolon in place of a list separator. Each construct still determines where its list ends, whether it may be empty and which arities it accepts. An empty receiving specification is valid and an empty enum is invalid. A newline has the same role as horizontal whitespace.
+
+The following examples illustrate the rule.
 
 | List | Example |
 | --- | --- |
 | Ordinary routine parameters | `func score(a:UInt64, b:UInt64, c:UInt64,) -> UInt64 { return b }` |
 | Ordinary call arguments | `score(2, 3, 4,)` |
+| [Static array elements](#type-literals) with an explicit or inferred element type | `UInt8[63, 10,]` or `[63, 10,]` in a suitable context |
+| [Index arguments](libraries/Collections.md#indexed-storage-and-traversal) | `m[r, c,]` |
+| Action inputs before the result arrow | `action f:[I, R..., -> A] in O` |
+| Type parameters and type arguments | `data Pair[A, B,] { left:A, right:B, }` and `Pair[Int32, Int64,]` |
+| [Declaration binders and explicit call arguments](Calls.md#declaration-and-call-clauses) | `∀[T,]`, `forall [T,]` and `where [UInt64,]` |
+| [Module selectors](Modules.md#public-selectors) and nested member lists | `using "ASCII" { ASCII { LF, HASH, }, }` |
 | Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
 | Transfer fields | `transfer Tree { left, right }` |
 | Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
@@ -201,6 +211,10 @@ These lists require commas between entries and allow one trailing comma in a non
 | Named return list | `return { n -> count, ok -> ready }` |
 
 An empty parameter or argument list is `()`. A final comma adds no parameter or argument. `score(2, 3, 4,)` has the same [argument binding](Calls.md#argument-binding-and-defaults) as `score(2, 3, 4)`. Reject `f(,)`, `f(1,,2)` and `f(1,,)` and the corresponding malformed parameter lists.
+
+`UInt8[63, 10,]` has two elements. Reject `[,]`, `[1,,2]` and `[1,,]`. A comma cannot fill a missing item in a required list such as `where [,]`. The comma alone never selects a [reading of a bracket group](#type-literals).
+
+Apply the rule only to positions that take a comma-separated list. The inputs in `[I, -> A]` end before the arrow. With no inputs write `[-> A]`. Reject `[, -> A]`. A grouped operand `(x)` takes one expression, so `(x,)` cannot group it. In `array Bytes[UInt64]:UInt8` the axis is a single type. In `array[UInt8,]` the brackets enclose a type argument list.
 
 In a labeled receiving item the omitted source label selects its same-named field. Executable initialization blocks follow statement boundaries. A vertical bar separates sum alternatives.
 
@@ -353,7 +367,7 @@ The booter silently skips a custom fixity declaration and continues to the follo
 
 ## Static Rune arrays
 
-In an expression, the builtin element type `Rune` followed by brackets containing exactly one double-quoted text literal, as in `Rune["--run"]`, constructs a readonly static array. Decode the literal using the ordinary source UTF-8 and escape rules, then emit one Rune per Unicode scalar in order. `Rune[""]` has zero elements, `Rune["--run"]` has five, `Rune["a界\u{1F680}"]` has three, and `Rune["\0"]` has one. Combining marks count separately. Malformed encoding, a surrogate or an out-of-range scalar is a located literal error.
+In an expression, the builtin element type `Rune` followed by brackets containing exactly one double-quoted text literal, as in `Rune["--run"]`, constructs a readonly static array. `Rune["--run",]` has the same single literal and expands to the same five elements. Decode the literal using the ordinary source UTF-8 and escape rules, then emit one Rune per Unicode scalar in order. `Rune[""]` has zero elements, `Rune["--run"]` has five, `Rune["a界\u{1F680}"]` has three, and `Rune["\0"]` has one. Combining marks count separately. Malformed encoding, a surrogate or an out-of-range scalar is a located literal error.
 
 The annotation `"界":Rune` requires exactly one decoded scalar. Both `"":Rune` and `"ab":Rune` fail that requirement. An ordinary typed element list such as `Rune["a":Rune, "界":Rune]` still checks each element as a Rune. In `Rune[s]`, a runtime String `s` cannot supply a static Rune element or trigger text expansion. A value receiver `r[i]` uses ordinary indexing, and `array[Rune]` in a type position applies a type family. The array's owner is `static`. Its index domain comes from independently established array context, defaulting to `UInt32`; its elements contain no encoded-byte offsets. [Static array literals](../design/CollectionsAndBuiltinContainers.md#static-array-literals)
 
