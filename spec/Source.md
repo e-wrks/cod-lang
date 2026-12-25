@@ -299,6 +299,13 @@ For an unparenthesized chain `a op1 b op2 c`, higher precedence groups first. At
 | Both right-associative | Group `b op2 c` first. |
 | Opposite directions, or either operator is nonassociative | Reject the ambiguous chain and require explicit parentheses. |
 
+When an infix operator and a [prefix or postfix form](#standard-operator-vocabulary) compete for an operand, group the higher rank first. **At equal rank, group the infix first.** Its declared associativity governs ties with other infix operators only.
+
+| Written expression | Lower infix rank | Equal infix rank | Higher infix rank |
+| --- | --- | --- | --- |
+| `-a ⊗ b` | 1799 gives `(-a) ⊗ b` | 1800 gives `-(a ⊗ b)` | 1801 gives `-(a ⊗ b)` |
+| `a ⊗ b(1)` | 1899 gives `a ⊗ (b(1))` | 1900 gives `(a ⊗ b)(1)` | 1901 gives `(a ⊗ b)(1)` |
+
 Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics.
 
 An effective declaration has the module-level form `infix left rank (op)`, `infix right rank (op)` or `infix nonassoc rank (op)`. Write the rank as a nonnegative decimal integer literal. Compare the numeric values exactly. The declaration associates one fixity with the family defined in that module, including when its methods appear later. Its export follows ordinary module selection. A second fixity for the same family, a fixity declaration for an imported family, or a declaration with no corresponding local family is an error. A caller’s selection or rename supplies the defining fixity. The declared spelling must be one complete symbolic token available as an infix family. Fixed delimiters, exact reserved spellings and grammatical markers cannot be redeclared as community infix operators.
@@ -334,7 +341,7 @@ infix left 500 (>>=)
 | 1400 | `..`, `..=`, contextual `by` | A single range or slice with its optional step. |
 | 1500, 1600 | `+`, `-`, `++` (1500), `*`, `/`, `%` (1600) | Left within each level. `string` owns concatenation. |
 | 1700 | `\` | Left. Tightest standard infix. A community family may declare a higher rank. |
-| 1800, 1900 | Prefix `+`, `-`, `!`, `not` (1800), postfix call, index, field selection and `:T` (1900) | Prefix nests inward. Postfix attaches to its operand, as in `f \ rows[i]`. |
+| 1800, 1900 | Prefix `+`, `-`, `!`, `not` (1800), postfix call, index, field selection and `:T` (1900) | Prefix nests inward. In `f \ rows[i]`, indexing groups first because 1900 exceeds 1700. See [ties with an infix](#user-defined-infix-fixity). |
 
 The postfix form `E:void` requests [discard](ResultsAndCleanup.md#normal-tails-in-a-void-context). A standalone group or full scope can take the suffix directly, including across lines. A trailing callback belongs to its call before a following suffix is applied. In `visit() { work() }:void` and `visit() {{ work() }}:void`, the operand is the complete call.
 
