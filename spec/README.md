@@ -4,6 +4,8 @@ Use the specification to look up a source form, public name, signature, result o
 
 ## Working changes since v0.8.5
 
+[Ordinary routine parameters and call arguments](Source.md#comma-separated-lists) allow one optional final comma in a nonempty list. It leaves arity and argument binding unchanged. [Decision #174](https://github.com/e-wrks/cod-lang/issues/174)
+
 [`publish`](Regions.md#publishing-a-private-graph) names three optional parameters on every target. A caller can supply `linux_fsync_parent`, `macos_full_fsync` and `windows_write_through` together. Their default values remain open.
 
 ## Changes in v0.8.5

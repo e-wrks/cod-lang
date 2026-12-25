@@ -636,6 +636,8 @@ Every `effect` installation expression yields void. The [`effect return` stateme
 
 ## Argument binding and defaults
 
+Ordinary parameter and argument lists follow the [comma-separated list rule](Source.md#comma-separated-lists). An optional final comma leaves all binding and default decisions unchanged.
+
 A positional argument fills the next declaration slot. An in-position `value -> name` does the same. After the first out-of-order label, every remaining argument must name its parameter. Reject unknown or duplicate names and missing required slots. Explicit null fills its slot. Omission or a written `-> name` requests its declared default. An implicit empty variadic pack uses no declared default.
 
 Select using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Apply the [input owner equality rules](#specificity-of-input-owner-equalities) when comparing fixed signatures. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after selecting a unique method.
