@@ -41,6 +41,27 @@ The [Lean seed](https://github.com/e-wrks/cod/blob/main/design/LeanSeed.md) comb
 
 **Earlier evidence.** At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the C++ seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Keep those workloads and counterexamples for comparison.
 
+### Improving CoD through self-hosting
+
+**Give priority to how well humans and agents can read, write and maintain
+large CoD projects.** The production compiler is itself such a project.
+Use it throughout bootstrap to discover where the language, its libraries
+and development tools make ordinary changes hard. Try each improvement
+back in the compiler so the next maintainer benefits.
+
+For example, a grammar author adding a [comma-separated list](../spec/Source.md#comma-separated-lists)
+needs to decide whether it can be empty. A reviewer should be able to
+locate that decision and see why a trailing comma adds no item. Repeating
+the separator loop in every grammar rule makes a later recovery change
+easy to miss. A shared operation earns its place when it makes the rule
+clearer and the change easier to review across callers.
+
+Machine performance in the same order of magnitude as hand-optimized code
+doing equivalent work is acceptable. Among correct designs in that range,
+choose by the effort to understand, implement and review a real change.
+Keep [fast feedback after an edit](Manifesto.md#核心原则) part of that
+experience. See [how the compiler team evaluates a change](https://github.com/e-wrks/cod/blob/main/design/Bootstrap.md#maintaining-the-compiler-in-cod).
+
 ### The production parser
 
 **Adopt pcl for the CoD lexer and parser in both commands.** Following the [grammar authoring review](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7892405231), we consider pcl ready for production use. The production compiler still has to demonstrate its own readiness on [real CoD programs](#what-the-first-compiler-must-demonstrate). Let those programs drive further improvements to pcl.
@@ -113,6 +134,7 @@ for the earlier single-module builds. The design below concerns production.
 ### What the first compiler must demonstrate
 
 * Build the new seed with Lean 4, then build both production entries from their actual CoD sources with that seed. Use production pcl to parse the compiler's own sources. Record independent self-hosting separately when production can build its own successor without a seed or booter.
+* Show how a real compiler change [improved the experience of maintaining CoD](#improving-cod-through-self-hosting). Compare what the author and reviewer had to find, understand and change before and after, including work moved into a shared library.
 * Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to a seed or the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain how bindings and permissions enter each world and where contributions to one identity merge.
 * Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
