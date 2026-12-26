@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.8
+
+**Byte positions and lengths.** The [`bytes` namespace](libraries/Bytes.md) defines the numeric brands `ByteOffset` and `ByteLength`. [`pcl`](libraries/Parser.md#byte-positions-in-a-revision) republishes the same declarations. The file reader and parser share one named array. Use `source.size` as the exclusive end, `source.byte_length` for the number of bytes and `span.byte_length` for the length of a spelling. [Decision #190](https://github.com/e-wrks/cod-lang/issues/190) · [PR #191](https://github.com/e-wrks/cod-lang/pull/191)
+
+**Compatibility.** Update cursor and span endpoints to `ByteOffset`, payload counts and diagnostic widths to `ByteLength`. Write explicit literals such as `3:ByteLength`. Select [`byte_distance` and the mixed `(+)` and `(-)` methods](libraries/Bytes.md#moving-between-endpoints) from `bytes`. Use `byte_distance(first, past)` for a length because subtracting two offsets retains the offset brand. Rebuild dependent clients and check [persisted layouts](Regions.md#layout-checksums). The [migration examples](../design/ParserCombinatorLibSupport.md#where-a-byte-read-stops) cover short reads and two buffers with different starting positions.
+
 ## Changes in v0.8.7
 
 **Compatibility.** ASCII dot leaves the [operator alphabet](Source.md#unicode-names-and-operator-characters). Outside a decimal numeral, [dot tokens](Source.md#dot-tokens) take the longest match among `.`, `..`, `..=` and `...`. In `1..=-3` the sign starts a separate token. In `1.5..=2.5` the points between digits belong to the numerals. Write `0.5` and `1.0` with a digit on each side. A [wildcard](Modules.md#public-selectors) needs exactly `..`. The middle dot in `a·b` keeps its operator role. [Decision #187](https://github.com/e-wrks/cod-lang/issues/187) · [PR #188](https://github.com/e-wrks/cod-lang/pull/188)
