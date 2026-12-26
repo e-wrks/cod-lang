@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.7
+
+**Compatibility.** ASCII dot leaves the [operator alphabet](Source.md#unicode-names-and-operator-characters). Outside a decimal numeral, [dot tokens](Source.md#dot-tokens) take the longest match among `.`, `..`, `..=` and `...`. In `1..=-3` the sign starts a separate token. In `1.5..=2.5` the points between digits belong to the numerals. Write `0.5` and `1.0` with a digit on each side. A [wildcard](Modules.md#public-selectors) needs exactly `..`. The middle dot in `a·b` keeps its operator role. [Decision #187](https://github.com/e-wrks/cod-lang/issues/187) · [PR #188](https://github.com/e-wrks/cod-lang/pull/188)
+
+Replace operator spellings containing ASCII dot in declarations, fixities, [selections and aliases](Modules.md#selecting-user-defined-infix-operators) and uses. A new declared family name changes its [defining key](Modules.md#stable-uuid-derivation). The [pcl predicate](libraries/Parser.md#rune-predicates-and-lexemes) `symbol(".":Rune)` now returns false. Literal matching keeps its existing prefix behavior.
+
+**Engineering guidance.** Use [self-hosting](../design/ProductionCompilerRoadmap.md#improving-cod-through-self-hosting) to improve how people and agents maintain large CoD projects. Give each major namespace a [public interface in `__modu__.cod`](../docs/IdiomaticsGuideline.md#publication-and-module-documentation). Ordinary files can serve narrower audiences through their own interfaces and defaults. [PR #185](https://github.com/e-wrks/cod-lang/pull/185) · [PR #186](https://github.com/e-wrks/cod-lang/pull/186)
+
 ## Changes in v0.8.6
 
 **Compatibility.** [Type names](Source.md#type-names) exclude `val`, `ref`, `ptr`, `const` and `forall`. Rename affected types, type parameters and aliases and update references to them. The five words retain their contextual roles elsewhere. Renaming a nominal definition changes its [defining key](Modules.md#stable-uuid-derivation). Renaming a selection alone preserves that key. [Decision #181](https://github.com/e-wrks/cod-lang/issues/181) · [PR #183](https://github.com/e-wrks/cod-lang/pull/183)
