@@ -25,6 +25,28 @@ An array's [index type also types its size](../spec/libraries/Collections.md#arr
 
 The compiler and pcl exchange endpoints even across nested calls and retries. Measure a width only where the next operation asks for one. A scanner that already has a span can use `span.byte_length`. With separate endpoints use `byte_distance`. Ordinary subtraction of offsets [preserves their brand](../spec/Storage.md#numeric-brands), and choosing a different result by context would make the expression depend on its destination. Moving by a length has distinct operand types, so the ordinary `(+)` and `(-)` families suffice.
 
+### Two starting positions, one distance
+
+The compiler compares an entire spelling with a slice of a source. The [diagnostic reader](https://github.com/e-wrks/cod/blob/bee88bc70b9a13a3e449d3b3c1b0f86845cfa685/bundled/pcl/WorkingDiagnostics.cod#L64-L91) does the same when it checks whether an expected token is already present. With ordered, in-bounds endpoints in `b`, give the loop a single displacement from the two starts.
+
+```cod
+using "bytes" { byte_distance, (+) }
+using "pcl" { SourceBytes, ByteOffset, ByteLength }
+
+func matches(a:const SourceBytes in A, b:const SourceBytes in B,
+    first:ByteOffset, past:ByteOffset) -> bool ∀[const owner A, const owner B] {
+    if (a.byte_length != byte_distance(first, past)) return false
+    for (delta in 0:ByteLength .. a.byte_length) {
+        if (a[0:ByteOffset + delta] != b[first + delta]) return false
+    }
+    return true
+}
+```
+
+Two cursors would have to advance together. Looping over absolute positions would require recovering the distance on each step. Here each indexed read shows its own starting point.
+
+**CoD² proof candidate.** Compare `界` with `[1,4)` of `x界!`. Pair bytes 0, 1 and 2 with 1, 2 and 3 respectively. Registering both spellings as expected tokens must retain one entry. Changing only the second start to zero still type-checks. It compares E7 with 78 at the first step, loses the match and can duplicate the diagnostic entry. A test starting both inputs at zero misses this fault.
+
 ### Migration and checks
 
 Use the [parser roles](../spec/libraries/Parser.md#byte-positions-in-a-revision) for cursor state, retained syntax, line starts, error recovery and vocabulary lookups together. A typed UTF-8 adapter can turn the storage decoder's returned width into a length once. It must retain the selected source and limit. Keep the general decimal magnitude distinct until a byte-count reader has accepted it. Clients selecting the library's published types need no UInt64 conversion to pass the results on.
