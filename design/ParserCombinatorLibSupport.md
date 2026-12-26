@@ -5,6 +5,34 @@
 Can a grammar author put two productions with a shared prefix in either order without rewriting their bodies? The [pcl decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7868323643) puts backtracking at the choice. Megaparsec 9.8.3 supplies an independent implementation for comparison. Its API and its rules for commitment and error selection need not carry over. The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
 
+## Where a byte read stops
+
+The [record reader](https://github.com/e-wrks/cod/blob/ec5bceb03b1c9ecafa7cb2b86e9afca0f5f81e87/examples/bytes/Records.cod#L65-L104) reaches `ABC` at byte 14. The line ends at 22. Three bytes should leave the cursor at 17. In [the original call](https://github.com/e-wrks/cod/blob/ec5bceb03b1c9ecafa7cb2b86e9afca0f5f81e87/bundled/pcl/ByteInput.cod#L195-L215), exchanging the two UInt64 arguments translates successfully and fails at runtime because 14 exceeds the resulting limit of 3. With the [shared byte types](../spec/libraries/Bytes.md), the error is at the call.
+
+```cod
+using "pcl" { ByteOffset, ByteLength, try_line_past, take_bounded_bytes }
+
+val limit <- 0:ByteOffset
+assert try_line_past(source, lines, session.state.offset, limit)
+assert take_bounded_bytes(session, source, issue, payload, 3:ByteLength, limit, "payload")
+```
+
+### Choosing the array axis
+
+The [file reader](https://github.com/e-wrks/cod/blob/ec5bceb03b1c9ecafa7cb2b86e9afca0f5f81e87/compiler/Files.cod#L28) already lends the bytes of the file directly as `SourceBytes`. Keep the named array and define the brands with that storage. Recreating the types in the compiler or pcl would force conversions at every crossing. Neither the storage library nor the file reader needs to depend on parser state.
+
+An array's [index type also types its size](../spec/libraries/Collections.md#array-size-and-index-type). A length axis would force readers to translate every cursor for indexing. An unbranded axis would let a length pass as an index after a routine conversion to UInt64. The offset axis keeps `source[at]`, `first .. source.size` and `read_rune(source, first, source.size)` direct. A [spelling comparison](https://github.com/e-wrks/cod/blob/ec5bceb03b1c9ecafa7cb2b86e9afca0f5f81e87/compiler/Spelling.cod#L57-L64) needs the other interpretation, `a.byte_length == byte_distance(first, past)`. Both readings use the same array shape.
+
+The compiler and pcl exchange endpoints even across nested calls and retries. Measure a width only where the next operation asks for one. A scanner that already has a span can use `span.byte_length`. With separate endpoints use `byte_distance`. Ordinary subtraction of offsets [preserves their brand](../spec/Storage.md#numeric-brands), and choosing a different result by context would make the expression depend on its destination. Moving by a length has distinct operand types, so the ordinary `(+)` and `(-)` families suffice.
+
+### Migration and checks
+
+Use the [parser roles](../spec/libraries/Parser.md#byte-positions-in-a-revision) for cursor state, retained syntax, line starts, error recovery and vocabulary lookups together. A typed UTF-8 adapter can turn the storage decoder's returned width into a length once. It must retain the selected source and limit. Keep the general decimal magnitude distinct until a byte-count reader has accepted it. Clients selecting the library's published types need no UInt64 conversion to pass the results on.
+
+This changes source contracts and can change [layout checksums](../spec/Regions.md#layout-checksums) even when the byte widths agree. Rebuild dependent clients and check persisted layouts before granting typed access. The [design record](https://github.com/e-wrks/cod-lang/issues/190) tracks the decision separately from [compiler delivery](https://github.com/e-wrks/cod/blob/main/design/Parsing.md).
+
+**CoD² proof candidates.** Follow the same declaration through both the storage and pcl entries and through a rename. Exchanging a length and an endpoint or supplying a same-spelled independent brand must fail. For `a界!`, decoding from 1 up to 4 gives `界` and leaves the session untouched. A limit of 3 truncates the Rune. A three-byte payload read at 1 with that limit consumes the two available bytes, reports at 3 and preserves the old destination. The largest count has the same short-read behavior. An enclosing retry must restore the cursor and diagnostic history. The brands alone cannot detect an endpoint from another revision or a swapped pair of offsets.
+
 ## One spelling in two places
 
 The [declaration reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/operator-declarations/Reader.cod#L166-L199) consumes the spelling between parentheses. Later the [expression reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/operator-declarations/Reader.cod#L133-L140) probes up to a byte limit without moving the cursor. If the declaration accepts `·+` and the probe only recognizes `·`, a grammar can learn a name that it cannot use. The [worked rule](../docs/IdiomaticCoD.md#read-a-spelling-before-its-trailing-space) and the probe therefore use the same predicate and decoding boundaries. The vocabulary decides whether the **whole** spelling is available.
@@ -293,13 +321,13 @@ Manifest::functor readCopy() -> bool {
     return target("source frame", 2)
 }
 
-functor isEmpty(n:UInt64) -> bool { return n == 0 }
+functor isEmpty(n:ByteLength) -> bool { return n == 0:ByteLength }
 
 data Plan[owner G] { action read:[-> bool] with Manifest in G }
 region Grammar { ref plan:const Plan }
 ```
 
-For a direct test, `isEmpty(0)` gives true and `isEmpty(3)` gives false without a grammar owner. An immediate `readCopy()` under Manifest uses the current session and draft. Calling the same rule through the grammar must see the supplies active at that later call. Both calls need the complete Manifest ceiling. A naked `readCopy()` outside those supplies cannot borrow an earlier run's environment.
+For a direct test, `isEmpty(0:ByteLength)` gives true and `isEmpty(3:ByteLength)` gives false without a grammar owner. An immediate `readCopy()` under Manifest uses the current session and draft. Calling the same rule through the grammar must see the supplies active at that later call. Both calls need the complete Manifest ceiling. A naked `readCopy()` outside those supplies cannot borrow an earlier run's environment.
 
 Declare readNote, readReference and readRoute under Manifest in the same way. The [stateful receivers](../docs/IdiomaticCoD.md#keep-configuration-on-the-receiver) keep the limit and payload policy. In particular, `make Body(true) in g` and `make Body(false) in g` must remember different policies even though their type and owner agree. Both receive the length at invocation.
 

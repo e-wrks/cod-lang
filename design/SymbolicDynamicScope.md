@@ -230,7 +230,7 @@ func parser(source:const SourceBytes in S, lines:const SourceLines in S,
     return { source -> source, lines -> lines, run -> run, issue -> issue }
 }
 
-proc entered(limit:UInt64, source:const SourceBytes in S, lines:const SourceLines in S,
+proc entered(limit:ByteLength, source:const SourceBytes in S, lines:const SourceLines in S,
     ref run:ParseSession in P, issue:Diagnostic in P, result:InlineFrame in N)
     -> bool ∀[const owner S, owner P, const owner N] {
     view p := parser(source, lines, run, issue)
@@ -244,26 +244,25 @@ proc entered(limit:UInt64, source:const SourceBytes in S, lines:const SourceLine
 The function `parser` needs only the loans. The runner supplies [allocation authority](../spec/Storage.md#owner-qualified-construction) in P at installation. The binding of `run` is fixed and its target is writable. The rule can therefore request an expectation in P. A caller restricted to `const owner P` could still form the record but could not install this symbol.
 
 ```cod
-proc note(limit:UInt64, result:InlineFrame in N) -> void ∀[const owner N] {
+proc note(limit:ByteLength, result:InlineFrame in N) -> void ∀[const owner N] {
     named(result.name, "note", "note name")
-    val size <- decimal(limit, "note length", "note exceeds 3 bytes")
+    val size <- note_size(limit)
     skip_manifest_space(@parser.source, @parser.run)
     expect(":")
     payload(result.payload, size, "note byte")
 }
 
-proc decimal(limit:UInt64, name:const String in L, overflow:const String in M)
-    -> UInt64 ∀[const owner L, const owner M] {
-    val value <- 0:UInt64
-    if (!read_bounded_decimal_with_hint(@parser.run, @parser.source, @parser.issue,
-        value, limit, name, overflow, name)) {
+proc note_size(limit:ByteLength) -> ByteLength {
+    val value <- 0:ByteLength
+    if (!read_byte_count(@parser.run, @parser.source, @parser.issue,
+        value, limit, "note length", "note")) {
         behave @reject()
     }
     return value
 }
 ```
 
-Here `named`, `expect` and `payload` use the same projections as `decimal` to call the explicit primitives. The caller keeps the draft in N and publishes it only on success. A child that must observe a rejection can shadow [`@reject`](../spec/Calls.md#bottom-returning-here-symbols) alone while sharing the session. A reentrant reader installs its own parser. If the inner reader fails on `4x`, it reports the failure against its own bytes and diagnostic. On return the outer reader of `2` resumes with its original session and hints. Restoration also runs during exception unwinding. Any edits made through an independent path to the outer slots remain visible.
+Select [`ByteLength`](../spec/libraries/Parser.md#byte-positions-in-a-revision) from `pcl` and `read_byte_count` from `pcl/ByteStream.cod`. Here `named`, `expect` and `payload` use the same projections as `note_size` to call the explicit primitives. The caller keeps the draft in N and publishes it only on success. A child that must observe a rejection can shadow [`@reject`](../spec/Calls.md#bottom-returning-here-symbols) alone while sharing the session. A reentrant reader installs its own parser. If the inner reader fails on `4x`, it reports the failure against its own bytes and diagnostic. On return the outer reader of `2` resumes with its original session and hints. Restoration also runs during exception unwinding. Any edits made through an independent path to the outer slots remain visible.
 
 ### Owner-parameter reference symbols and implementation cost
 

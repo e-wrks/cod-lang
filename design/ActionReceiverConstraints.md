@@ -16,7 +16,7 @@ Parsing::action payload = make Body(false) in g
 action countedFrame = frameLength >>= payload
 ```
 
-Read the first line as “declare frameLength under Parsing.” Both actions are under the same nominal cap. Its [capability](../docs/Glossary.md#capability) bounds what either reader can ask of its caller. Each receiver supplies its own invocation contract. `frameLength` takes no arguments and `payload` takes one `UInt64`.
+Read the first line as “declare frameLength under Parsing.” Both actions are under the same nominal cap. Its [capability](../docs/Glossary.md#capability) bounds what either reader can ask of its caller. Each receiver supplies its own invocation contract. `frameLength` takes no arguments and returns a [`ByteLength`](../spec/libraries/Parser.md#byte-positions-in-a-revision). The sole input to `payload` has that same type.
 
 Suppose another cap includes exactly the symbols in Parsing. Changing only `payload` to that cap leaves its effect ceiling unchanged. The bind still fails because the two operands must agree on one cap. With both actions under Parsing, the third line needs evidence for `Monad[Parsing]`. Without that evidence the first two lines can still succeed and the third must fail.
 
@@ -30,7 +30,7 @@ A choice that returns a branded integer has yet to show it can deliver a
 whole record. Receiving three fields independently exercises a different
 contract again. See [selected operations and trial limits](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md#follow-the-selected-operation).
 
-Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [invocation signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes and ParseSession come from pcl. Tree and NodeStore belong to the application.
+Construct an expression grammar once in G. On a call, S owns the input, P owns the scratch session and N owns the surviving nodes. Consider the following [invocation signatures](../spec/Calls.md#owners-bound-at-action-invocation). SourceBytes, ByteOffset and ParseSession come from pcl. Tree and NodeStore belong to the application.
 
 ```cod
 view Context[owner S, owner P, owner N] {
@@ -41,8 +41,8 @@ view Context[owner S, owner P, owner N] {
 view Parsed[owner S, owner N] {
     const ref source:const SourceBytes in S,
     const ref root:const Tree in N,
-    val first:UInt64,
-    val past:UInt64,
+    val first:ByteOffset,
+    val past:ByteOffset,
 }
 
 proc read(view ctx:Context[S,P,N]) -> Parsed[S,N]
@@ -258,19 +258,19 @@ proc readOne(view it:Context[S,P,N]) -> Parsed[S,N]
     consume(it)
     it.node.first <- start
     it.node.past <- it.session.state.offset
-    defer { (it.node.past <- 2:UInt64):void }
+    defer { (it.node.past <- 2:ByteOffset):void }
     return { it.bytes -> source, it.node -> root,
              start -> first, it.node.past -> past }
 }
 
 func score(view item:const Parsed[S,N]) -> UInt64
     ∀[const owner S, const owner N] {
-    return item.past * 10:UInt64 + item.root.past
+    return scoreParts(item.past, item.root)
 }
 
-func scoreParts(saved:UInt64, root:const Tree in N) -> UInt64
+func scoreParts(saved:ByteOffset, root:const Tree in N) -> UInt64
     ∀[const owner N] {
-    return saved * 10:UInt64 + root.past
+    return saved:UInt64 * 10:UInt64 + root.past:UInt64
 }
 ```
 
@@ -282,14 +282,14 @@ For the timing control add cleanup to the wrapper. Give revise the grant to grow
 array Growth[UInt64]:UInt8
 proc revise(ref node:Tree in N) -> void ∀[owner N] {
     const ref more = make Growth(1048576:UInt64, 0:UInt8) in N;
-    (node.past <- 3:UInt64):void
+    (node.past <- 3:ByteOffset):void
 }
 
 proc probe(view it:Context[S,P,N]) -> UInt64
     ∀[const owner S, owner P, owner N] {
     view item := readOne(it)
     defer {
-        item.past <- 7:UInt64
+        item.past <- 7:ByteOffset
         revise(it.node)
     }
     return score(item)
@@ -324,16 +324,16 @@ The last row requires the selected target as well as the right owner. A continua
 
 #### Can a fixed owner supply the whole intermediate?
 
-A reader returns a saved offset and a loan of the selected tree. Keep the targets and the receivers in G to isolate what the consumer actually receives.
+A reader returns a saved offset and a loan of the selected tree. Encode the two offsets as decimal digits only in the inspector. Keep the targets and the receivers in G to isolate what the consumer actually receives.
 
 ```cod
 region Arena {}
-data Tree { past:UInt64 }
+data Tree { past:ByteOffset }
 view Hit[owner N] {
-    val saved:UInt64,
+    val saved:ByteOffset,
     const ref root:const Tree in N,
 }
-data Reader { saved:UInt64, ref chosen:Tree, ref following:Tree }
+data Reader { saved:ByteOffset, ref chosen:Tree, ref following:Tree }
 data Inspect { ref spare:Tree }
 
 proc (const Reader in G).(())() -> Hit[G] ∀[const owner G] {
@@ -342,7 +342,7 @@ proc (const Reader in G).(())() -> Hit[G] ∀[const owner G] {
 
 proc (const Inspect in G).(())(view item:const Hit[G]) -> UInt64 ∀[const owner G] {
     val tag <- if (item.root is self.spare) { 100:UInt64 } else { 0:UInt64 }
-    return tag + item.saved * 10:UInt64 + item.root.past
+    return tag + item.saved:UInt64 * 10:UInt64 + item.root.past:UInt64
 }
 ```
 
@@ -350,10 +350,10 @@ Let the inspector recognize the spare by target identity. With `Ordinary` and it
 
 ```cod
 own region g:Arena <- make region {}
-const ref original = make Tree in g { past <- 2:UInt64 }
-const ref spare = make Tree in g { past <- 8:UInt64 }
+const ref original = make Tree in g { past <- 2:ByteOffset }
+const ref spare = make Tree in g { past <- 8:ByteOffset }
 const ref reader = make Reader in g {
-    saved <- 1:UInt64
+    saved <- 1:ByteOffset
     chosen = spare
     following = original
 }
@@ -370,9 +370,9 @@ For the timing test replace only the reader method and supply it through a writa
 ```cod
 proc (Reader in G).(())() -> Hit[G] ∀[const owner G] {
     defer {
-        self.chosen.past <- 5:UInt64
+        self.chosen.past <- 5:ByteOffset
         self.chosen = self.following;
-        (self.saved <- 7:UInt64):void
+        (self.saved <- 7:ByteOffset):void
     }
     return { self.saved -> saved, self.chosen -> root }
 }

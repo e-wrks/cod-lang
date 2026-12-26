@@ -8,7 +8,7 @@ The bundled namespace is `pcl`. A grammar chooses its parsers and combinators an
 | `Diagnostic` | Move `custom_failure`, `expected_failure` and `unexpected_failure` to the working issue. They keep the original offset and source span, label or message, and their original owner and allocation requirements. |
 | `DiagnosticBundle` | Replace `visit_diagnostics(bundle) (issue) => { … }` with `bundle.visit() (issue) => { … }`. The synchronous observer borrows each diagnostic while its run and source revision are live. Preserve ascending offsets, newest first at a tie, including duplicate registrations. |
 | `InfixTable` | Move exact spelling lookup `infix_at(table, source, first, past)` to `table.infix_at(source, first, past)`. The table owns its vocabulary. The span still denotes bytes in the caller’s revision. |
-| Indexed source | `SourceBytes` aliases a named byte array. Use its intrinsic `.size` for the byte count. Remove the child module’s free `len(source)`. Keep `locate_source_position` free. It takes the bytes and the separate line index of the same revision and fills the result under its own owner. |
+| Indexed source | `SourceBytes` aliases the named array `Bytes`. Use [`source.size` for the end and `source.byte_length` for the length](#byte-positions-in-a-revision). Remove the child module’s free `len(source)`. Keep `locate_source_position` free. It takes the bytes and the separate line index of the same revision and fills the result under its own owner. |
 | Construction and run | `fresh_run`, `run_in`, `infix_table` and `expression_exit` are free. They construct storage or coordinate caller-selected grammar, observation and state. |
 | Parser composition | `attempt`, `look_ahead`, `observing`, `ordered_choice`, `sequence`, `sequence_with_diagnostics`, `with_recovery`, `repeat_to_end`, `repeat_until`, `label` and `end_of_input` stay free. The free procedures include [`cut()`](#committing-to-a-production). |
 | Token and recovery algorithms | `expect_chunk`, `match_chunk`, `match_keyword`, `take_byte_run`, `take_bounded_bytes`, `line_trivia_end`, `skip_line_trivia`, `skip_line`, `recover_line`, `read_bounded_decimal` and `read_bounded_decimal_with_hint` stay free. The grammar supplies its source, bounds, spelling, predicate or recovery policy. |
@@ -26,6 +26,28 @@ A client may also select a public child directly. In `pcl/Diagnostics.cod`, move
 The snapshot method has the signature `export func (const Diagnostic in P).snapshot_failure() -> ref const Diagnostic in P ∀[owner P]`. The [explicit receiver](../Calls.md#short-and-explicit-instance-receivers) reads the diagnostic through readonly `self`. Its declared result in P permits the caller to supply [allocation authority](../Storage.md#owner-qualified-construction) through P. Using `const owner P` would reject the allocation.
 
 The manifest renderer’s direct selection of `expect` becomes selection of the child’s `Diagnostic` interpretation and a call to `issue.expect(kind, spelling)`. Allocation helpers `diagnostic_scratch` and `continuation_label` create a distinct object using an established owner. `merge_choice_failure` applies choice policy to the two branch errors. These are independently selected operations. In `pcl/Fixities.cod`, `unique_fixities` checks spellings and rows before a table is constructed and likewise remains free. Child visibility introduces no additional bare names in the root. [Direct manifest caller](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/workloads/level-3/transfer-manifest/RenderedBytes.cod)
+
+## Byte positions in a revision
+
+`pcl/__modu__.cod` republishes the [`ByteOffset` and `ByteLength` declarations from `bytes`](Bytes.md#public-names) alongside these source types. These roles apply through the public entry and direct child selections, including callbacks, writable destinations and results. Select the free operations on offsets and lengths from [`bytes`](Bytes.md#moving-between-endpoints).
+
+```cod
+export type SourceBytes = Bytes
+export array SourceLines[UInt64]:ByteOffset
+export data ByteSpan { first:ByteOffset, past:ByteOffset }
+```
+
+A span denotes `[first,past)` with `first <= past <= source.size` in one revision. Its public readonly accessor `const func ByteSpan.@byte_length() -> ByteLength` has the result and failure behavior of [`byte_distance(first, past)`](Bytes.md#moving-between-endpoints). An empty span at EOF is valid. The caller keeps the revision for interpretation. The two offsets alone establish neither source identity nor UTF-8 boundaries.
+
+| Role | Type and uses |
+| --- | --- |
+| Cursor and checkpoint | `ByteOffset` for `ParseState.offset`, `Hints.offset`, `ParseError.offset` and `ParseError.recovery`, the results of `offset()` and `begin_result()` in `pcl/Parsing.cod`, and the positions in `move_cursor`, `restore_choice_entry`, `finish_error` and `continue_result`. A fresh run starts at `0:ByteOffset`. |
+| Locations | `ByteOffset` for each line start, the position to locate, line and trivia ends, Rune and token bounds, `Diagnostic.offset` and `unexpected_past`, and the endpoints passed to diagnostic operations. `SourceLines` is indexed by zero-based line index. The one-based line and byte column of `SourcePosition` remain UInt64. |
+| Expressions and operators | `ByteOffset` for `ExpressionStep` fields `first`, `past` and `name_past`, the `name_past` argument of `open_call`, `OperatorSpan` fields `first`, `past`, `next` and `limit`, and the input endpoints of `infix_at`. A `Fixity` row's `first` and `past` are offsets into the table's spelling bytes. Ranks and row numbers keep their own types. |
+| Byte counts | `ByteLength` for unexpected widths in `reject_token`, `reject_with_hints`, `expected_failure`, `unexpected_failure` and `unexpected_at`. Keep the reported end within the source even when the requested width exceeds the remaining bytes. |
+| Payloads | `ByteLength` for the count in `take_bounded_bytes` and `line_bytes_after`, the maximum in `counted_line_bytes`, the maximum and delivered count in `read_byte_count` and both `byte_count` overloads, and the input count and result of `bytes`. The general decimal readers and `decimal_then` still use UInt64 magnitudes. |
+
+For example, the compiler can give `read_rune` its cursor and `source.size` directly. With the cursor at `token.first`, it can give `reject_token` the length `byte_distance(token.first, token.past)`. The compiler and pcl use the same brands throughout. The [grammar mark](#transactional-parsing-state), diagnostic counts, storage widths and Rune values have separate roles.
 
 ## Rune predicates and lexemes
 
@@ -69,7 +91,9 @@ Each `lexeme` calls the corresponding `token` behavior and then `space()` on suc
 
 ### Bounded input
 
-The free `read_rune(source, first, limit)` in `pcl` borrows `SourceBytes` and requires `first <= limit <= source.size`. It performs no cursor update. Its `RuneRead` result is `AtEnd` for an empty range, `InvalidUtf8` for an ill-formed or truncated first scalar and `Decoded { value:Rune, past:UInt64 }` otherwise. The exclusive `past` never exceeds `limit`. U+0000 is a scalar. Do not synthesize U+FFFD, join fragments across the limit or pass an invalid sequence to a predicate.
+The free `read_rune(source, first, limit)` in `pcl` borrows `SourceBytes` and takes two `ByteOffset` arguments with `first <= limit <= source.size`. It performs no cursor update. Its `RuneRead` result is `AtEnd` for an empty range, `InvalidUtf8` for an ill-formed or truncated first scalar and `Decoded { value:Rune, past:ByteOffset }` otherwise. The exclusive `past` never exceeds `limit`. U+0000 is a scalar. Do not synthesize U+FFFD, join fragments across the limit or pass an invalid sequence to a predicate.
+
+In `take_bounded_bytes(session, source, diagnostic, span, count, limit, label)`, `count:ByteLength` requests bytes from the entry cursor `first`. The exclusive bound `limit:ByteOffset` must satisfy `first <= limit <= source.size`. If `count <= byte_distance(first, limit)`, write `[first, first + count)` and advance to its end. Zero bytes give empty success. Otherwise consume just the available prefix, leave the destination unchanged and report the requested label at the limit with the ordinary hint rules. Failure is empty exactly when no bytes were available. Even the largest count must follow this rule without overflowing an intermediate end.
 
 Use this same decoding rule in a predicate scan. Malformed input at entry rejects there and remains available to recovery. After a nonempty valid prefix, leave the malformed sequence at the next cursor. A CoD source reader must diagnose it there. A malformed Rune after an exact keyword leaves the keyword complete and the malformed bytes untouched. For a bounded expression probe stop at the given exclusive bound and leave the session unchanged. A probe and a consuming rule using the same input, bound and predicates agree on the matched bytes. Byte-oriented operations such as `take_byte_run` and explicitly sized payload reads keep their byte contracts.
 
@@ -108,7 +132,7 @@ Run required cleanup. A committed rejection discards the failed item's tentative
 
 A grammar that learns an operator while reading a file must be able to abandon that declaration when an enclosing alternative fails. The [v0.5.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.5.1/spec/libraries/Parser.md) predates this addition.
 
-`pcl` exports the [nominal numeric brand](../Storage.md#nominal-and-opaque-brands) `type GrammarMark =: UInt64`. The writable field `ParseState.visible` has type `GrammarMark`. `fresh_run` initializes it to `0:GrammarMark`. Use the same initializer when constructing an empty state directly. A cursor or a published result count cannot be assigned to the field as a plain `UInt64`.
+`pcl` exports the [nominal numeric brand](../Storage.md#nominal-and-opaque-brands) `type GrammarMark =: UInt64`. The writable field `ParseState.visible` has type `GrammarMark`. `fresh_run` initializes it to `0:GrammarMark`. Use the same initializer when constructing an empty state directly. Assigning a `ByteOffset`, `ByteLength` or plain `UInt64` to this field fails type checking.
 
 The grammar determines which data are visible at each mark. For an append-only operator table the mark counts visible rows. A grammar with several tables can use it as an index into its own saved states. A mark can recur after rollback. The brand supplies neither bounds checking for the table nor proof of which session produced a mark.
 

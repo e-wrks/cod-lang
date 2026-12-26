@@ -153,6 +153,7 @@ Replace operator spellings containing ASCII dot in declarations, fixities, [sele
 | `cod/lang` | [Source locations](BuiltinModules.md#source-locations), [intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) and [transfer session access](BuiltinModules.md#transfer-session-access) |
 | `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `uuid` | [UUID values, text conversion and random generation](libraries/UUID.md) |
+| `bytes` | [Byte offsets and lengths](libraries/Bytes.md), [array bounds](libraries/Bytes.md#size-and-length) and [distance and movement](libraries/Bytes.md#moving-between-endpoints) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
 | `ordering` | [Ordering codes, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |

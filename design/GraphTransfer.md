@@ -4,10 +4,10 @@
 
 ## A complete line
 
-The [manifest reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/parser-authoring/Regular.cod#L85-L99) keeps one scratch node in the parse session and one result node in the caller's region. Each span contains just a first byte and an exclusive end.
+The [manifest reader](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/parser-authoring/Regular.cod#L85-L99) keeps one scratch node in the parse session and one result node in the caller's region. Use the [pcl span](../spec/libraries/Parser.md#byte-positions-in-a-revision) for its two endpoints.
 
 ```cod
-data ByteSpan { first:UInt64, past:UInt64 }
+using "pcl" ByteSpan
 data Node { extent:ByteSpan, name:ByteSpan, value:ByteSpan }
 ```
 

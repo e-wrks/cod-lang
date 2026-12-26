@@ -207,7 +207,7 @@ The following examples illustrate the rule.
 | Type parameters and type arguments | `data Pair[A, B,] { left:A, right:B, }` and `Pair[Int32, Int64,]` |
 | [Declaration binders and explicit call arguments](Calls.md#declaration-and-call-clauses) | `∀[T,]`, `forall [T,]` and `where [UInt64,]` |
 | [Module selectors](Modules.md#public-selectors) and nested member lists | `using "ASCII" { ASCII { LF, HASH, }, }` |
-| Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:UInt64, past:UInt64 }` |
+| Product fields, including generic products and CoD `data "C"` records | `data SourceSpan { first:ByteOffset, past:ByteOffset }` |
 | Transfer fields | `transfer Tree { left, right }` |
 | Lexical record components | `view RuneIter[owner O] { const ref source:const String in O, val utf8_offset:UInt64 }` |
 | Positional or labeled sum payload fields | `data Limits = Both { Int64, Int64 } \| Bounds { low:Int64, high:Int64 }` |
