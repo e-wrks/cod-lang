@@ -223,6 +223,19 @@ Use the parsed declaration to identify the bracket. Leave result binders, `actio
 
 ### Publication and module documentation
 
+Give every major reusable namespace a `__modu__.cod`. Start there when
+deciding what a client of the namespace should be able to do. Publish the
+operations and types that let callers complete that work without learning
+the layout of the implementation.
+
+Ordinary `.cod` files usually hold implementation details. When one serves
+a narrower group of callers, document its own interface and defaults.
+For example, a specialist can select `missing_proof` from
+[`evidence.cod`](../design/NamespaceModules.md#one-freight-library-for-booking-filing-and-audit).
+Adding it to that file's defaults leaves `using "freight"` unchanged.
+Only the names published by `freight/__modu__.cod` are available through
+`using "freight" {..}`.
+
 Put `export` directly before each public definition. For a default entry write `default export`
 in that order. Keep the mark with the definition, after its doclet and before any `own`.
 Apply this independently to a `knowhow` head and each published operation inside the block.
