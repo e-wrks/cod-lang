@@ -1,7 +1,8 @@
 # Namespace modules with `__modu__.cod`
 
-A namespace’s `__modu__.cod` gives callers one place to select the library’s public interface. A small module can keep all its code there. As the implementation grows, the author can move private definitions into source files and nest them by responsibility. The parent can use those definitions directly and choose which operations, if any, to publish. Source layout and public names are separate choices.
+Give each major reusable namespace a `__modu__.cod` so a new caller has one place to find its public interface. A small library can keep all its code there. As it grows, keep implementation details in ordinary `.cod` files and group them by responsibility. A directory used only to organize helpers needs no entry.
 
+Consider the [freight library](#one-freight-library-for-booking-filing-and-audit). Booking clients should be able to keep writing `using "freight"` when the customs team reorganizes its evidence files. An evidence specialist who selects a particular file depends on that narrower interface. Give its callers the same care in [documenting defaults](../docs/IdiomaticsGuideline.md#publication-and-module-documentation). The audience guides the layout. The [selection rules](../spec/Modules.md#public-selectors) still let any caller select a published name from that file.
 
 ## A single-file module
 
