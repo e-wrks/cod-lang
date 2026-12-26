@@ -31,6 +31,7 @@ The compiler compares an entire spelling with a slice of a source. The [diagnost
 
 ```cod
 using "bytes" { byte_distance, (+) }
+using "cod/operators" (==)
 using "pcl" { SourceBytes, ByteOffset, ByteLength }
 
 func matches(a:const SourceBytes in A, b:const SourceBytes in B,

@@ -522,6 +522,7 @@ structural region a [root](Glossary.md#region-and-root) for that entry point. Do
 default even for a graph that will live only in RAM.
 
 ```cod
+using "cod/operators" (==)
 using "pcl" ByteLength
 
 data Plan { maximum:ByteLength }
