@@ -19,6 +19,16 @@ func formulaSymbol(r:Rune) -> bool {
 
 Use [`token` and `lexeme`](../spec/libraries/Parser.md#rune-predicates-and-lexemes) for the consuming rule. A raw byte predicate cannot distinguish the two-byte middle dot from another character with the same first byte. The [existing decoder](https://github.com/e-wrks/cod-seed/blob/5124c7f68100494739e596b9168c42bb8af99775/booter/library/pcl/RuneInput.cod) supplies a Rune and a successor byte offset. A counted binary payload can continue to use byte operations.
 
+### Where a dot ends a token
+
+In [the showcase](../examples/syntax/showcase.cod), `Priority {..}` selects every member. A parser trying the literal `..` first also succeeds on the prefix of `..=` and `...`. Committing there blames a leftover character. Trying names first can change the reported expectation. Give both alternatives the same [complete token](../spec/Source.md#dot-tokens). The grammar can then choose and commit on evidence that survives a retry.
+
+The [numeric example](../examples/syntax/weirdo.cod) needs both decimal points in `1.5..=2.5`. A rule that stops every numeral at a dot loses those points. Keeping the [v0.8.6 operator alphabet](https://github.com/e-wrks/cod-lang/blob/v0.8.6/spec/Source.md#unicode-names-and-operator-characters) and checking a few whole spellings would preserve user operators such as `.+`, but `1..=-3` would still contain the single run `..=-`. Looking for a known operator prefix would let an import change token boundaries.
+
+[Decision #187](https://github.com/e-wrks/cod-lang/issues/187) gives a decimal point its place in the numeral and all other source dots a fixed choice of four spellings. Three bytes suffice to decide a token starting at a dot. This costs operator authors the ASCII dot in their alphabet. It leaves the middle dot in `a·b`, the symbolic run in `甲⊗+乙` and the reserved fraction marker in `1//2` intact.
+
+**CoD² proof candidate.** For one source revision and input extent, show that every visit to a token boundary yields the same spelling and original byte span under different module selections and after a failed alternative. In particular, the wildcard arm must leave `..=` intact for an error or another arm. An operator reader using [pcl](../spec/libraries/Parser.md#rune-predicates-and-lexemes) must stop at the same dot as the compiler.
+
 ### Acceptance in the readers
 
 * Exercise a complete file under one `during`. Count setup, imports, rejection handling, the bounded probe and the rank callback along with the production. An [earlier shared view](https://github.com/e-wrks/cod-seed/tree/5124c7f68100494739e596b9168c42bb8af99775/workloads/level-3/reader-adapters#sharing-the-whole-view) saved lines in one rule while increasing the second reader's total.

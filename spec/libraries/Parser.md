@@ -31,6 +31,8 @@ The manifest renderer’s direct selection of `expect` becomes selection of the 
 
 Select these free operations from `pcl/Parsing.cod`. Import `ByteSpan` and `during` from `pcl`. The three ordinary function values implement the [CoD name and operator character tests](../Source.md#unicode-names-and-operator-characters). `symbol` tests one Rune. It cannot decide whether an entire spelling names an available operation. The current vocabulary supplies that decision.
 
+`symbol(".":Rune)` returns false and `symbol("·":Rune)` returns true. Consequently `token(symbol, "operator")` stops before a dot in `+.` and rejects at entry on `.+`. The literal overload `token("..")` still matches the first two bytes of `..=`. A CoD wildcard parser must establish the [complete dot token](../Source.md#dot-tokens) before accepting it.
+
 ```cod
 func initial(r:Rune) -> bool
 func following(r:Rune) -> bool
