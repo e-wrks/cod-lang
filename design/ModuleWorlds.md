@@ -787,17 +787,17 @@ keep the constraint local and write `export func cross_cmp` on the implementatio
 only a direct comparison. Publishing the whole block as one unit would also expose the
 constraint to generic clients. [Knowhow selection](../spec/Modules.md#selecting-knowhow-implementations)
 
-Examples from the booter source vocabulary follow.
+For example, [pcl source storage](../spec/libraries/Parser.md#byte-positions-in-a-revision) publishes a synonym of the shared array and declares a separate line index.
 
 ```cod
-export array SourceBytes[u64]:u8;
+using "bytes" { Bytes, ByteOffset }
 
+export type SourceBytes = Bytes
+export array SourceLines[UInt64]:ByteOffset
 export data SourcePosition {
-    line:u64,
-    column:u64,
+    line:UInt64,
+    byte_column:UInt64,
 }
-
-using "./SourceStorage.cod" { SourceBytes, SourceLines, SourcePosition }
 ```
 
 The prefix publishes the same local identity that a separate `export name;` would publish after the declaration. This includes named `data`, `array`, `func`, `proc`, `enum` and `handle type` declarations. It applies to a foreign-marked declaration with a separately publishable identity under its existing rules, including a local `data "C"` or `proc "C"` declaration. Marking one method publishes its complete locally resolved callable family. Likewise a public type carries its existing constructors, methods or member table according to that type's contract. A private definition sharing only a foreign object's spelling cannot publish that foreign object by accident. Use the [publication-only re-export](#publication-only-re-export) when the public identity comes from upstream.

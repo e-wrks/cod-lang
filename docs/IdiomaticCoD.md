@@ -522,18 +522,21 @@ structural region a [root](Glossary.md#region-and-root) for that entry point. Do
 default even for a graph that will live only in RAM.
 
 ```cod
-data Plan { maximum:UInt64 }
+using "cod/operators" (==)
+using "pcl" ByteLength
+
+data Plan { maximum:ByteLength }
 region Grammar { ref plan:const Plan }
 
-func prepare_grammar(limit:UInt64) -> own region :Grammar {
+func prepare_grammar(limit:ByteLength) -> own region :Grammar {
     return make region {
         plan = make Plan { maximum <- limit }
     }
 }
 
 proc check_grammar() -> void {
-    own region grammar:Grammar <- prepare_grammar(3)
-    assert grammar.plan.maximum == 3
+    own region grammar:Grammar <- prepare_grammar(3:ByteLength)
+    assert grammar.plan.maximum == 3:ByteLength
 }
 ```
 
@@ -1268,10 +1271,10 @@ Manifest::functor readCopy() -> bool {
     return target("source frame", 2)
 }
 
-functor isEmpty(n:UInt64) -> bool { return n == 0 }
+functor isEmpty(n:ByteLength) -> bool { return n == 0:ByteLength }
 ```
 
-Use `isEmpty(0)` directly, or write `func test = isEmpty` to pass the function on.
+Select [`ByteLength`](../spec/libraries/Bytes.md) from `pcl`. Use `isEmpty(0:ByteLength)` directly, or write `func test = isEmpty` to pass the function on.
 Call `readCopy()` directly under the current Manifest supplies. Neither call needs a grammar
 owner. In the grammar builder, use the procedure as an alternative and the function as a mapper.
 Select the operations and the implementations that Manifest inherits from Parsing.
@@ -1306,10 +1309,10 @@ Ask what the rule must remember between calls. `isEmpty` receives a length on ea
 stateless. The frame reader remembers the limit chosen when the grammar was built.
 
 ```cod
-data InlineFrame { maximum:UInt64 }
-func InlineFrame(n:UInt64) { maximum <- n }
+data InlineFrame { maximum:ByteLength }
+func InlineFrame(n:ByteLength) { maximum <- n }
 
-const proc InlineFrame.(())() -> UInt64 {
+const proc InlineFrame.(())() -> ByteLength {
     named("frame", "frame name")
     lexeme("[")
     cut()
@@ -1688,14 +1691,20 @@ record. A [view symbol](../spec/Calls.md#borrowing-a-lexical-record) lets a rule
 caller's cursor without taking a snapshot of the offset.
 
 ```cod
+using "pcl" { SourceBytes, ByteOffset, ByteLength }
+using "bytes" (+)
+using "cod/operators" (<)
+
 view Cursor[owner S] {
-    const ref source:const array[UInt8] in S,
-    val offset:UInt32,
+    const ref source:const SourceBytes in S,
+    val offset:ByteOffset,
 }
 view symbol @cursor:Cursor[S] ∀[const owner S]
 
 proc skip_byte() -> void {
-    if (@cursor.offset < @cursor.source.size) { @cursor.offset <-:+ 1 }
+    if (@cursor.offset < @cursor.source.size) {
+        @cursor.offset <- @cursor.offset + 1:ByteLength
+    }
 }
 
 proc skip_first(view cursor:Cursor[S]) -> void ∀[const owner S] {
@@ -1772,7 +1781,7 @@ a writable alias while the loan is live: `result.root.atom` reflects the change 
 
 ### Read a spelling before its trailing space
 
-The operator reader accepts `infixr 9 ( ·+ )`. Its fixity table needs just `·+`. Install the [current parse](#supply-the-current-parse-to-a-reusable-grammar-rule) once for the file. After the rank, read the parenthesized spelling with the [pcl predicates](../spec/libraries/Parser.md#rune-predicates-and-lexemes).
+The formula grammar accepts `infixr 9 ( ·+ )`. Its fixity table needs just `·+`. Install the [current parse](#supply-the-current-parse-to-a-reusable-grammar-rule) once for the file. After the rank, read the parenthesized spelling with the [pcl predicates](../spec/libraries/Parser.md#rune-predicates-and-lexemes).
 
 ```cod
 using "pcl" ByteSpan
@@ -1788,6 +1797,23 @@ proc spelling() -> val ByteSpan {
 ```
 
 At byte 11, `·` takes two bytes and `+` takes one. The span is `[11,14)`. The intervening space puts the cursor at 15 for the close. Given a row with a `spelling:ByteSpan` field, write `row.spelling <- spelling()`. A missing close rejects before the field changes. Keep the source revision with the table. The two offsets are [bits](../spec/Transfer.md#intrinsic-transfer).
+
+Use the same [byte types](../spec/libraries/Parser.md#byte-positions-in-a-revision) in the grammar and its caller. Here `row.spelling.past` is `14:ByteOffset` and `row.spelling.byte_length` is `3:ByteLength`. A scanner can pass the end of the whole input directly to `read_rune`. A diagnostic needs the width of the spelling, which excludes the following space.
+
+```cod
+using "pcl" { ByteOffset, ByteLength, read_rune }
+using "bytes" { byte_distance, (+) }
+using "cod/operators" (==)
+
+val first <- row.spelling.first
+val past <- row.spelling.past
+val width <- byte_distance(first, past)
+assert past == 14:ByteOffset && width == 3:ByteLength
+assert first + width == past
+val next <- read_rune(source, past, source.size)
+```
+
+Here `next` describes the space at 14. Reading the Rune leaves the parser cursor untouched. Use `source.byte_length` for the number of bytes in the entire source.
 
 For a name, select `initial` and `following` from the same child and write `val name <- lexeme(initial, following, "name")`. This accepts `费用2` as a single identifier. Pass your own predicates for a narrower grammar. Choose `token` when the next rule must see the spaces. For example, a unit suffix that must immediately follow a quantity should see any intervening space.
 
