@@ -307,7 +307,7 @@ If an unmarked `read` calls `build` and both `leaf` and `assemble` declare the r
 
 ## Formal parameter packs
 
-In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `∀[I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
+The ellipsis in a binder or expansion is one [dot token](Source.md#dot-tokens). In a generic parameter declaration, write `R...` to bind an ordered, finite pack of formal parameter contracts. For example, `data BoundValue[I, R..., A, X, F, owner O]` declares the pack in the second slot. A factory can declare it in `∀[I, R..., A, X, F, owner O]`. The pack occupies one generic slot even when empty, so the following parameters keep their positions. In a member application such as `BoundValue[I, R, A, X, F]`, bare `R` passes the whole pack in that slot.
 
 In an action signature, a final `R...` expands the bound pack into the input list. Match `[I, R... -> A]` against an independently selected action signature by taking its first input as I and binding R to its exact remaining inputs, possibly none. A niladic selection fails this pattern. An already bound pack must agree component by component. The closed signature retains each component’s mode, type, access, owner relationships and callable contract. The pack supplies no actual owner or allocation authority.
 

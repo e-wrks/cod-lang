@@ -2,7 +2,7 @@
 
 ## Range and slice values
 
-`lo .. hi` has an exclusive stop and `lo ..= hi` an inclusive stop. Two supplied bounds without an explicit step construct a `RangeValue[T]`. An explicit `by step` or either omitted bound constructs a `SliceValue[L,H,S]`. `Range` and `Slice` are siblings under the open nominal `AxisSelector`. Match or dispatch on the value's actual type. A library may define other conformers.
+`lo .. hi` has an exclusive stop and `lo ..= hi` an inclusive stop. Both markers follow the [dot token rule](Source.md#dot-tokens), including beside a decimal numeral or a prefix sign. Two supplied bounds without an explicit step construct a `RangeValue[T]`. An explicit `by step` or either omitted bound constructs a `SliceValue[L,H,S]`. `Range` and `Slice` are siblings under the open nominal `AxisSelector`. Match or dispatch on the value's actual type. A library may define other conformers.
 
 Evaluate supplied start, stop and step once in source order. Supplied bounds must have a unique compatible coordinate type, preserving any unit or strict brand. The step retains its advance type. A range exposes readonly `start`, `stop` and `stop_inclusive`. A slice preserves the supplied bounds, inclusion policy and step. Its fields are readonly. The concrete type records the canonical coordinate and advance types and the markers for omitted fields. Endpoint values and the inclusion flag do not participate in that type identity. An omitted endpoint records absence and an omitted step requests the axis default. The receiving axis resolves open bounds. A written zero step raises `InvalidSliceStepError` at construction, including for an empty or open interval and with bounds checks disabled.
 

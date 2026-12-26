@@ -2927,6 +2927,17 @@ and `@价格` names a symbol. The middle dot in `金额·税率` separates two n
 spaces. Use the spaced form `金额 · 税率` when composing two policies.
 [Unicode names and operators](../spec/Source.md#unicode-names-and-operator-characters)
 
+Use ASCII dot for member access as in `row.total`. Write digits on both sides
+of a decimal point. In `1.5..=2.5` the inclusive range marker stays separate
+from both numbers. Prefer `1.5 ..= 2.5` when the extra space helps the reader.
+[Dot tokens](../spec/Source.md#dot-tokens)
+
+When migrating an operator such as `(.+)`, choose an available spelling without
+ASCII dot, for example `(<+>)`. Update its fixity, declarations, selectors and
+uses together. Changing a top-level family's declared name changes its
+[defining key](../spec/Modules.md#stable-uuid-derivation). Changing only a local
+alias preserves the family identity.
+
 ### Report the caller's location
 
 To identify the call that requested a report, give the reporting helper's

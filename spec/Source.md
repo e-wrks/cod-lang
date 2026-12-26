@@ -248,11 +248,28 @@ The identifier profile follows [UAX #31, revision 45](https://www.unicode.org/re
 
 1. Exclude default-ignorable code points and the separate grammar tokens `∀`, `∃`, `℩` and `⊥` from all three predicates. U+00B7 MIDDLE DOT (`·`) is always an operator character and never part of a name.
 2. **Initial** accepts underscore or `XID_Start`. **Following** accepts an initial character or `XID_Continue`. There is no additional medial class.
-3. **Symbol** accepts exactly `! $ % & * + - . / : < = > \ |` in ASCII. Outside ASCII it accepts `·` and characters in categories `Sm`, `Sc`, `Sk`, `So`, `Pd` and `Po`, excluding every following character. Thus `℘` can start a name even though it is a mathematical symbol. Opening, closing and quotation punctuation acquire no operator role from their categories.
+3. **Symbol** accepts exactly `! $ % & * + - / : < = > \ |` in ASCII. Outside ASCII it accepts `·` and characters in categories `Sm`, `Sc`, `Sk`, `So`, `Pd` and `Po`, excluding every following character. Thus `℘` can start a name even though it is a mathematical symbol. Opening, closing and quotation punctuation acquire no operator role from their categories.
 
 An identifier has one initial followed by zero or more following characters. Take the longest match. Use the same rule for the name after `@`. Compare complete spellings by exact scalar sequence, case sensitive, with no normalization or folding. Preserve the original UTF-8 byte span. For example, `总价2`, `Δείγμα`, `किरण` and `𐐀x` are identifiers. In `总价₂`, subscript two is outside the continuation set. Precomposed `é` and `e` followed by U+0301 are distinct spellings. A combining mark admitted only as a continuation cannot begin a name.
 
 Classify reserved and contextual words after finding the whole identifier. `while变量` is one name, `@价格` is one symbol name, and `金额·税率` has two names separated by composition. A standalone underscore keeps its role at the relevant grammar site. Numeric literal syntax, module path strings, whitespace, comments, escapes and literal contents retain their own rules. Never discard an excluded character to join adjacent tokens. Report malformed UTF-8 or an unexpected scalar at its original byte position.
+
+## Dot tokens
+
+ASCII full stop (`.`, U+002E) ends an operator spelling. A decimal numeral can contain one decimal point before its exponent. The point must have a decimal digit immediately on each side. Keep an exponent sign with the numeral. Thus `1.25e-3` is one numeral, `1.field` begins with the integer `1`, and neither `.5` nor `1.` is a single numeral. Write `0.5` or `1.0` for those values.
+
+At any other dot in ordinary source, take the **longest matching prefix** in this table. Resume at the first unconsumed byte. Only contiguous characters participate. Comments, quoted text and module paths keep their own rules.
+
+| Token | Uses |
+| --- | --- |
+| `.` | [Member selection](Calls.md#member-selection-and-receiver-access) and receiver declarations |
+| `..` | [Exclusive bound](Iteration.md#range-and-slice-values), open slice or [selection wildcard](Modules.md#public-selectors) |
+| `..=` | Inclusive bound |
+| `...` | Variadic parameters, [formal parameter packs and expansion](Calls.md#formal-parameter-packs) |
+
+For example, `1.5..=2.5` gives `1.5`, `..=`, `2.5`. In `1..=-3` the `-` starts a new token. In `..==` the last `=` starts a new token. Both `....` and `...=` start with `...`. The fragments `.+` and `+.` each contain two tokens. The middle dot `·` (U+00B7) remains an operator character.
+
+Decide the grammatical role only after fixing the token and its original byte span. Neither a different selection of operators nor a retry in another production can shorten or join tokens. A wildcard requires exactly `..`. In `{..=}`, reject the whole `..=` at bytes `[1,4)`. The `=` belongs to that token. [Decision and counterexamples](../design/ParserCombinatorLibSupport.md#where-a-dot-ends-a-token)
 
 ## Symbolic tokens and operations
 
@@ -260,7 +277,7 @@ Recognize `℩` (U+2129, turned Greek small letter iota) as a separate token. Us
 
 Recognize `∃` (U+2203) as a separate token before the [argument contract binder](#view-and-argument-contract-binders) or the [owner set prefix](#delimiters-and-literals). Its presence leaves the bindings unchanged. It has no operator family or precedence. The identifier `exists` keeps its ordinary meaning. The planned [formatter](../docs/IdiomaticsGuideline.md#formatting-owner-set-declarations) supplies the marker when omitted.
 
-A symbolic token is the longest contiguous run satisfying [Symbol](#unicode-names-and-operator-characters). Whitespace, identifiers, separate grammar tokens and structural delimiters end the run. Numeric literals keep their own decimal point and exponent sign. Thus `1..=3` has two integer operands and a single `..=` token. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions.
+A symbolic token is the longest contiguous run satisfying [Symbol](#unicode-names-and-operator-characters). Whitespace, identifiers, separate grammar tokens and structural delimiters end the run. [Dot tokens](#dot-tokens) have their own boundaries. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions.
 
 In `甲⊗+乙`, the token `⊗+` is one candidate spelling. If only `⊗` and `+` are visible, report the unavailable whole spelling. Never split a token to match the current vocabulary. Character membership alone gives no fixity, operation or implementation. ASCII `#` still begins a comment outside literals, `@` introduces a symbol name and `()[]{};,` remain structural. The grammar still recognizes the result type `⊥` even in `->⊥`.
 
@@ -330,7 +347,7 @@ When an infix operator and a [prefix or postfix form](#standard-operator-vocabul
 
 Explicit expression parentheses select the intended grouping and retain their ordinary expression semantics.
 
-An effective declaration has the module-level form `infix left rank (op)`, `infix right rank (op)` or `infix nonassoc rank (op)`. Write the rank as a nonnegative decimal integer literal. Compare the numeric values exactly. The declaration associates one fixity with the family defined in that module, including when its methods appear later. Its export follows ordinary module selection. A second fixity for the same family, a fixity declaration for an imported family, or a declaration with no corresponding local family is an error. A caller’s selection or rename supplies the defining fixity. The declared spelling must be one complete symbolic token available as an infix family. Fixed delimiters, exact reserved spellings and grammatical markers cannot be redeclared as community infix operators.
+An effective declaration has the module-level form `infix left rank (op)`, `infix right rank (op)` or `infix nonassoc rank (op)`. Write the rank as a nonnegative decimal integer literal. Compare the numeric values exactly. The declaration associates one fixity with the family defined in that module, including when its methods appear later. Its export follows ordinary module selection. A second fixity for the same family, a fixity declaration for an imported family, or a declaration with no corresponding local family is an error. A caller’s selection or rename supplies the defining fixity. The declared spelling must be one complete symbolic token available as an infix family. A spelling containing ASCII dot cannot name a user-defined operator. Fixed delimiters, exact reserved spellings and grammatical markers cannot be redeclared as community infix operators.
 
 The following declarations belong to `monad`. For an operation defined in a child and re-exported through the entry, the defining child declares its fixity once.
 
