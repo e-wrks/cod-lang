@@ -58,7 +58,7 @@ During CoD¹, record each such counterexample with the affected design or issue 
 
 ## When to defer stronger analysis
 
-**Start with the guarantee.** Identify who establishes the fact, its scope and when the caller needs it. Try a declaration checked once at the producer. Preserve what clients may infer, including through forwarding, replacement and cleanup. If an equivalent explicit step costs little and stronger analysis buys no demonstrated benefit, defer that analysis as a routine design decision.
+**Start with the guarantee.** Identify who establishes the fact, its scope and when the caller needs it. Try a declaration checked once at the producer. Preserve what clients may infer, including through forwarding, replacement and cleanup. During exploration a simpler rule may make a stronger analysis unnecessary. Once the rule is settled, [the first real need commits its implementation](ProductionCompilerRoadmap.md#building-from-lean-4). Only complex diagnostic analysis may be deferred temporarily.
 
 **Keep a static promise visible.** A [factory choosing a reader once](https://github.com/e-wrks/cod-lang/blob/58f9f70376008e571b7d6e6b83daba9cbdc81c38/design/ParameterUnification.md#choosing-a-reader-once) can publish a single hidden owner for that selection. A reader choosing anew on each invocation cannot offer the same proof. A client needing an exact input owner can use a shared-owner overload checked at the producer. An implementation branch behind a weaker public result would leave the client without the required fact.
 
@@ -71,7 +71,7 @@ if (A is not B) return false
 return sameAtom(a, b)
 ```
 
-The checker must use the equality on the continuing path. It can defer proving the same fact automatically through every [installation and relay](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7814994634). The guard cannot rescue a loan that expired before the test. If returning false would change the caller's intended behavior, that guard is no solution.
+The checker must use the equality on the continuing path. This caller needs no automatic proof through every [installation and relay](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7814994634). The guard cannot rescue a loan that expired before the test. If returning false would change the caller's intended behavior, that guard is no solution.
 
 When evidence is missing, point to the unproved requirement and distinguish it from a proven conflict. Preserve the specified behavior, including failures. For example, given [the two overloads of route](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7806872424), the author can select one by writing `route(1:UInt64)`. The compiler still owes an [ambiguity diagnostic](../spec/Source.md#numeric-inference-and-text-literals) for `route(1)`. Silently choosing a method would be a correctness defect.
 
@@ -79,7 +79,7 @@ When evidence is missing, point to the unproved requirement and distinguish it f
 
 Keep an experimental comparison separate from adopting a new overload distinction. For example, [mandatory prerequisites](https://github.com/e-wrks/cod-lang/blob/040feaa7aa440c7b9cc8b3c1cb22622f9e7662c9/spec/Calls.md#proposed-specificity-for-declared-knowhow-constraints) can distinguish two aligned requirement sets in a trial. Fallback availability can change applicability without adding a declared implication. Neither example establishes a priority between owner equalities and knowhow requirements.
 
-**Record the boundary.** Keep the positive case, counterexample, extra work left to authors and a concrete reason to revisit the decision. Reopen it when a real caller cannot express the operation safely, repeated checks become costly or the planned analysis review begins. A required inference or diagnostic remains a delivery obligation. Bring a proposed change to public obligations, observable outcomes or departures to review.
+**Record the boundary.** For open questions and deferred diagnostic analysis, keep the positive case, counterexample, extra work left to authors and a concrete reason to revisit the decision. Reopen it when a real caller cannot express the operation safely, repeated checks become costly or the planned analysis review begins. A required inference or diagnostic remains a delivery obligation. Bring a proposed change to public obligations, observable outcomes or departures to review.
 
 ## From business rules to execution
 

@@ -83,18 +83,23 @@ plans distinct from delivered behavior.
   Ask where contributions to the same identity merge. Trace [both aliases](design/ModuleWorlds.md#combining-the-same-type-through-two-selections)
   through the receiving world's definition. A preselected answer for each
   alias can hide the mistake even when the checker sees no import path.
-- During design exploration, [defer stronger analysis](design/README.md#when-to-defer-stronger-analysis)
-  as a routine decision when its cost outweighs the demonstrated benefit
-  and a small, checked declaration or branch preserves the caller's intent.
+- When a real caller needs a settled CoD feature, [commit to implementing
+  it immediately](design/ProductionCompilerRoadmap.md#building-from-lean-4),
+  including the necessary Lean seed and pcl support. Choose the implementation
+  for authoring ergonomics. Cost, current coverage and workarounds cannot
+  postpone that decision. Only complex diagnostic analysis may be deferred
+  temporarily. Bring alternatives to implementing the feature to the human
+  user only with concrete evidence of an engineering obstacle intrinsic to Lean.
+- During design exploration, [distinguish optional analysis from a settled
+  guarantee](design/README.md#when-to-defer-stronger-analysis).
   State who establishes the fact, when it must hold and what the public
   contract must guarantee. Prefer an explicit producer contract when
   clients need a static guarantee. Use author-written branches for behavior
   within one contract only when all paths preserve the intended outcomes.
-  Protect promised inference, departures and diagnostics. Record a successful case,
-  a counterexample, the cost to callers and a reason to revisit in the
-  relevant issue. Continue without asking for approval of that trade-off.
-  Bring a contract change, a blocked caller or substantial recurring cost
-  to design review.
+  Protect promised inference, departures and diagnostics. Record a successful
+  case, a counterexample, the cost to callers and a reason to revisit open
+  questions in the relevant issue. Bring a proposed change to the language
+  contract to design review.
 - For an admitted overload distinction, check applicability from call facts
   and compare declared requirements under their mandatory consequences.
   Require strict implication for a stronger requirement. Equivalent demands
