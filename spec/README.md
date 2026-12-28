@@ -2,6 +2,16 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.11.0
+
+**Replace a whole package.** [Billing and Reports](../design/CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports) can use the same dictionary through `containers/dict` and `containers`. The provider declares its [replacement targets](Modules.md#package-replacement) in its own manifest. Only a direct dependency of the top-level project activates those declarations. The decision applies throughout the build, including aliases and re-exports. Two eligible providers of the same logical module conflict. A missing module in the replacement cannot fall back to the displaced package. [Decision #206](https://github.com/e-wrks/cod-lang/issues/206) · [PR #207](https://github.com/e-wrks/cod-lang/pull/207)
+
+**Builtin and bundled identities.** [Builtin facilities](BuiltinModules.md#intrinsic-dependencies) remain available independently of the [19 replaceable bundled packages](Modules.md#bundled-package-identities). The builtin `cod/lang` supplies `UUID` and `Iterable[T]`. The equality fallback uses the builtin comparison vocabulary in `ordering/Scalar.cod`. Ordinary libraries can re-export these identities.
+
+**Migration.** Replace implicit file shadowing with an explicit package replacement or distinct module paths. Use dependency selections for [paths crossing package boundaries](Modules.md#selecting-a-module). Regenerate results that relied on the [former bundled catalog, moved definitions or changed routes](Modules.md#stable-uuid-derivation). Check stored identities and [layout compatibility](Modules.md#compatibility-checksums) separately.
+
+**Call terminology.** [Overload resolution](Calls.md#overload-resolution) determines which methods apply and whether there is a unique winner. Method selection settles the choice at compile time. Method dispatch uses prepared operands to settle a remaining choice at runtime. [Micro-dispatch](../docs/Glossary.md#from-a-name-to-a-call) chooses an operation inside a method at runtime. This clarification preserves call behavior. [Decision #204](https://github.com/e-wrks/cod-lang/issues/204) · [PR #205](https://github.com/e-wrks/cod-lang/pull/205)
+
 ## Changes in v0.10.0
 
 **Nominal brands of bits products.** With [`type FamilyId =: UUID`](Storage.md#nominal-brands-of-bits-products), a caller can use the product's public fields, [constructors](Calls.md#methods-of-a-nominal-brand) and [patterns](Source.md#case-heads-and-control). A parameter of type `FamilyId` rejects a `SymbolId` with the same layout. Explicit conversion between the brand and its exact backing gives an independent value. A bits sum can be a field. The sum itself cannot be a backing. Numeric, String and opaque brand rules are unchanged.
