@@ -7,15 +7,17 @@ Design revision: 322 · Recorded: 2026-12-24 · Phase: language/application co-d
 
 H-309–H-315 distinguishes direct val bits, initialization-checked ref targets and nullable ptr targets. [D-14](RegionalOwnership.md#ref-and-ptr-declaration-direction) owns field storage, local lifetimes and H-417's unique static owner requirement and H-418/H-419's declaration-side or literal-side null owner, with here/named-owner qualification and no outer syntax. [D-17](ExceptionControl.md#checked-nullpointerexception) owns checked NPE: local handling or immediate func/proc throws, with mandatory handling at module top level. Symbolic procedure signatures retain this contract; neither perform captures nor behave's current bindings erase it. H-440 uses p is null for the null test; null remains reserved, and the final comparison does not dereference its pointer operand. H-439 selects the fixed is identity operation through [D-28 identity contract](RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator).
 
-These ordinary storage declarations do not replace the flat typed TLS slots. Effect-only writes, capture, shadow restoration, selected actual owners and non-extractable resources retain their contracts. Val parameters copy supported bits into callee-local storage, while external references retain explicit owners.
+These ordinary storage declarations do not replace the flat typed TLS slots. Installing a binding still requires `effect`. Capture, shadow restoration, selected actual owners and non-extractable resources retain their contracts. Val parameters copy supported bits into callee-local storage, while external references retain explicit owners.
 
 ## Symbolic storage and regional provenance
 
 Dynamic symbolic variables have their own storage and rebinding contract (H-277–H-281/H-482). Binding mode is independent of whether the target type is bits. [Symbolic storage and permitted installations](../spec/Calls.md#symbolic-storage-categories).
 
-Symbolic binding writes require `effect`: `effect @x = rhs` performs rebinding, while `effect @x <- rhs` installs the independently prepared bits, owned resource, or callable selection according to the declared symbol kind. Bare `@x = rhs` and bare `@x <- rhs` cannot write a symbolic binding. The proposed object-content transfer form is distinguished below. Both forms have scoped validity: an effect saves the preceding binding and restores it when its scope ends. For bits, the saved state is the preceding bits value; for an object reference, it is the preceding reference and its provenance. Edits to referenced regional contents are not undone by restoration. Every effect expression has type `void` (H-288). A following explicit symbolic read obtains the current binding; an effect cannot supply a value argument or form an assignment chain.
+Use `effect @x = rhs` for rebinding and `effect @x <- rhs` to install prepared bits, an owned resource or a callable selection according to the symbol kind. [`effect init`](#keeping-diagnostic-progress-across-parser-calls) initializes a new bits payload directly. Bare `@x = rhs` and `@x <- rhs` cannot replace a binding. The [object-content transfer proposal](#scoped-bindings-versus-object-transfer) concerns the referent.
 
-The object-reference rebinding form does not take ownership away from the supporting region symbol. A fresh whole-region resource still uses consuming transfer under the existing no-extraction rule. H-281 requires `<-` for independent TLS bits payloads and `=` for reference rebinding. H-482 applies the latter to explicit ref/ptr symbols even when their target type is bits. `effect @bits = rhs` is rejected; it cannot introduce a pointer to RHS lexical storage. An object-reference binding is not a bits-valued symbol merely because its native address occupies bits. Whole-region borrowing/replay and regional graph transfer retain separate interfaces. Neither syntax admits an implicit graph copy or extraction from an existing region symbol.
+An installation saves the preceding binding and restores it on scope exit. For bits, save the value including earlier field updates. For an object reference, preserve the reference and its provenance. Edits to referenced regional contents survive restoration. Every effect expression yields `void` (H-288). Read the current binding explicitly after installation. An effect cannot supply a value argument or form an assignment chain.
+
+The object-reference rebinding form does not take ownership away from the supporting region symbol. A fresh whole-region resource still uses consuming transfer under the existing no-extraction rule. H-281 requires `<-` for transferring bits into TLS and `=` for reference rebinding. H-482 applies the latter to explicit ref/ptr symbols even when their target type is bits. Reject `effect @bits = rhs`. It cannot introduce a pointer to RHS lexical storage. An object-reference binding is not a bits-valued symbol merely because its native address occupies bits. Whole-region borrowing/replay and regional graph transfer retain separate interfaces. Neither syntax admits an implicit graph copy or extraction from an existing region symbol.
 
 The same symbolic identity may select different permitted targets and actual owners over time. This is an explicit exception to initialization-fixed owners for ordinary `ptr` variables. It changes a TLS reference, not a pointer field stored in either regional graph; same-owner stored-edge rules and zero-cost relocation remain intact. The region-selector and existing shared-region forms require their declared regional resource. H-561's explicit owner-parameter form instead admits a proved ordinary regional or lexical owner. Neither form implicitly installs an owning resource or transfers its ownership.
 
@@ -72,7 +74,7 @@ The unqualified symbol accepts a **function value**. The owner-qualified symbol 
 
 ### Declaring a bits value symbol
 
-`val` is an explicit prefix on a `symbol` declaration. When `T` resolves to a bits type, `symbol @x:T` abbreviates `val symbol @x:T`. Replacing the declaration in place preserves the typed symbol identity, value category and every use of its binding. A declaration supplies the identity and type. Execution of `effect @x <- rhs` supplies the value. An ordinary procedural read observes the current scoped binding. For an installed handler that reads it, `perform` replays the captured bits and `behave` observes the bits current at invocation.
+`val` is an explicit prefix on a `symbol` declaration. When `T` resolves to a bits type, `symbol @x:T` abbreviates `val symbol @x:T`. Replacing the declaration in place preserves the typed symbol identity, value category and every use of its binding. A declaration supplies the identity and type. Transfer an existing value with `effect @x <- rhs` or initialize the payload with [`effect init`](../spec/Calls.md#initializing-a-bits-symbol). An ordinary procedural read observes the current scoped binding. For an installed handler that reads it, `perform` replays the captured bits and `behave` observes the bits current at invocation.
 
 See [Explicit and shorthand symbol declarations](../spec/Calls.md#symbol-declarations-and-installations).
 
@@ -206,6 +208,61 @@ Acceptance covers regional scalar and object targets, unchanged plain TLS scalar
 H-555 permits an explicit `in O` lexical-owner borrow when it cannot outlive O, including through a callable view. This is independent of the regional symbol form above: a live lexical owner does not implicitly satisfy an `in @arena` declaration or create a regional resource. D-18 owns ordinary references and explicit place-alias captures; all transitive views and deferred uses must retain their actual owner dependencies. No implicit slot sharing, TLS-cell capture or owner extension follows.
 
 Module symbol identities remain static; H-113's exclusion of lexical symbolic variable declarations is unchanged. The owner-parameter form below supplies a declaration-level owner binder, with installation-specific actual-owner evidence, rather than creating a lexical symbol identity. H-561 confirms this extension and staged acceptance; detailed proof algorithms and native representation remain separate. The compiler must reject unproved installations/restorations rather than fabricate a module-visible owner, silently promote a local slot or restore an expired binding. H-482's region-selector form keeps its installation-time owner constraint.
+
+### Keeping diagnostic progress across parser calls
+
+A module reader discovers that a dependency failed. Its helper returns, and the next declaration still needs to know whether this module reported the cause. A recursive read of another module needs its own flags. In the [integrated project edit](https://github.com/e-wrks/cod/blob/8203fa321032fef4aa4d383611dcc5d8bf6c3064/compiler/Inventory.md#what-survives-an-edit), three inaccessible uses led to 204 reports across 37 files. The reader needs to preserve the original locations when it limits the follow-on reports.
+
+[Decision #194](https://github.com/e-wrks/cod-lang/issues/194) gives the grammar a private bits symbol. The declaration supplies the type once. [Direct initialization](../spec/Calls.md#initializing-a-bits-symbol) supplies a fresh payload for each read. A [field write](../spec/Calls.md#writing-a-field-of-an-installed-bits-value) edits the current one. In this example the parent reports a failure itself. The child has already learned of a dependency failure from another module.
+
+```cod
+using "pcl" Parsing
+
+data DiagnosticProgress {
+    dependency_failed:bool,
+    reported_here:bool,
+}
+
+func DiagnosticProgress(failed:bool, local:bool) of {
+    (has_failure:bool, is_origin:bool) => {
+        dependency_failed <- has_failure
+        reported_here <- is_origin
+    }
+}
+
+cap Grammar extends Parsing {
+    val @diag_progress_state:DiagnosticProgress,
+}
+
+proc report_failure() -> void {
+    Grammar::@diag_progress_state.dependency_failed <- true
+    Grammar::@diag_progress_state.reported_here <- true
+}
+
+proc read_child() -> void {
+    effect init Grammar::@diag_progress_state(true, false)
+    assert Grammar::@diag_progress_state.dependency_failed
+    assert !Grammar::@diag_progress_state.reported_here
+}
+
+proc read_parent() -> void {
+    effect init Grammar::@diag_progress_state {
+        dependency_failed <- false
+        reported_here <- false
+    }
+    report_failure()
+    assert Grammar::@diag_progress_state.dependency_failed
+    read_child()
+    assert Grammar::@diag_progress_state.dependency_failed
+    assert Grammar::@diag_progress_state.reported_here
+}
+```
+
+Replacing the binding in `report_failure` would lose the update on return. Sharing the parent's writable object with `read_child` and clearing its second field would erase the parent's evidence. Use a [borrowed context](#borrowing-a-parser-context) when rules actually need the same caller-owned slots. Transfer bits when a value already exists. Requiring `make DiagnosticProgress { ... }` here would repeat the type and introduce a separate construction destination.
+
+Keep confirmed progress separate from [pcl's transactional state](../spec/libraries/Parser.md#transactional-parsing-state). An abandoned selection must never start a dependency read. Once a selection is committed, retrying a later grammar alternative must preserve the flags. Diagnostic paths that outlive a read belong to the compilation session.
+
+**Potential CoD² proof obligation.** The child must see `(true, false)`. This distinguishes the constructor from both unconditional zero initialization and reuse of the parent's pair. Passing `Grammar::@diag_progress_state.reported_here` as the first argument must read the parent's flag. Repeat with an argument that exits before the constructor, then with a child that exits after installation. In each case the parent must observe both earlier edits. No observer can read a partly initialized child through the symbol.
 
 ### Borrowing a parser context
 
@@ -770,6 +827,8 @@ H-236 requires architecture before local lookup fixes. H-247/H-248 makes that ar
 | `mixin` an external procedure body | Construct a receiving-context definition with its symbol mapping; the handler snapshots its required symbolic bindings at definition activation. |
 | `@var_name` | Read the value under the declared symbol identity; WPO requires a supplied dynamic binding. |
 | `effect @s <- value` | Install bits, an owned resource, or a prepared ordinary function selection according to the declared symbol kind. Restore the preceding binding on scope exit. The result is void. |
+| `effect init @s { ... }` or `effect init @s(args)` | Initialize a new bits payload by block or constructor. Publish it on success and restore the preceding binding on exit. |
+| `@s.field <- value` | Update a writable field in the installed bits payload. The update survives the helper's return. |
 | `effect @s = value` | Scoped non-consuming reference rebinding under the symbol's declared owner constraint; H-561 admits lexical and ordinary regional owners for the owner-parameter form. Rejected for plain bits-valued symbols; explicit ref/ptr symbols may have bits targets. |
 | Install a symbolic procedure | A single method or a group of methods supplies one fresh anonymous family. A name-only installation selects the lexical family. Each activation establishes its required symbolic bindings. |
 | `perform @p` | Resolve the procedure, temporarily install its captured effect values in its execution scope, execute its body, and restore the caller's bindings. |
@@ -2078,9 +2137,9 @@ For an explicitly optional resource, shadowing a present value with the absent a
 
 ### Expressions and `void`
 
-A symbolic read is `@var_name`; a symbolic binding write requires `effect @var_name = rhs` for rebinding or `effect @var_name <- rhs` for bits, ownership or an independent function selection according to its declared kind. Plain assignment, compound assignment and increment syntax must not provide alternate symbolic binding writes. H-282/H-283 separately proposes a transfer expression `@object <- rhs` that mutates the referent rather than the binding. Reads and writes participate in expression evaluation; procedures may also return meaningful results. `void` explicitly indicates no meaningful result, rather than a missing required binding, an implicit nullable value or another allocation carrier.
+Read a binding with `@var_name`. Use `effect @var_name = rhs` for rebinding, `effect @var_name <- rhs` for transfer or [`effect init`](../spec/Calls.md#initializing-a-bits-symbol) for direct bits initialization. Plain assignment, compound assignment and increment syntax cannot replace a symbolic binding. H-282/H-283 separately proposes a transfer expression `@object <- rhs` that mutates the referent. Reads and writes participate in expression evaluation. Procedures may return meaningful results. `void` indicates the absence of a meaningful result. It cannot represent a missing required binding, an implicit nullable value or another allocation carrier.
 
-H-280 admits `=` for scoped rebinding alongside `<-` for scoped transfer; bare symbolic binding assignment remains invalid. H-281 requires `<-` for bits and `=` for object references, as specified in [the storage contract](#symbolic-storage-and-regional-provenance). H-204/H-205 additionally develops an ordinary ownership/bits transfer operator with the same glyph. Prefix effect retains scoped installation/restoration and its typed procedure-binding case; ordinary bits stores persist, and ordinary owner moves require a separate admitted owning destination. Captured replay remains non-consuming. Parameter conversion-route arrows retain their own grammar.
+H-280 admits `=` for scoped rebinding alongside `<-` for scoped transfer. Bare symbolic binding assignment remains invalid. H-281 requires `<-` for bits transfer and `=` for object references, as specified in [the storage contract](#symbolic-storage-and-regional-provenance). H-204/H-205 additionally develops an ordinary ownership/bits transfer operator with the same glyph. The `effect` prefix retains scoped installation and restoration, including typed procedure bindings. Ordinary bits stores persist in their destination. Ordinary owner moves require a separate admitted owning destination. Captured replay remains non-consuming. Parameter conversion-route arrows retain their own grammar.
 
 Every effect expression evaluates to void. Read `@x` explicitly after `effect @x <- 3` when the value is needed. This applies equally to one binding, a grouped binding and body-bearing handler installation; it supplies no implicit tuple, last-value result or chain of transfers. Binding lifetime follows the enclosing scope, not merely evaluation of the effect expression. Ordinary assignment/transfer overloads retain their separate destination-view result contract.
 
@@ -2360,7 +2419,7 @@ H-206/H-208 extends transfer selection with both owner/root types and actual own
 
 H-209 fixes <- as right associative and requires a unique most-specific applicable method regardless of declaration order. H-210 gives declarations the subtype relation <:; type names denote abstractions and data names concrete product/sum definitions. The keyword split changes scan/type-registration rules as well as constructor and method checking; it is not a backward-compatible alias for the current product parser. Detailed subtype/interface grammar is tracked in D-07. Operator association does not alter the existing argument-evaluation or function/procedure permission rules.
 
-Field selection and resource ownership retain their own boundaries. In `record.field` the selector is a compile-time field name; assignment must identify a valid regional storage location without inventing an extra pointer layer. Returning a region created inside an overload cannot bypass its existing scope lifetime. Symbol-variable rebinding requires `effect @x = value`; transfer uses `effect @x <- value`. Regional assignment does not authorize bare `@x = value`.
+Field selection and resource ownership retain their own boundaries. In `record.field` the selector is a compile-time field name. A regional field write must identify a valid location without inventing an extra pointer layer. A [field in an installed bits value](../spec/Calls.md#writing-a-field-of-an-installed-bits-value) resides in the active TLS payload. Returning a region created inside an overload cannot bypass its existing scope lifetime. Rebinding uses `effect @x = value` and transfer uses `effect @x <- value`. Regional assignment does not authorize bare `@x = value`.
 
 The value rationale is readable operation syntax with inspectable type, effect and environment dependencies: C-41/P-97 and C-50/P-121 support readable typed composition, while C-37/P-86 and C-36/P-85 preserve explicit-input versus dynamic-context boundaries and contextual interpretation. These candidate value paths do not qualify the complete contract. Acceptance must distinguish function and procedure overloads of one spelling, reject a selected procedure in a function call tree, preserve current versus captured values and argument order, and diagnose ordinary keyword declarations. Existing intrinsic behavior and contextual field names must remain covered.
 

@@ -430,7 +430,7 @@ An installation is direct if no new full scope intervenes between the body and t
 
 For a temporary binding, put the installation and its dependent work in an inner `{{ ... }}` or call a procedure that installs it. A double-brace callback also has its own full scope. Each such invocation follows its ordinary permissions, restores its bindings and releases its temporary resources on every exit.
 
-The body sees the bindings active when it runs. [`perform` and `behave`](#procedure-call-forms) retain their ordinary rules. Writes through existing references persist. A direct [`defer`](ResultsAndCleanup.md#deferred-registration-and-execution) registers with the supplier’s nearest enclosing full scope. [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer) installs no binding and retains its control rules.
+The body sees the bindings active when it runs. [`perform` and `behave`](#procedure-call-forms) retain their ordinary rules. Writes through existing references persist. [Updates to installed bits fields](#writing-a-field-of-an-installed-bits-value) require no new installation. A direct [`defer`](ResultsAndCleanup.md#deferred-registration-and-execution) registers with the supplier’s nearest enclosing full scope. [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer) installs no binding and retains its control rules.
 
 ## Symbol declarations and installations
 
@@ -474,9 +474,25 @@ For a procedure family, a local body installs a compatible local method. `effect
 | Source form | Operation and scope behavior |
 | --- | --- |
 | `effect @bits <- rhs` | Transfer bits into TLS, save the preceding payload, restore it on scope exit. |
+| [`effect init @bits { ... }`](#initializing-a-bits-symbol) | Initialize the new bits payload with the written block. |
+| [`effect init @bits(args)`](#initializing-a-bits-symbol) | Invoke the selected constructor on the new bits payload. |
 | `effect @resource <- rhs` | Acquire an eligible whole-region owner for this scope, preserve any hidden owner and restore lookup on exit. Releasing the new acquisition does not revive its consumed ordinary source. |
 | `effect @object = rhs` | Temporarily rebind the reference; restore the previous reference on exit. Mutations of either referent are not rolled back. |
 | `effect @parser = p` | Borrow the existing lexical record `p` for the scope. Restore the preceding borrow on exit. |
+
+### Initializing a bits symbol
+
+[Both forms](Source.md#direct-initialization-of-a-bits-symbol) install a fresh payload for one bits value symbol. Resolve the symbol and its declared type first. The same rules apply to `val symbol @s:T`, its shorthand `symbol @s:T` when T is bits, and a visible `val` cap member. Reject a reference or pointer symbol even if its target is bits. Other [storage categories](#symbolic-storage-categories) keep their own installation forms.
+
+The destination is the new TLS payload. Apply the [ordinary initialization rules](Storage.md#nominal-declarations-and-construction) for that type. A block must complete initialization on every normal exit, including when the block is empty. Parentheses require a unique applicable constructor, as for `init a(args)` on a reserved destination. Prepare arguments once in written order. If preparation fails, skip later arguments and constructor entry. Neither form requires a separate `make` or a copy from an existing value. Keep `effect @s <- value` for bits transfer.
+
+During preparation, field initialization places belong to the new destination. A symbolic use of `@s` still requires and selects the preceding binding. A first installation needs no earlier binding unless preparation itself requires one. Publish the new binding only after initialization and its required cleanup succeed. On failure, leave it unpublished and preserve the effects of work already performed. Both installations yield `void` and follow the [ordinary scope restrictions](#installing-a-declared-symbol). On every scope exit, including unwinding, restore the payload hidden at publication or the prior absence of a binding.
+
+### Writing a field of an installed bits value
+
+In procedural code `@s.field <- value` writes a writable stored field of the active bits payload. Apply the usual field access and bits transfer rules. Require the active binding at this use. A renamed selection of the same symbol reaches the same payload. A helper's write remains visible to its caller while that installation is active. A nested installation hides the edited payload and restores it on exit. A handler replaying captured bits with `perform` writes to the replayed payload. `behave` uses the current binding.
+
+A field write installs nothing. It can occur in an ordinary loop body or a single-brace `here` callback subject to ordinary write permissions. Reject a write to a readonly field and bare replacement of the whole bits binding with `@s <- value` or `@s = value`. [Nested parser example](../design/SymbolicDynamicScope.md#keeping-diagnostic-progress-across-parser-calls)
 
 ### Borrowing a lexical record
 
@@ -624,7 +640,7 @@ For the selected signature, take the first implementation in the linearization. 
 
 | Binding category | Storage and writes |
 | --- | --- |
-| Bits value symbol, `val symbol @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. |
+| Bits value symbol, `val symbol @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. [`effect init`](#initializing-a-bits-symbol) initializes that payload directly. [Field writes](#writing-a-field-of-an-installed-bits-value) update it while installed. |
 | Function-valued symbol, `func symbol @f()->T` or `symbol @f:func()->T` | `effect @f <- chosen` prepares the ordinary function value and installs that selection for the scope. `@f()` calls the selected function. |
 | Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |

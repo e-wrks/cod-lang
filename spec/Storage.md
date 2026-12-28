@@ -278,6 +278,8 @@ An abstract type can inherit from several abstract parents. A concrete data type
 | Other bare ordinary `make T [in o]` | Reserve suitably typed storage with a selected owner and a non-null target identity on successful allocation. Satisfy the chosen initialization operation's obligations before readable publication. [Intrinsic transfer](Transfer.md#intrinsic-transfer) can initialize the target without calling a ctor. |
 | Make by init, `make T [in o] { ... }` | Reserve and initialize storage, then provide a completed result. An empty block still requests completion and must satisfy the type's initialization requirements. |
 
+For [`effect init`](Calls.md#initializing-a-bits-symbol), the declared bits type and new TLS payload supply the type and destination. The block uses the same field initialization places and completion checks as make by init. The parenthesized form calls the constructor in that destination, as in `init a(args)`. The symbol supplies no implicit choice of sum alternative. Neither installation returns a reference to the destination.
+
 A product can declare one direct product storage parent with `extends`. Its acyclic chain contributes fields to the same instance. A borrow through an ancestor retains the actual target, owner and access. Shadowed fields are distinct slots selected through the declared receiver view. A sum has a fixed set of alternatives. A constructor selects one alternative, while a reference to the finished object has the sum type. Successful reservation alone establishes target identity. Reading or publishing requires the applicable initialization obligations. A separately published effect of an argument or initializer survives a subsequent failure.
 
 ### Proposed data bodies and method bodies
