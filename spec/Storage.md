@@ -209,15 +209,35 @@ An exact unit match needs no conversion. Where the parameter admits conversion, 
 
 ## Nominal and opaque brands
 
-Both `=:` forms declare a fresh concrete type B with the representation of T. T must resolve to an intrinsic numeric type or the builtin immutable `String`, possibly through a transparent synonym. Each declaration creates its own identity. A brand preserves the backing's storage, access, lifetime and placement rules.
+Both `=:` forms declare a fresh concrete type B with the representation of T. Both accept an intrinsic numeric type or the builtin immutable `String`. The nominal form also accepts a [bits product](#nominal-brands-of-bits-products). Resolve transparent synonyms before checking eligibility. A brand preserves the backing's storage, access, lifetime and placement rules.
 
 | Declaration | Identity | Behavior supplied by T |
 | --- | --- | --- |
 | `type B = T` | A transparent synonym denotes T itself. | Use T directly. |
-| `type B =: T` | A **nominal brand** distinct from T. | Derive visible abstract conformances, type-owned methods and knowhow implementations. Numeric backings also supply the arithmetic below. |
+| `type B =: T` | A **nominal brand** distinct from T. | Derive visible abstract conformances, type-owned methods and knowhow implementations. A numeric backing supplies the arithmetic below. A bits product supplies its public fields, constructors and patterns. |
 | `data B =: T` | An **opaque brand** distinct from T. | None. The author can declare conformances, members and operations explicitly. |
 
 A brand introduces neither a subtype relation to T nor a storage parent. Passing B to a parameter of type T requires an explicit conversion. Two brands with the same backing remain distinct in overload selection, type literals and type family applications. To change domains explicitly, go through the backing, as in `(row:UInt32):DispatchRow`. An ordinary free overload on T supplies no overload on B. See [brand methods](Calls.md#methods-of-a-nominal-brand), [knowhow implementations](Calls.md#deriving-knowhow-for-a-nominal-brand) and [visibility](Modules.md#brand-visibility).
+
+### Nominal brands of bits products
+
+```cod
+using "uuid"
+type TypeId =: UUID
+type SymbolId =: UUID
+
+func first_word(id:TypeId) -> UInt64 { return id.high }
+```
+
+For `type B =: T`, T can be a concrete product satisfying the [bits predicate](#bits-payloads). B is itself bits. Check the entire representation after substitution, including inherited and private fields. For example, `data Pair[E] { left:E, right:E }` admits `type Ends =: Pair[UInt64]`. Reject `Pair[String]`, a product with a stored loan and a product with implicit cleanup as backings.
+
+A finite inline product can contain a bits sum. A sum itself, even a bits sum, is ineligible. The product rule supplies no additional scalar, enum, lexical record or brand backings. It does not extend `data B =: T`.
+
+* **Fields and patterns.** Expose the public fields of T through B. Preserve each field's identity, declared type, access and initialization requirements, including shadowing. A writable B permits writes to its writable fields. A fixed field or readonly target retains its restriction. A product pattern admitted on T can match the corresponding fields on B under B's name and the same reception rules. Check the subject against B. Matching a field of sum type uses that field's own alternatives.
+* **Construction.** Use B as the destination type for the [public constructors of T](Calls.md#methods-of-a-nominal-brand). Apply the same eligibility and completion checks to [make by init and make by ctor](#nominal-declarations-and-construction), including embedded parent initialization. A private initializer cannot be bypassed by branding. In the example, `make TypeId(7 -> low, 3 -> high)` constructs a TypeId with high word 3 and low word 7 using the [UUID constructor](libraries/UUID.md#public-module).
+* **Conversion.** For a valid initialized value of the exact backing type, `value:B` supplies an independent B. For a B, `value:T` supplies an independent T. Read the operand once under the ordinary access rules. Preserve the typed payload, including any active sum alternative. Invoke no constructor. Padding and inactive storage carry no value. The conversion supplies no writable alias, reinterpretation of a reference or container, or new allocation authority.
+
+Given `raw:UUID` and `sym:SymbolId`, both `first_word(raw:TypeId)` and `first_word((sym:UUID):TypeId)` pass a TypeId. Reject `first_word(sym)` and `sym:TypeId`. A [TypeId pattern](Source.md#case-heads-and-control) cannot receive a SymbolId by layout. The result of `id:UUID` is independent of later changes to `id.high`. Branding supplies no extra validity test on the two words. A consumer relying on a persisted representation checks the [layout](Regions.md#layout-checksums) separately from the brand identity.
 
 ### Numeric brands
 

@@ -457,6 +457,8 @@ A module-level declaration defines a free symbol. Under the [cap rules](#cap-dec
 
 For a procedure, both heads carry the same formal labels, types, modes, result, generic and owner constraints, checked exception ceiling and incoming effect requirements. Either head is a declaration without a body. A subsequent `proc @quote(...) { ... }` contributes a method under ordinary family rules. A lexically selected family and a dynamically installed handler have distinct call forms. [Procedure call forms](#procedure-call-forms)
 
+The symbol identifies the typed TLS binding. Its named lexical family has a [separate UUID derived from the symbol](Modules.md#stable-uuid-derivation). Extending that family changes the available methods in the receiving interpretation. It preserves the symbol and its declared contract. A body-bearing installation supplies its own anonymous family for that binding and contributes no lexical method.
+
 On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
 
 The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r ∀[region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
@@ -557,11 +559,14 @@ For `type B =: T`, use the [selected behavior of T](Modules.md#brand-visibility)
 | An implementation of an abstract requirement | Use the requirement under the inherited conformance, with B as the concrete receiver or qualifier. Keep fixed types in the requirement. |
 | An independent instance method, including an accessor, indexing member or call operator | Replace the receiver T with B. Keep the explicit parameters and results. |
 | An independent type-qualified method | Change `T::m` to `B::m`. Keep the explicit parameters and results. |
+| A public constructor of a [bits product](Storage.md#nominal-brands-of-bits-products) | Construct B in the actual destination. Keep the explicit parameters, labels, defaults and requirements of T's constructor. |
 | An operation supplied by a knowhow implementation | Instantiate the [operation requirement](#deriving-knowhow-for-a-nominal-brand) with the derived head arguments. |
 
 Use ordinary overload selection. For the same signature, a visible implementation explicitly supplied for B takes precedence over a derived implementation. An ambiguity, invalid access, unsatisfied effect or failure in a selected implementation cannot trigger a retry on T. A dotted call that finds a free helper on T alone contributes no member to B. Construction and [intrinsic numeric operations](Storage.md#numeric-brands) retain their own rules.
 
 A derived call reuses the original implementation in its definition environment. At the call boundary use the backing representation for the corresponding branded positions. Retain the implementation's actual callable kind even under a `proc` ceiling. Preserve parameter modes, owners, access, lifetimes, incoming bindings and departures. Evaluate each operand once. This adaptation is local to that call. It cannot reinterpret a container of B as a container of T. If the original body cannot serve the derived contract under these rules, the demand fails.
+
+A derived constructor keeps its original family and method identities. Adapt only the construction destination. An explicit parameter of type T still requires T. Reserve once for `make`, before preparing arguments in written order. On a reserved target, `init` uses that target directly. Preserve the original field destinations, parent construction, cleanup and failure behavior. Successful completion delivers B without constructing an intermediate T.
 
 For example, the body of `UInt64.hash()` can return `self`. When `Row` is a nominal brand of `UInt64`, the reused body still receives its UInt64 representation. The [Hashable requirement](libraries/Collections.md#hashable-keys) fixes the result at `UInt64`. Likewise, `String.emitStr()` can pass its receiver to a private helper accepting String. That helper retains its original signature and binding.
 

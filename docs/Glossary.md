@@ -122,6 +122,7 @@ A [**layout checksum**](../spec/Regions.md#layout-checksums) records the physica
 | --- | --- |
 | **Module world** | The identities, types, callable contracts and methods visible in one module’s interpretation. |
 | **TLS world** | The typed dynamic bindings currently active in a thread’s thread-local storage (TLS). |
+| **Fused world** | The [prepared composition](../design/CoDIR.md#from-module-worlds-to-execution) for one selected program. It preserves the interpretations required by its reachable bodies. |
 
 Ask which declaration a UUID identifies, then ask **via which path** that declaration is available to the caller and with which permissions. Two worlds can see the same type with different methods. [The parcel counterexample](../design/ModuleWorlds.md#global-registration-anti-pattern) shows why a UUID alone cannot answer the second question.
 
@@ -175,6 +176,8 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 #### Method family
 
 A **method family** groups callable methods under one [declaration identity](#declaration-identity). The family UUID identifies the family as a whole. Each method definition has its own identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
+
+A [procedure symbol](#effect-symbol) names a lexical family. The symbol UUID identifies the typed binding. The [derived family UUID](../spec/Modules.md#stable-uuid-derivation) identifies the family even before a method exists.
 
 In a [method error](../spec/Modules.md#method-identities-in-error-reports), the two module-qualified names locate the use and the original declaration. The UUID identifies the family or the particular method definition that the error concerns.
 
@@ -713,6 +716,7 @@ Both `=:` forms give a domain its own type identity. The **backing** supplies it
 | `type Count = UInt64` | A transparent **synonym** gives the same type another name. |
 | `type Bin =: String` | A **nominal brand** derives visible conformances, type-owned methods and knowhow implementations. Ordinary free overloads on String stay specific to their declared operands. |
 | `type Row =: UInt64` | A **numeric brand** is a nominal brand of an intrinsic numeric type. Inherited arithmetic that produces `UInt64` under the backing rules returns `Row`. A wider numeric result requires explicit conversion. |
+| `type TypeId =: UUID` | A [nominal brand of a bits product](../spec/Storage.md#nominal-brands-of-bits-products) exposes the product's public fields, constructors and patterns. Conversion to the backing gives an independent value. |
 | `data RowKey =: UInt64` | An **opaque brand** derives no behavior. The author chooses its operations. Numeric backing alone grants neither arithmetic nor literal matching. |
 | `data Key =: String` | A String-backed opaque brand has no inherited renderer. Both kinds of String brand preserve the original text, owner and lifetime on explicit conversion. |
 
@@ -859,6 +863,8 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 The C++ seed and booter use [manually prepared project and package roots](../design/CodProjectStructureAndPkgMgmt.md#directory-layout).
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
+
+The planned [**CoD IR**](../design/CoDIR.md) is the production compiler's intermediate representation of a program's semantic graph. An **elaborated** definition contains the complete meaning established in the receiving module world. A **verbatim** definition identifies unchanged content by a checked path. Both are resolved.
 
 [Build and self-check](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/README.md#build-on-linux-x86-64) · [Compiler operations](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/CompilerPipeline.md#independently-selectable-compiler-operations)
 

@@ -172,7 +172,8 @@ Use exactly the tags and field order below. P denotes the package UUID, S the UU
 | Top-level knowhow head, cap, symbol or global | `D(P, kind, filename, name)` with `"knowhow"`, `"cap"`, `"symbol"` or `"global"` respectively |
 | Top-level named method family, including an operator | `D(P, "family", filename, name)` |
 | New named declaration under S | `D(S, kind, name)` with the same kind tag as above |
-| Constructor family | `D(S, "constructor", name)` under the constructed type, with the type name for its ordinary constructor |
+| Lexical procedure family named by a symbol with UUID S | `D(S, "family")` |
+| Declared constructor family | `D(S, "constructor", name)` under the constructed type, with the type name for its ordinary constructor. A [derived constructor](Calls.md#methods-of-a-nominal-brand) retains the defining family. |
 | Individual method definition | `D(P, "method", filename, F, context, inputs)` using the [contributing definition’s package and file](#method-definition-keys) |
 
 Use the file containing the original defining declaration. The first file a compiler happens to visit has no priority. For source files, `filename` is the logical path from the root of the defining package, with `/` separators, no leading `./` or redundant components, and the full filename including `.cod`. Keep directory names. For example, `sales/Row.cod` and `stock/Row.cod` are distinct. A namespace entry and a direct selection of its `__modu__.cod` use the same filename. Exclude checkout paths, dependency aliases and selection spellings. For a catalog resource use its canonical catalog name.
@@ -180,6 +181,10 @@ Use the file containing the original defining declaration. The first file a comp
 Keep the [exact scalar sequence](Source.md#unicode-names-and-operator-characters) of each original name. Use the identifier without the symbol marker or the operator token without grouping parentheses. The call operator uses `()`. The three [indexing operations](libraries/Collections.md#bounds-and-indexed-destinations) use `[]`, `[]<-` and `[]=`.
 
 Resolve the declaring scope before deriving a member ID. A fresh operation of a knowhow belongs to the head. A direct cap member belongs to the cap. A type-owned method family belongs to its declaring type. An explicit reference, inclusion, inherited path, extension or implementation of an existing family retains its UUID. An application retains the defining family and its actual arguments under the existing member equality rules.
+
+**Symbol-named family.** For a [procedure symbol](Calls.md#declaring-a-symbol-by-kind-or-by-type), derive S first, including the declaring cap when applicable. Its one named lexical family has the special key `D(S, "family")` even while empty. This rule takes precedence over the ordinary named family rules. The only field after S is the text `family`. Both declaration forms give the same S and F. An inherited symbol keeps the original S. A method contributed in another file uses F and the contributing file in its own [definition key](#method-definition-keys). [Worked example](../design/ModuleWorlds.md#selecting-a-symbolic-procedure-family)
+
+The key identifies no anonymous family introduced by a body-bearing installation. A function-valued variable symbol or a synchronous `here` symbol introduces no lexical procedure family by this rule. Knowing S or computing F grants no access to the family. Selecting only the symbol with `symbol from` gives the typed identity. Apply the [selector](#public-selectors) and extension rules independently.
 
 **Continuity.** A change of defining package, original package-relative filename, enclosing declaration, kind or original name changes the corresponding key. Relocating a checkout, editing a body, reordering declarations or changing a selection spelling preserves the key. Removing a declaration and later recreating its key reuses the UUID. A name retained only as a re-export cannot preserve the former identity of a moved definition. Reuse requires [separate compatibility checks](#compatibility-checksums).
 
@@ -195,6 +200,10 @@ Use the original family UUID even for a method contributed under an alias. The f
 For a nominal type without type arguments, encode a bits value parameter as `K("val", typeUUID)` and a required readonly reference with a bound owner as `K("const-ref", typeUUID, ownerNumber)`. An empty parameter list uses `K()`, the empty byte sequence. For more complex patterns the producing and consuming tools must agree on a canonical encoding of the resolved distinctions, including the arguments of applied types, component order and binding scopes. A tool without such an agreement must diagnose unsupported interchange. Never fall back to source text, a declaration offset or a local table index.
 
 Do not key on parameter variable names, choice of binder spelling, the set of other overloads, a caller’s actuals or a method body. Adding another overload preserves existing IDs. These keys cannot make a duplicate legal, rank candidates or confer implementation permission. Verify any additional contract facts needed by a consumer separately.
+
+### Compatibility of symbolic procedure keys
+
+When reading an earlier interface, check the named family key and every dependent method key. Rebuild incompatible interfaces and results that relied on them. This rule preserves the symbol UUID, package UUID and ordinary named family keys. Agreement on S alone cannot establish agreement on F or on the handler contract.
 
 ### Compatibility with v0.8.2
 
@@ -245,6 +254,8 @@ For a [hash collection](libraries/Collections.md#selecting-key-operations), `usi
 ### Brand visibility
 
 For a [nominal brand](Storage.md#nominal-and-opaque-brands) `type B =: T`, derive from the behavior available on T in the selected interpretation. A visible `T <: A` gives `B <: A` with the same abstract parent identity and applied arguments. Preserve the backing view's parent order when combining contributions to B. T itself does not enter B's parent list. Use the ordinary rules for aliases, re-exports, extension authority and competing contributions. Repeated paths to the same derivation coalesce.
+
+For a [bits product backing](Storage.md#nominal-brands-of-bits-products), the public view of B carries T's public fields, constructors and product patterns. Keep private members private. Extending B confers no right to extend T.
 
 Publishing B carries its derived public conformances and members. A consumer can select that view of B without separately naming T. Additional behavior on T must be visible for the corresponding use in the receiving world. A standard constraint that carries a builtin implementation can supply its derived implementation for B at that demand. For example, selecting `str` suffices for rendering a nominal String brand. Selecting a constrained hash helper alone supplies no direct `.hash()` member for either type. An unselected adapter contributes nothing.
 
