@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.8.9
+
+**Initialize a bits symbol in place.** Use [`effect init @s { ... }` or `effect init @s(args)`](Calls.md#initializing-a-bits-symbol) for a free symbol or a visible `val` cap member. The declaration supplies the type. The block initializes the fields directly. Parentheses call a constructor. During preparation, reads of the symbol still see the preceding binding. Publish the new payload only after initialization and required cleanup succeed. [Decision #194](https://github.com/e-wrks/cod-lang/issues/194) · [PR #195](https://github.com/e-wrks/cod-lang/pull/195)
+
+**Update a writable field.** In the [module reader](../design/SymbolicDynamicScope.md#keeping-diagnostic-progress-across-parser-calls), a helper sets `Grammar::@diag_progress_state.dependency_failed <- true`. The [field update](Calls.md#writing-a-field-of-an-installed-bits-value) survives the helper's return. A nested installation restores the edited outer payload on every exit, including unwinding.
+
+**Compatibility.** Keep `effect @s <- value` for bits transfer and `effect @s = target` for reference binding. Bare replacement of a binding remains invalid. The [contextual spelling](Source.md#direct-initialization-of-a-bits-symbol) preserves a cap named `init`. Both new forms follow the existing restrictions on installations in [ordinary loops](Iteration.md#loop-body-scope) and [single-brace callbacks](Calls.md#effect-installations-in-here-callbacks).
+
 ## Changes in v0.8.8
 
 **Byte positions and lengths.** The [`bytes` namespace](libraries/Bytes.md) defines the numeric brands `ByteOffset` and `ByteLength`. [`pcl`](libraries/Parser.md#byte-positions-in-a-revision) republishes the same declarations. The file reader and parser share one named array. Use `source.size` as the exclusive end, `source.byte_length` for the number of bytes and `span.byte_length` for the length of a spelling. [Decision #190](https://github.com/e-wrks/cod-lang/issues/190) · [PR #191](https://github.com/e-wrks/cod-lang/pull/191)
