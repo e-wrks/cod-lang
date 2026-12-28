@@ -111,6 +111,8 @@ The [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861d
 for `cfe` are experimental availability in the first release and formal
 support in 2.0.
 
+**Semantic graph.** Plan one [CoD IR](CoDIR.md) for both commands. Carry resolved operations, identities, interpretations and source locations from module formation to [execution preparation](AheadOfTimeExecutionPreparation.md#selected-worlds-and-required-dynamic-context). Check the [symbol and family](ModuleWorlds.md#selecting-a-symbolic-procedure-family) through actual selection, a contribution and a call. Preserve source scopes and locations through LLVM lowering for [DWARF and LLDB](../README.md#toolchain-distribution-and-editor-integrations).
+
 **Initial backend.** Emit verified LLVM bitcode (`.bc`) and use the matching Clang at `-O1` for both commands. This gives the first host clients one code generation path to exercise. The [charter](Manifesto.md#核心原则) sets different priorities. Measure time from an edit to entering the program for `cod`. For `cfe`, weigh build time against executable size and repeated execution time. The settings can diverge when production workloads justify it.
 
 The [bootstrap measurements](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)
@@ -132,7 +134,7 @@ Suppose the toolchain manages the billing dependency above. Run the caller with 
 * **Reuse only compatible facts.** Check the dependencies and [module interpretation](#one-type-two-module-worlds) required by the result, the compiler and grammar versions, and any relevant options, target and ABI. Recompute when those facts are unavailable or disagree. A package file can hold results from several modules. It confers no visibility and imposes no LLVM module boundary.
 * **Keep publication immutable.** Validate the [image and required layouts](../spec/Regions.md#layout-checksums) before typed access. Treat an absent, incomplete or incompatible cache as a miss. Build privately, [publish under a fresh name](../spec/Regions.md#publishing-a-private-graph), then switch the package’s current selection. Readers already using the previous image can finish. A failed refresh leaves the previous file intact and cannot make it valid for the new inputs.
 
-Start with whole-package regeneration. Leave the exact [intermediate contents](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#candidate-artifact-boundaries), file naming and eviction policy to implementation. Live LLVM handles and process addresses stay local. Measure the cost of a package edit before adding finer invalidation.
+Plan [persistent reuse after self-hosting](https://github.com/e-wrks/cod/blob/main/design/Packages.md#decide-whether-a-result-still-applies). Start with whole-package regeneration and [completed CoD IR](CoDIR.md#what-can-survive-a-compilation) as the candidate semantic content. Keep the image layout, auxiliary indexes, file naming and eviction policy in the compiler project. Live LLVM handles and process addresses stay local. Measure the cost of a package edit before adding finer invalidation.
 
 ### Bootstrap output and production parallelism
 

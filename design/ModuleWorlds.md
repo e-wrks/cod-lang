@@ -1,6 +1,8 @@
 # Module worlds and flat TLS bindings
 
-Design revision: 123 · Recorded: 2026-12-12 · Status: module-world contract; implementation evidence refers to the preserved source-compiler baseline.
+[Language contract](../spec/Modules.md) · [CoD IR plan](CoDIR.md) · [Production engineering](https://github.com/e-wrks/cod/blob/main/design/ModuleWorlds.md)
+
+Earlier implementation evidence concerns the preserved source compiler.
 
 
 ## The two sets of entities
@@ -19,7 +21,8 @@ These worlds do not model the same set of entities. The relevant connection is *
 | Function/procedure | A callable identity’s declarations, methods and selected interpretation. | A family, one method, a materialized dispatcher value and an invocation. |
 | Overloaded method | Signature, body, origin and membership in the callable's available method set. | A world-local method set versus a process-global shared mutable method table. |
 | Explicit type relation | Selected abstract inheritance and data-interface declarations. | Declared conformance versus inference from similar fields or a value's storage address. |
-| Symbol object | Identity, declared TLS value contract and module-world semantics, including callable methods where applicable; aliases name this object. | Bare symbol lookup supplies the nominal identity at runtime. For a variable symbol, `@` reads its active TLS value. |
+| Symbol | One defining identity and the declared contract with its type, mode and owner relationships. Aliases name the same symbol. | The symbol, its active binding and any family named by the symbol have different roles. |
+| Lexical procedure family named by a symbol | Its [own family identity](#selecting-a-symbolic-procedure-family), the naming symbol and the methods in this interpretation. | An empty family, a selection of the symbol alone and an installed anonymous handler have different call permissions. |
 | UoM/conversion | Unit identities and the selected pure conversion definitions. | A unit type versus a particular measured amount/index value. |
 | Module globals and initialization | Permitted global declarations/values and the initialization semantics that establish module resources. | Module state versus an automatic thread-local copy of every global; exact sharing/copying details cannot be inferred from a host compiler container. |
 | Names, selection permissions and exports | Source-local access to the world's definitions, extension permission and explicit publication. | Aliases versus identity; local availability versus onward export. |
@@ -57,7 +60,7 @@ behave @print(Parcel::minimum());  # 100
 
 The client gets the adapter’s quote without acquiring its private conformance. If the adapter also exports its enriched `Parcel`, a client can select that view explicitly.
 
-**Implementation option.** A compiler can share immutable definitions and use copy-on-write for the receiving world’s type information. On a local change, keep the original declaration and storage layout, and give the receiving world its own changed conformance or method records. All local aliases resolve through the same entry. Publish a stable view for downstream selection. Reuse a computed parent order or a selected body only when its relevant interpretation still agrees. This choice needs no copy of a runtime parcel and no change to regional references.
+The [CoD IR plan](CoDIR.md#when-a-definition-changes) uses conservative copy-on-write. A changed interpretation has a complete definition in the receiving world. Both aliases see the result. The declaration UUID and storage layout still agree. This requires no copy of a runtime parcel.
 
 ### Global registration anti-pattern
 
@@ -740,10 +743,19 @@ import "./vocabulary.cod" proc @p
 proc @p() -> Int64 { return 7 }
 ```
 
-The declaration creates the empty family and publishes it under the symbol’s identity. An author listing typed contracts can write `export symbol @p:proc() -> Int64` for the same interface. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
+The declaration publishes the symbol and the empty family it names. With [the store package P](#rebuilding-the-parcel-module), the [defining keys](../spec/Modules.md#stable-uuid-derivation) give three different answers.
 
-These excerpts belong to three separate modules. The tariff package publishes its methods under
-the billing vocabulary's `@quote` identity.
+| Object | Key | UUID |
+| --- | --- | --- |
+| Symbol S | `D(P, "symbol", "vocabulary.cod", "p")` | `30912190-5a9d-84d3-9882-7ba05b912375` |
+| Family F | `D(S, "family")` | `55e6e898-6c04-8248-8ee9-52a7dccd2997` |
+| Provider's method | `D(P, "method", "provider.cod", F, K("free"), K())` | `8d56f4ea-122f-8065-bf8e-05288b8f7f03` |
+
+Move only the method into a different contributing file and only the last key changes. Rename a selection or replace the declaration with the equivalent typed head and all three stay the same. Recreate the defining keys after deletion and obtain the same UUIDs. Moving the symbol declaration changes S and both dependent keys. An ordinary free procedure `p` in place of the symbolic declaration would use `D(P, "family", "vocabulary.cod", "p")`.
+
+An author listing typed contracts can write `export symbol @p:proc() -> Int64` for the same interface. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
+
+These excerpts belong to three separate modules. The tariff package publishes methods in the family named by the billing vocabulary's `@quote` symbol.
 
 ```cod
 # Billing engine calls the active tariff through behave @quote(shipment).
@@ -889,24 +901,24 @@ Retain each selected source world's established relation meaning while preparing
 
 ### Shared disjoint information per module world
 
-H-533 proposes one shared disjoint-information pool for each module world. Defined/imported type information refers to the receiving world's pool; using retains its selected source-world pool. This is a plausible sharing candidate, not yet a selected physical representation or an amendment of the existing identity-centered alias/interpretation rules. It can avoid per-type copies of the records while reusing the frozen type graph for H-534's endpoint ancestry.
+H-533 proposes one shared disjoint-information pool per module world. Evaluate that option under the [same definition choices](CoDIR.md#when-a-definition-changes) as other type information. A source-preserving selection can retain the meaning of the published records by a checked path. No stored edge into another module's region is available.
 
 | Type information selection | Candidate pool association |
 | --- | --- |
 | A locally defined type | The defining/receiving module world's shared pool. |
 | An explicitly imported type | The receiving world's shared pool, retaining applicable upstream public records and their originating meaning. |
-| A type selected through using | The selected source-world pool, without modifying or copying that source world. |
+| A type selected through `using` | Retain the applicable source records verbatim while the effective information agrees. Elaborate the complete combined information on change. |
 
 Keep the association on world-local type information or the selected interpretation, not a mutable process-global nominal type object. The same nominal identity can have information in different module worlds; changing its receiver association must not retarget source users or mint another nominal type merely to choose a pool. Existing same-world identity/alias merging and selected using/import interpretations constrain the implementation. A pointer spelling is not semantic type equality or authoring authority.
 
 Four obligations remain even with one pool:
 
-1. **Retain upstream facts.** Import into a receiver pool must not discard public disjoint records obtained from the source. Shared immutable references or an indexed union can serve this purpose; deep copying every record is not implied. A new receiver relationship cannot serve as its own proof that the source previously admitted it.
-2. **Combine applicable checking contexts.** A local constraint can mention a using-selected A when another endpoint supplies H-532's authority. A still points to its source pool, yet the receiver's new constraint must govern its applicable local conformance checks. Looking only at A's pool would miss that rule. Reconcile relevant local and source records statically; this does not require a second runtime lookup.
+1. **Retain upstream facts.** Preserve the applicable public disjoint records and the ancestry established before the receiving change. A new receiver relationship cannot serve as its own proof that the source previously admitted it.
+2. **Combine applicable checking contexts.** A local constraint can mention a type A selected through `using` when another endpoint supplies H-532's authority. Include that rule in the receiving checks even when the original selection predates it. Preserve the source ancestry that justified any exemption.
 3. **Filter publication.** Selecting one type carries its complete public n-ary records, not every unrelated private constraint stored in the same source pool. Retain record grouping/identity and publication/applicability information. Referenced semantic identities do not automatically become receiver aliases or expose private layouts/method bodies.
 4. **Freeze and retain backing.** Build and validate pools with the static type graph, then share immutable information in the fused world. Retain valid world/record dependencies while they are used. H-534's existing endpoint ancestry comes from that graph; no separate exemption-path copy is required. Physical indexes/handles, cache layout and persistence protocol remain engineering scope subject to the ordinary world/region contracts.
 
-For example, a receiver may use A, define local C, and declare type disjoint A, C. Keeping A's source association is compatible with that rule only if the receiver's checking environment also sees the local record. An imported alias and a source-preserved alias of one nominal identity cannot be used to evade an applicable local constraint. This preserves source independence without confusing a pool reference with the complete validation context.
+For example, a receiver may use A, define local C, and declare type disjoint A, C. A's combined information now includes the new constraint through every alias. The original world remains unchanged. Neither alias can evade the constraint or gain extension permission from it.
 
 **Acceptance:** many local/imported types sharing a pool; using without source mutation; imports retaining upstream public records; local constraints mentioning source-preserved types; aliases preserving identity and applicable rules; n-ary publication without unrelated private leakage; reuse of endpoint ancestry without path snapshots; stable frozen dependencies and ordinary lifetime/relocation constraints. No per-runtime-value pool pointer, new public ABI, arbitrary cross-world editor or runtime mutation is selected. The full representation/value path and finite generic/cyclic proof procedures remain pending; compiler support is absent.
 
@@ -961,7 +973,7 @@ This is explanatory notation, not a public struct, boxed-value ABI or requiremen
 | Current typed binding | Contains bits directly, or a permitted reference. Reference rebinding selects another target/actual owner when its declared selector or owner-parameter contract, type and lifetime checks hold. |
 | Dynamic scope behavior | Effects shadow the current association and restore the preceding association on scope exit, following the binding/capture contracts. The flattened active collection does not require a dictionary or a separate TLS namespace per module. |
 
-The [symbolic contract](SymbolicDynamicScope.md#symbolic-storage-and-regional-provenance) distinguishes inline bits, regional object references, whole-region resources and procedure bindings. Independent bits bindings require `effect @x <- rhs`; regional reference bindings, including explicit scalar ref/ptr symbols under H-482/H-561, use `effect @x = rhs`. These storage categories do not put type definitions, method sets or region contents into TLS. No raw symbolic assignment is permitted.
+The [symbolic contract](SymbolicDynamicScope.md#symbolic-storage-and-regional-provenance) distinguishes inline bits, regional object references, whole-region resources and procedure bindings. An independent bits payload comes from `effect @x <- rhs` or [direct initialization](../spec/Calls.md#initializing-a-bits-symbol). Reference binding uses `effect @x = rhs`. These storage categories do not put type definitions, method sets or region contents into TLS. No raw symbolic assignment is permitted.
 
 H-563 confines complete callable-view/environment storage to lexical scopes. Definition-installed handlers retain their family, interpretation and replay behavior; a binding record is not permission to put a callable view in a region or keep its borrowed owner alive.
 
@@ -1237,7 +1249,7 @@ postpon { effect @x <- 2u64; }
 
 Repeated writes are not automatically competing providers: in this example their order and the read's binding version are established by the one module's chain. A compiler must not connect every writer to every reader or postpone the middle read until after the final write. Cross-module cases still require the intended target/binding context and predecessor state to be proved.
 
-The registration pass records declarations and fragment bodies without executing them. Build readiness dependencies for the fragments in the admitted module-incorporation closure. H-140's once-only incorporation and scan-versus-execution distinction continue: scanning an otherwise unincorporated module does not create a new execution root. Encounter order identifies incorporation/provenance; it cannot override the required static initialization order. Repeated aliases and diamonds reuse the same module context and nodes. Distinct resolved module/package identities remain distinct.
+The registration pass records declarations and fragment bodies without executing them. Build readiness dependencies for the fragments in the admitted module-incorporation closure. H-140's once-only incorporation and scan-versus-execution distinction continue: scanning an otherwise unincorporated module does not create a new execution root. Encounter order identifies incorporation/provenance; it cannot override the required static initialization order. Repeated aliases and diamonds reuse the same module context and nodes. Resolve the source in its selected package, including the stable branch. Repeated incorporation requires no module identity.
 
 ### Recovering a module initializer
 

@@ -106,6 +106,7 @@ Use the full 32 octets of SHA-256 over `K("data-layout", profile, fields…)` wi
 * Include the concrete representation, size, alignment, byte order, relevant pointer widths and variant discriminants.
 * Preserve the mapping of declared fields to offsets, sizes, types and storage modes. Include ordered variants, array strides, presence and edge representations. Distinguish swapped meanings even for fields with identical byte widths.
 * Identify referenced nominal types by their defining identities and actual arguments. Check every required dependent layout. A descriptor can refer to another entry by identity. Check each reachable entry once, including across cycles, without recursively expanding an edge back to the same layout.
+* For a [nominal brand of a bits product](Storage.md#nominal-brands-of-bits-products), retain the brand's own identity and account for its exact backing type, arguments and product layout. A change to the backing's field meanings can invalidate a stored brand even when its declaration, size and alignment stay the same.
 
 Before granting typed access, verify the recorded layout against the expected one. A missing required descriptor or checksum, unsupported profile, mismatch or conflicting description fails the check. A matching digest cannot override a known disagreement. A layout change can invalidate a representation while the declaration UUID stays the same. A different UUID with an identical layout still denotes a different declaration. [Swapped parcel fields](../design/ModuleWorlds.md#checking-a-reused-parcel-layout)
 

@@ -430,6 +430,7 @@ Evaluate the subject once. In `case subject of { (pattern) | guard -> { body } }
 | `null`, `true`, `false` | Absence for a nullable subject, or the corresponding Boolean value. Recognize these literals before ordinary name lookup. |
 | `0`, `1:UInt8`, `-1` | An existing fixed-width integer literal pattern. Use the subject's context or the written numeric type and the usual range and type checks. Sign adjacency follows the [numeric literal grammar](#numeric-inference-and-text-literals). |
 | `Vacant`, `OldRejected`, `Accepted { val n <- id }` | A visible sum constructor or a member of the subject enum, with the same identity and field reception as the full head. A constructor may ignore its fields. Enum aliases use the subject's member table. A bare name introduces no local. |
+| `TypeId { val hi <- high, val lo <- low }` | A [nominal brand of a bits product](Storage.md#nominal-brands-of-bits-products) with its public field pattern. Resolve the brand name, check the subject's nominal type and receive the named fields under the ordinary access rules. No conversion or constructor call takes place. |
 | `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
 | `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
 

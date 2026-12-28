@@ -98,6 +98,24 @@ type RawRow = UInt64
 
 The same distinction applies to immutable text. In `type AsciiBinCode =: String` the programmer can keep display and traversal while supplying case-insensitive equality and a matching hash. In `data SecretText =: String` even display needs an explicit choice. Conversion to either brand preserves the immutable text loan. [Two key types for a scanner](CollectionsAndBuiltinContainers.md#one-spelling-two-key-types)
 
+**A compiler needs several kinds of UUID.** A [method diagnostic](ModuleWorlds.md#identifying-a-method-in-an-error) can identify a family or one contributing method. Each UUID occupies two UInt64 words. Using a synonym for each lets a caller swap the two by mistake. Wrapping each key in its own product adds a field selection and requires separate rendering and equality implementations. The compiler can use [nominal brands of the UUID product](../spec/Storage.md#nominal-brands-of-bits-products).
+
+```cod
+using "uuid"
+type FamilyId =: UUID
+type MethodId =: UUID
+
+func same_family(left:FamilyId, right:FamilyId) -> bool {
+    return left == right
+}
+```
+
+The [uuid selection](../spec/libraries/UUID.md#public-module) supplies the enriched Eq head and its equality operation. Derive `Eq[FamilyId]` with both operands branded. A MethodId cannot fill either position. The derived hash still returns UInt64. A visible explicit equality for the brand takes precedence and must agree with the selected hash. The original `parse_uuid` still returns UUID. A conversion can change its domain after the caller has established what the text denotes.
+
+The public constructor in `make FamilyId(7 -> low, 3 -> high)` preserves both labels and initializes the branded destination directly. Its public fields read back as 3 and 7. Save an independent UUID using `id:UUID`, then edit the writable scratch value's high word. The saved UUID must still have high word 3. A [published identity](CoDIR.md#one-identity-one-effective-definition) needs readonly access even when its backing allows edits.
+
+**Why stop at products?** With two brands of a sum, `make Found { ... }` would have to identify which sum the author is constructing. A destination cannot choose the constructor. Leave sum branding out until a caller motivates a naming rule that works for both construction and matching. A field whose declared type is already a bits sum needs no such choice. A [planned fraction](FixedWidthFractions.md) keeps its own intrinsic numeric contract. A pair of integer fields alone confers no literal, promotion, indexing or arithmetic rules.
+
 **Where the signature comes from.** For `type Row =: UInt64`, subtraction of two rows returns Row while `row.hash()` returns UInt64. Replacing every occurrence of UInt64 would break the Hashable requirement. Rechecking a renderer after replacing every use of its receiver would also require new overloads of private helpers. The [derived method](../spec/Calls.md#methods-of-a-nominal-brand) keeps the declared contract and the body's original bindings. For instance, a String renderer can keep calling a private `write_display(String)` while an unrelated `open(path:String)` still requires an explicit conversion.
 
 A [knowhow implementation](../spec/Calls.md#deriving-knowhow-for-a-nominal-brand) has explicit type positions for the same purpose. Consider a library's own `SameLength[String,String]` that compares byte lengths. Both positions change together. Deriving the mixed pairs as well would make a domain comparable with arbitrary raw text without an author choosing that relation. The [text comparison adapter](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types) deliberately gives its second operand a separate type parameter, so a derived comparison still admits a Rune array.

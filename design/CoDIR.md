@@ -1,0 +1,256 @@
+# What the CoD IR must preserve
+
+[v0.10.0 design plan](https://github.com/e-wrks/cod-lang/issues/201) · [Production roadmap](ProductionCompilerRoadmap.md#first-production-milestone) · [Compiler engineering](https://github.com/e-wrks/cod/blob/main/design/README.md)
+
+The [billing engine](ModuleWorlds.md#selecting-a-symbolic-procedure-family)
+calls `behave @quote(shipment)`. The tariff author contributes a method.
+A command selects a family for possible installation at startup.
+The compiler must check all three operations and explain a failure at
+the right declaration, even after a package has been reopened.
+
+Organize the **CoD intermediate representation (CoD IR)** around the
+semantic graph of a CoD program. Keep it thin. If a fact already belongs
+to a resolved type, contract or operation, refer to that fact. The plan
+needs no second instruction language or optimizer. The examples describe
+what must survive. The [production compiler](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md)
+owns the concrete representation, algorithms and implementation evidence.
+
+## From a spelling to a checked operation
+
+Located syntax records what the author wrote. While reading a damaged
+declaration, the parser may still lack a target. A `ptr` can represent
+an optional link. Preserve the finding and continue where the grammar
+allows. Never publish an erroneous tree as a completed definition.
+
+In a completed [module world](ModuleWorlds.md#module-world-inventory),
+resolve required relationships to required local `ref` edges. The target
+can itself be a sum. For example, a type occurrence can reach a concrete
+declaration, an applied family with its ordered arguments, or a bound
+type parameter. A generic comparison can identify the exact required
+operation and its binder before any concrete implementation is chosen.
+The later substitution has a defined job. It cannot look up the spelling
+again in the caller.
+
+Carry the checked parameter modes, owners, access, evaluation order,
+result destinations, effects and cleanup obligations with the operations
+that use them. Preserve source revisions, byte spans, bindings and lexical
+scopes through lowering. A failure in a renamed call needs both spellings
+and the canonical origin. Stepping through a deferred call also needs its
+registration site and execution scope. [Diagnostics](../spec/Modules.md#method-identities-in-error-reports)
+and [debugger support](../README.md#toolchain-distribution-and-editor-integrations)
+need this evidence even when execution uses a direct call.
+For a forwarded `here` callback preserve the defining activation. Two
+recursive calls can have the same span and different live variables.
+After backing growth, locate a captured place against its owner's
+current base.
+
+## One identity, one effective definition
+
+The compiler can express its own distinctions with ordinary
+[nominal brands of bits products](../spec/Storage.md#nominal-brands-of-bits-products).
+
+```cod
+using "uuid"
+type PackageId =: UUID
+type TypeId =: UUID
+type SymbolId =: UUID
+type FamilyId =: UUID
+type MethodId =: UUID
+```
+
+A diagnostic routine taking a FamilyId must reject a SymbolId even
+though both use two words. An author can edit the fields of a writable
+TypeId. Keep the defining ID fixed once established and give readers
+readonly access. A brand alone proves neither immutability nor authenticity.
+
+Each receiving module has its [own region](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md#one-region-per-module-world).
+Two aliases of one nominal type lead to one local identity with one
+TypeId. Its required definition has **one** of two forms. For an applied
+type retain its family and ordered canonical arguments, including modes.
+
+| Form | Meaning |
+| --- | --- |
+| `ElaboratedType` | The complete definition under this interpretation, connected within this region. |
+| `VerbatimType` | The exact definition used unchanged, located by a checked package reference and module path. The enclosing identity already supplies the TypeId. |
+
+Both choices are resolved. A verbatim definition can be reached without
+a stored edge between regions. A reader can follow a validated path
+under the target region's own borrow. Neither access to that region nor
+the choice of storage can influence overload resolution. Use the same
+distinction for a family where its available methods can change.
+An `ElaboratedFamily` carries the complete effective family. A
+`VerbatimFamily` locates the unchanged one. A helper can still call a
+predecessor through [`default`](ModuleWorlds.md#imported-method-overrides).
+Keep that selected predecessor distinct from the latest interpretation
+of the same FamilyId.
+
+For a [symbolic procedure](ModuleWorlds.md#selecting-a-symbolic-procedure-family)
+keep three type-level objects distinct.
+
+| Object | What the caller needs |
+| --- | --- |
+| Symbol S | SymbolId and the declared contract, including type references, modes and shared owner constraints. No elaborated/verbatim split. |
+| Named lexical family F | FamilyId derived from S, a reference to the naming symbol and the family definition for this interpretation. |
+| Contributed method | MethodId, membership in F, signature and body with its established interpretation and provenance. |
+
+The vocabulary declares S and an empty F. A provider imports F and adds
+its first method. The engine selecting only S can invoke an active
+handler without acquiring that method. Walking from S to a global table
+of methods would silently give the engine the provider's lexical family.
+
+## Two paths to keep
+
+Let A define a type, B extend and publish it, C re-export B's public
+selection, and D use C unchanged. D's local identity keeps the type
+UUID established in A. Preserve both facts below.
+
+* The **access path** through C proves what D may use. Keep each relevant
+  selection, alias, permission and dependency, including B's authority to
+  extend A. [Publication alone](ModuleWorlds.md#publication-only-re-export)
+  gives C no local grant. If C withdraws its export, D loses the route
+  even if the same bytes are still reachable in B.
+* The **direct path** for D's verbatim definition ends at B. Stopping
+  at A would lose the extension. Following C at every use would repeat
+  work and could loop on forwarding paths. Require one established
+  meaning at the target. If a path and identity cannot distinguish the
+  required interpretation, elaborate it. A forwarding cycle alone
+  supplies no definition.
+
+These declarations illustrate the distinction for a nominal type.
+`ModulePath` stands for a resolved package-relative path and
+`TypeContents` for the complete type information.
+
+```cod
+data PackageRef = SamePackage {} | NamedPackage { id:PackageId }
+data TypeIdentity { const id:const TypeId, const ref definition:const TypeDefinition }
+data TypeDefinition
+  = ElaboratedType { ref contents:const TypeContents }
+  | VerbatimType { package:PackageRef, modu_path:ModulePath }
+```
+
+Write `SamePackage` whenever the target belongs to the package containing
+**this reference**. Use `NamedPackage` only for another package. A scan
+can then recognize every same-package reference without comparing UUIDs.
+The enclosing package supplies the real ID for comparison and validation.
+No UUID value is reserved.
+Use the actual package UUID in any defining key. A module path locates
+content within the selected package. A module has [no identity](../spec/Modules.md#declaration-identities).
+
+Suppose B and C belong to package P and D belongs to Q. C records
+`SamePackage` for B. D must name P for that same destination. Copying
+the tag verbatim could pick Q's unrelated file with the same path.
+When copying a record into another package, resolve each relative
+reference in its original context before expressing it in the new one.
+A target in Q can then become `SamePackage`. Merely reading C from D
+leaves C in P. Keep the original access evidence in either case.
+Two stable branches at one commit are still [different packages](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies).
+
+Reverse the situation. D in Q selects through C in P, which re-exports
+B in Q. The direct path uses `SamePackage` while the access path still
+depends on P. Scanning only verbatim destinations would miss that
+dependency. The marker says where a target lives, never what a client
+may skip checking.
+
+## When a definition changes
+
+Start with conservative **copy-on-write**. Permit verbatim reuse only
+when the entire required meaning agrees. Once any contribution changes
+it, elaborate the complete receiving definition. Never consult a base
+definition and a list of local patches at the call. The supplying
+definition remains unchanged. Connect the new definition to the
+receiving world's identity records. A dependency with unchanged
+meaning can itself have a verbatim definition.
+
+1. Select both [parcel adapters](ModuleWorlds.md#combining-the-same-type-through-two-selections)
+   with `using`. Their parent lists differ. Combine them in the receiving
+   world under one Parcel identity. Handling first gives 130 through
+   both aliases. Peak first gives 200 through both. Preserve the
+   original ancestry needed to check [disjoint constraints](ModuleWorlds.md#shared-disjoint-information-per-module-world).
+2. Propagate the need to elaborate upwards through each definition whose
+   meaning depends on a changed fact. Reconsider inherited choices,
+   derived brand behavior, affected helper calls and transitive family
+   requirements. A new overload can change a caller's required bindings
+   even when that caller still chooses the same method. If independence
+   is uncertain, elaborate again under the required interpretation.
+3. Stop at an unchanged identity-only dependency or a use whose
+   interpretation is fixed independently. The [private policy](ModuleWorlds.md#global-registration-anti-pattern)
+   still quotes 130 while the client's own Parcel quotes 100. Copying
+   the policy into a new region cannot rebind its private call. A
+   different alias or access grant alone need not change a definition.
+4. For mutually dependent definitions, account for the affected group
+   together. Establish identities and independently available signatures
+   first. A change in a recursive helper must reach every dependent
+   caller, including one already visited. Finish the required local
+   connections and recheck obligations before publication. Circular
+   evidence cannot establish its own missing premise.
+
+## From module worlds to execution
+
+The **fused world** retains the interpretations needed by one selected
+program. CoD prepares the methods, startup order, feasible dispatches
+and remaining runtime checks. The **TLS world** supplies the typed
+bindings active at a particular execution point. Neither the act of
+fusion nor reopening a package installs a handler.
+
+* **Startup.** [Mutually recursive declarations](ModuleWorlds.md#declaration-only-cycles)
+  can succeed with no executable startup dependency. For executable
+  code, establish the [entry defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults)
+  against fresh TLS before initialization. Adding a method that needs
+  an unavailable binding can prevent activation. Supplying it later
+  does not retry that step.
+* **Readiness.** Include each dependency prefix once and preserve each
+  module's ordered [`postpon` blocks](ModuleWorlds.md#ordered-top-level-postpon-suffixes),
+  including the entry's. If A1 supplies B1 and B1 supplies A2, the
+  order A1, B1, A2 can work. Combining A1 and A2 into one indivisible
+  block makes that dependency impossible. Check the actual binding
+  reaching each read, including every continuing [catch path](ModuleWorlds.md#recovering-a-module-initializer).
+  Run the entry body last. Drain module defers in reverse registration order.
+* **Calls.** With a selected lexical family, `@quote(x)` calls that
+  family. `effect proc @quote` captures its [outstanding requirements](SymbolicDynamicScope.md#family-wide-effect-requirements-before-20).
+  Subtract definite installations at each use before taking the union
+  over methods and paths, including transitive calls and cleanup.
+  If it captures a bits rate of 10 and the current rate is 20,
+  `perform @quote(x)` replays 10 and `behave @quote(x)` uses 20.
+  Capturing a reference preserves its actual target and access. Restore
+  hidden bindings on all exits. A local body installation uses a fresh
+  anonymous family. The lexical family stays intact. A [worker launched
+  by `go`](../spec/Concurrency.md#launch-and-completion) starts with
+  fresh TLS. The symbol keeps its identity.
+* **Local choices.** Within one selected method, two polymorphic fields
+  may each need a different [micro-dispatch](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
+  for access. Prepare each choice with its own evidence and let it rejoin
+  the common body. A conversion depending on both fields needs joint
+  evidence. Independent choices need no product of whole-method versions.
+
+CoD settles the program's meaning through the fused world. Lower the
+prepared operations to [LLVM](ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone)
+and leave physical linking to the native toolchain. Preserve distinct
+interpretations even when two bodies have the same declaration UUID.
+Neither the fused world nor a native linkage requires an ordinary DCG
+edge between module regions.
+
+## What can survive a compilation
+
+Treat completed CoD IR as the candidate reusable semantic content of a
+[managed package](ProductionCompilerRoadmap.md#package-cache) after
+self-hosting. A [nested image](NestedRegions.md) can hold an immutable
+module region. Retain the evidence for its inputs, publications, paths,
+compatibility and source locations. Keep syntax that is itself a semantic
+input, such as a quoted [`CodeBlock`](../spec/Modules.md#compile-time-selection-of-ordinary-statements).
+An ordinary syntax tree can outlive parsing while a consumer needs it.
+The proposal requires no second complete cached tree for every module.
+
+Preserve a reader's source revisions through its last use. Keep live TLS,
+parse scratch, LLVM handles and session diagnostics outside the image.
+Changing the selection through C invalidates D's dependent result.
+Reporting the error in D must leave B's shared image untouched. Rebuild
+active and manually selected packages from source. Keep whole-package
+regeneration initially. Measure the cost of a change through a large
+recursive group before considering narrower reuse.
+
+For [CoD² proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research),
+consider two ways to reuse the tariff. Following only the direct path
+can accept a withdrawn export. Caching only the previously chosen
+method can admit an installation missing a newly required binding.
+Both mistakes can leave today's price unchanged. The claim to check
+is that reuse preserves the permission and all incoming obligations.
