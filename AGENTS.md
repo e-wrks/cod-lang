@@ -85,7 +85,9 @@ plans distinct from delivered behavior.
   alias can hide the mistake even when the checker sees no import path.
 - When a real caller needs a settled CoD feature, [commit to implementing
   it immediately](design/ProductionCompilerRoadmap.md#building-from-lean-4),
-  including the necessary Lean seed and pcl support. Choose the implementation
+  including the necessary Lean seed and pcl support. [Estimate remaining seed
+  work and report acceptance](design/ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance)
+  against the idiomatic compiler and its dependencies. Choose the implementation
   for authoring ergonomics. Cost, current coverage and workarounds cannot
   postpone that decision. Only complex diagnostic analysis may be deferred
   temporarily. Bring alternatives to implementing the feature to the human
