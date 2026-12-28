@@ -1,12 +1,12 @@
 # Product and graph transfer
 
-The expression `dst <- src` can publish the offsets of a parsed node or fill a destination graph from a source graph. The selected operation determines which storage it can change. [Source forms](Source.md#transfer-declarations) · [Worked cases](../design/GraphTransfer.md) · [Decision #105](https://github.com/e-wrks/cod-lang/issues/105)
+The expression `dst <- src` can publish the offsets of a parsed node, fill a destination graph or [build a compact child region](#transfer-into-a-borrowed-region). The selected operation determines which storage it can change. [Source forms](Source.md#transfer-declarations) · [Worked cases](../design/GraphTransfer.md) · [Decision #105](https://github.com/e-wrks/cod-lang/issues/105)
 
 ## Selecting the operation
 
 Evaluate the destination once, then the source once. Retain the selected places and their actual owners across later effects and [backing movement](Regions.md#graph-edges-and-backing-movement). Check initialization, access, lifetimes and any required allocation authority. Ordinary operator lookup applies to `(<-)`, including an explicit call or renamed selection. A selected author implementation determines its own policy. Ambiguity or a failed check on a selected method cannot trigger derivation.
 
-In the absence of an applicable author method, use these rules for the same concrete type after substitution. Ordinary scalar conversions keep their own applicability checks. A materialized destination must be writable. A new destination must also admit the promised initialization.
+For whole-region operands distinguish the [destination modes](#transfer-into-a-borrowed-region). For other operands in the absence of an applicable author method, use these rules for the same concrete type after substitution. Ordinary scalar conversions keep their own applicability checks. A materialized destination must be writable. A new destination must also admit the promised initialization.
 
 | Operands | Operation |
 | --- | --- |
@@ -19,9 +19,49 @@ Derivation supplies a fallback for the existing operator. It adds no overload pr
 
 Check the complete operation before use, including private fields, inherited storage, parameter modes, actual owners, member identities, checked departures and incoming symbols. Bind field names and component operations in the defining module's interpretation. Publish that evidence with the type, including the derived requirements. Clients need no access to private fields or method bodies. Preserve ordinary visibility and overload rules for an explicit method at the call site. Diagnose an invalid derivation even if the failing field happens to be null in one run.
 
+## Transfer into a borrowed region
+
+```cod
+region Module { number:UInt64 }
+region Package { ptr first:Entry }
+data Entry { region tree:const Module, ptr next:Entry }
+transfer Entry { tree, next }
+
+proc add_module(region pkg:Package, region source:const Module) -> void {
+    region child:const Module = pkg <- source
+    pkg.first = make Entry in pkg { tree = child, next = pkg.first }
+}
+```
+
+For the intrinsic `(<-)` on regions, select by the declared mode of the evaluated left operand. Neither root-schema equality nor a requested result selects a mode. Keep the same distinction in explicit and renamed calls. The source and container of an embedding may have different schemas.
+
+| Left operand | Meaning |
+| --- | --- |
+| Writable `own region` holder | [Ownership assignment](../design/RegionalOwnership.md#replacing-an-occupied-region-owner). An eligible source supplies its release responsibility. Direct live self-assignment preserves the holder. |
+| Borrowed region with allocation authority | Construct a fresh immutable [nested region](Regions.md#nested-regions) in this destination. Borrow the source for reading. |
+| Readonly region or a borrow lacking allocation authority | Embedding is unavailable. |
+
+To embed in a region held by `own region storage`, bind `region pkg = storage` or supply it to a borrowed parameter as above. An invalid owning assignment cannot fall back to embedding. A fixed binding can still grant allocation access to its writable region.
+
+Account for the operation's [transfer session](#transfer-session) and all checked departures and incoming requirements of its component operations. A transfer requiring a procedural step requires a procedure context. The result is a readonly borrowed region with the source schema in the immediate destination. It selects the new child, distinct from both operands. This intrinsic result leaves the [result restriction on author methods](../design/RegionalOwnership.md#transfer-results-and-chaining) unchanged. A second independent evaluation creates a distinct child. Binding the result with `=` shares that child. Discarding the result leaves the allocation in place.
+
+Evaluate the destination and source once in that order. Require a live destination and a ready source. Reject statically established self-embedding. If the same actual region is supplied through aliases at run time, raise [`AssertionFailedError`](BuiltinModules.md#standard-exceptions-and-output) before reserving storage. A child and its ancestor are distinct. Copying an existing child into its own writable ancestor is valid. Retain the source selection across reservation and use the current backing if the ancestor moves.
+
+### Root-directed compaction
+
+Start from **all roots of the actual source region** together, including roots hidden by a structural subset. Preserve the concrete schema without widening the caller's view. Use the checked transfer contracts for that representation. Map the region's reference, pointer and embedded-region roots as edges. Transfer direct bits by value. Apply the selected field policies and operations to reachable objects, including the active alternative of a sum. Require sufficient evidence to reconstruct every retained component. Diagnose an unsupported transfer at the first unproved obligation with its field path.
+
+Use one correspondence across all roots. When mapping edges the [transfer session](#transfer-session) has the new child as its destination owner. Preserve sharing and cycles and keep distinct identities distinct under the [mapping rules](#mapping-selected-edges). Reserve and register identities before following back edges. Construction authority inside the child ends before delivery. No writable loan into the child may escape.
+
+* Retain only the resulting rooted graph and the storage required to represent it. Omit disconnected objects and cycles, unreachable children, abandoned reservations, unused capacity and obsolete gaps. Lexical loans into the source add no roots. Reproduce required alignment, layout and metadata. Offsets in a rebuilt graph can change.
+* Treat an already compact immutable child as one extent, whether reached through a field or supplied directly as the source. Preserve its internal offsets and sharing, including across deeper levels. Each distinct reachable child gets one corresponding child in its new immediate parent. No transfer method inside that sealed extent runs again.
+* Compute [required alignment](Regions.md#required-base-alignment) from the retained representation. Finish initialization and required cleanup before delivering the frozen image. Compaction leaves the source live and unchanged. It neither reclaims storage in the source nor compacts other allocations in the destination.
+
+Use the actual destination's allocation policy for the child extent. Preserve allocator pairing and never transplant a source manager's authority over storage. Check the entire aligned placement against the parent's limits. Apply the [ordinary capacity and allocation errors](BuiltinModules.md#standard-exceptions-and-output). On failure preserve prior live selections, deliver no child and discard incomplete correspondences before a retry. Earlier operand effects and permitted reservation effects can remain. There is no ownership consumption by embedding on either path. [Failure and allocation](#joint-initialization-and-failure) · [Worked example and counterexamples](../design/NestedRegions.md)
+
 ## Intrinsic transfer
 
-Intrinsic transfer copies the initialized bits payload and adapts `ref` and `ptr` fields according to the selected policy. It never selects or invokes a constructor, including a zero-argument ctor, an embedded parent's ctor or a ctor for a newly reserved child. It does not evaluate field initializers. A ctor's parameters, incoming symbols and departures add no requirements to transfer.
+Intrinsic product transfer copies the initialized bits payload and adapts `ref`, `ptr` and borrowed region fields according to the selected policy. It never selects or invokes a constructor, including a zero-argument ctor, an embedded parent's ctor or a ctor for a newly reserved child. It does not evaluate field initializers. A ctor's parameters, incoming symbols and departures add no requirements to transfer.
 
 Copy the source's typed payload, including the active alternative and its payload for a bits sum. Preserve brands and units. Padding, inactive storage and owner-relative reference encodings are outside that payload. For each reference or pointer, [write through the existing binding](#ordinary-fields) or [map the edge](#mapping-selected-edges) as declared. Use the destination owner's layout. A complete intrinsic transfer into reserved storage itself establishes initialization, subject to [joint readiness](#joint-initialization-and-failure).
 
@@ -33,6 +73,7 @@ Visit product storage in declaration order, inherited storage first. At an unlis
 
 * A direct bits field receives bits. Its existing location remains the destination.
 * For a `ref` or `ptr`, read and write through the selected targets. Preserve the bindings. A fixed binding to a writable target permits this write. A readonly target forbids it. A dereference requires presence evidence or the ordinary checked [NullPointerException](BuiltinModules.md#standard-exceptions-and-output) path, including when both pointers are null. A target write cannot fill a missing binding.
+* A [borrowed region field](Storage.md#borrowed-region-fields) cannot receive a write through its immutable child. Require an explicit mapping edge or an applicable implementation to establish the destination binding.
 * An embedded product can itself use a declared policy or a checked component operation. If derivation would recurse indefinitely through ordinary fields, require an explicit mapping edge or implementation. A recursive policy is checked once per demanded contract.
 
 An ordinary derived operation retains function eligibility only if every step permits it. A procedural step requires a procedure context. Preserve every component's allocation, [incoming and checked requirements](Calls.md#incoming-bindings-and-checked-departures). A missing or ambiguous component operation rejects the enclosing use. Do not skip a field, copy a stored reference as bits or infer a policy for a resource, callable environment, variable-size container or change of active non-bits alternative. [Ownership transfer and reference rebinding](Storage.md#payload-transfer-and-place-selection) remain separate operations.
@@ -52,6 +93,8 @@ transfer Pair { left, right }
 The list authorizes the derived procedure to establish the destination bindings of those fields. Process fields in product declaration order. List order only selects fields. For a listed `ptr`, map absence to absence without a lookup. A present source requires a present destination on success, including when the old destination pointer was null. A required `ref` must be bound on completion. Every mapped edge stays inside the actual destination owner. No source reference is installed across owners.
 
 The mapped part consists of the root and the targets reached along selected edges, including the policies of their contained products. Apply the following rule to **all paths in that part**, including paths of different lengths, back edges and the empty path to the root. For any two paths ending in present targets, the destination targets compare equal under `is` **if and only if** their source targets compare equal under `is`. Each source target gets one corresponding destination and distinct source targets get distinct destinations. Preserve types, field values under their selected operations and the required edges. Equal contents alone confer no sharing.
+
+For a listed region field, the identity is the selected child in its actual container. Require a region destination with allocation access. On first encounter establish the corresponding frozen extent in that destination. Bind repeated selections to the same child, even through different fields or roots. This correspondence is internal to the mapping. The [reference lookup interface](#transfer-session) grants no whole-region handle.
 
 The evaluated destination fixes the root. For a newly encountered source target, establish one suitable destination identity, register the pair before traversing its children and complete that target once. On a repeated edge, use the recorded target, including a target still being initialized. Never unfold a back edge recursively. The destination's previous sharing or lack of sharing cannot weaken this rule. An old target may be used only if it satisfies every obligation, including its other live loans. Otherwise obtain suitable storage in the destination owner. Code cannot assume which old children are retained, which are replaced or how many reservations occur.
 

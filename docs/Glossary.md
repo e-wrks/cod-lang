@@ -242,7 +242,9 @@ The **bottom type** (`⊥`) has no values. An invocation returning `⊥` has no 
 
 #### Region and root
 
-A **region** owns storage for a graph of objects with a common lifetime. A **root** is a named field providing entry to a structural region’s graph. Direct stored edges stay within one backing.
+A **region** provides storage for a graph of objects with a common lifetime. A **root** is a named field providing entry to a structural region’s graph. An ordinary stored reference stays within its actual region.
+
+An **embedded region** occupies an aligned, immutable extent in its immediate parent. It has its own roots, pointer width and offset origin. A **borrowed region field** selects such a child without carrying ownership. All levels of [nested regions](../spec/Regions.md#nested-regions) share the outermost region's lifetime and single release obligation.
 
 [Graph edges](../spec/Regions.md#graph-edges-and-backing-movement) · [Root access](../spec/Regions.md#root-access-and-owner-roles)
 
@@ -415,6 +417,7 @@ An [owner test](../spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) suc
 | **Reference binding or rebinding** | `p = target` selects a target for a slot under the required owner and access contract. |
 | **Target write** | `p <- value` writes through a writable reference. Other loans of the target can observe the change. |
 | **Ownership transfer** | Transfers responsibility for a resource and its eventual release. |
+| **Transfer into a borrowed region** | Constructs an immutable child from the source roots and returns a borrow. [Root-directed compaction](../spec/Transfer.md#root-directed-compaction) excludes unreachable storage from the new image. The source retains its ownership. |
 | **Callable construction and capture** | Establishes the selected code, receiver and permitted dependencies under the [callable contract](#callables-and-effects). |
 | **Graph transfer** | Maps objects into a destination graph under a field policy or an explicit implementation. The default mapping preserves sharing and cycles. [Intrinsic transfer](../spec/Transfer.md#intrinsic-transfer) copies the bits payload and adapts references and pointers without calling a ctor. |
 | **Transfer session** | A scoped correspondence between selected source and destination identities during graph transfer. A registered identity can precede a readable payload. |

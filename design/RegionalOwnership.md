@@ -441,7 +441,9 @@ symbol @step:u64;
 
 Grouping shares only the declaration kind. It does not require the symbols to bind the same region, allocate a region or install a dynamic value. Their values still come from effect bindings with the established capture, shadow and restoration semantics. A line break is formatting; the declaration ends at its terminator.
 
-For explicit parameters, `region` identifies a whole-region reference rather than a root-object parameter. `function edit(region r:Pool, node:Node in r)` requires both arguments to denote the same actual region; it also makes r available for root-policy operations. `region r:const Pool` restricts writes through that borrowed parameter; leading `const region r:Pool` restricts its binding and preserves independently writable target access. Bodyless signatures, callable selections and generic root aliases preserve this distinction. A plain generic value parameter cannot hide a whole-region argument. No user-data field can store a whole-region handle.
+For explicit parameters, `region` identifies a whole-region reference rather than a root-object parameter. `function edit(region r:Pool, node:Node in r)` requires both arguments to denote the same actual region; it also makes r available for root-policy operations. `region r:const Pool` restricts writes through that borrowed parameter; leading `const region r:Pool` restricts its binding and preserves independently writable target access. Bodyless signatures, callable selections and generic root aliases preserve this distinction. A plain generic value parameter cannot hide a whole-region argument.
+
+A user-data field can select an [embedded region](../spec/Storage.md#borrowed-region-fields) by borrow. The immediate container holds the extent and the outermost region supplies the lifetime. An independently owned resource cannot supply that field. [Owner-bearing types remain intrinsic](#owner-bearing-types-are-intrinsic).
 
 A borrowed result uses `-> region :Pool in r`; an owning result uses `-> own region :Pool`. A symbolic procedure signature uses forms such as `proc(own region :Pool) -> own region :Pool`. Locals use `region view = existing` or `own region value <- fresh`; omitting the root annotation infers it without omitting the declaration keyword. Region declarations yield void. Whole-region values cannot be held by ordinary ref/ptr/val declarations or expressed by the former angle-bracket type constructor. There is no compatibility parser path. Resource installation, captured shadows, no-extraction, single cleanup responsibility and zero-cost relocation retain their established contracts. General owner-bearing optional/results remain separate design work.
 
@@ -1369,6 +1371,7 @@ H-204/H-205 names `<-` the ownership/bits transfer operator. H-270 confirms that
 | Store a reference in an object with = | Change the stored edge. | Containing object and target must have the same owner; the edge slot must be writable and have a reference representation. |
 | Copy bits with <- | Evaluate typed source bits and write them into existing destination storage. | Destination must be writable. Cross-owner copies are allowed; source remains usable and later source writes do not alter the copied bits. |
 | Transfer owned region with <- | Pass the region's single cleanup responsibility to an admitted owning destination. | Source loses ownership availability; no graph copy, duplicated owner or extraction from a borrowed/dynamic resource. |
+| [Transfer into a borrowed region](../spec/Transfer.md#transfer-into-a-borrowed-region) | Construct a compact embedded region and return a readonly borrow of it. | The source stays live. The destination needs allocation authority. |
 | Apply `<-` to a product containing references | Derive ordinary field operations, use a [declared mapping](../spec/Transfer.md#mapping-selected-edges) or select an explicit implementation. | Preserve owner and access constraints. Only a mapping policy or a selected method that permits it can change graph topology. |
 
 Existing-destination source forms (stored reference-field rebinding remains outside the bounded ptr implementation):
@@ -1481,6 +1484,8 @@ Lean acceptance distinguishes writable chaining, readonly transfer results, exac
 H-293 forbids a newly established alias from regaining write permission through a read-only source. In a chain, the inner assignment's read-only destination result remains read-only when borrowed by the outer assignment. Independently held writable aliases can still modify the target; the RHS is never required to be writable merely to read it. The existing ([]=) hook and scalar-by-value prototype do not prove the proposed general reference-assignment, qualifier or storage-result contract.
 
 ### Transfer results and chaining
+
+The [intrinsic operation on a borrowed region destination](NestedRegions.md#why-the-left-operand-matters) returns the embedded child it constructed. The ordinary method restriction below remains in force for author implementations.
 
 Builtin bits transfer returns a const reference to the destination value. A user `(<-)` overload declares either void or a const destination view (H-307). The view form follows H-206/H-270: It observes the destination's type and stored result, including any selected conversion, and remains dependent on that destination's lifetime. The operation does not return the original source, a new region owner or a frozen snapshot. A later permitted write through another alias may change what a retained result view observes.
 

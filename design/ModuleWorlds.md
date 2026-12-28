@@ -630,6 +630,8 @@ Reserve `cod/lang` definitions and re-exports for declarations closely tied to C
 
 The [`@transfer` symbol](../spec/BuiltinModules.md#transfer-session-access) belongs here because the compiler supplies its dynamic extent and enforces the distinction between a registered identity and a readable target. A module alias preserves that intrinsic identity.
 
+The [`alignment(r)` query](../spec/BuiltinModules.md#region-alignment) reads an intrinsic region's base alignment requirement, including requirements of embedded children. A library reading visible roots cannot derive that fact. Selecting the function from `cod/lang` keeps a root called `alignment` available under its own name.
+
 The monad library defines and exports the composition families, including `(·)`, `(<$>)` and `(>>=)`. Clients select them from that library. This applies to both overloads of `(·)`, including the one composing two receiver-bound functions. Recognizing a symbolic token or generating efficient code for a selected method gives it no intrinsic dependency. [Function composition](SymbolicDynamicScope.md#function-composition)
 
 ### Source locations in helpers

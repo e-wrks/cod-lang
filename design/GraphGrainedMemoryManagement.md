@@ -5,9 +5,11 @@ Design revision 44 · 2026-12-03
 
 ## One region per pointer graph
 
-**Graph-Grained Memory Management** is CoD’s vision for managing memory at the granularity of a graph of objects connected by direct pointers. Each such graph occupies one region. Programs allocate and update individual objects inside it. The region is the intrinsic unit of reclamation, whole-image relocation and ownership transfer. User programs may recycle typed slots and manage free lists or pools inside a live region; returning a slot does not return regional storage to the system. [Ownership boundary and validation](RegionalOwnership.md#intrinsic-region-ownership-versus-intra-region-library-policy)
+**Graph-Grained Memory Management** is CoD’s vision for managing memory at the granularity of a graph of objects connected by direct pointers. Each such graph occupies one region. Programs allocate and update individual objects in writable regions. The outermost region is the intrinsic unit of reclamation, whole-image relocation and ownership transfer. User programs may recycle typed slots and manage free lists or pools inside a writable region. Returning a slot does not return regional storage to the system. [Ownership boundary and validation](RegionalOwnership.md#intrinsic-region-ownership-versus-intra-region-library-policy)
 
 A direct pointer is a traversable edge between objects in the same region. The regional representation can encode it as a relative offset, so moving the whole image preserves those edges without per-edge pointer repair. Remapping and transporting the bytes have their own costs. [Regional pointer representation](RegionalAndLexicalStorageRefactor.md)
+
+[Nested images](NestedRegions.md) have separate offset origins and one outermost lifetime. A borrowed region field selects a child extent in its immediate parent. Only the outermost owner carries release responsibility. [Transfer into a borrowed region](../spec/Transfer.md#root-directed-compaction) rebuilds from the source roots and can drop entire unreachable children.
 
 ## DBMR as a storage technique
 

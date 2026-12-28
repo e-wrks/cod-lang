@@ -142,6 +142,19 @@ A bare bracket group never declares parameters in a generic clause position. Con
 
 Reject `where` introducing a declaration and `forall` or `∀` introducing call arguments. Point to the misplaced introducer and suggest the correct form. Reject a missing introducer even where the brackets cannot extend a type. Retain later independent diagnostics. An empty, unbracketed or braced list is invalid. Braces around the body and default expressions retain their roles.
 
+## Borrowed nested regions
+
+```cod
+region child:const Module = pkg <- source
+region alias = child
+data Entry { region tree:const Module, ptr next:Entry }
+transfer Entry { tree, next }
+```
+
+In a borrowed region declaration, `=` introduces the selected region. Infer the schema and access when omitted. An optional `in owner` after the schema can check the immediate container of an embedded region. A [stored child](Storage.md#borrowed-region-fields) uses `[const] region name:const Schema [in owner]`. Keep `region` contextual. A field named `region` followed by `:` still has its ordinary field reading.
+
+The [region transfer](Transfer.md#transfer-into-a-borrowed-region) uses the existing `<-` token and [right grouping](#standard-operator-vocabulary). For a borrowed destination, `entry.tree = pkg <- source` binds the child returned by `pkg <- source`. The binding contributes no additional copy. Retain the source sites of the region declaration, target access, container if written, binding and transfer separately.
+
 ## Transfer declarations
 
 ```cod
@@ -151,7 +164,7 @@ transfer Tree { left, right }
 
 At module level, `transfer` followed by a local product name and a braced list of one or more field names declares a [graph transfer policy](Transfer.md#mapping-selected-edges). Read `transfer` contextually. A call `transfer(tree)` and an ordinary name such as `val transfer <- 1` keep their usual meanings. Line breaks do not distinguish the forms.
 
-The defining module may supply one list for the product. Name the declaration directly, including for a type family. Apply the list after substitution to each demanded member. Each entry must uniquely identify a distinct stored `ref` or `ptr` field of that product. Reject an unknown, repeated, inaccessible, ambiguous or ineligible field at its written name. An empty list, a qualified path, a second declaration and a declaration for an imported type are invalid. A field list and a handwritten implementation of the same policy are alternatives.
+The defining module may supply one list for the product. Name the declaration directly, including for a type family. Apply the list after substitution to each demanded member. Each entry must uniquely identify a distinct stored `ref`, `ptr` or borrowed `region` field of that product. Reject an unknown, repeated, inaccessible, ambiguous or ineligible field at its written name. An empty list, a qualified path, a second declaration and a declaration for an imported type are invalid. A field list and a handwritten implementation of the same policy are alternatives.
 
 The list travels with the type, including through a renamed import or re-export. It has no separate export or selection name. Explicit implementations use ordinary `(<-)` declarations and visibility. A [reuse declaration](BuiltinModules.md#manager-selection-and-field-policy) independently selects children for retirement.
 
