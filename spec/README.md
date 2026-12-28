@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.9.0
+
+**Nested regions.** With a writable borrowed region `pkg`, [`region child:const Module = pkg <- source`](Transfer.md#transfer-into-a-borrowed-region) builds a compact, immutable child in the package. The source keeps its owner and remains usable. An `own region` destination keeps its ownership assignment rules. [Decision #198](https://github.com/e-wrks/cod-lang/issues/198) · [PR #199](https://github.com/e-wrks/cod-lang/pull/199)
+
+**Borrowed region fields.** A root, product or sum alternative can [select an immediate child](Storage.md#borrowed-region-fields). Several paths can select the same child. [Compaction](Transfer.md#root-directed-compaction) starts from all actual roots together, preserves reachable sharing and cycles, and omits disconnected storage. Each child keeps its own graph width and offset origin. Its capacity is fixed at the compacted extent. All descendants [live with the outermost region](Regions.md#nested-regions).
+
+**Compatibility.** [`alignment(r)`](BuiltinModules.md#region-alignment) reports the required base alignment in bytes, including the requirements of embedded children. [Opening a DBMR](Regions.md#opening-an-image-with-nested-regions) checks the recorded alignment and validates the nested images. Regenerate incompatible images. Ordinary references stay within their actual owner. Direct [publication](Regions.md#publishing-a-private-graph) still trims only the unused tail.
+
 ## Changes in v0.8.9
 
 **Initialize a bits symbol in place.** Use [`effect init @s { ... }` or `effect init @s(args)`](Calls.md#initializing-a-bits-symbol) for a free symbol or a visible `val` cap member. The declaration supplies the type. The block initializes the fields directly. Parentheses call a constructor. During preparation, reads of the symbol still see the preceding binding. Publish the new payload only after initialization and required cleanup succeed. [Decision #194](https://github.com/e-wrks/cod-lang/issues/194) · [PR #195](https://github.com/e-wrks/cod-lang/pull/195)
