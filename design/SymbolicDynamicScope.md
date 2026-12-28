@@ -2279,7 +2279,7 @@ Write `n <- -1` to store negative one, `! !flag` or `not not flag` to negate twi
 
 ### Function composition
 
-The archive uses `g · f` to apply a filing policy and then a shelf policy. The monad library defines and exports `(·)` alongside `(<$>)` and `(>>=)`. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes. [Bundled module scope](ModuleWorlds.md#scope-of-the-bundled-codlang-module)
+The archive uses `g · f` to apply a filing policy and then a shelf policy. The monad library defines and exports `(·)` alongside `(<$>)` and `(>>=)`. Its overloaded factories construct members of the library's `data (·)` family. Both operands must select initialized receivers in the same actual owner O. The factory returns the new receiver in O and requires allocation authority there. O can be lexical or regional. Both `g·f` and `g · f` name the same operator. The middle dot occupies one operator position and two UTF-8 bytes. [Builtin module scope](ModuleWorlds.md#scope-of-the-builtin-codlang-module)
 
 Two bound shelf policies can compose into a callable accepted by a function caller. Following a procedural report with the same shelf policy gives a procedural workflow that retains the report’s incoming requirements. [Function and procedure layouts of composition](../spec/libraries/Monad.md#function-and-procedure-layouts-of-composition)
 

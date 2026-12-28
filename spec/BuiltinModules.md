@@ -1,6 +1,16 @@
 # Builtin modules and intrinsic identities
 
-A program selects a host facility or intrinsic by its published identity. An import alias retains that identity. Declaring an ordinary module or method with a familiar name grants only the permissions of its own declaration. The bundled `cod/lang` namespace is reserved for declarations closely tied to a language intrinsic. The [module selection rules](Modules.md) also govern ordinary bundled source such as `string`, `monad` and `os/path`.
+A program selects a host facility or intrinsic by its published identity. An alias or re-export retains that identity. An ordinary declaration with the same spelling has only its own permissions.
+
+## Intrinsic dependencies
+
+**Builtin** and **bundled** are mutually exclusive. A facility required by an intrinsic mechanism, or one that requires privileged integration with it, is builtin and irreplaceable. This includes the identities and contracts required indirectly. A language rule, runtime operation or builtin definition must never require the presence, representation or identity of a replaceable package. An intrinsic can invoke an implementation chosen by the program under a builtin contract, as in [storage reuse](#intrinsic-storage-reuse).
+
+A [bundled package](Modules.md#bundled-package-identities) is an ordinary, replaceable default distributed with the toolchain. It can use public builtin operations under the same rules as community packages. It cannot conflict with intrinsic semantics. A package name, installation path, native implementation, optimization or [replacement declaration](Modules.md#package-replacement) confers no intrinsic authority. An implementation in CoD can itself be builtin.
+
+Reserve `cod/lang` for declarations closely tied to language intrinsics. For example, array iteration and `source_location()` must work independently of the choices of collection and UUID libraries. The builtin catalog supplies the canonical `Iterable[T]` interface and `UUID` product through `cod/lang`. The ordinary library entries re-export them. Use [builtin identity](Modules.md#stable-uuid-derivation) for these declarations with defining filename `cod/lang/__modu__.cod`. An independently declared lookalike cannot discharge the intrinsic contract.
+
+## Builtin facilities
 
 | Public module or resource | Specified surface |
 | --- | --- |
@@ -8,9 +18,9 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `std:io` | The output procedure symbol `@print`, selected with `symbol from "std:io" @print`. |
 | `os` | [Launch values and host operations](#host-modules). |
 | `runtime` | `actor_done() -> ⊥` completes the current Actor. |
-| `uuid` | The bundled [UUID module](libraries/UUID.md) uses ordinary bits values and host randomness for `uuid4()`. |
+| `ordering/Scalar.cod` | [Ordering, Comparable and cmp](libraries/Ordering.md#public-module) used by the standard equality fallback. |
 | `cod/operators` | Builtin operator definitions, the [Eq constraint on equality](libraries/Ordering.md#same-type-equality) and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
-| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), [`alignment(r)`](#region-alignment), the [`@transfer` session](#transfer-session-access) and [`SourceLocation` and `source_location()`](#source-locations). |
+| `cod/lang` | [UUID and its constructor](libraries/UUID.md#public-module), [Iterable and its required member](libraries/Collections.md#iterables-and-zipped-traversal), the canonical `Reuse` and `@reuse` for [storage reuse](#intrinsic-storage-reuse), [`alignment(r)`](#region-alignment), the [`@transfer` session](#transfer-session-access) and [`SourceLocation` and `source_location()`](#source-locations). |
 
 ## Choosing standard receiver members
 
@@ -26,7 +36,7 @@ A standard interface for independently authored implementations declares a [nomi
 | Exceptions, output and operators | `std:exceptions` publishes type identities, and `std:io` publishes the dynamically installed `@print`. Catch, throw and cleanup retain their control rules. The exception batch’s observation and removal operations are receiver members. Infix and indexed forms retain their defining families and evaluation order. [Exception batch](libraries/Collections.md#observation-and-removal) · [Defining operators](Source.md#standard-operator-vocabulary) |
 | Native and concurrent operations | C-linked entries, native handle acquisition and release, and manual placement retain the boundary and owning operations declared for them. Actor completion is a runtime service. A launch selects an actual swarm and a channel handoff transfers a qualified message. The unsettled endpoint and launch spellings stay open. [Handles](NativeInterop.md#native-handles) · [Actors and channels](Concurrency.md) |
 
-The bootstrap catalog also exposes linkage for UTF-8 storage and representation, compiler workspace limits and OS lookup failures. Keep those identities at the implementation boundary. For example, a library may use `std:text-storage.utf8_size` to measure encoded bytes while its public iterator yields runes. Visibility to another bundled source file alone confers no standard collection or text member. [Bootstrap catalog](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/shared/lang_intrinsic_catalog.h)
+The builtin catalog also covers the privileged storage operations exposed through `std:text-storage` and `std:os-storage`. The bootstrap catalog exposes linkage for UTF-8 storage and representation, compiler workspace limits and OS lookup failures. Keep those identities at the implementation boundary. For example, a library may use `std:text-storage.utf8_size` to measure encoded bytes while its public iterator yields runes. Visibility to another bundled source file alone confers no standard collection or text member. [Bootstrap catalog](https://github.com/e-wrks/cod-seed/blob/37994a028fd8b160ecd1f94876e296a98bb81a90/booter/shared/lang_intrinsic_catalog.h)
 
 ## Standard exceptions and output
 
@@ -78,7 +88,7 @@ Select these names with `using "cod/lang" { SourceLocation, source_location }`. 
 
 | Field | Value at the selected source position |
 | --- | --- |
-| `pkg_uuid` | The [UUID](libraries/UUID.md#public-module) of the package containing the selected source, including the applicable catalog identity for bundled sources. For loose sources use the `adhoc` rule below. |
+| `pkg_uuid` | The [UUID](libraries/UUID.md#public-module) of the package containing the selected source, including the [individual package UUID](Modules.md#stable-uuid-derivation) for bundled sources and the builtin catalog UUID for builtin sources. For loose sources use the `adhoc` rule below. |
 | `filename` | The [logical path](Modules.md#stable-uuid-derivation) of the source file relative to its own package root. Use `/` separators and keep the actual filename, including `__main__.cod` or `__modu__.cod`. An import alias, checkout directory or absolute host path contributes no part of this value. |
 | `line` | One-based source line. Count a CRLF pair as one line break. |
 | `byte_column` | One plus the number of UTF-8 bytes from the start of that line to the selected position. A tab counts as one byte. |

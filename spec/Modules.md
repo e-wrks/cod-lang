@@ -8,15 +8,60 @@ A Git package's identity is the pair **(Git repository URL, stable branch)**. Th
 
 Use the [package UUID](#stable-uuid-derivation) for that pair. The resolver supplies the canonical repository URL recorded for the package and the exact stable branch name. A mirror, a fetch URL, a temporary checkout branch or a detached revision cannot replace either input. Two URL spellings agree only if resolution gives the same identity URL. Never infer equivalence from a common checkout, commit or repository contents.
 
-A local project can select a Git worktree as the source of a dependency. A build with that selection reads the package inputs present in the worktree, including local commits and uncommitted changes. The worktree or its commits may exist only locally. Dependency resolution must honor that selection even when a different revision is published or cached. A worktree's location identifies where to read those sources for this build. The dependency retains its Git URL and stable branch for package identity.
+A local project can select a Git worktree as the source of a dependency. For a package retained after [replacement](#package-replacement), a build with that selection reads the package inputs present in the worktree, including local commits and uncommitted changes. The worktree or its commits may exist only locally. Dependency resolution must honor that selection even when a different revision is published or cached. A worktree's location identifies where to read those sources for this build. The dependency retains its Git URL and stable branch for package identity.
 
 ### Dependency aliases for coexisting branches
 
 One entry may select modules from different stable branches of the same Git repository. A **dependency alias** is a local name for one resolved package. A migration project can make its current branch available to ordinary lookup and expose the legacy branch only through an alias such as `legacy`. Here *current* means the branch selected by the project for this build.
 
-Both `using` and `import` can select a module through a dependency alias. Resolve the alias to its package first, then resolve the module path within that package and select its published names under the ordinary rules of the written verb. If the module is absent there, report the miss at that selection. In the entry’s unqualified lookup, only dependencies exposed for ordinary lookup compete. Multiple eligible definitions of the same path remain ambiguous. Resolve imports made by the selected module in its own dependency context, so the entry’s alias cannot redirect the legacy module’s internal dependencies to the current branch.
+Both `using` and `import` can select a module through a dependency alias. Resolve the alias to its package after [replacement](#package-replacement), then resolve the module path within that package and select its published names under the ordinary rules of the written verb. If the module is absent there, report the miss at that selection. In the entry’s unqualified lookup, only dependencies exposed for ordinary lookup compete. Multiple eligible definitions of the same path remain ambiguous. Resolve imports made by the selected module in its own dependency context, so the entry’s alias cannot redirect the legacy module’s internal dependencies to the current branch.
 
-A published name may separately be renamed at the use site. Both alias operations preserve the defining package, nominal type and callable identities, including those used in persisted tags. Each branch retains its own module initialization. Repeated selections of the same resolved module initialize it once. Production worktree bindings and dependency aliases belong to `e-wrks/cod`. The metadata and source spelling for selecting a module through a dependency alias remain open.
+A published name may separately be renamed at the use site. Both alias operations preserve the defining package, nominal type and callable identities, including those used in persisted tags. Each remaining branch retains its own module initialization. Repeated selections of the same resolved module initialize it once. Production worktree bindings and dependency aliases belong to `e-wrks/cod`. The metadata and source spelling for selecting a module through a dependency alias remain open.
+
+## Package replacement
+
+Billing and Reports both use `containers/dict`. To switch both to FastDict, the author of FastDict declares replacement of the bundled dictionary in FastDict’s **project manifest**. The top-level application selects FastDict as a direct dependency. The two libraries can keep their source selections.
+
+### Declaration and activation
+
+An ordinary package can declare replacement of one or more distinct package identities in its own manifest. Identify a bundled target by its [stable package key](#bundled-package-identities) and a community Git target by its canonical repository URL and stable branch. Each declaration identifies the whole target. A namespace, shared module path, dependency alias or local directory name cannot by itself identify a replacement. The manifest encoding belongs to the package tools.
+
+Only a provider selected **directly by the top-level project** activates its declarations for this build. Apply all its declared replacements. Direct selection remains effective if the same provider is also reached transitively. Repeated selections of the same identity count once. A transitive selection alone, a module selection in source, a staged directory, an installed package or a cached image gives no such authority. A library's own direct dependencies are transitive when that library is consumed by another project.
+
+A worktree selection chooses the source of the same identity. It requires no replacement declaration and cannot restore an excluded package. [Builtin facilities](BuiltinModules.md#intrinsic-dependencies) cannot be replaced.
+
+### Resolution and conflicts
+
+1. Establish the direct selections and their active declarations together. Reject a builtin target, self-replacement, a replacement cycle or different active providers for the same target. Reject a chain in which an active provider is itself replaced.
+2. Resolve every dependency on a replaced identity to its provider **before** expanding the target's dependencies. Apply the same decision to direct and transitive requests, requests in other packages, re-exports and dependency aliases. Use the provider's own dependencies. Exclude the displaced package's sources, native contributions, initializers and cached results. Drop dependencies reachable only through it. A dependency of the provider on its target that resolves back to the provider itself is an error.
+3. Preserve each context's ordinary and alias-only exposure. An alias for the target reaches the replacement. Another stable branch remains a distinct package. Reaching the provider by several routes grants no extra visibility, extension permission or intrinsic authority. Check for conflicts in the resulting graph before [module lookup](#selecting-a-module). Reject competing eligible providers of the same logical module, including a project file competing with a bundled file. A package cannot take over a builtin module path. Distinct modules may share a namespace.
+4. Check each use against the selected declarations and their interpretations. A manifest claim supplies no proof of type, API, behavior or layout compatibility. A requested target module missing in the replacement is an error there. Never fill a gap from the displaced package or retry it after a read, checking or linkage failure.
+
+For example, if B replaces A and C replaces B, selecting both providers directly is an error. To replace both, C declares both targets and the project selects C without activating B. If C declares only B, selecting C alone leaves A unaffected.
+
+Successful explicit replacement emits **no shadowing warning**. Implicit package shadowing is an error. Report the conflicting identities and the target or module path, with the routes making the candidates eligible. A transitive-only claim cannot settle a conflict. Identify that cause when it applies. Manifest order, dependency depth, download order, installed copies and cache hits give no priority. [Examples and rationale](../design/CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports)
+
+### Bundled package identities
+
+Each key below names a separate replaceable default. Keys are stable, case-sensitive text. The shared repository or toolchain shipping the defaults supplies no common package identity. The listed paths describe the standard distribution. A directory prefix does not reserve a namespace, and an ordinary source module belongs to just one package. A replacement may supply several packages' public paths under its own identity.
+
+| Package key | Standard contribution |
+| --- | --- |
+| `bytes` | [Bytes, offsets and lengths](libraries/Bytes.md) |
+| `ASCII` | [ASCII names](libraries/String.md#byte-oriented-ascii-names) |
+| `string` | [Builder, output, rendering and collectors](libraries/String.md#building-and-rendering) |
+| `uuid` | [UUID publication, parsing, generation, formatting and ordinary implementations](libraries/UUID.md#public-module) |
+| `ordering` | [Comparison library](libraries/Ordering.md), including publication of the common comparison vocabulary |
+| `monad` | [Operation contracts and ordinary composition](libraries/Monad.md) |
+| `pcl` | [Parser library](libraries/Parser.md) including its entry and constituent modules |
+| `os/path`, `os/file` | [Path operations](libraries/Paths.md) and file I/O respectively, each with its own providers |
+| `containers/interfaces` | [Shared interfaces](libraries/Collections.md#public-modules) and publication of builtin `Iterable` |
+| `containers/vector`, `containers/deque`, `containers/dict`, `containers/hash_set`, `containers/tree_map`, `containers/tree_set` | One package per [collection implementation](libraries/Collections.md#public-modules) |
+| `containers/maybe` | The tagged optional |
+| `containers/storage` | Shared ordinary backing, reuse and index helpers for implementations that select them |
+| `containers` | Aggregate publications and free algorithms, including `fold` and `zip` |
+
+Preserve the [defining identity](#declaration-identities) when publishing a builtin or another package's definition. In particular the aggregate and direct selections of `dict` reach the same selected definition. Use dependency selections across package boundaries. A source-relative path cannot select another package.
 
 ## Selecting a module
 
@@ -24,13 +69,13 @@ A published name may separately be renamed at the use site. Both alias operation
 | --- | --- |
 | `./` followed by a file ending in `.cod` | That file relative to the selecting source. |
 | `./` followed by an extensionless namespace | Its `__modu__.cod` relative to the selecting source. |
-| Logical path ending in `.cod`, including a bare filename | The exact file in the package namespace, with bundled fallback on absence. |
-| Extensionless logical path | The namespace’s `__modu__.cod` under the same search order. |
+| Logical path ending in `.cod`, including a bare filename | The exact file among eligible providers after package replacement. |
+| Extensionless logical path | The namespace’s `__modu__.cod` under the same resolution rules. |
 | Module path qualified by a dependency alias | The specified module within that one resolved package. |
 | Catalog resource such as `std:exceptions` | The published intrinsic declarations. |
 | Leading `../` or an absolute host path | Ineligible as an implicit source-relative or host-file dependency. |
 
-Classify the written path before normalizing it. Only a leading `./` requests lookup relative to the selecting source. A miss there is an error. For unqualified logical source paths, search the roots exposed for ordinary lookup in the selecting context, including the project. Multiple eligible package definitions are ambiguous. A unique package definition shadows a bundled module at the same path and requires a warning identifying both. A read or checking error in the selected definition propagates. Use the toolchain’s bundled fallback only when the package module is absent. Two paths to the same resolved source share its declarations and initialize it once.
+Classify the written path before normalizing it. A leading `./` requests lookup relative to the selecting source within its package. A miss there is an error. For unqualified logical paths consider the roots exposed for ordinary lookup in the selecting context, including the project and eligible bundled packages, after [package replacement](#package-replacement). Require a unique resolved source. Report a missing path or competing definitions. A read or checking error in the chosen source propagates. Two paths to the same resolved source share its declarations and initialize it once.
 
 ### Public selectors
 
@@ -88,7 +133,7 @@ Resolve a `default { ... }` group against the module's complete public table. It
 the definitions or re-exports it names. Use their public spellings. An unknown or private
 entry is an error. A group alone cannot publish a name. Take the union of all groups and
 `default export` marks. For example, the [`ordering` module](libraries/Ordering.md#public-module)
-lists `Ordering {..}` and marks the enum `default export`. A caller receives the type once
+lists `Ordering {..}` using the re-exported enum. A caller receives the type once
 and also receives its three members. An empty `default {}` contributes no entries. If the union
 is empty, callers must write a selector.
 
@@ -126,7 +171,7 @@ On normal shutdown, drain registered module defers in reverse registration order
 
 ## Project roots and entry files
 
-The project directory is the source and namespace root. Stage bootstrap dependencies, including transitives, as immediate directories under `.cod/packages/`. The directory label is outside the dependency's logical name. An empty `.cod/packages/` marks a project with no staged dependencies. Starting at the original entry file, find the nearest enclosing project with this marker. The seed’s explicit `--project DIR` selects that root, using only its own sources if it has no dependency directory. All edges in the invocation use one root set. Outside a marked project a source entry can still use relative imports and the active toolchain library.
+The project directory is the source and namespace root. Stage bootstrap dependencies, including transitives, as immediate directories under `.cod/packages/`. The directory label is outside the dependency's logical name. An empty `.cod/packages/` marks a project with no staged dependencies. Starting at the original entry file, find the nearest enclosing project with this marker. The seed’s explicit `--project DIR` selects that root, using only its own sources if it has no dependency directory. All edges in the invocation use one resolved root set. Staging all transitive dependencies at the same directory depth does not confer direct selection. Outside a marked project a source entry can still use relative imports and the active toolchain library.
 
 | Selected namespace file | Role |
 | --- | --- |
@@ -167,7 +212,8 @@ Use exactly the tags and field order below. P denotes the package UUID, S the UU
 | Entity | Derivation |
 | --- | --- |
 | Git package | `D(CoD, "package", repositoryURL, stableBranch)` |
-| Language builtin or bundled catalog without a Git package | `D(CoD, "catalog", "builtin")` or `D(CoD, "catalog", "bundled")` respectively, in place of P |
+| Builtin catalog | `D(CoD, "catalog", "builtin")` in place of P |
+| Bundled package | `D(CoD, "bundled-package", key)` with the exact [bundled package key](#bundled-package-identities) |
 | Top-level nominal type or type family, including a region type | `D(P, "type", filename, name)` |
 | Top-level knowhow head, cap, symbol or global | `D(P, kind, filename, name)` with `"knowhow"`, `"cap"`, `"symbol"` or `"global"` respectively |
 | Top-level named method family, including an operator | `D(P, "family", filename, name)` |
@@ -175,6 +221,10 @@ Use exactly the tags and field order below. P denotes the package UUID, S the UU
 | Lexical procedure family named by a symbol with UUID S | `D(S, "family")` |
 | Declared constructor family | `D(S, "constructor", name)` under the constructed type, with the type name for its ordinary constructor. A [derived constructor](Calls.md#methods-of-a-nominal-brand) retains the defining family. |
 | Individual method definition | `D(P, "method", filename, F, context, inputs)` using the [contributing definition’s package and file](#method-definition-keys) |
+
+Use the bundled derivation for a distributed default even if the distribution was built from a Git checkout. For a community replacement use the actual provider’s package UUID. A Git provider replacing two packages still has one Git identity. Its own definitions have that origin. Re-exporting an existing declaration retains the original key. Replacing a package changes neither the identity rules for type checking nor the independent [compatibility checks](#compatibility-checksums).
+
+**Migration from v0.10.0.** The [former common bundled catalog](https://github.com/e-wrks/cod-lang/blob/v0.10.0/spec/Modules.md#stable-uuid-derivation) cannot stand in for a bundled package key. Regenerate artifacts that depend on superseded keys, changed routes or displaced inputs, including dependent results whose own source is unchanged. Recheck stored identities and layouts before reuse. An old nominal tag cannot silently acquire the new meaning. The Git and builtin catalog derivations are unchanged.
 
 Use the file containing the original defining declaration. The first file a compiler happens to visit has no priority. For source files, `filename` is the logical path from the root of the defining package, with `/` separators, no leading `./` or redundant components, and the full filename including `.cod`. Keep directory names. For example, `sales/Row.cod` and `stock/Row.cod` are distinct. A namespace entry and a direct selection of its `__modu__.cod` use the same filename. Exclude checkout paths, dependency aliases and selection spellings. For a catalog resource use its canonical catalog name.
 

@@ -121,7 +121,7 @@ independent errors. A failed compilation must preserve prior outputs.
 
 H-209 separates declarations by purpose: `type` declares an abstract type; `data` declares a concrete product/sum representation. H-210 uses `<:` to declare subtype relationships. Both are type definitions with nominal module-defined identities; data is not a value declaration, and an abstract type is not a symbolic dynamic variable.
 
-The bundled module `"cod/lang"` declares the abstract type `Reuse` and the `@reuse` procedure family. Concrete storage managers declare ordinary nominal conformance. In the module defining `Page`, `reuse Page { bytes }` implicitly extends that family. For a per-instance choice the author writes `import "cod/lang" proc @reuse` and defines the method with ordinary CoD control flow. Omitting both forms selects shallow reuse everywhere. [Field policy and example](RegionalOwnership.md#intrinsic-field-selection-for-reuse)
+The builtin module `"cod/lang"` declares the abstract type `Reuse` and the `@reuse` procedure family. Concrete storage managers declare ordinary nominal conformance. In the module defining `Page`, `reuse Page { bytes }` implicitly extends that family. For a per-instance choice the author writes `import "cod/lang" proc @reuse` and defines the method with ordinary CoD control flow. Omitting both forms selects shallow reuse everywhere. [Field policy and example](RegionalOwnership.md#intrinsic-field-selection-for-reuse)
 
 Illustrative product and abstract declaration headers follow. Abstract declarations have no Interface body:
 

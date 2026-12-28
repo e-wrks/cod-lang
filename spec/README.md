@@ -175,17 +175,19 @@ Replace operator spellings containing ASCII dot in declarations, fixities, [sele
 
 ## Builtin modules and bundled libraries
 
+[Package replacement](Modules.md#package-replacement) applies to [individual bundled packages](Modules.md#bundled-package-identities). Only direct project dependencies can activate it. An undeclared collision is an error. [Builtin facilities](BuiltinModules.md#intrinsic-dependencies) remain irreplaceable even when a library re-exports them. See [identity migration](Modules.md#stable-uuid-derivation) for existing builds.
+
 | Module or resource | Public reference |
 | --- | --- |
 | `std:exceptions`, `std:io` | [Standard exception identities, classification and output](BuiltinModules.md#standard-exceptions-and-output) |
 | `os`, `runtime` | [Launch values, host queries and process or Actor termination](BuiltinModules.md#host-modules) |
 | `cod/operators` | [Standard vocabulary, absolute ranks and defining libraries](Source.md#standard-operator-vocabulary) and [same-type equality with Eq](libraries/Ordering.md#same-type-equality) |
-| `cod/lang` | [Source locations](BuiltinModules.md#source-locations), [intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) and [transfer session access](BuiltinModules.md#transfer-session-access) |
+| `cod/lang` | [Builtin UUID and Iterable](BuiltinModules.md#intrinsic-dependencies), [source locations](BuiltinModules.md#source-locations), [intrinsic storage reuse](BuiltinModules.md#intrinsic-storage-reuse) and [transfer session access](BuiltinModules.md#transfer-session-access) |
 | `string` | [Text types](libraries/String.md#immutable-text) and [display, diagnostic rendering, UTF-8 writers and text collection](libraries/String.md#building-and-rendering) |
 | `uuid` | [UUID values, text conversion and random generation](libraries/UUID.md) |
 | `bytes` | [Byte offsets and lengths](libraries/Bytes.md), [array bounds](libraries/Bytes.md#size-and-length) and [distance and movement](libraries/Bytes.md#moving-between-endpoints) |
 | `ASCII` | [Default selection and all 128 member names and codes](libraries/String.md#byte-oriented-ascii-names) |
-| `ordering` | [Ordering codes, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
+| `ordering/Scalar.cod` and `ordering` | [Builtin scalar vocabulary, comparison and cross-type equality](libraries/Ordering.md) and [knowhow implementation selection](Calls.md#knowhow-constraints-and-free-operations) |
 | `monad` | [Operation families](libraries/Monad.md#operation-families), [mapping receiver](libraries/Monad.md#one-mapped-receiver-family) and [composition layouts](libraries/Monad.md#function-and-procedure-layouts-of-composition) |
 | `containers/interfaces` | [Shared container interfaces and operation families](libraries/Collections.md#public-modules), including [Hashable](libraries/Collections.md#hashable-keys) |
 | `containers` and its six collection implementation modules | [Import paths for individual collection implementations](libraries/Collections.md#public-modules), [operation contracts](libraries/Collections.md#collection-operations) and [indexing](libraries/Collections.md#indexed-storage-and-traversal) |

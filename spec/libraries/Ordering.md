@@ -2,18 +2,28 @@
 
 ## Public module
 
-The bundled module `ordering` publishes the following default selection. A client can write `using "ordering"` or select individual entries. Importing `containers` alone does not bring these spellings into lexical scope. The enum and its codes are fixed.
+The bundled module `ordering` publishes the following default selection. A client can write `using "ordering"` or select individual entries. Importing `containers` alone does not bring these spellings into lexical scope. The enum and its codes are fixed. The [builtin](../BuiltinModules.md#builtin-facilities) `ordering/Scalar.cod` defines `Ordering`, `Comparable` and `cmp` because the equality fallback in `cod/operators` uses them. The replaceable library re-exports these same identities and contributes the cross-type heads and ordinary implementations.
 
 ```cod
-"""Compare values of one type or pairs of independently authored types."""
-default { Ordering {..}, Comparable, cmp, CrossComparable, cross_cmp, CrossEq, cross_eq }
-
+# ordering/Scalar.cod
 default export enum Ordering:Int8 { LT = -1, EQ = 0, GT = 1 }
 
 default export knowhow Comparable[T] {
     default export proc cmp(a:const T in L, b:const T in R) -> Ordering
         ∀[const owner L, const owner R]
 }
+```
+
+The library entry publishes the scalar vocabulary under the existing names.
+
+```cod
+"""Compare values of one type or pairs of independently authored types."""
+default { Ordering {..}, Comparable, cmp, CrossComparable, cross_cmp, CrossEq, cross_eq }
+
+using "ordering/Scalar.cod" { Ordering {..}, Comparable, cmp }
+export Ordering
+export Comparable
+export cmp
 
 default export knowhow CrossComparable[A,B] {
     default export proc cross_cmp(a:const A in L, b:const B in R) -> Ordering
@@ -60,7 +70,7 @@ Derived equality has the comparison's actual callable kind, owner requirements a
 
 ## Relations between the four heads
 
-The bundled library declares the following [knowhow relations](../Calls.md#knowhow-relations). Each declaration belongs with its left head. The examples use the original names of the required operations and the `EQ` member of `Ordering`. The two public modules keep the selections listed above.
+The following [knowhow relations](../Calls.md#knowhow-relations) each belong with their left head. The `Eq` default belongs to `cod/operators`. The `CrossComparable` and `CrossEq` relations belong to the replaceable library. The examples use the original names of the required operations and the `EQ` member of `Ordering`. The two public modules keep the selections listed above.
 
 ```cod
 knowhow CrossComparable[T,T] reduces to Comparable[T] ∀[T] {

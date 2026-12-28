@@ -122,7 +122,9 @@ defaults for either command.
 
 ### Package cache
 
-**Select sources before consulting the cache.** Both commands use the [project layout](CodProjectStructureAndPkgMgmt.md#production-dependency-sources) to distinguish the active package, dependencies the developer added manually and dependencies the toolchain manages. Make this decision for each package, including transitive dependencies.
+**Select sources before consulting the cache.** Resolve [whole-package replacements](../spec/Modules.md#package-replacement) first, including through aggregate libraries. Revalidate the consumer even when only the project's direct selections changed. A remaining worktree keeps its manual policy. A displaced package supplies no inputs from its checkout or image.
+
+Both commands use the [project layout](CodProjectStructureAndPkgMgmt.md#production-dependency-sources) to distinguish the active package, dependencies the developer added manually and dependencies the toolchain manages. Make this decision for each package, including transitive dependencies.
 
 **Rebuild the active package and manual dependencies from source.** On every invocation, read their current inputs, parse the modules reached from the entry and check them afresh. Read and write no cache files for these packages, even with clean worktrees and unchanged commits. This applies even if another project previously cached the same package. Within one invocation, share completed work across repeated imports. Discard temporary build files after use. The executable saved by `cfe` is a requested output.
 

@@ -2746,8 +2746,11 @@ For a logical dependency, write the complete path even within one package.
 For example, `"freight/customs/origin"` selects the origin interface under
 the package roots available to the caller. The working directory gives no package
 priority. Multiple eligible package matches are ambiguous.
-One match shadows a bundled module at that path with a warning. Only absence permits
-bundled fallback. A broken selected module reports its own error.
+A project file competing with a bundled module also conflicts. To switch
+dictionaries for every library, choose a package whose manifest declares
+replacement of `containers/dict`. Add it to the project's direct dependencies. This intentional switch
+is silent. A missing or broken module in the replacement reports its own error.
+[One dictionary for Billing and Reports](../design/CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports) ·
 [Module lookup](../spec/Modules.md#selecting-a-module)
 
 ### Keep the command entry separate from its library interface

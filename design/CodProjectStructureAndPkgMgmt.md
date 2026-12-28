@@ -58,6 +58,124 @@ checkout under `~/.cache/cod/` cannot make a module visible or ambiguous.
 The [production cache policy](ProductionCompilerRoadmap.md#package-cache)
 uses the selected commit hash to decide when to regenerate the package image.
 
+## One dictionary for Billing and Reports
+
+Billing creates a `dict` keyed by UUID. Reports reads that dictionary. A shop
+wants to change the implementation once for the whole application. Its two
+libraries already use different public paths.
+
+```cod
+# Billing
+using "containers/dict" dict
+```
+
+```cod
+# Reports
+using "containers" dict
+```
+
+The community package FastDict declares the bundled package key
+`containers/dict` as a replacement target in **its own project manifest**.
+The shop selects FastDict directly. Neither library needs an edit. The
+aggregate must select its dictionary through the resolved dependency.
+Both clients see FastDict's one definition. The same hash and equality
+requirements apply to the actual keys in the constructing world.
+[Decision #206](https://github.com/e-wrks/cod-lang/issues/206) ·
+[Replacement rules](../spec/Modules.md#package-replacement) ·
+[Selecting key operations](../spec/libraries/Collections.md#selecting-key-operations)
+
+| What the project selects | What its author can expect |
+| --- | --- |
+| Billing and Reports, both using the default | One bundled dictionary. |
+| Billing brings in FastDict and Reports uses the default | Billing cannot switch Reports. If both provide the same eligible module, report the conflict. |
+| The same graph plus FastDict directly | One community dictionary. The repeated route through Billing activates nothing extra. No shadowing warning. |
+| FastDict and CompactDict directly, both replacing the dictionary | Identify the two providers and their common target. Reordering the dependencies cannot fix it. |
+| One provider declaring both `containers/dict` and `containers/hash_set` | Both clients of those packages follow the provider. The bundled vector and tree implementations remain available. |
+| A project file named `containers/dict/__modu__.cod` beside the default | Report the collision. A filename cannot express the author's replacement decision. |
+
+A useful diagnostic for the second case gives the author an action they
+can take at the project root.
+
+```text
+Conflicting providers of containers/dict/__modu__.cod
+  Billing -> FastDict
+  Reports -> bundled containers/dict
+FastDict declares replacement of bundled containers/dict.
+Select FastDict directly in the application to use it throughout the build.
+```
+
+If FastDict needs SIMD and the displaced package alone needed OldAllocator,
+the new build reaches SIMD and drops OldAllocator. Adding an independent
+dependency on OldAllocator retains it. Do not expand a displaced subtree
+just to look for conflicts. Conversely, FastDict cannot use an alias for
+the displaced dictionary to implement itself. That dependency would resolve
+back to FastDict.
+
+### What changes when the provider changes
+
+Suppose FastDict defines `dict` at the same relative filename as the
+standard dictionary. Apply the [standard derivation](../spec/Modules.md#stable-uuid-derivation)
+to the package and then to `D(P, "type", "containers/dict/__modu__.cod", "dict")`.
+
+| Source of P | Package UUID | Type family UUID |
+| --- | --- | --- |
+| `D(CoD, "bundled-package", "containers/dict")` | `7a831ec6-d963-8c37-864f-592372f1763f` | `32227575-43f5-8019-8f7c-2fda3ce235ee` |
+| `D(CoD, "package", "https://example.org/fast-dict", "stable")` | `780b0c8c-90d2-85aa-81cc-abd0196f1613` | `6dbfb6ab-c88a-8e4c-ad9a-14d00c4cb470` |
+
+A selection through the aggregate and a rename in Reports both keep the
+selected row's type family UUID. Changing the provider changes that UUID
+even if the declaration text and layout happen to match. Check both
+libraries again. A stored dictionary with the old tag needs its original
+reader or an explicitly supported migration. The builtin `UUID` key type
+itself keeps its identity. [Compatibility](../spec/Modules.md#compatibility-checksums)
+
+### Replacing a community package
+
+Suppose B replaces A and C replaces B. Each letter identifies a Git
+repository URL and stable branch. A project selecting C can still use A.
+Nothing about compatibility with B establishes compatibility with A.
+Activating B and C together would make the decision depend on an already
+displaced provider. Reject that chain. If C supports both contracts, its
+author can declare both targets and the project can select C directly
+without activating B. A different stable branch of A is still a distinct
+dependency. A second local alias of the replaced branch cannot recover
+its old content. [Coexisting branches](../spec/Modules.md#dependency-aliases-for-coexisting-branches)
+
+### Where a package ends
+
+Use the [standard package keys](../spec/Modules.md#bundled-package-identities)
+to choose a unit a library author can replace independently. Distribution
+directories need not change. Keep the complete package-relative filename
+in the defining key.
+
+- **Collections.** The [aggregate](https://github.com/e-wrks/cod/blob/9b0c8bbbf0c46aac96972eb21455c5fb9cb14f62/bundled/containers/__modu__.cod)
+  currently selects `./dict`. After the split use a dependency selection
+  such as `export from "containers/dict" dict`. Do the same for the other
+  independent collections and shared interfaces. The [dictionary](https://github.com/e-wrks/cod/blob/9b0c8bbbf0c46aac96972eb21455c5fb9cb14f62/bundled/containers/dict/__modu__.cod)
+  currently reaches `Store.cod` and `HashIndex.cod` through its parent.
+  Select shared helpers through the storage dependency. A community
+  dictionary can implement the contract without these helpers.
+- **Parser.** Keep the [pcl entry](https://github.com/e-wrks/cod/blob/9b0c8bbbf0c46aac96972eb21455c5fb9cb14f62/bundled/pcl/__modu__.cod#L5),
+  Parsing, session and recovery together. Under [v0.10.0](https://github.com/e-wrks/cod-lang/blob/v0.10.0/spec/Modules.md#selecting-a-module),
+  adding only a project `pcl/Parsing.cod` could give a direct client the
+  project cap and the entry's `./Parsing.cod` the bundled cap. That
+  [lookup](https://github.com/e-wrks/cod/blob/9b0c8bbbf0c46aac96972eb21455c5fb9cb14f62/compiler/Discovery.cod#L257-L274)
+  now illustrates the conflict. With an active replacement of `pcl`,
+  omitting its entry makes `using "pcl" Parsing` fail. Neither the old
+  entry nor its private helper can fill the hole.
+- **Files.** The [compiler's source reader](https://github.com/e-wrks/cod/blob/9b0c8bbbf0c46aac96972eb21455c5fb9cb14f62/compiler/Files.cod)
+  passes `PathBytes` to file input and lends the returned `Bytes` to pcl.
+  A new `os/file` can supply its own native provider and keep both
+  agreements. Sharing `os` with the builtin launch interface gives a
+  path library no control over launch state.
+
+These examples describe required outcomes for both commands. The linked
+sources precede delivery of the split. Track concrete manifest encoding,
+routing, cache validation and migration evidence in
+[the compiler project](https://github.com/e-wrks/cod/blob/main/design/Packages.md).
+Revisit the boundaries if a real caller would still need authority tied
+to a distribution path or a builtin would depend on a replaceable definition.
+
 ## Directory layout
 
 For bootstrap compilation, stage each dependency in an immediate subdirectory
@@ -101,9 +219,10 @@ The command checks that `rate()` returns `42`. With `default {}` and no
 `default export`, callers must write a selector. The explicit path in
 `using "billing/__modu__.cod" { rate }` reaches the same module. Adding
 another eligible `.cod/packages/vendor-b/billing/__modu__.cod` makes either
-logical path ambiguous. A unique package match shadows a bundled module
-with a warning. A failed read or check reports the selected module's error.
-Only absence permits bundled fallback. [Module selection](../spec/Modules.md#selecting-a-module) ·
+logical path ambiguous. A competing bundled module also conflicts
+unless its package was explicitly replaced. Staging both direct and
+transitive packages in one directory conveys no replacement authority.
+A failed read or check reports the selected module's error. [Module selection](../spec/Modules.md#selecting-a-module) ·
 [Publication and defaults](../spec/Modules.md#publication-prefixes-and-module-defaults)
 
 Start from the original input file to find the nearest enclosing project with
@@ -174,6 +293,6 @@ The broader migration plan for `e-wrks/cod` includes a history of package snapsh
 
 ## Terminology
 
-A **package** is a dependency and versioning unit. A **project root** supplies the project's own namespace tree. A **staged dependency root** supplies one more namespace tree. A **module** has its own declarations and module world. A namespace groups modules and nested namespaces. It can provide a library interface, a command entry, both or neither. [Namespace and entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
+A [**package**](../docs/Glossary.md#package-namespace-and-module) is a dependency and versioning unit. [Replacement](../docs/Glossary.md#package-replacement) changes the selected provider throughout the build. A **project root** supplies the project's own namespace tree. A **staged dependency root** supplies one more namespace tree. A **module** has its own declarations and module world. A namespace groups modules and nested namespaces. It can provide a library interface, a command entry, both or neither. [Namespace and entry selection](ModuleWorlds.md#packages-namespaces-and-entry-selection)
 
-Source acquisition and version selection happen before the bootstrap compiler runs. The user prepares the dependency roots directly. A local build can obtain a dependency’s sources from a selected worktree. The planned `e-wrks/cod` repository owns the package manager `codp` alongside `cod` and `cfe`. Its dependency commands, metadata formats and version policy are future design work. For packages with native sources, the production build uses the toolchain installed by `codup` (planned `e-wrks/cod-mate`).
+Source acquisition and version selection happen before the bootstrap compiler runs. The user prepares the dependency roots directly. A local build can obtain a dependency’s sources from a selected worktree. The `e-wrks/cod` repository owns the planned package manager `codp` alongside `cod` and `cfe`. Its dependency commands, metadata formats and version policy are future design work. For packages with native sources, the production build uses the toolchain installed by `codup` (planned `e-wrks/cod-mate`).

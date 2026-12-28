@@ -27,7 +27,7 @@ caller receives one family.
 
 ## Select a library by its namespace
 
-For a CoD source operand of `using` or `import`, an extensionless path selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths use the existing package roots and toolchain fallback. Resolution uses the requested target even when a same-stem file and directory coexist.
+For a CoD source operand of `using` or `import`, an extensionless path selects the directory's `__modu__.cod`. An ordinary file requires its `.cod` suffix. A leading `./` resolves relative to the selecting source. Logical paths require a unique eligible module after [package replacement](../spec/Modules.md#package-replacement). Resolution uses the requested target even when a same-stem file and directory coexist.
 
 | Operand | Selected module |
 | --- | --- |
