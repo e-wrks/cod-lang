@@ -29,7 +29,10 @@ transfer Entry { tree, next }
 
 proc add_module(region pkg:Package, region source:const Module) -> void {
     region child:const Module = pkg <- source
-    pkg.first = make Entry in pkg { tree = child, next = pkg.first }
+    pkg.first = make Entry in pkg {
+        tree = child
+        next = pkg.first
+    }
 }
 ```
 

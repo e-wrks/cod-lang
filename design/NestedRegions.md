@@ -36,8 +36,14 @@ proc assemble(region archive:Archive, region pkg:Package,
     region source:const Module) -> void {
     region x = pkg <- source
     region y = pkg <- source
-    ref last = make Entry in pkg { tree = x, next = null }
-    ref first = make Entry in pkg { tree = x, next = last }
+    ref last = make Entry in pkg {
+        tree = x
+        next = null
+    }
+    ref first = make Entry in pkg {
+        tree = x
+        next = last
+    }
     pkg.first = first
     pkg.last = last
     region saved = archive <- pkg
