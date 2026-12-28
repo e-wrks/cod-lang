@@ -554,7 +554,7 @@ A **closure** pairs code with bindings from its defining environment. CoD¹ has 
 
 An **effect** is a request whose interpretation depends on the surrounding environment. An **effect symbol** (`@s`) gives a typed dynamic binding a stable identity. The contract determines whether it supplies a value, reference, borrowed [lexical record](#lexical-record), resource, callable, procedure handler or [synchronous exit](#dynamically-supplied-far-exit).
 
-An **installation** (`effect`) establishes a binding for a **dynamic scope**, including calls made within it. Scope exit restores the previous binding, including during unwinding. Writes through references persist.
+An **installation** (`effect`) establishes a binding for a **dynamic scope**, including calls made within it. Scope exit restores the previous binding, including during unwinding. [`effect init`](../spec/Calls.md#initializing-a-bits-symbol) initializes a fresh bits payload. A [field write](../spec/Calls.md#writing-a-field-of-an-installed-bits-value) updates that payload for the rest of its installation. Writes through references persist in the target.
 
 [Declaration forms](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) · [Installation](../spec/Calls.md#installing-a-declared-symbol) · [Storage categories](../spec/Calls.md#symbolic-storage-categories) · [Symbol identity](IdiomaticCoD.md#select-a-symbols-identity-before-using-its-current-binding)
 

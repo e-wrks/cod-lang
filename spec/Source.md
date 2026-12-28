@@ -32,6 +32,12 @@ In a knowhow head parameter list or a generic declaration clause, `cap M` binds 
 
 Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
 
+## Direct initialization of a bits symbol
+
+Write `effect init @s { ... }` for an executable initializer or `effect init @s(args)` for a constructor. In either form the target can be a qualified symbol such as `Grammar::@diag_progress_state`. The declaration supplies the type. There is no placement clause.
+
+Recognize `init` contextually before the symbol. In `effect init::@s <- value`, `init` remains the cap name. A block follows [statement boundaries](#delimiters-and-literals). Parentheses take the ordinary [argument list](#comma-separated-lists), including `()` for a zero-argument constructor. [Installation and field writes](Calls.md#initializing-a-bits-symbol)
+
 ## Cap-qualified local actions
 
 At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` is contextual and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.

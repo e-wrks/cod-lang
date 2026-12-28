@@ -106,7 +106,7 @@ The ordinary single-brace body of a `for` or `while` shares its enclosing full s
 
 To install a binding for work inside the loop, enter a full scope there with `{{ ... }}` or call a procedure that installs it. Apply the ordinary permissions and cleanup of that invocation. On every exit it restores the previous bindings and releases its own temporary resources. A full scope around the entire loop cannot authorize a direct installation inside it. An iteration adds no implicit effect scope or restoration step.
 
-An allowed read or invocation uses the active binding. Writes through an existing reference persist. A direct `defer` still registers in the nearest enclosing full scope. [Explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) with `effect return` is a control operation and keeps its own rules.
+An allowed read or invocation uses the active binding. Both forms of [`effect init`](Calls.md#initializing-a-bits-symbol) are installations. A [write to an installed bits field](Calls.md#writing-a-field-of-an-installed-bits-value) needs no new scope. Writes through an existing reference persist. A direct `defer` still registers in the nearest enclosing full scope. [Explicit tail transfer](ResultsAndCleanup.md#explicit-tail-transfer) with `effect return` is a control operation and keeps its own rules.
 
 An explicit `{{ ... }}` starts a separate invocation with its own locals, return destination and cleanup. A slot declared before the loop remains available across iterations. A direct `return` in the single-brace body reaches the enclosing callable. [Loop scoping rules](../design/ExceptionControl.md#loop-scoping-rules) · [Comparison using two cursors](../docs/IdiomaticCoD.md#use-knowhow-to-compare-independently-authored-types)
 
