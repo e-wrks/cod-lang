@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.10.0
+
+**Nominal brands of bits products.** With [`type FamilyId =: UUID`](Storage.md#nominal-brands-of-bits-products), a caller can use the product's public fields, [constructors](Calls.md#methods-of-a-nominal-brand) and [patterns](Source.md#case-heads-and-control). A parameter of type `FamilyId` rejects a `SymbolId` with the same layout. Explicit conversion between the brand and its exact backing gives an independent value. A bits sum can be a field. The sum itself cannot be a backing. Numeric, String and opaque brand rules are unchanged.
+
+**Procedure symbol identities.** A procedure symbol S names a lexical family with [UUID `D(S, "family")`](Modules.md#stable-uuid-derivation), even before the first method. A contributed method has its own [definition key](Modules.md#method-definition-keys). Renaming a selection preserves all three identities. Selecting only the symbol grants no lexical family access or extension permission. [Rebuild incompatible interfaces and dependent results](Modules.md#compatibility-of-symbolic-procedure-keys).
+
+**Compiler design.** The [CoD IR plan](../design/CoDIR.md) follows a checked operation through module formation and execution preparation. It keeps the route that authorized a selection separate from the location of its definition. [Decision #201](https://github.com/e-wrks/cod-lang/issues/201) · [Specification and design PR #202](https://github.com/e-wrks/cod-lang/pull/202)
+
 ## Changes in v0.9.0
 
 **Nested regions.** With a writable borrowed region `pkg`, [`region child:const Module = pkg <- source`](Transfer.md#transfer-into-a-borrowed-region) builds a compact, immutable child in the package. The source keeps its owner and remains usable. An `own region` destination keeps its ownership assignment rules. [Decision #198](https://github.com/e-wrks/cod-lang/issues/198) · [PR #199](https://github.com/e-wrks/cod-lang/pull/199)
