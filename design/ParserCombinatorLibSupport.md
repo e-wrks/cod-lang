@@ -99,7 +99,7 @@ func score(a:UInt64, b:UInt64, c:UInt64) -> UInt64 {
 }
 ```
 
-The parser needs the [selection in the current module world](../spec/Modules.md#selecting-user-defined-infix-operators) to choose between `a ⊗ (b + c)` and `(a ⊗ b) + c`. If both families implement multiplication, [`score(2, 3, 4)`](ProductionCompilerRoadmap.md#one-expression-two-imports) gives 14 and 10 respectively. Preserve the original family's fixity through renaming and re-export. Keep an imported helper's own grouping. [Grouping precedes method selection](../spec/Source.md#user-defined-infix-fixity).
+The parser needs the [selection in the current module world](../spec/Modules.md#selecting-user-defined-infix-operators) to choose between `a ⊗ (b + c)` and `(a ⊗ b) + c`. If both families implement multiplication, [`score(2, 3, 4)`](ProductionCompilerRoadmap.md#one-expression-two-imports) gives 14 and 10 respectively. Preserve the original family's fixity through renaming and re-export. Keep an imported helper's own grouping. [Grouping precedes overload resolution](../spec/Source.md#user-defined-infix-fixity).
 
 A call can also depend on that vocabulary. In `a ⊗ b(1)` the callee is b at rank 1899 and the result of `a ⊗ b` at 1900. Attaching the call permanently to b while reading the operand would lose the second tree. Likewise, at 1800 the minus in `-a ⊗ b` applies to the whole binary expression. Compare these trees with `a ⊗ (b(1))` and `(-a) ⊗ b` as [mixed precedence](../spec/Source.md#user-defined-infix-fixity) counterexamples for CoD². [Decision #176](https://github.com/e-wrks/cod-lang/issues/176)
 

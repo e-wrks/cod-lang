@@ -91,7 +91,9 @@ types match, as does using Parcel twice with the correct owners.
 Moving U to the front changes the full positional order and leaves the
 labeled pair valid. [Call-site comparisons and diagnostic limits](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md#checking-the-clause-at-the-right-call)
 
-## One selection rule in the module world
+<a id="one-selection-rule-in-the-module-world"></a>
+
+## Overload resolution in the module world
 
 An auditor calls `fee` on two amounts and a tier. Another caller selects the same family as `charge`. Given the same effective family, arguments and requirements, both callers must obtain the same method, substitutions and result contract. If a call is invalid, both must reject it for the same reason. The diagnostic can identify the spelling used at each site as well as the canonical definition.
 
@@ -99,7 +101,7 @@ An auditor calls `fee` on two amounts and a tier. Another caller selects the sam
 2. **Check the effective family.** Apply [argument binding and defaults](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#argument-binding-and-defaults) and the working [call clauses](../spec/Calls.md#declaration-and-call-clauses) to each potential candidate. Use its public slots and the mapping of actual operands to its formals. A rejected candidate contributes no substitutions to another. Arity can exclude a method when the signature rules permit it. Even one remaining method must satisfy the call. Only applicable methods participate in ranking.
 3. **Preserve the decision.** The [fused world](AheadOfTimeExecutionPreparation.md#type-interpretation-and-generic-contracts) retains the selected interpretations for the program. Prepare arguments once in written order for the selected call. Preserve its owners, access, result and checked exits. Check [incoming symbols](https://github.com/e-wrks/cod-lang/blob/v0.4.0/spec/Calls.md#incoming-bindings-and-checked-departures) across the visible family after accounting for local installations.
 
-Where a declaration was written, the path by which it became visible and the compiler's choice of storage for the facts give no further selection rule. The same selection rules apply at both uses.
+Apply [overload resolution](../spec/Calls.md#overload-resolution) in the same way at both uses. The declaration site, the path to visibility and the compiler’s storage choices give no further preference.
 
 ### Checking one family through two spellings
 
@@ -481,7 +483,7 @@ For a with exact X and ab with bound `(X,Y)`, both `a <|> ab` and `ab <|> a` col
 | `ab *> c` | Z | Only c supplies the tree. |
 | `ab <* c` | X, Y | Retain the tree from ab through c. |
 
-Reusing S for both inputs and the result of `*>` would needlessly lose the guarantee that the tree belongs to Z. A consumer receiving it in Z distinguishes the two signatures. The two-set spelling of choice can still use `within (S | U)`. It gives the same bound as collecting one S. These are alternative declarations for comparison. Collection gives no preference in [overload selection](../spec/Calls.md#specificity-of-input-owner-equalities).
+Reusing S for both inputs and the result of `*>` would needlessly lose the guarantee that the tree belongs to Z. A consumer receiving it in Z distinguishes the two signatures. The two-set spelling of choice can still use `within (S | U)`. It gives the same bound as collecting one S. These are alternative declarations for comparison. Collection gives no preference in [overload resolution](../spec/Calls.md#specificity-of-input-owner-equalities).
 
 ### Which two trees share an owner?
 
