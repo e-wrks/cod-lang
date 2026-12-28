@@ -119,6 +119,7 @@ See [construction and owner permissions](../spec/Storage.md), [regional graphs a
 
 - [CoD regional ownership: syntax, semantics and use](RegionalOwnership.md)
 - [Product transfer, shared children and required-reference cycles](GraphTransfer.md)
+- [Nested regions, module images and root-directed compaction](NestedRegions.md)
 - [CoD Regional Memory Vision and Implementation Tracker](GraphGrainedMemoryManagement.md)
 - [Regional and lexical storage: reference-model refactoring](RegionalAndLexicalStorageRefactor.md)
 - [CoD construction, bits ADTs and region acquisition](ConstructionAndAcquisition.md)

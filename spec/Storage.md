@@ -95,8 +95,19 @@ Here `val var` would agree and `ref var` would fail. The [augmented transfer](So
 | `count:UInt64`, `val count:UInt64` | The containing instance stores the bits directly. The payload has its own initialization and write permissions. |
 | `ref shared:UInt64` | Required binding to a target in the same actual owner. Reading the target also requires its payload to be initialized. |
 | `ptr next:Node` | Nullable binding under the same owner. Dereference requires a presence proof or an admitted checked null path. |
+| `region tree:const Module` | Required borrow of an immutable [immediate child](#borrowed-region-fields) of the field's region. |
 | `name:String`, `code:B` for a [String-backed brand](#string-backed-brands) | Required same-owner immutable text with the declared type. See [immutable text](libraries/String.md#immutable-text). |
 | Typed `action` or receiver-bound `func` field | Same-owner receiver edge and checked callable interpretation. See [callable selection and storage](Calls.md#callable-selection-and-storage). |
+
+### Borrowed region fields
+
+A structural root, a product field or a field of a sum alternative can hold a [nested region](Regions.md#nested-regions) by borrow. Declare `region tree:const Module`. An explicit `in O` requires O to be the actual region containing the slot. Omission infers that region. A leading `const` fixes the slot independently of the mandatory readonly target. The field is non-bits. It can participate in a DCG, including in a generic instance, only under these same placement and access rules.
+
+Initialize the slot with `=` on every path establishing its containing object or active alternative. A writable slot may later select another compatible immediate child of that same container. Neither operation copies the child. Reject absence, an independently owned region, a child of a different parent and a deeper descendant reached through another child. A lexical loan can still designate a descendant by following each intervening selection.
+
+Reading a slot selects the child at that use. A retained borrow survives rebinding of the slot. In `region m:const Module in pkg = entry.tree`, `in pkg` checks containment. Use `in m` for a reference to storage inside m. A borrowed region result exposing a child must preserve the same containment and lifetime evidence through return and cleanup. Reject a result if the outermost region ends before delivery. Check every later use against that region's continued lifetime and access.
+
+An `own region` variable occupies lexical storage. Only intrinsic ownership carriers can hold release responsibility. Reject an owning field in user data, including through a nested product, sum or generic argument. A borrowed region field carries no release responsibility. Its extent cannot be offered to a reuse manager on rebinding or retirement of the containing object.
 
 ### Lexical records
 
@@ -242,6 +253,7 @@ A nominal String brand can derive [`Eq[B]`](libraries/Ordering.md#same-type-equa
 | Reference binding | Retain a selected target/actual owner; do not duplicate the referent. |
 | Callable-view construction/capture | Preserve the complete callable environment and its borrowed dependencies. This supplies no generic aggregate-copy operation. |
 | Whole-region ownership transfer | Consume/pass release responsibility under the explicit owned contract; regional objects remain the same graph. |
+| [Transfer into a borrowed region](Transfer.md#transfer-into-a-borrowed-region) | Construct a compact child from the source roots and return a readonly borrow. The source retains its owner. |
 | Graph transfer | A [declared field policy or selected implementation](Transfer.md) governs initialization and mapping in the destination owner. |
 
 A declared place alias denotes an existing slot, with its access and lifetime. Two independent reference bindings can select the same actual target at runtime. A module name alias preserves a declaration identity. Binding with `=` preserves the target, owner and allowed access. A bits write through an existing `ref` with `<-` updates its current target. Replacing an owning binding transfers release responsibility. A graph transfer maps the graph in the destination under the selected policy for sharing and cycles. Copying bytes or relocating backing supplies none of these additional permissions.

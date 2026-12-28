@@ -10,7 +10,7 @@ A program selects a host facility or intrinsic by its published identity. An imp
 | `runtime` | `actor_done() -> ⊥` completes the current Actor. |
 | `uuid` | The bundled [UUID module](libraries/UUID.md) uses ordinary bits values and host randomness for `uuid4()`. |
 | `cod/operators` | Builtin operator definitions, the [Eq constraint on equality](libraries/Ordering.md#same-type-equality) and documentation of the slots occupied by ordinary bundled families. [Standard vocabulary](Source.md#standard-operator-vocabulary) |
-| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), the [`@transfer` session](#transfer-session-access) and [`SourceLocation` and `source_location()`](#source-locations). |
+| `cod/lang` | The canonical `Reuse` manager type and `@reuse` policy family for [intrinsic storage reuse](#intrinsic-storage-reuse), [`alignment(r)`](#region-alignment), the [`@transfer` session](#transfer-session-access) and [`SourceLocation` and `source_location()`](#source-locations). |
 
 ## Choosing standard receiver members
 
@@ -118,6 +118,10 @@ The host prepares `os` and `runtime` before the first CoD module initializer. Ea
 | `runtime.actor_done() -> ⊥` | End the current Actor with applicable cleanup. During root initialization, skip the remaining initialization and command body and drain established cleanup. |
 
 Each query reads the host state at the call. Earlier successful text results stay valid in their owner even if a later query fails or host data changes. See [path composition and resolution](libraries/Paths.md) for the bundled operations on typed paths.
+
+## Region alignment
+
+Select `using "cod/lang" alignment`. The intrinsic function `alignment(r)` borrows one live region for reading and returns its current [required base alignment](Regions.md#required-base-alignment) in bytes as a positive `UInt64`. Evaluate r once. No schema constraint, allocation authority or dynamic binding is required. The function observes the storage guarantee even for a region with no visible roots. Ordinary code cannot assign the requirement. A root named `alignment` remains accessible as `r.alignment`.
 
 ## Transfer session access
 
