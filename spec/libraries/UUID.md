@@ -2,7 +2,7 @@
 
 ## Public module
 
-The bundled `uuid` module supplies the nominal bits type `UUID`. For example, a producer generates a request ID once. A consumer reads the same ID from text.
+The bundled `uuid` module re-exports the builtin nominal bits product `UUID` and its public constructor. [Source locations](../BuiltinModules.md#source-locations) require this exact type even when the library is replaced. The `uuid` library contributes parsing, generation, equality, hashing and display in its selected type view. The builtin product has no dependency on a renderer, hash collection or random source. For example, a producer generates a request ID once. A consumer reads the same ID from text.
 
 ```cod
 using "uuid"

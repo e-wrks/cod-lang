@@ -6,7 +6,7 @@ A **container interface** specifies the operations and guarantees a caller can r
 
 | Module | Public surface |
 | --- | --- |
-| `containers/interfaces` | The shared vocabulary defines `map`, `sorted_map`, `set`, `sorted_set`, `series`, `Iterable[T]` and [Hashable](#hashable-keys) with the public named members below. It also publishes the `String`, `UInt32` and `UInt64` views with their hash members. A client can use the vocabulary alone. |
+| `containers/interfaces` | The shared vocabulary re-exports builtin `Iterable[T]` and defines `map`, `sorted_map`, `set`, `sorted_set`, `series` and [Hashable](#hashable-keys) with the public named members below. It also publishes the `String`, `UInt32` and `UInt64` views with their hash members. A client can use the vocabulary alone. |
 | `containers/deque` | `deque` and its operations on both ends. |
 | `containers/vector` | `vector` and its growth and indexed operations. |
 | `containers/dict` | `dict` and its insertion-ordered map operations. |
@@ -25,6 +25,8 @@ The installed bootstrap also exports storage names used by other modules. Type s
 Re-exporting an existing declaration under another path preserves its defining identity. Moving the declaration itself to a different module changes that identity. A previously published DBMR referring to the old definition remains subject to the ordinary identity and schema compatibility checks. [Package identity and defining filename](../Modules.md#git-package-identity-and-local-worktree-dependencies) · [Persistent type and callable identities](../Regions.md#same-branch-direct-tags-in-the-booter)
 
 <a id="interfaces-and-providers"></a>
+
+The aggregate and the individual implementations are [separate packages](../Modules.md#bundled-package-identities). For example, after a replacement of `containers/dict`, selecting `dict` from `containers` must reach the same selected declaration as a direct selection. Other collections can continue to use the shared vocabulary and storage helpers. A replacement can use different storage while satisfying its callers' contracts.
 
 ## Container interfaces and collection implementations
 
@@ -222,7 +224,7 @@ A map probe borrows the supplied key under its own owner. Key preparation and an
 
 ## Iterables and zipped traversal
 
-`containers/interfaces` defines the nominal abstract interface `Iterable[T]`. The aggregate `containers` re-exports it and supplies the free `zip` family. A concrete conformance provides an ordinary `.iter()` member yielding a fresh lexical cursor over that particular input. The concrete cursor type comes from the selected member. Its `.has_current() -> bool` tests availability, `.current()` offers a T under its declared value or loan mode, and `.advance() -> void` moves the cursor one element. Call `.current()` and `.advance()` only after a successful availability test. Each cursor borrows its own actual source owner. Advancing one cursor leaves independently acquired cursor positions intact. Any borrowed item retains its declared access and validity interval.
+`containers/interfaces` re-exports the [builtin nominal abstract interface](../BuiltinModules.md#intrinsic-dependencies) `Iterable[T]`. Direct iteration and builtin array conformance use this identity even when the interfaces package is replaced. The aggregate `containers` re-exports it and supplies the free `zip` family. A concrete conformance provides an ordinary `.iter()` member yielding a fresh lexical cursor over that particular input. The concrete cursor type comes from the selected member. Its `.has_current() -> bool` tests availability, `.current()` offers a T under its declared value or loan mode, and `.advance() -> void` moves the cursor one element. Call `.current()` and `.advance()` only after a successful availability test. Each cursor borrows its own actual source owner. Advancing one cursor leaves independently acquired cursor positions intact. Any borrowed item retains its declared access and validity interval.
 
 The public text view supplies `String <: Iterable[Rune]` in Unicode scalar order. A `CString` can use the selected readonly String member through ordinary widening, retaining the actual source owner. A separately authored collection can declare conformance and supply a different cursor type. A conformance establishes traversal alone. An independently selected [ordering implementation](Ordering.md) supplies comparison. A procedure-backed collection may require procedure operations. Check every selected traversal body against the actual cursor methods it reaches. In particular the functional traversal for text and static Rune arrays is usable in a function.
 

@@ -791,7 +791,7 @@ The intrinsic owner written `in handle` is read-only and has no Reuse manager. T
 
 The [intrinsic storage reuse interface](../spec/BuiltinModules.md#intrinsic-storage-reuse) gives the public manager type and procedure declaration.
 
-The bundled module `"cod/lang"` declares the nominal abstract type `Reuse` and the symbolic procedure family `@reuse`. Its source belongs at `cod/library/cod/lang/__modu__.cod`. Concrete managers such as `LinkedReuse` and `SizeClassReuse` live in libraries and declare ordinary nominal conformance. The caller selects the manager instance that receives offers.
+The builtin module `"cod/lang"` declares the nominal abstract type `Reuse` and the symbolic procedure family `@reuse`. Its [builtin authority](../spec/BuiltinModules.md#intrinsic-dependencies) follows from the intrinsic reuse contract. Concrete managers such as `LinkedReuse` and `SizeClassReuse` live in libraries and declare ordinary nominal conformance. The caller selects the manager instance that receives offers.
 
 The public declarations in `"cod/lang"` give the policy both borrowed arguments explicitly. A function can reach this procedure through the Reuse `spare` operation. It carries the policy’s incoming effect requirements under the [function call rules](SymbolicDynamicScope.md#reuse-operations-in-functions).
 

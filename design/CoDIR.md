@@ -151,6 +151,8 @@ depends on P. Scanning only verbatim destinations would miss that
 dependency. The marker says where a target lives, never what a client
 may skip checking.
 
+[Replacing the dictionary](CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports) can keep Billing's source, the `containers` entry and a written `dict` selection unchanged while redirecting the definition to a different package. Revalidate the access route and the direct target against the resolved build. A cached path into the displaced package cannot justify reuse. A re-export of builtin `Iterable` can keep the same target even when the library granting access changes.
+
 ## When a definition changes
 
 Start with conservative **copy-on-write**. Permit verbatim reuse only

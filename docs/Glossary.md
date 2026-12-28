@@ -91,7 +91,7 @@ Using a system does not require authoring its programs. A clerk can flag a singl
 
 #### Package, namespace and module
 
-A **package** is a unit of dependency resolution. A Git repository URL and stable branch determine its [package UUID](../spec/Modules.md#stable-uuid-derivation). A **namespace** groups modules and nested namespaces. A **module** has declarations, imports and exports. Its [module world](#module-world-and-tls-world) determines availability. A module has no identity of its own.
+A **package** is a unit of dependency resolution. A canonical repository URL and stable branch identify a Git package. Each bundled package has its own stable key. Both have a [package UUID](../spec/Modules.md#stable-uuid-derivation). A **namespace** groups modules and nested namespaces. A **module** has declarations, imports and exports. Its [module world](#module-world-and-tls-world) determines availability. A module has no identity of its own.
 
 A **module doclet** is the triple-quoted documentation before a module’s opening
 `default { ... }` group. A **definition doclet** documents the following named definition.
@@ -103,6 +103,24 @@ library reaches `dispatch/__modu__.cod`. A namespace can have either file,
 both or neither. An entry cannot be selected or re-exported as a library.
 
 [Package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies) · [Module selection](../spec/Modules.md#selecting-a-module) · [Entry files](../spec/Modules.md#project-roots-and-entry-files)
+
+#### Intrinsic, builtin and bundled
+
+An **intrinsic** is a mechanism whose meaning the language, compiler or runtime establishes. Direct iteration over a builtin array is one example.
+
+A **builtin** facility supplies an identity or contract required by an intrinsic, or requires privileged integration with one. Builtin facilities are irreplaceable. A **bundled package** is a replaceable ordinary package supplied by the toolchain. The categories are mutually exclusive. Shipping with the compiler or being written in CoD does not decide the classification.
+
+A **community package** is an independently distributed ordinary package. Like a bundled package it may use public builtin operations, with the same permissions. For example, a community vector can implement the builtin `Iterable[T]` contract. Replacing a collection cannot change the meaning of a loop over an array.
+
+[Intrinsic dependencies](../spec/BuiltinModules.md#intrinsic-dependencies) · [Bundled packages](../spec/Modules.md#bundled-package-identities)
+
+#### Package replacement
+
+A **direct dependency** is a package selected by the top-level project itself. A **transitive dependency** is reached through another dependency. One package can be reached both ways. A module selection inside source code does not establish direct dependency status.
+
+**Package replacement** is an explicit substitution for a whole package, declared in the provider's project manifest and activated by direct selection of that provider. Both Billing and Reports can use the same replacement dictionary. **Implicit shadowing** would let one package hide another just by providing the same module path. Such competing providers conflict. Lexical shadowing of a local name is a separate matter.
+
+[Resolution and conflicts](../spec/Modules.md#package-replacement) · [Worked selections](../design/CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports)
 
 #### Dependency alias
 

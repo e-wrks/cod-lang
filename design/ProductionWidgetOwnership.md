@@ -62,7 +62,7 @@ A collection may receive the widget only if the original dependencies cover its 
 
 ## Lexical resource collections
 
-Expose three builtin type families through the production bundled libraries. The `here_` prefix describes a lexical binding. The provider manages the dynamic storage. Keep the existing [meaning of the view kind](../spec/Storage.md#results-admitted-by-the-view-kind).
+Expose three builtin type families through the production libraries by re-export, preserving their [builtin identities](../spec/BuiltinModules.md#intrinsic-dependencies). The `here_` prefix describes a lexical binding. The provider manages the dynamic storage. Keep the existing [meaning of the view kind](../spec/Storage.md#results-admitted-by-the-view-kind).
 
 | Initial member type | Use |
 | --- | --- |

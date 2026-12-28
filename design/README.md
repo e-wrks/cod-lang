@@ -2,6 +2,8 @@
 
 The [CoD manifesto](Manifesto.md) makes the case for a traceable path from business intent to native execution and back. These chapters use worked examples to explain language decisions, compare alternatives and record open questions. The [language specification](../spec/README.md) catalogs the source forms, public modules and operation contracts covered by this edition. The [design topics](../docs/DesignTopics.md) identify questions that still need a concrete use case.
 
+[One dictionary for Billing and Reports](CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports) follows a package replacement through direct and transitive dependencies, conflicts and re-exports. [Intrinsic dependencies](ModuleWorlds.md#scope-of-the-builtin-codlang-module) explain why some declarations stay builtin even when a replaceable library publishes them.
+
 ## Where to follow a compiler decision
 
 Start with the caller and the [published contract](https://github.com/e-wrks/cod-lang/releases).
