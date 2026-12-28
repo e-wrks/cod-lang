@@ -9,7 +9,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | Language and platform | [CoD and tools](#project-and-tools) · [CoD¹, CoD², CoD³](#design-stages) · [律言 (Lv)](#lv) · [太乙 (sameness)](#taiyi) · [易 (change)](#change) · [功用律 (functional predication)](#functional-predication) · [Domain author](#domain-author) · [Program graph](#program-graph) · [DCG](#dcg) · [DBMR](#dbmr) · [HLVM](#hlvm) · [DSDS](#dsds) · [Ontology](#ontology) |
 | Names and types | [Modules and identity](#modules-and-identity) · [Type families](#type-family) · [Method families](#method-family) · [Conformance](#nominal-conformance) · [`knowhow`](#knowhow) · [Generic checks](#generic-calls-and-implementations) |
 | Storage | [Regions](#regions-and-graphs) · [Owner](#owner) · [`ptr_bits`](#graph-pointer-width) · [`val`, `ref`, `ptr`, `const`](#val-ref-ptr-and-const) · [`view`](#lexical-record) |
-| Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Dispatch](#binding-dispatch-and-call-entry) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
+| Operations | [Aliasing](#three-kinds-of-aliasing) · [Transfer and rebinding](#transfer-and-rebinding) · [Construction and reuse](#construction-and-reuse) · [Method selection and dispatch](#from-a-name-to-a-call) · [Type-qualified methods](#type-qualified-method) · [Fixity](#fixity) |
 | Calls | [Kinds](#functions-and-procedures) · [Owned callable](#owned-callable) · [Function](#function-value) · [Functor value](#functor-value) · [`action`](#action) · [Cap and capability](#capability) · [`here` by position](#here) · [Effect symbols](#effect-symbol) · [`perform` and `behave`](#handler) · [Far exit](#dynamically-supplied-far-exit) |
 | Control | [Return destinations](#full-scope-and-return-destination) · [Generators](#offer-receiving-header-and-feedback) · [Loops](#conditional-loop) · [Results](#result-and-reception) · [Cleanup](#cleanup-and-completion) · [Failures](#checked-exceptions-unchecked-errors-and-deferred-failures) |
 | Data and execution | [Numbers and collections](#numbers-and-collections) · [Text](#text-and-rendering) · [Brands](#nominal-brands-opaque-brands-and-synonyms) · [Hashable](#hashable) · [Iteration](#iterator) · [Concurrency](#concurrency) · [Native interfaces](#native-interfaces-and-representation) |
@@ -175,7 +175,7 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 
 #### Method family
 
-A **method family** groups callable methods under one [declaration identity](#declaration-identity). The family UUID identifies the family as a whole. Each method definition has its own identity. Its visible methods are the candidates for [dispatch](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
+A **method family** groups callable methods under one [declaration identity](#declaration-identity). The family UUID identifies the family as a whole. Each method definition has its own identity. Its visible methods are the candidates for [overload resolution](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
 
 A [procedure symbol](#effect-symbol) names a lexical family. The symbol UUID identifies the typed binding. The [derived family UUID](../spec/Modules.md#stable-uuid-derivation) identifies the family even before a method exists.
 
@@ -183,7 +183,7 @@ In a [method error](../spec/Modules.md#method-identities-in-error-reports), the 
 
 In a knowhow, the [required signatures of a shared family](../spec/Calls.md#required-overloads-of-a-shared-family) state the minimum set of calls an implementation must support. The family can supply further overloads. A caller relying only on the knowhow has evidence for the required subset.
 
-For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance dispatch](../spec/Calls.md#named-instance-dispatch)
+For a named instance member, the declaring type is part of the family identity. `Counted.size` and `Measured.size` can require the same operation independently. A single `Tray.size` method can satisfy both. [Named instance calls](../spec/Calls.md#named-instance-calls)
 
 A [**knowhow operation**](../spec/Calls.md#knowhow-operation-identity-and-calls) is a receiverless method family declared by a head or explicitly shared with another head or a free family. A **declaring head** introduces a separate family for each fresh operation. `ByWeight::cmp` and `ByVolume::cmp` have distinct family UUIDs. A **short name** such as `cmp` can denote `ByWeight::cmp`. The bare syntax of a call leaves the family’s identity intact.
 
@@ -231,7 +231,7 @@ Consider [`compare_pair(shipping.parcel, warehouse.limit)`](https://github.com/e
 | **Argument compatibility** | Can each actual supply the required input with its specified access, owner and lifetime? A readonly loan can serve a reader even when the caller may write. |
 | **Constraint resolution** or **knowhow resolution** | What supplies `CrossComparable[Parcel,Limit]` in this interpretation? |
 | **Implementation checking** | Can the proposed operation serve every call the requirement permits, including two different owners? |
-| **Overload resolution** | Which methods in the effective family apply, and does one win under the preference rules? |
+| [**Overload resolution**](#from-a-name-to-a-call) | Which methods in the effective family apply, and does one win under the preference rules? |
 
 These questions describe obligations. Their order here prescribes no compiler algorithm. [Call clauses](../spec/Calls.md#declaration-and-call-clauses) · [Argument binding](../spec/Calls.md#argument-binding-and-defaults) · [Binders and equations](#binders-and-equations)
 
@@ -450,7 +450,7 @@ A **reuse manager** implements `Reuse`. The `.spare` operation offers storage to
 
 A **receiver** is the object on which a member is invoked. In `x.m(a)`, `x` is the receiver and `a` an explicit argument. In an instance method, `self` denotes the receiver. A **call operator** lets an object be invoked as `x(a)`.
 
-**OO dispatch** uses the actual receiver type to find the implementation family in the selected view. **Multiple dispatch** can use the types of the receiver and other arguments to choose an overload. For a named dotted call, applicable OO members take priority over free families.
+For a named dotted call, applicable OO members take priority over free families. When the actual receiver type is needed at runtime, **OO dispatch** uses it to find the implementation family in the selected view. **Multiple dispatch** can use evidence from several arguments to determine the overload. For a member call the receiver counts as an argument. The compiler can settle either choice [ahead of time](#from-a-name-to-a-call).
 
 [Member selection](../spec/Calls.md#member-selection-and-receiver-access) · [Dotted lookup and fallback](../spec/Calls.md#named-dotted-calls) · [Call operators](IdiomaticCoD.md#choose-a-field-read-a-named-action-or-a-call-operator)
 
@@ -468,11 +468,21 @@ In a named OO method, `default name(args)` uses the preceding family view. `supe
 
 #### From a name to a call
 
-1. **Name resolution** takes the written spelling to a [declaration identity](#declaration-identity) in its [module world](#module-world-and-tls-world).
-2. **Dispatch** chooses the applicable [method](#method-family) from the visible family.
-3. **Operand preparation** evaluates the inputs in order at execution. If one fails, earlier effects survive and the callee has yet to enter.
+At the [shipping desk](../design/DomainLanguageDesign.md#how-receiver-dispatch-works), `desk.quote(parcel)` costs 2 for a Letter and 15 for a Crate. Suppose the compiler knows the desk is a ShippingDesk. The parcel can still arrive through an abstract view.
 
-[Name identity](../design/ModuleWorlds.md#identity-records-aliases-and-publication) · [Argument binding and defaults](../spec/Calls.md#argument-binding-and-defaults)
+| Term | What it determines |
+| --- | --- |
+| **Name resolution** | The [declaration identity](#declaration-identity) denoted by the spelling in its [module world](#module-world-and-tls-world). A [module selection](../spec/Modules.md#selecting-method-families) can bring a whole [method family](#method-family) into scope. |
+| **Overload resolution** | Which methods apply and whether there is a unique most-specific method under the call’s priority rules. The same rules govern method selection and method dispatch. |
+| **Method selection** | At compile time, established facts determine the method. If the compiler proves the parcel is a Crate, it can select `ShippingDesk.quote(Crate)`. |
+| **Method dispatch** | At runtime, the prepared call uses actual evidence to resolve a remaining method choice. Here the parcel’s concrete type distinguishes the two prices. |
+| **Micro-dispatch** | At runtime, evidence local to an operation inside a method determines how to perform it. A polymorphic field can still need this choice even after compile-time method selection. |
+
+A general native body and its specializations can implement the same method. Choosing a native body leaves the method’s [identity](#declaration-identity) unchanged. [CoD IR](../design/CoDIR.md#from-module-worlds-to-execution)
+
+**Operand preparation** evaluates the inputs once in the prescribed order. In `desk.quote(load())`, a failure in `load()` preserves its earlier effects and prevents entry into either method. Even a call with a statically known target must preserve those effects. If dispatch needs the parcel, it uses the value already prepared.
+
+[Overload resolution](../spec/Calls.md#overload-resolution) · [Named instance calls](../spec/Calls.md#named-instance-calls) · [Argument binding and defaults](../spec/Calls.md#argument-binding-and-defaults) · [Local micro-dispatch](../design/AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
 
 #### Fixity
 
@@ -701,9 +711,9 @@ An **explicit tail transfer** (`effect return k(args)`) prepares a call, runs th
 
 #### Literals and defaults
 
-In `pick(1)`, the **untyped literal** participates in [dispatch](#from-a-name-to-a-call) by its value. A uniquely selected parameter supplies the expected type. If equally specific candidates remain, the call is ambiguous. Numeric `default` applies only after other inference is exhausted. In `1:UInt32`, the **typed literal** already specifies its type.
+In `pick(1)`, the **untyped literal** participates in [overload resolution](#from-a-name-to-a-call) by its value. A uniquely selected parameter supplies the expected type. If equally specific candidates remain, the call is ambiguous. Numeric `default` applies only after other inference is exhausted. In `1:UInt32`, the **typed literal** already specifies its type.
 
-[Dispatch before literal typing](../design/NumericLiterals.md#dispatch-before-literal-typing) · [Literal rules](../spec/Source.md#numeric-inference-and-text-literals)
+[Overload resolution before literal typing](../design/NumericLiterals.md#overload-resolution-before-literal-typing) · [Literal rules](../spec/Source.md#numeric-inference-and-text-literals)
 
 <a id="numeric-brands-opaque-brands-and-synonyms"></a>
 

@@ -2,7 +2,7 @@
 
 ## Callable selection and storage
 
-Resolve a call in the selected module’s interpretation of the callable family. Check the actual operands against the applicable methods, including their types, modes, owners and access. An unresolved or ambiguous selection is an error. A symbolic operator can name an ordinary library family and follows the same selection rules. [Operator families](Source.md#symbolic-tokens-and-operations)
+Resolve a call in the selected module’s interpretation of the callable family. Check the actual operands against the applicable methods, including their types, modes, owners and access. A missing or ambiguous match is an error. A symbolic operator can name an ordinary library family and follows the same [overload resolution](#overload-resolution) rules. [Operator families](Source.md#symbolic-tokens-and-operations)
 
 | Form | What the caller retains |
 | --- | --- |
@@ -276,7 +276,7 @@ The suffix requires an invocation with parentheses. It cannot specialize a bare 
 
 **Matching.** For each candidate map positional arguments to successive slots. An in-position label consumes the same slot. After an out-of-order label, all remaining arguments must be labeled. A label refers to a binder in this signature. Reject unknown or repeated slots, extra arguments, a missing actual before an arrow and a disagreement in kind, mode or identity. Use the declared kind's ordinary argument syntax. A type slot takes a type. A mode-aware slot preserves [the element mode and type](Storage.md#type-family-specializations-and-callable-kind). An owner or region slot takes the actual owner or region. A bound pack supplies its whole sequence, including the empty sequence. A reference to an in-scope binder of the required kind forwards it unchanged. A supplied argument must agree with any binding established by the receiver, selected type or other operands. In the example K is String and the key supplies O.
 
-Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [selection and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
+Complete unsupplied slots by the ordinary inference and implicit placement rules. Reject a candidate with unresolved slots or unsatisfied constraints. Use the normal [overload and default rules](#argument-binding-and-defaults) over applicable candidates. The clause gives no extra preference, introduces no result-directed overload choice and cannot distinguish otherwise prohibited duplicate declarations. Check the selected operation's access, effects, owners and lifetimes as usual. Explicit arguments never create allocation authority.
 
 Use the signature exposed at the call. A concrete receiver can expose a generic call operator. A function value, functor value or action with a closed invocation signature exposes no open slots. A clause cannot reopen its implementation, change the selected receiver or rebind its owner. For an [action with invocation binders](#owners-bound-at-action-invocation), count each exposed invocation binder, including those in an inferred public signature. Its order and labels are public under the [ordinary matching rules](#explicit-arguments-of-an-action-invocation). The same restriction applies through an abstract requirement. Use only the binders exposed by the requirement.
 
@@ -377,14 +377,16 @@ For [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer), preparation 
 
 ## Procedure call forms
 
-| Written call | Selection and dynamic bindings |
+| Written call | Callee and dynamic bindings |
 | --- | --- |
 | `p(...)` | Call the lexical binding. A named procedure sees the caller’s current dynamic bindings. |
 | `@p(...)`, procedure symbol | Call the lexical procedure family for that symbol under current bindings. |
 | `@f(...)`, function-valued symbol | Read and invoke the installed function under its declared contract. |
-| `perform @p(...)` | Select the active procedure handler, temporarily install its saved bindings, and restore the caller’s bindings on exit. |
-| `behave @p(...)`, procedure symbol | Select the active procedure handler and use current dynamic values. |
+| `perform @p(...)` | Obtain the active procedure handler, temporarily install its saved bindings, and restore the caller’s bindings on exit. |
+| `behave @p(...)`, procedure symbol | Invoke the active procedure handler with current dynamic values. |
 | `behave @s(...)`, bottom-returning here symbol | Invoke the active synchronous body under current dynamic bindings. [Here symbols](#bottom-returning-here-symbols) |
+
+For a procedure symbol, `@p(...)` uses the lexical family. For `perform` and `behave` the active handler supplies the family. In either case apply [overload resolution](#overload-resolution) within that family. Even when the method is known at compile time, invocation can still need the active handler’s bindings.
 
 A function cannot read a dynamic binding or invoke a procedure. A synchronous `here` callback can use the actual live slots of its defining activation. Forwarding it preserves that activation and its access permissions.
 
@@ -526,6 +528,15 @@ A procedure can install a synchronous exit for use by its callees. `behave` sele
 
 The declared kind admits invocation through `behave`. Bare `@s(...)`, `perform @s(...)`, reading a handler value and installing a procedure family by name are invalid for this kind. A module selection supplies the identity only. Passing the binding to another Actor, retaining it after scope exit or installing it as a startup default cannot supply a live return destination. A new Actor can send a request to the loop for dispatch in its own activation. This form specifies inline installations of bottom-result bodies. [Actor entry](Concurrency.md#launch-and-completion)
 
+## Overload resolution
+
+**Overload resolution** determines which methods apply and whether there is a unique winner for the given inputs under the rules of the call form. The same judgment governs calls with and without a receiver. Distinguish the [module selection of a family](Modules.md#selecting-method-families) from the choice of a method for a call.
+
+* **Method selection** settles the method at compile time when established facts suffice.
+* **Method dispatch** resolves a remaining method choice at runtime using actual evidence from the prepared call. The compiler checks the admitted cases and prepares the alternatives. Different inputs can have different winners. Ambiguity for the same inputs remains a static error.
+
+Method selection and method dispatch must agree for the same interpretation and call facts. Preserve [operand preparation and failure](#argument-binding-and-defaults) in either case. A native specialization implements the same method. [Micro-dispatch](../design/AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points) chooses a local operation inside a method at runtime. Neither contributes an overload.
+
 ## Member selection and receiver access
 
 Resolve the operation in the call’s selected module interpretation. The written form determines the candidate families and their priority. Within the winning family, the actual receiver and other operands determine the unique most-specific applicable method.
@@ -533,22 +544,24 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | Written operation | What identifies the field or family |
 | --- | --- |
 | `x.id` | A stored field is selected through the receiver’s declared view. A computed accessor invokes the visible accessor for that member. Stored fields and computed accessors of the same spelling conflict when brought together. |
-| `x.quote(args)` | Select among applicable OO methods first. Within OO try fixed methods, then variadic methods; within each group prefer the concrete receiver over abstract defaults. Then apply the [named dotted call](#named-dotted-calls) rules for free families. An explicit `super.quote(args)` starts at the lexical storage parent. |
+| `x.quote(args)` | Consider applicable OO methods first. Within OO try fixed methods, then variadic methods. Within each group prefer the concrete receiver over abstract defaults. Then apply the [named dotted call](#named-dotted-calls) rules for free families. An explicit `super.quote(args)` starts at the lexical storage parent. |
 | `x(args)` for a data receiver | The selected type carries its own `(())` family. A forwarding `here` call retains the receiver and the supplying view. |
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
-### Named instance dispatch
+<a id="named-instance-dispatch"></a>
 
-[Selecting](Modules.md#selecting-method-families) `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same dispatch and access checks as when selecting the type alone.
+### Named instance calls
+
+[Selecting](Modules.md#selecting-method-families) `Utf8StreamOut { writeUtf8 }` checks that the abstraction exposes the family. The call still takes its receiver from `out.writeUtf8(piece)`. Use the same overload resolution and access checks as when selecting the type alone.
 
 For an ordinary `x.m(args)` through an abstract type A, check the operation promised by A and the receiver's [nominal conformance](Storage.md#nominal-declarations-and-construction). Keep the [identity of each requirement](Modules.md#visibility-and-family-identity). A bodyless declaration imposes an obligation and supplies no executable candidate.
 
 1. **Receiver.** Use the actual concrete type D of the prepared receiver to find the visible implementation family `D.m` in the call's selected interpretation. Include eligible inherited implementations under the ordinary storage inheritance and [brand](#methods-of-a-nominal-brand) rules. Changing only the abstract view cannot choose a different implementation for the same admitted call.
-2. **Overload.** Use the actual receiver and prepared arguments to select the unique most-specific applicable method. Apply the [member priorities](#member-selection-and-receiver-access) above, trying fixed methods before variadic methods. Within each group try concrete implementations before applicable abstract defaults. If defaults compete, apply ordinary specificity, including the declaring receiver types. Count the same inherited body once. For otherwise identical signatures a strict descendant's default wins over its ancestor's. Equally applicable defaults on unrelated parents are ambiguous. Neither written parent order nor [C3](#c3-for-type-qualified-calls) breaks a tie.
+2. **Overload.** Use the actual receiver and prepared arguments to determine the unique most-specific applicable method. Apply the [member priorities](#member-selection-and-receiver-access) above, trying fixed methods before variadic methods. Within each group try concrete implementations before applicable abstract defaults. If defaults compete, apply ordinary specificity, including the declaring receiver types. Count the same inherited body once. For otherwise identical signatures a strict descendant's default wins over its ancestor's. Equally applicable defaults on unrelated parents are ambiguous. Neither written parent order nor [C3](#c3-for-type-qualified-calls) breaks a tie.
 3. **Contract.** Check the winner against every applicable requirement in the selected view. One method can satisfy several distinct families. Preserve parameter modes, access, owners, result, callable kind, checked departures and [family-wide incoming requirements](#incoming-bindings-and-checked-departures). A conflict, ambiguity or failed check is an error. A free helper cannot discharge a required member.
 
-These steps specify the result of selection. The compiler may resolve either choice ahead of time. At runtime use the actual evidence for any remaining choice without evaluating the receiver or arguments again. [Worked examples](../design/DomainLanguageDesign.md#one-implementation-for-two-abstract-families)
+The compiler may settle the receiver family, the overload or both ahead of time. Knowing the family alone can still leave the overload for dispatch. For example, at [`desk.quote(parcel)`](../design/DomainLanguageDesign.md#how-receiver-dispatch-works) a known ShippingDesk can receive either a Letter or a Crate. Dispatch uses the prepared parcel without evaluating the receiver or arguments again. [Shared implementations](../design/DomainLanguageDesign.md#one-implementation-for-two-abstract-families)
 
 ### Methods of a nominal brand
 
@@ -562,7 +575,7 @@ For `type B =: T`, use the [selected behavior of T](Modules.md#brand-visibility)
 | A public constructor of a [bits product](Storage.md#nominal-brands-of-bits-products) | Construct B in the actual destination. Keep the explicit parameters, labels, defaults and requirements of T's constructor. |
 | An operation supplied by a knowhow implementation | Instantiate the [operation requirement](#deriving-knowhow-for-a-nominal-brand) with the derived head arguments. |
 
-Use ordinary overload selection. For the same signature, a visible implementation explicitly supplied for B takes precedence over a derived implementation. An ambiguity, invalid access, unsatisfied effect or failure in a selected implementation cannot trigger a retry on T. A dotted call that finds a free helper on T alone contributes no member to B. Construction and [intrinsic numeric operations](Storage.md#numeric-brands) retain their own rules.
+Use ordinary [overload resolution](#overload-resolution). For the same signature, a visible implementation explicitly supplied for B takes precedence over a derived implementation. An ambiguity, invalid access, unsatisfied effect or failure in a selected implementation cannot trigger a retry on T. A dotted call that finds a free helper on T alone contributes no member to B. Construction and [intrinsic numeric operations](Storage.md#numeric-brands) retain their own rules.
 
 A derived call reuses the original implementation in its definition environment. At the call boundary use the backing representation for the corresponding branded positions. Retain the implementation's actual callable kind even under a `proc` ceiling. Preserve parameter modes, owners, access, lifetimes, incoming bindings and departures. Evaluate each operand once. This adaptation is local to that call. It cannot reinterpret a container of B as a container of T. If the original body cannot serve the derived contract under these rules, the demand fails.
 
@@ -602,11 +615,11 @@ The production compiler warns by default when a named dotted call can reach a fr
 
 Resolve `n.score(args)` in the selected module interpretation. Evaluate the receiver once. Use the following order.
 
-1. Try the [named instance methods](#named-instance-dispatch) visible on the receiver and applicable abstract defaults in the member priority order above.
+1. Try the [named instance methods](#named-instance-calls) visible on the receiver and applicable abstract defaults in the member priority order above.
 2. If no OO method applies, try the free family at the written spelling in the caller’s local declarations or explicit selections. Pass the prepared receiver as the first actual, followed by the written arguments.
 3. If that family is absent or has no applicable overload for those arguments, try the public free family at that spelling in the nominal receiver type’s defining module, under the receiver’s selected interpretation. A public alias there can select a re-export. A private helper cannot supply this tier. Re-exporting or renaming the receiver type preserves its defining module. Other modules that happen to export the type, define an argument type or appear in the dependency graph do not supply candidates.
 
-The first tier with applicable methods must yield a unique winner. An ambiguity, conflicting interpretation or failed check on a selected method (including access, ownership or effects) is a diagnostic. Only absence or lack of an applicable overload proceeds to the next tier. Discovering a family through the receiver creates neither a local alias nor extension permission. For `score(n, args)`, resolve the bare callee in the caller’s scope. If its family has no applicable overload, diagnose that call. [Module visibility](Modules.md#visibility-and-family-identity)
+The first tier with applicable methods must yield a unique winner. An ambiguity, conflicting interpretation or failed check on the winning method (including access, ownership or effects) is a diagnostic. Only absence or lack of an applicable overload proceeds to the next tier. Discovering a family through the receiver creates neither a local alias nor extension permission. For `score(n, args)`, resolve the bare callee in the caller’s scope. If its family has no applicable overload, diagnose that call. [Module visibility](Modules.md#visibility-and-family-identity)
 
 Suppose the model publishes `Node` and a free `score(Node)`, and `Node` has no applicable OO member named `score`.
 
@@ -631,11 +644,11 @@ Write `func T::m(args) -> R` or `proc T::m(args) -> R` to declare a named method
 
 For the named ancestor form in an instance member or constructor, A must be a strict storage ancestor. A free helper has no lexical type for either super form. A type-qualified body has no instance for `super.m(args)`. An instance-qualified dotted call and a bare free call each keep their own candidate families. Each `::` call with a type qualifier requires a type member and never looks for a free fallback.
 
-Resolve the member family in the selected type view. Among its applicable visible signatures select by the ordinary rules on the **explicit arguments**, including ordinary specificity and ambiguity. Apply the type order below to implementations of the **selected signature**. A later parent’s narrower argument overload can win. C3 cannot decide between incomparable argument signatures, merge independently defined families by spelling, or repair a failed access, callable-kind, owner or effects check. Check the selected body against the demanded contract. For a super call the candidates start at the specified point. A missing required body or successor is a located error on demand. The ordinary family-wide effect checks, written operand order, failure and cleanup rules apply. Qualifying a call by T supplies no allocation authority. An inherited factory delivers its declared result type.
+Find the member family in the selected type view. Apply ordinary overload resolution to its visible signatures using the **explicit arguments**, including ordinary specificity and ambiguity rules. Apply the type order below to implementations of the **selected signature**. A later parent’s narrower argument overload can win. C3 cannot decide between incomparable argument signatures, merge independently defined families by spelling, or repair a failed access, callable-kind, owner or effects check. Check the selected body against the demanded contract. For a super call the candidates start at the specified point. A missing required body or successor is a located error on demand. The ordinary family-wide effect checks, written operand order, failure and cleanup rules apply. Qualifying a call by T supplies no allocation authority. An inherited factory delivers its declared result type.
 
 #### C3 for type-qualified calls
 
-Use the [final abstract parent list in the receiving module world](Modules.md#a-type-in-the-receiving-module-world). For a product, prepend its single direct storage parent if present. For example, the defining head `type HolidayParcel <: Handling, Peak;` requires Handling before Peak. Every ancestor order used in the merge must correspond to the selected interpretation. C3 consumes the completed lists. Import order has no further role in method selection. Instance method dispatch still uses ordinary receiver and argument specificity. [Nominal declarations](Storage.md#nominal-declarations-and-construction)
+Use the [final abstract parent list in the receiving module world](Modules.md#a-type-in-the-receiving-module-world). For a product, prepend its single direct storage parent if present. For example, the defining head `type HolidayParcel <: Handling, Peak;` requires Handling before Peak. Every ancestor order used in the merge must correspond to the selected interpretation. C3 consumes the completed lists. Import order has no further role in resolving the call. Instance calls still use ordinary receiver and argument specificity. [Nominal declarations](Storage.md#nominal-declarations-and-construction)
 
 For a type T with ordered parents P1 through Pn, its linearization begins with T. Merge the linearizations of P1 through Pn together with the direct parent list. At each step choose the first nonempty list head that occurs in no other list’s tail. Append it once and remove it from every list where it is the head. With no parents the linearization consists of T alone. Diagnose a cycle, a duplicate direct parent identity, or a nonempty merge with no eligible head at the composition that introduces it. For example, parents that independently require X before Y and Y before X cannot be combined in one ordered head.
 
@@ -665,7 +678,7 @@ Ordinary parameter and argument lists follow the [comma-separated list rule](Sou
 
 A positional argument fills the next declaration slot. An in-position `value -> name` does the same. After the first out-of-order label, every remaining argument must name its parameter. Reject unknown or duplicate names and missing required slots. Explicit null fills its slot. Omission or a written `-> name` requests its declared default. An implicit empty variadic pack uses no declared default.
 
-Select using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Apply the [input owner equality rules](#specificity-of-input-owner-equalities) when comparing fixed signatures. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after selecting a unique method.
+Resolve overloads using the declared signatures, supplied operands, constraints and default metadata. Ordinary specificity precedes the fewest used defaults. A remaining tie is ambiguous. Apply the [input owner equality rules](#specificity-of-input-owner-equalities) when comparing fixed signatures. Reject a family in which distinct fixed methods offer an identical positional signature, including one introduced by omitting trailing defaults, after applying any permitted explicit override. Inspect the expressions of used defaults only after establishing a unique winning method.
 
 | Default form | Environment and scope |
 | --- | --- |
@@ -683,7 +696,7 @@ Otherwise aligned fixed overloads can differ in the equalities required between 
 * **Compare declarations.** Align corresponding input positions and the owner uses within them, respecting binding scopes. Record which positions must have the same actual owner, including transitive consequences. A repeated binder requires equality. Independent binders permit equal or different actuals. The fixed owners promised by two input readers can impose such an equality. A fresh selection on each future invocation supplies no fixed identity by itself.
 * **Check applicability separately.** Map each call's arguments to that candidate's formals. Require proof of every required equality using the available static facts, including valid branch facts. Unknown equality cannot satisfy a shared requirement. A particular pair of equal actuals never adds an equality to the declaration. Preserve the ordinary checks for each candidate and report unavailable compiler evidence as a limitation.
 * **Rank applicable patterns.** Prefer P over Q exactly when P entails every equality required by Q and Q does not entail every equality required by P. Equivalently, P requires a strict superset of the equalities after closure. Renaming a binder or repeating an implied equality gives no distinction for the duplicate check. Neither a count, a result type, an expected destination nor declaration order gives a preference.
-* **Require a unique winner.** Report incomparable best candidates at the call. Identify the conflicting requirements by input position. A more general method cannot resolve that tie. Never insert a runtime owner test to select an overload. Preserve the selected operation through preparation and execution.
+* **Require a unique winner.** Report incomparable best candidates at the call. Identify the conflicting requirements by input position. A more general method cannot resolve that tie. Never insert a runtime owner test to decide between overloads. Preserve the selected operation through preparation and execution.
 
 Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only the second applies. The [reader and crossed patterns](../design/ParameterUnification.md#which-owner-pattern-is-more-specific) show why counting owners fails. When owner and knowhow requirements change together, this rule establishes no priority between them.
 
@@ -691,7 +704,7 @@ Thus `(O,O)` wins over `(L,R)` when sharing is proved. With no such proof only t
 
 ## Knowhow constraints and operation families
 
-A new operation in a knowhow introduces a [method family](Modules.md#visibility-and-family-identity) scoped to its declaring head. A [method selector](Modules.md#selecting-method-families) can bind that family under a short name such as `cross_cmp`. The same rule applies to operators such as [`Monad::(>>=)` and `Alternative::(<|>)`](libraries/Monad.md#capabilities-for-composition).
+A new operation in a knowhow introduces a [method family](Modules.md#visibility-and-family-identity) scoped to its declaring head. A [method family selector](Modules.md#selecting-method-families) can bind that family under a short name such as `cross_cmp`. The same rule applies to operators such as [`Monad::(>>=)` and `Alternative::(<|>)`](libraries/Monad.md#capabilities-for-composition).
 
 A module declares a named constraint with `knowhow Head[A, B] { … }`. Its parameters bind types. Its body declares required operation families by signature or refers to existing ones by `using`. A `proc` signature sets a procedure ceiling, allowing compatible `func` and `proc` implementations. A function requirement admits only a function. Match the ordinary argument modes, owner relationships, results and effects. An application such as `CrossComparable[A,B]` is a constraint in a generic declaration clause. It supplies no value type, storage, allocation authority or implicit receiver.
 
@@ -717,7 +730,7 @@ Keep the resolved family and the applicable evidence through generic substitutio
 * `cmp(a,b)` and `compareWeight(a,b)` use the family bound to that name by declaration or [selection](Modules.md#selecting-method-families). An alias of a qualified operation selects that same family. Resolve the name before considering overloads. Requiring both `ByWeight[T]` and `ByVolume[T]` cannot choose between two short bindings of `cmp`.
 * `Monad::(>>=)(x,k)` names an operator explicitly. Selecting the same operator for `x >>= k` preserves its fixity and family. Keep the written operand order, its single preparation and the ordinary invocation rules.
 
-These are receiverless calls. A knowhow head supplies no type receiver, implicit operand or `super` chain. Resolve the qualifier by declaration kind. [Type-qualified methods](#type-qualified-methods) keep their existing dispatch. In either spelling of a knowhow operation, use the same applicable constraints, [relations](#knowhow-relations), eligibility and ranking, callable kind, checked exits and family-wide incoming requirements. A competing head's effects cannot enter this check just because a name matches.
+These are receiverless calls. A knowhow head supplies no type receiver, implicit operand or `super` chain. Resolve the qualifier by declaration kind. [Type-qualified methods](#type-qualified-methods) retain their own overload and inheritance rules. In either spelling of a knowhow operation, use the same applicable constraints, [relations](#knowhow-relations), eligibility and ranking, callable kind, checked exits and family-wide incoming requirements. A competing head's effects cannot enter this check just because a name matches.
 
 ### Sharing an operation by using
 

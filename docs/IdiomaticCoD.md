@@ -470,13 +470,13 @@ Call spelling also matters when adapting an existing grid. Suppose the grid offe
 member methods for indexed reads and for a named `read` operation. The module supplies an
 applicable fixed one-index free method for each, and there are no other applicable methods.
 `grid[7]` selects the fixed free indexed read. `grid.read(7)` selects the variadic member.
-`read(grid, 7)` calls the named free method directly. Choose the form whose dispatch you intend.
+`read(grid, 7)` calls the named free method directly. Choose the form that reaches the intended family.
 
 [Generic named arrays](../design/DomainLanguageDesign.md#generic-named-arrays)
 [Bounded ranges and axis-relative slices](../design/RangedForAndGenerators.md#concrete-types-of-range-and-slice-literals)
 [Builtin element access](../design/CollectionsAndBuiltinContainers.md#fold-and-array-access)
 [Multidimensional subscripts](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
-[Dispatch by call spelling](../design/DomainLanguageDesign.md#when-a-dotted-call-uses-a-free-callable)
+[Family lookup by call spelling](../design/DomainLanguageDesign.md#when-a-dotted-call-uses-a-free-callable)
 
 ### Publish a complete result
 
@@ -738,7 +738,7 @@ method family. In `PickupRate.quote`, `super(ShippingRate).quote()` starts looku
 `ParcelRate.quote`, its own `super` still starts at `ShippingRate`.
 
 A super-call selects the implementation for **that call**. The selected body receives the
-original `self`. A subsequent ordinary call on `self` again dispatches on the actual type.
+original `self`. A subsequent ordinary call on `self` again uses the actual type.
 Write a dotted super-call inside a member method, computed accessor or call-operator body that has
 an implicit receiver. A helper taking a parent reference can make an ordinary call.
 An assertion such as `(pickup:ShippingRate).quote()` also makes an ordinary call and gives 11.
@@ -2633,7 +2633,7 @@ selected family. Those choices can change a helper's behavior even when its body
 These operations do not make a source module mutable. Importing a type does not automatically turn
 every same-named local function into an extension of an associated source family. Explicitly import
 the callable you intend to extend. A local shadow and an extension carry different identities and
-can lead to different dispatch.
+can lead to different methods for the same arguments.
 
 For `cartons_sent(shipment)`, select the published free family or use a local binding. For
 `shipment.cartons_sent()`, the receiver can supply a member. After member lookup, an applicable
@@ -3003,8 +3003,8 @@ with `val count:UInt64 <- 0`. Later updates can use `count <-:+ 1`. For a manife
 by `ManifestRow`, write `grid[7:ManifestRow]`.
 If otherwise equally applicable methods accept `UInt8` and `UInt64`, `send(7)` is ambiguous because 7 fits both. Write `send(7:UInt64)` to select that overload.
 A module can set `default UInt32` for standalone literals such as `val count <- 7`. A default
-applies only after dispatch and other inference, so it cannot settle an ambiguous call.
-[Dispatch before literal typing](../design/NumericLiterals.md#dispatch-before-literal-typing)
+applies only after overload resolution and other inference, so it cannot settle an ambiguous call.
+[Overload resolution before literal typing](../design/NumericLiterals.md#overload-resolution-before-literal-typing)
 
 An annotation gives a numeral its requested type directly. `256:UInt8` is a static error.
 In `(256:UInt64):UInt8` the operand already has a type. The attempted integer conversion raises

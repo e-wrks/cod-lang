@@ -40,7 +40,7 @@ Classify the written path before normalizing it. Only a leading `./` requests lo
 | Module `{..}` | Every explicitly published entry, including named re-exports. |
 | Named selection or group | The specified public entries under their selected spellings, including the public members carried by a selected type. |
 | Type selection with a member list or `{..}` | The named members or all members of the selected type. |
-| [Method selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
+| [Method family selection](#selecting-method-families) on an abstract type or knowhow | The type or head together with the requested method families, each in its own call form. |
 
 In a module or member wildcard, require the complete [dot token](Source.md#dot-tokens) `..`. Neither `..=` nor `...` can supply it.
 
@@ -68,7 +68,7 @@ In a selection, an [abstract type](Storage.md#nominal-declarations-and-construct
 
 The same forms apply to either qualifier, including a nested selection in a group. Resolve the qualifier first. For a local `export`, use its associated families eligible for publication there. At a source boundary and in a default group, use the corresponding public table and its public spellings. An exported head can describe a requirement whose operation name was never published. Omit such a name from a public wildcard and reject a request for it by name. An unrelated public homonym cannot fill that slot. A wildcard selects only entries of the qualifier. Module `{..}` still ranges over the module.
 
-* **Abstract type.** Check the public named instance and type-qualified families carried by its view, including inherited members. Selecting a name retains the corresponding families with their original call forms. Keep all behavior already carried by the type. A list cannot hide another required member, turn a bodyless requirement into a definition or create a bare free function. Renaming the type changes its qualifier spelling. Method selection leaves the declared member names intact. [Named dispatch](Calls.md#named-instance-dispatch) · [Type-qualified calls](Calls.md#type-qualified-methods)
+* **Abstract type.** Check the public named instance and type-qualified families carried by its view, including inherited members. Selecting a name retains the corresponding families with their original call forms. Keep all behavior already carried by the type. A list cannot hide another required member, turn a bodyless requirement into a definition or create a bare free function. Renaming the type changes its qualifier spelling. Selecting a family leaves the declared member names intact. [Named instance calls](Calls.md#named-instance-calls) · [Type-qualified calls](Calls.md#type-qualified-methods)
 * **Knowhow.** Use the [canonical operation family](Calls.md#knowhow-operation-identity-and-calls) under its declaring head or the original identity of an explicitly shared family. Bind selected short names for bare calls. A client can write `CrossComparable { cross_cmp as compare_text }`. Importing a head and importing an operation grant [different permissions](#selecting-knowhow-implementations).
 
 Preserve [family identity](#visibility-and-family-identity) and the verb's ordinary permissions through expansion. A repeated path to the same family in an equivalent interpretation contributes once. Distinct declarations keep their identities. Apply ordinary collision rules to the names actually bound. Report a missing, inaccessible or unrelated member at its selector, identify the qualifier and show the canonical origin alongside a renamed spelling. Continue checking independent entries and calls. [Two clients and a façade](../design/ModuleWorlds.md#selecting-a-writer-and-a-comparison)
@@ -235,7 +235,7 @@ Assign a [family UUID](#declaration-identities) to every method family, includin
 
 A type carries its public named OO member families, call operators, constructors and applicable indexing families. Views of the same type merge permitted contributions by identity. Selecting a symbol retains its declared type and that type’s public member behavior.
 
-For a named instance family `T.m`, resolve the receiver type and look up the member in its view. Compare the resulting family UUIDs across aliases and re-exports. Inheriting a declaration along several paths preserves one family. Independent declarations of `A.m` and `B.m` on distinct abstract types introduce distinct families, even with identical signatures. Methods declared on D under that name contribute to `D.m` across all permitted extensions in the selected view. A [call through either abstraction](Calls.md#named-instance-dispatch) can use that same concrete family.
+For a named instance family `T.m`, resolve the receiver type and look up the member in its view. Compare the resulting family UUIDs across aliases and re-exports. Inheriting a declaration along several paths preserves one family. Independent declarations of `A.m` and `B.m` on distinct abstract types introduce distinct families, even with identical signatures. Methods declared on D under that name contribute to `D.m` across all permitted extensions in the selected view. A [call through either abstraction](Calls.md#named-instance-calls) can use that same concrete family.
 
 A public type view may carry its standard conformance and associated member implementation, including through an explicit re-export from an adapter. The author of a foreign-type extension imports the type with the necessary permission; a consumer can select the published view with `using`. Ordinary selection of that view admits its members and declared relations without activating them. Equivalent contributions merge by identity. Conflicting methods for the same signature in selected views use the ordinary conflict diagnostic even if the type has two local aliases. An unrelated unselected adapter contributes nothing to the world. [Public path exception renderer](libraries/Paths.md#standard-path-diagnostic)
 
@@ -277,7 +277,7 @@ For independent parents, the inputs `[A, B]` then `[A, C]` yield `[A, B, C]`. Re
 
 Given `Handling <: BaseRate`, separate inputs `[BaseRate]` and `[Handling]` yield `[Handling, BaseRate]` in either order. A single written list `[BaseRate, Handling]` contradicts the subtype constraint and must be rejected.
 
-Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload selection still apply.
+Written order breaks ties only while forming this list. Module load order and interface storage order have no effect. The ordinary rules for name lookup, method families and overload resolution still apply.
 
 <a id="cap-identity-in-the-action-experiment"></a>
 
@@ -320,7 +320,7 @@ A type-level product kind can declare a field of kind `Type` and a prefix projec
 
 For [bind and choice](libraries/Monad.md#capabilities-for-composition), select the canonical operators from `monad` and the required implementations in the same module interpretation. Re-exporting an operator through the entry preserves its defining head, signature and fixity. Selecting an implementation alone introduces no infix spelling. A parser client can select `Monad` and `Alternative` from `pcl/Rules.cod` while selecting `(>>=)` and `(<|>)` from `monad`.
 
-The [method selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
+The [method family selector](#selecting-method-families) groups the following entries. A head carries its requirement contracts and selected evidence. A published operation also admits direct calls through that head. A private operation remains hidden even under qualification. A module may publish an operation separately while keeping the head private.
 
 An operation declared in a knowhow belongs to that head. Publishing it through the head introduces no bare module binding. Two heads may publish `cmp` independently. Retain both family UUIDs even if neither operation has a short binding. An unqualified selection of `cmp` requires a unique published family. Selecting only `ByWeight` and `ByVolume` permits their public `ByWeight::cmp` and `ByVolume::cmp` without binding either short name. A grouped list, default or wildcard that would bind both distinct families under one short name conflicts. Cite the two defining heads and suggest qualification or distinct aliases before overload resolution. Preserve both the written spelling and the canonical qualified origin through renamed re-exports. Check later independent errors.
 

@@ -116,7 +116,7 @@ D-16 review: no fraction syntax, representation, promotion, overflow behavior, f
 Before implementation, settle only what the selected increment needs:
 
 - Callable-type syntax and its distinction from const bindings, access views and result qualifiers; the declaration keyword is pure.
-- Checking of private state, helper calls, callbacks, overload dispatch and native services, including input stability assumptions.
+- Checking of private state, helper calls, callbacks, method dispatch and native services, including input stability assumptions.
 - Supported output construction/escape forms and exception/resource-failure behavior; no implicit rollback or ignored cleanup.
 - Knot-tying scope and evaluation/publication strategy, including finite graph identity, recursive demands and any delayed-result lifetime/observation boundary.
 - Implicit TCO eligibility and diagnostics for pure functions, including generic, mutual and indirect recursion. Revisit any additional guarantee with the first pure traversal.

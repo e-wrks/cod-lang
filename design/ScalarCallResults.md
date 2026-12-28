@@ -104,7 +104,7 @@ The hidden scalar slot does not qualify other representations. D-14/D-17 already
 
 D-18's complete callable result is an independent intrinsic value, including its complete nested environment. It remains a distinct category from scalar bits; borrowed captures retain their original lifetimes and may observe later target writes. Copying the callable does not snapshot the contents of captured regions.
 
-H-417 rejects ref/ptr initialization and borrowed-result joins without one statically provable owner, closing the different-owner alternative policy. Runtime target selection within one proven owner remains allowed. Static owner inference and its examples are specified in D-14. Abstract results must preserve actual-concrete-type method selection, while the permanent transport of that evidence remains under review in D-18/D-21/D-26. Generic/aggregate result classification and construction/partial-failure protocols belong to D-22/D-24. No conclusion about those choices follows merely from a hidden-result-slot model.
+H-417 rejects ref/ptr initialization and borrowed-result joins without one statically provable owner, closing the different-owner alternative policy. Runtime target selection within one proven owner remains allowed. Static owner inference and its examples are specified in D-14. Abstract results must preserve the actual concrete type evidence needed for overload resolution, while the permanent transport of that evidence remains under review in D-18/D-21/D-26. Generic/aggregate result classification and construction/partial-failure protocols belong to D-22/D-24. No conclusion about those choices follows merely from a hidden-result-slot model.
 
 ## Evaluation, cleanup and assignment results
 

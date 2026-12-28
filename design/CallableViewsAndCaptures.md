@@ -239,7 +239,7 @@ A function value has no hidden body owner to project. A functor value carries th
 
 ## Runtime callable contract
 
-The static view establishes parameter access and passing modes, results, declared failures, and applicable methods in the selected module world. Actual type evidence still participates in dispatch. A `typeof origin` parameter covers all required origin methods and uses the origin's named arguments and defaults. Dependencies of a definition-bound default are checked when applicable. They belong to the type contract, independently of which function entry a holder selects.
+The static view establishes parameter access and passing modes, results, declared failures, and applicable methods in the selected module world. Preserve actual type evidence for any remaining dispatch. A `typeof origin` parameter covers all required origin methods and uses the origin's named arguments and defaults. Dependencies of a definition-bound default are checked when applicable. They belong to the type contract, independently of which function entry a holder selects.
 
 A lexical function holder can be passed independently, returned to a caller destination, or replaced by `<-`. Preparing a callee or argument fixes the selected value before later arguments can replace its source holder. An explicitly borrowed holder observes updates under its ordinary access contract. Keep destination selection, readiness, cleanup on failure, exceptional exits and selected method evidence intact. A ptr to a holder retains ordinary nullable-target checks. The `is` operator compares designated storage under D-28. Equal machine entries do not establish equal holder identity.
 
@@ -265,7 +265,7 @@ H-417 requires one statically provable owner per reference. A here site may use 
 
 ### D18-Q-result-discrimination — behavior confirmed; representation pending-human
 
-An abstract result can hide different concrete types: callbacks returning `Entity in r` can return Node or Edge. H-375 requires subsequent calls to retain actual-type method selection; a one-concrete-result implementation limit cannot restrict the language. H-376 requires precompiled coverage of admitted alternatives.
+An abstract result can hide different concrete types: callbacks returning `Entity in r` can return Node or Edge. H-375 requires subsequent calls to resolve overloads by actual type. A one-concrete-result implementation limit cannot restrict the language. H-376 requires precompiled coverage of admitted alternatives.
 
 Concrete evidence must survive parameters/results, stored and nullable references, TLS, callable environments and owner-preserving relocation, with valid result destinations and exceptional cleanup. H-396 requires concrete discriminators without selecting physical transport, a reflection catalog or a regional object-header tag. Returning only an address and an abstract declared type is insufficient. D-21/D-26 owns coverage and execution preparation; H-417 independently requires statically unique reference owners. Different concrete types may share that one owner, so the owner decision does not settle concrete-type evidence transport.
 

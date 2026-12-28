@@ -170,7 +170,7 @@ meaning can itself have a verbatim definition.
    meaning depends on a changed fact. Reconsider inherited choices,
    derived brand behavior, affected helper calls and transitive family
    requirements. A new overload can change a caller's required bindings
-   even when that caller still chooses the same method. If independence
+   even when that call still reaches the same method. If independence
    is uncertain, elaborate again under the required interpretation.
 3. Stop at an unchanged identity-only dependency or a use whose
    interpretation is fixed independently. The [private policy](ModuleWorlds.md#global-registration-anti-pattern)
@@ -187,7 +187,7 @@ meaning can itself have a verbatim definition.
 ## From module worlds to execution
 
 The **fused world** retains the interpretations needed by one selected
-program. CoD prepares the methods, startup order, feasible dispatches
+program. CoD prepares the methods, startup order, method dispatch paths
 and remaining runtime checks. The **TLS world** supplies the typed
 bindings active at a particular execution point. Neither the act of
 fusion nor reopening a package installs a handler.
@@ -216,7 +216,23 @@ fusion nor reopening a package installs a handler.
   anonymous family. The lexical family stays intact. A [worker launched
   by `go`](../spec/Concurrency.md#launch-and-completion) starts with
   fresh TLS. The symbol keeps its identity.
-* **Local choices.** Within one selected method, two polymorphic fields
+* **Overload resolution.** For a call such as
+  [`desk.quote(parcel)`](DomainLanguageDesign.md#how-receiver-dispatch-works),
+  keep the checked family interpretation and the facts that determine
+  the winner. If the compiler proves that the desk is a ShippingDesk
+  and the parcel is a Crate, **method selection** can settle the call
+  at compile time. If only the desk is known, **method dispatch** may
+  still be needed at runtime. Preserve the alternatives and the concrete
+  type evidence of the prepared parcel. A Letter still costs 2 and a
+  Crate 15. Both paths obey the [same rules](../spec/Calls.md#overload-resolution)
+  and preserve operand effects and failure.
+* **Handler family.** For `behave @quote(shipment)` the active binding
+  supplies the handler family. Knowing the symbol alone establishes
+  neither that family nor a particular method.
+* **Native implementations.** A general body and a specialization of
+  one method share the same `MethodId`. Choosing between them cannot
+  change the winner of overload resolution.
+* **Local choices.** Within one method, two polymorphic fields
   may each need a different [micro-dispatch](AheadOfTimeExecutionPreparation.md#local-micro-dispatch-points)
   for access. Prepare each choice with its own evidence and let it rejoin
   the common body. A conversion depending on both fields needs joint
@@ -248,9 +264,17 @@ active and manually selected packages from source. Keep whole-package
 regeneration initially. Measure the cost of a change through a large
 recursive group before considering narrower reuse.
 
+## Checking that the meaning survives
+
 For [CoD² proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research),
 consider two ways to reuse the tariff. Following only the direct path
 can accept a withdrawn export. Caching only the previously chosen
 method can admit an installation missing a newly required binding.
 Both mistakes can leave today's price unchanged. The claim to check
 is that reuse preserves the permission and all incoming obligations.
+
+At the shipping desk, compare a direct call for a proven Crate with
+dispatch on the same Crate through the Parcel view. Check the method
+identity as well as the price. Even two methods that return the same
+price can have different effects. In `desk.quote(load())`, a failing
+`load()` must retain its earlier effects and enter neither method.

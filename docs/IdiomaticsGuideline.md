@@ -255,8 +255,8 @@ write `using func` or `using proc` followed by the name and signature. Keep any 
 prefix first, as in [`export using proc (==)`](../spec/libraries/Ordering.md#same-type-equality).
 List the signatures a generic consumer needs. Other visible overloads stay callable.
 
-Use a [method selector](../spec/Modules.md#selecting-method-families) to group a
-method with its declaring type or head when the client depends on that relationship.
+Use a [method family selector](../spec/Modules.md#selecting-method-families) to group an
+operation with its declaring type or head when the client depends on that relationship.
 For example, `using "./text_order.cod" CrossComparable { cross_cmp }` makes both uses
 visible in one selection. Keep a flat `using "./text_order.cod" cross_cmp` for a client
 that needs only the operation. Prefer a named member when a missing publication

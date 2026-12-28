@@ -494,12 +494,12 @@ Lexical payloads proved unable to enter the graph can use registers or fixed sta
 
 ### Consequences of one nominal ADT
 
-The following source consequences follow H-478 and the existing owner, field, dispatch and operation contracts; they require no additional language mechanism or repeated choice of the storage model.
+The following source consequences follow H-478 and the existing owner, field, overload and operation contracts; they require no additional language mechanism or repeated choice of the storage model.
 
 | Surface | Selected consequence | Limit retained |
 | --- | --- | --- |
 | Type identity and conformance | Node denotes the same nominal data type in both placements; generic T and nominal assertions retain that identity. | Complete view types still carry owner, access, mode and nullability. Same nominal identity does not equate distinct owners or storage layouts. |
-| Semantic method selection | Use the same declarations and ordinary type/constraint rules for either placement. Layout-dependent native access is an implementation choice beneath the selected method. | Placement is not a new implicit overload dimension or public NodeLex/NodeRegion type. Existing explicit owner/capability constraints still apply. |
+| Overload resolution | Use the same declarations and ordinary type/constraint rules for either placement. Layout-dependent native access is an implementation choice beneath the selected method. | Placement is not a new implicit overload dimension or public NodeLex/NodeRegion type. Existing explicit owner/capability constraints still apply. |
 | Construction | `make Node in O` uses the actual selected owner and its allocation access/path. Both direct bits fields and same-owner reference slots belong to that owner. | Const owner cannot allocate. A callee's own scope is not a substitute for the requested caller owner; construction does not grant resource ownership. With no contextual destination, ordinary `make` selects the current full scope for lexically eligible data. An explicit `in here` selects that same owner. |
 | Field access and slot aliases | Decode using the containing object's placement, even when the local name or alias lives elsewhere. Preserve a selected slot's encoding when forwarding it. | Never infer target layout from the scope of the receiving variable or reinterpret offset words as independent bits. |
 | Reference assignment and view transport | Preserve logical target/owner and encode for the destination view/slot. The compiler retains or shares sufficient layout/owner evidence across calls and returns. | Same-owner checks remain; an identical native integer is not an interchangeable reference representation. |

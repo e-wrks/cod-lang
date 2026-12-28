@@ -80,19 +80,21 @@ Unit identity, numerical representation and admissibility constraints are separa
 
 Conversion methods specify accepted input types and output representation. Their source/destination unit identities and representation requirements jointly determine whether a conversion path is usable. The selected unit route must not pass through incompatible intermediate representations. Conversion methods preserve the existing function/effect restrictions, visibility and argument evaluation order.
 
-Two conversions with identical input types but different outputs require a defined destination-selection mechanism; this draft does not introduce general return-type overload dispatch. A conversion may deliberately change representation or round according to its contract. It does not implicitly canonicalize merely because a fraction participates.
+Two conversions with identical input types but different outputs require a defined destination-selection mechanism; this draft does not introduce general overload resolution by return type. A conversion may deliberately change representation or round according to its contract. It does not implicitly canonicalize merely because a fraction participates.
 
 H-260/H-261 selects independent `unit m;` declarations, representation-explicit quantities and lossless primitive widening. The [numeric contract](NamedQuantitiesAndNumericCompatibility.md) leaves fraction-specific promotion rules open.
 
 ## Required review for later language work
 
-H-254 requires later CoD feature design and implementation to evaluate conflicts with this fraction plan. Relevant surfaces include tokenization/comments and operators; intrinsic naming/dispatch; bits and type construction; numerical promotion, overflow, comparison and conversions; const/borrow/assignment; regional/array layouts; and formatting/serialization.
+H-254 requires later CoD feature design and implementation to evaluate conflicts with this fraction plan. Relevant surfaces include tokenization/comments and operators; intrinsic naming and overload resolution; bits and type construction; numerical promotion, overflow, comparison and conversions; const/borrow/assignment; regional/array layouts; and formatting/serialization.
 
 When a proposed feature conflicts with an accepted fraction requirement, treat the conflict as a design obstacle: identify the incompatible requirements and alternatives, bring them to the user, and leave the affected choice unimplemented until resolved. Unrelated qualified work may continue. This requirement neither schedules fractions nor authorizes filling this draft's open choices silently.
 
-### Family-dispatch compatibility
+<a id="family-dispatch-compatibility"></a>
 
-H-375/H-376 requires actual-type method selection and WPO/AOT coverage. That direction must retain representation-independent unit identity, established conversion selection, bits transfer, intrinsic/operator rules and `#`/reserved-`//` syntax. It does not choose fraction promotion, a general return-type dispatch rule, physical type tags or formatting semantics. Concrete-type evidence for abstract numeric alternatives must be designed without turning a numerical value into an owning regional object or losing its representation constraints. [D-21](AheadOfTimeExecutionPreparation.md) carries this compatibility gate; fraction implementation and this draft’s open numerical choices remain deferred.
+### Compatibility with overload resolution
+
+H-375/H-376 require overload resolution by actual type and WPO/AOT coverage. Compile-time method selection and runtime method dispatch must agree. That direction must retain representation-independent unit identity, established conversion selection, bits transfer, intrinsic/operator rules and `#`/reserved-`//` syntax. It does not choose fraction promotion, a general return-type rule for overload resolution, physical type tags or formatting semantics. Concrete-type evidence for abstract numeric alternatives must be designed without turning a numerical value into an owning regional object or losing its representation constraints. [D-21](AheadOfTimeExecutionPreparation.md) carries this compatibility gate; fraction implementation and this draft’s open numerical choices remain deferred.
 
 ## Future acceptance and remaining decisions
 
