@@ -41,7 +41,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true Named.lean
   lean -DwarningAsError=true -o "$out/Position.olean" Position.lean
   lean -DwarningAsError=true -o "$out/Distance.olean" Distance.lean
-  lean -DwarningAsError=true Search.lean
+  lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
+  lean -DwarningAsError=true LocateSpan.lean
 )
 ```
 
@@ -250,7 +251,7 @@ up to the two fresh locals. For the 18-byte sample, supply the
 readonly line starts `[0, 7, 18]`. Changing only the comparison of
 `lines[middle]` with the requested byte from `<=` to `<` passes
 both the size and distance assertions at every offset in the table below.
-The last output compares the two receipts as (line, byte column).
+The search output compares the two receipts as (line, byte column).
 
 | Offset | Original | Strict comparison |
 | --- | --- | --- |
@@ -286,6 +287,55 @@ The example does not route an indexed exception. It assumes the
 table describes this source revision, the selected primitive sites
 have their stated meanings and the arithmetic fits. It neither builds
 the table nor writes the caller's final record.
+
+## Which record received the end position?
+
+[LocateSpan.lean](LocateSpan.lean) follows
+[`locate_span`](https://github.com/e-wrks/cod/blob/863160b6c9a13ec77e40c24fa4d4a21d32ff19a9/compiler/SourcePosition.cod#L59-L66)
+into the [two assignments](https://github.com/e-wrks/cod/blob/863160b6c9a13ec77e40c24fa4d4a21d32ff19a9/bundled/pcl/SourceStorage.cod#L37-L39)
+after each successful lookup. Take the two ordinary records from
+[`diagnostic_span`](https://github.com/e-wrks/cod/blob/863160b6c9a13ec77e40c24fa4d4a21d32ff19a9/compiler/SourcePosition.cod#L78-L87).
+Both have the same lexical owner. The example supplies writable loans
+to targets 71 (`start`) and 72 (`finish`).
+
+At empty EOF the two positions agree. Redirecting the second loan to
+`start` still computes (3, 1) twice, but leaves `finish` untouched.
+The output records each [payload transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#payload-transfer-and-place-selection)
+as (target, member, value), followed by the byte position of any failed
+assertion or propagating call in the caller. Members 33 and 34 are
+the record's line and column. Fields 31 and 32 belong to the earlier
+structural result.
+
+| Span | Graph | Writes grouped by call | Failure |
+| --- | --- | --- | --- |
+| [7, 18) | Original | 71 gets (2, 1), 72 gets (3, 1) | None |
+| [18, 18) | Original | 71 gets (3, 1), 72 gets (3, 1) | None |
+| [18, 18) | Second loan redirected | 71 gets (3, 1) twice | None |
+| [7, 9) | Original | 71 gets (2, 1), 72 gets (2, 3) | None |
+| [7, 9) | Same record supplied twice | 71 gets (2, 1), then (2, 3) | None |
+| [7, 9) | Inner offsets exchanged | 71 gets (2, 1) | Second call at 2387 |
+
+The last row changes both inner calls. The first distance still has
+equal endpoints. The next uses 9 then 7 and propagates an assertion
+failure. The earlier writes remain. For [9, 18) that edit fails in
+the first call at 2331, leaving no writes.
+
+* `reversed` and `pastEnd` prove the two prior failures have no
+  writes. The order check at 2275 takes precedence over the source
+  size check at 2300.
+* `bothFields` follows the local slots to the two assignments.
+  `destinations` takes successful local receipts at the two offsets
+  and proves which record and member receive each value. The targets
+  can coincide. When the caller supplies 71 for both, the second
+  call writes that record again.
+* The runnable cases use the preceding search with starts
+  `[0, 7, 18]`. Each call uses its own local receipt. Its temporary
+  targets 51 and 52 have meaning only inside that invocation.
+
+The example starts with the selected calls, source and table inputs,
+live loans and established permissions. It observes the ordered field
+writes. It leaves record construction, alias analysis, simultaneous
+receipt conflicts and later reads of the stored values outside.
 
 ## Limits
 

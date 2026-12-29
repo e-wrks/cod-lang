@@ -346,6 +346,15 @@ are supplied observations of normal delivery. The argument proofs
 stop at entry. The [delivery proofs](Core.md#does-a-prepared-line-reach-its-receiver)
 start at the selected body with the original fresh locals for the write check.
 
+[The next two assignments](Core.md#which-record-received-the-end-position)
+read these fresh locals. A `RecordSelection.lexical` identifies an
+ordinary record in a full lexical owner. A `ScalarTarget.field`
+pairs that record with the selected member. Both
+`ScalarDelivery.write` and `ScalarRead.payload` can use that target.
+It cannot stand for a reference slot. In `locate_span`, the two
+records in R can receive identical coordinates. The second loan
+still determines whether the other record gets any writes.
+
 ## What still reads the payload?
 
 In [the swap](../design/ConstructionAndAcquisition.md#receiving-overlap-and-diagnostics),
@@ -646,8 +655,9 @@ receiver stays in G. Follow the [four components](../design/ActionReceiverConstr
 in one `FieldReception`. Its `recordLoans` keep the source and the
 selected tree. Its `scalars` save first and past. This single view
 has no receiving list. After a writable alias changes the tree's
-past from 7 to 9, `ScalarRead.field` on that target observes 9 while
-`three.past` still holds 7.
+past from 7 to 9, `ScalarRead.payload` on the selected
+[field](Core.md#which-record-received-the-end-position) observes 9
+while `three.past` still holds 7.
 
 The bounds, successful selection and later read are supplied.
 Inference, inclusion checks and running the alternatives remain open.
@@ -1004,8 +1014,9 @@ surviving caller.
   readonly access to the selected `RecordSelection.managed`. Growth can
   change the backing in `LiveCalls.regions` without changing the
   `RegionRef` or `TargetRef`.
-  After `revise`, `ScalarRead.field` on that tree observes 3. The expected
-  score is 13. Reloading the slot gives 73. Freezing the field gives 12.
+  After `revise`, reading the field through `ScalarRead.payload`
+  observes 3. The expected score is 13. Reloading the slot gives 73.
+  Freezing the field gives 12.
 
 [Another root in N](../design/ActionReceiverConstraints.md#which-tree-reached-the-continuation)
 with `past` equal to 8 gives 18. Looking up `it.node` again would lose
