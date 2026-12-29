@@ -18,7 +18,7 @@ to check the declarations with Lean 4.37.1.
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. Slices remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
@@ -119,6 +119,38 @@ goes straight to the return. Otherwise follow `selectElement` first to
 a destination failure must bypass the indexed read. The indexed value
 transfer reads the second place, writes the first and resumes the same
 traversal. These edges describe order without executing checks or iteration.
+
+## One slice, several uses
+
+The [concrete selector type](../design/RangedForAndGenerators.md#concrete-types-of-range-and-slice-literals)
+uses `TypeRef.member` with the builtin head and its canonical arguments.
+`Initialization` holds the actual operands and `StopKind`. Changing
+`..=` to `..` changes the value while preserving the type.
+
+| Expression | Head | Type arguments in order |
+| --- | --- | --- |
+| `1 ..= 5` | RangeValue | Int64 |
+| `1 ..= 5 by 1` | SliceValue | Int64, Int64, Int64 |
+| `9:UInt64 .. 1:UInt64 by -2` | SliceValue | UInt64, UInt64, Int64 |
+| `..` | SliceValue | omittedBound, omittedBound, defaultAdvance |
+| `0 ..` | SliceValue | Int64, omittedBound, defaultAdvance |
+| `.. by -1` | SliceValue | omittedBound, omittedBound, Int64 |
+
+In [`val odd <- 1 ..= 5 by 2`](../design/RangedForAndGenerators.md#intervals-and-stepped-selections)
+one construction completes into `odd`. Each loop has a distinct traversal
+link. Its `RangeTraversal.selector` reads `odd` once. An inline range like
+the one in [`copy_bytes`](#copying-the-two-byte-arrays) can instead use
+`Source.constructed` directly. For a dynamic step, the
+[zero-step failure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#range-and-slice-values)
+belongs to `Point.failures` on construction. That edge skips receipt into
+the local and both traversals.
+
+In [`m[.. by -1, 3]`](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
+one selector argument reaches the first axis and a scalar reaches the second.
+The selected call connects each argument to its formal. The same open slice
+can serve another axis without acquiring its endpoints in the saved value.
+The graph assumes compatible types and supplied fields. Overload choice,
+checking the step, resolving open bounds and advancement remain open.
 
 ## An initializer with an unused result
 

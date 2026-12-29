@@ -107,6 +107,10 @@ mutual
     | type (value : TypeRef)
     | mode (value : Mode)
     | owner (value : Owner)
+    -- SliceValue type arguments can leave either bound to its receiving
+    -- axis. A missing step has its own marker, even on a unit-stride axis.
+    | omittedBound
+    | defaultAdvance
 end
 
 inductive Binder where
@@ -289,9 +293,16 @@ structure ArrayElement where
   owner : Owner
   access : Access
 
+inductive StopKind where
+  | exclusive | inclusive
+
 inductive Initialization where
   | fields
   | filledArray (count initial : Source)
+  -- Evaluate supplied operands in order at construction. A written step
+  -- always makes a slice. With no step a slice has at least one open end.
+  | range (start stop : Source) (stopKind : StopKind)
+  | slice (start stop : Option Source) (stopKind : StopKind) (advance : Option Source)
 
 -- A fresh product can be initialized across several calls. The successful
 -- receipt refers to the same construction as its individual field writes.
@@ -460,15 +471,10 @@ structure LocalValue where
   binding : Access
   storage : Storage
 
-inductive StopKind where
-  | exclusive | inclusive
-
--- Entry evaluates the two bounds in order. A resume edge continues the
--- same traversal, without another evaluation of either bound.
+-- Each traversal takes its own input once. A resume edge continues that
+-- traversal. A second traversal can read the same saved value.
 structure RangeTraversal where
-  start : Source
-  stop : Source
-  stopKind : StopKind
+  selector : Source
   item : Link .localValue
   body : ExitPath
   exhausted : ExitPath
