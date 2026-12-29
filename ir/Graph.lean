@@ -71,7 +71,7 @@ inductive Definition (contents : Type) where
 inductive Role where
   | type | owner | ownerSet | resultOwner | mode | requirement | input | field
   | construction | regionBuild | point | element | traversal | registration
-  | actionContract | action | placement | endpoint
+  | functorContract | functor | actionContract | action | placement | endpoint
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -83,6 +83,9 @@ structure Link (role : Role) where
 
 inductive Access where
   | readOnly | writable
+
+inductive CallableKind where
+  | function | procedure
 
 inductive Mode where
   | val | ref | ptr
@@ -112,6 +115,7 @@ mutual
   inductive TypeArgument where
     | type (value : TypeRef)
     | mode (value : Mode)
+    | callable (kind : CallableKind)
     | owner (value : Owner)
     -- SliceValue type arguments can leave either bound to its receiving
     -- axis. A missing step has its own marker, even on a unit-stride axis.
@@ -147,6 +151,8 @@ inductive Storage where
   | value (type : TypeRef)
   | borrow (loan : Loan)
   | view (type : TypeRef) (access : Access)
+  | functorField (contract : Link .functorContract)
+  | functorView (contract : Link .functorContract)
   | actionField (contract : Link .actionContract)
   | actionView (contract : Link .actionContract)
   | handle (type : TypeRef) (lender : Owner)
@@ -228,6 +234,12 @@ structure Signature where
   result : Result
   effects : Effects
 
+-- A receiver-bound function cannot be supplied by a procedure, even
+-- when the two signatures have the same empty effects.
+structure FunctorContract where
+  owner : Owner
+  invocation : Signature
+
 -- The receiver lives in this owner. Invocation has its own signature
 -- and incoming requirements. An effect set alone grants no nominal cap.
 structure ActionContract where
@@ -305,6 +317,7 @@ inductive CallTarget where
   | required (constraint : Link .requirement) (operation : Id .family)
   | function (input : Link .input)  -- invoke the selection in this formal
   | hereBody (input : Link .input)
+  | functor (selection : Link .functor)
   | action (selection : Link .action)
   | perform (symbol : Id .symbol)
   | behave (symbol : Id .symbol)
@@ -327,6 +340,8 @@ inductive Source where
   -- test sees the updated position of that same lexical cursor.
   | result (call : Link .call)
   | constructed (target : Link .construction)
+  -- The canonical readonly receiver can already exist in this owner.
+  | singleton (type : TypeRef) (owner : Owner)
   | literal (value : Literal)
   -- Conversion between a numeric brand and its exact backing preserves
   -- bits. A path through that backing retains both brand identities.
@@ -396,15 +411,16 @@ inductive InitialPlace where
 
 -- A new selection needs a compatible call operator. A field or lexical
 -- view already supplies both the selected receiver and its interpretation.
-inductive ActionSource where
+inductive CallableSource where
   | receiver (target : Source) (access : Access) (family : Id .family)
   | read (place : Place)
-  -- The producer delivered an action view with its receiver already selected.
+  -- The producer delivered a view with its receiver already selected.
   | result (producer : Link .call)
 
 inductive Assignment where
   | bind (target : Source)
   | transferBits (value : Source)
+  | functor (selection : Link .functor)
   | action (selection : Link .action)
 
 inductive ReturnTarget where
@@ -441,6 +457,7 @@ structure HereBody where
 inductive Operand where
   | function (use : NameUse)  -- a named family supplied as a function value
   | selected (source : Source) (asPassed : Storage)
+  | functor (selection : Link .functor)
   -- Retain the published bound for collection or an inclusion check.
   | action (selection : Link .action) (offered : Link .actionContract)
   | supplied (site : Link .hereBody)
@@ -616,7 +633,9 @@ inductive Operation where
   | construct (target : Link .construction) (next : ExitPath)
   | complete (target : Link .construction) (receipt : Receipt) (exit : ExitPath)
   | selectElement (selected : Link .element) (element : ArrayElement) (next : ExitPath)
-  | selectAction (selection : Link .action) (source : ActionSource)
+  | selectFunctor (selection : Link .functor) (source : CallableSource)
+      (contract : Link .functorContract) (next : ExitPath)
+  | selectAction (selection : Link .action) (source : CallableSource)
       (contract : Link .actionContract) (next : ExitPath)
   | iterate (traversal : Link .traversal) (range : RangeTraversal)
   -- A single-brace body can resume the current yield or end the whole
@@ -678,9 +697,6 @@ structure FamilyContents where
   methods : Std.HashMap (Id .method) Method
   outstanding : List (Id .symbol)
 
-inductive CallableKind where
-  | function | procedure
-
 structure FamilyDecl where
   origin : Name
   owner : FamilyOwner
@@ -711,6 +727,7 @@ structure World where
   knowhows : Std.HashMap (Id .knowhow) Knowhow
   globals : Std.HashMap (Id .global) GlobalDecl
   topLevel : TopLevel
+  functorContracts : Std.HashMap (Link .functorContract) FunctorContract
   actionContracts : Std.HashMap (Link .actionContract) ActionContract
   inputs : Std.HashMap (Link .input) Formal
   scopes : Std.HashMap (Link .scope) Scope
@@ -774,6 +791,7 @@ inductive PreparedTarget where
   | activeHandler
   | function  -- follow the call's input link in the invoking activation
   | suppliedBody
+  | functor
   | action
 
 structure Interpretation where
@@ -867,6 +885,24 @@ structure OwnerOpening where
   producer : Caller
   actual : RegionRef
 
+-- The method is the selected function call operator. The lexical value
+-- needs the full receiver selection. In a regional field both targets
+-- belong to the one enclosing region.
+structure FunctorSelection (target : Type) where
+  receiver : target
+  access : Access
+  use : FamilyUse
+  method : Id .method
+
+abbrev FunctorValue := FunctorSelection RecordSelection
+
+-- Observation after resolving the stored tag in this interpretation.
+structure StoredFunctor where
+  owner : RegionRef
+  object : TargetRef
+  member : Link .field
+  selection : FunctorSelection TargetRef
+
 structure LiveAction where
   receiver : RecordSelection
   access : Access
@@ -878,11 +914,13 @@ structure LiveAction where
 -- receiver and code. Only invocation needs the current installations.
 inductive LiveCallable where
   | function (value : FunctionValue)
+  | functor (value : FunctorValue)
   | hereBody (supplied : LiveHere)
   | action (selection : LiveAction)
 
 -- These selections survive preparation without capturing entry-time supplies.
 inductive DirectTarget where
+  | functor (value : FunctorValue)
   | lexical (use : FamilyUse) (choice : MethodChoice)
   | hereBody (supplied : LiveHere)
 
@@ -1042,6 +1080,7 @@ inductive DeferredFailures where
 
 inductive PreparedArgument where
   | function (value : FunctionValue)
+  | functor (value : FunctorValue)
   | scalar (value : Scalar)
   | borrow (loan : RecordLoan)
   -- Preparing a consuming input identifies the region. RegionLocation
@@ -1089,6 +1128,9 @@ abbrev BoundInputs := List (Link .input × ParameterSource)
 -- Both entered cases retain every prepared input, including owning ones
 -- whose parameter names have yet to be initialized.
 inductive CallAttempt where
+  -- In outer(inner(x)), the outer target survives while inner runs.
+  | preparing (caller : Caller) (selected : Option PreparedCallee)
+      (prepared : PreparedArguments) (argument : Link .argument)
   | preparationFailed (caller : Caller) (selected : Option PreparedCallee)
       (prepared : PreparedArguments) (argument : Link .argument) (failure : Raised)
   | initializationFailed (call : PreparedCall) (callee : ActivationRef)
