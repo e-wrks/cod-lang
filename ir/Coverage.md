@@ -14,11 +14,12 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Storage` distinguishes values, loans and ownership. Projection, transfer sessions and relocation evidence remain open. |
-| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, overload evidence and cap implementation evidence remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `ExitPath` keeps cleanup with its destination. Loops, deferred failure queues and surviving tail transfers remain open. |
-| Globals and helpers | Outstanding | Module state and initialization, and a helper fixed to its source interpretation beside a locally extended family. |
-| [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Outstanding | Keep each selected interpretation, direct or dispatched entry, live callback activation, startup and worker obligations. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Storage` distinguishes values, loans and ownership. Ordinary value operations, projection, transfer sessions and relocation evidence remain open. |
+| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `ExitPath` keeps cleanup with its destination. `Body.calls` is unordered. Entry, control between calls, loops, deferred failures and surviving tail transfers remain open. |
+| [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Outstanding | Globals, startup supplies, ordered initialization and module cleanup. |
+| [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Nested images, layout compatibility, publication, swarm ownership and channel transfers. |
 
 ## Two paths into one definition
@@ -32,19 +33,44 @@ lies elsewhere. The maps express a single entry per key and leave
 production layout open. The data assumes checked identities and resolved
 links. It does not compute a merge or validate a cached route.
 
-A `Link` has a single index space per role throughout a `World`, including
+Each `Link` role has one index space throughout a `World`, including
 declarations nested in bodies or signatures. For instance, `Argument.formal`
 and the callee's `Signature.inputs` reach the same `World.inputs` entry.
 A verbatim path needs its destination's own links. Projecting that signature
 into the receiving world remains open.
 
+## Two interpretations of one family
+
+The [private policy](../design/ModuleWorlds.md#global-registration-anti-pattern)
+uses Handling's minimum of 130. The client's own Parcel call uses the base
+minimum of 100. In `FusedProgram`, a call link is local to its enclosing
+`Interpretation`. Both calls can reach the same family UUID with different
+`FamilyUse.interpretation` links. Keep the selected signature's
+[type order and provider](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#type-qualified-methods)
+in that interpretation. For [dispatch](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#overload-resolution),
+`DispatchCase` refers to the caller's prepared arguments. No type order or
+winning method is computed here.
+
+## An installed tariff
+
+In [billing](README.md#which-tariff-quoted-10), the
+[call form](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#procedure-call-forms)
+decides whether to consult a handler. `PreparedTarget.activeHandler`
+leaves the choice to the active binding. `Invocation.handler` records
+the installation separately from the caller. A direct lexical invocation
+needs neither installation nor installer.
+
 ## A failed diagnostic write
 
 In [diagnostic delivery](../design/ProductionFileIO.md#compiler-diagnostics-through-logging),
-follow the `Answer` caller into `with_stderr`. The supplied `HereBody`
+follow [Answer](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/workloads/delivery/Answer.cod#L26-L55)
+into [`with_stderr`](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/bundled/os/file/StandardError.cod#L14-L28).
+The supplied `HereBody`
 captures `reports` and `revision` through `Source.input` links back to
 `deliver`. Their loans retain the read's two owner parameters. Those links
-identify declarations. Recursive calls still need distinct live activations.
+identify declarations. In `LiveCalls`, recursive invocations can supply
+the same site from different activations. Forwarding one callback keeps
+its site **and** original supplier, even inside another callback.
 
 The [handle acquisition](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/NativeInterop.md#native-handles)
 has a successful `Receipt.install` for the private destination. Only the
