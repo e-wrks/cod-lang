@@ -25,6 +25,9 @@ Reversing 7 and 9 leaves a prepared line but no writes to either receiver.
 [Search.lean](Search.lean) supplies both operations from the
 [last qualifying line start](Core.md#which-line-owns-an-exact-start).
 A strict comparison can report the previous line at EOF.
+[LocateSpan.lean](LocateSpan.lean) tracks the
+[two destination records](Core.md#which-record-received-the-end-position)
+even when they receive equal coordinates.
 
 This slice works exclusively in Lean memory. It has no contact with a
 CoD process graph or DBMR and gives no permission to emit code.

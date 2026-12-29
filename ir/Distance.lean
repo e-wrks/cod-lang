@@ -63,15 +63,16 @@ def word (i : Int) : Scalar := .integer (.nominal wordType) i
 
 -- Supplied fresh storage of the two caller locals. A field link selects
 -- the value and a local link selects the destination independently.
+def freshSlots : List (Link .localValue × TargetRef) := [(⟨8⟩, ⟨51⟩), (⟨9⟩, ⟨52⟩)]
+
 def receive (caller : Caller) (finish : Completion) (fields : Pending) :
     Option FieldReception := do
   let .normal _ (.receiveFields items) _ := finish | none
   let saved := fields.foldl (init := (∅ : Std.HashMap (Link .field) Scalar))
     fun acc (field, value) => acc.insert field value
-  let slots : List (Link .localValue × TargetRef) := [(⟨8⟩, ⟨51⟩), (⟨9⟩, ⟨52⟩)]
   let writes ← items.mapM fun item => do
     let .fresh slot := item.target | none
-    let some target := slots.lookup slot | none
+    let some target := freshSlots.lookup slot | none
     return ScalarDelivery.write (.lexical caller.activation target) (← saved.get? item.source)
   return ⟨caller, saved, {}, {}, writes⟩
 

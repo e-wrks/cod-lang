@@ -831,6 +831,7 @@ structure RegionRef where
 -- A borrowed view needs the slots of a particular activation. A managed
 -- record keeps its identity through changes to the region's backing.
 inductive RecordSelection where
+  | lexical (owner : ActivationRef) (target : TargetRef)  -- ordinary data in here
   | localView (activation : ActivationRef) (slot : Link .localValue)
   | resultView (producer : Caller)  -- e.g. the cursor from this opening
   | managed (owner : RegionRef) (target : TargetRef)
@@ -880,9 +881,12 @@ inductive Activation where
 inductive ScalarRole where
   | payload | referenceSlot
 
-inductive ScalarTarget (role : ScalarRole) where
-  | lexical (owner : ActivationRef) (target : TargetRef)
-  | managed (owner : RegionRef) (target : TargetRef)
+-- A bits field identifies the payload by both record and member.
+-- It cannot stand in for a reference binding slot.
+inductive ScalarTarget : ScalarRole → Type where
+  | lexical (owner : ActivationRef) (target : TargetRef) : ScalarTarget role
+  | managed (owner : RegionRef) (target : TargetRef) : ScalarTarget role
+  | field (base : RecordSelection) (member : Link .field) : ScalarTarget .payload
 
 -- Resolve the formal in the reading activation and the installation in
 -- its installer. Neither lookup requires the departing caller to be live.
@@ -890,7 +894,6 @@ inductive ScalarRead where
   | payload (reader : ActivationRef) (source : ScalarTarget .payload) (value : Scalar)
   | input (reader : ActivationRef) (slot : Link .input) (value : Scalar)
   | active (reader : ActivationRef) (binding : LiveInstallation) (value : Scalar)
-  | field (reader : ActivationRef) (base : RecordSelection) (field : Link .field) (value : Scalar)
 
 inductive GraphWidth where
   | bits32 | bits64
