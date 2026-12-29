@@ -1384,6 +1384,61 @@ Several independently published databases can contribute to one answer. Record t
 
 The goal is low overhead when using very large data sources locally. Direct traversal avoids rebuilding the graph for each reader, converting each record or making a remote call for each step. Measure opening and validation separately from repeated queries. Report the working set, storage I/O and number of occurrences visited for each access path. A scan still pays for the data it visits.
 
+##### Trying a new ontology against production data
+
+**Can we hold just the affected copies when a printer reports a damaged
+sheet?** The stable branch serves orders today. Its DBMR may contain
+years of catalog facts, relationships, assertions and evidence. The
+development branch is an experiment. The team may revise it repeatedly
+or drop it while production continues to use the stable system.
+
+Suppose the printer identifies a defect on copy C7 at position 3 in
+E42, revision 17. Positions 1 and 3 both use F and share the same approved
+proof. A proposed model that attaches the defect to the proof would also
+condemn the first F and every other copy using that proof. A count of
+four sheets would still pass.
+
+**Small-batch validation.** Does the proposed model preserve what the
+inspector meant and let fulfillment make the right decision? For this
+feature an agent writes an ordinary CoD migration entry and runs it on
+demand. It
+[selects the stable schema beside the edited worktree](CodProjectStructureAndPkgMgmt.md#keeping-production-and-experiments-in-one-build),
+opens the selected stable revision readonly and builds a fresh candidate
+DBMR. The agent explicitly maps the business values and graph edges.
+Include C7, a fully inspected clear copy C8, and a copy C9 for
+which the inspection record says only “F”. Include the proofs, run,
+inspection records and source revisions needed to interpret them.
+
+| Ask the printer and fulfillment team | Expected answer in the candidate |
+| --- | --- |
+| Where was the defect observed? | C7, revision 17, position 3. Both occurrences still refer to the approved proof. The report identifies its inspector and source. |
+| Which copy does this report hold? | C7. C8 remains clear of this defect. Other release checks still apply. |
+| Which F was inspected on C9? | Unresolved. Preserve the original assertion and ask for evidence before attributing it to a position. |
+
+If the model cannot express these distinctions, change the experimental
+schema, the query and the migration together. Rerun from the stable
+revision. An earlier candidate may already have discarded the distinction
+the next experiment needs. The agent maintains the mapping for this
+experiment. No general automatic migration engine is required.
+
+**Large-scale verification.** Once the answers make sense to the people
+making the decision, run the same mapping over a full production
+revision. Reconcile the source and destination by print run and copy.
+Account for every source assertion and relationship, including
+unresolved cases and any deliberate exclusions.
+Compare the affected-copy index with a traversal of the facts. Follow
+the reported occurrences back to their evidence, check [sharing and
+cycles](GraphTransfer.md#moving-an-inspection-history) and reopen the
+candidate under its intended schema. A plausible answer for C7 can
+still hide a missing print run or an index that dropped repeated sheets.
+
+Measure elapsed time, peak memory, temporary and final disk use, I/O
+and the effect on live order lookups. Can the migration finish within
+the available operating window while the stable service keeps working?
+If it cannot, revise the experiment or abandon it. Even a
+[successfully published candidate](ConstructionAndAcquisition.md#keeping-a-stable-database-in-service)
+needs a separate decision before any domain adopts it.
+
 #### Binding orders to inventory
 
 A domain governs meaning, a region bounds storage and lifetime, and a process hosts an execution. One process can open several versions of a domain's model and facts in separate regions alongside another domain. Sharing a process supplies neither native-code isolation nor a transaction across those regions.

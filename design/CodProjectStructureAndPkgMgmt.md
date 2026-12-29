@@ -236,54 +236,104 @@ the active toolchain library.
 
 On a host with directory symlinks, the bootstrap project can stage a developer’s working copy directly. For example, with `.cod/packages/` already present, `ln -s /work/archive-working .cod/packages/archive-dev` makes that worktree a dependency root. A module at `/work/archive-working/archive/schema.cod` still has the logical path `archive/schema.cod`. After editing a selected source file, rebuild the entry to use that edit. A push is unnecessary. [Local worktree dependencies](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
 
-## Migrating saved filing records with two local branches
+## Keeping production and experiments in one build
 
-An archive clerk has a saved filing for report `171080`. Two stable branches of the archive's Git repository each export `FilingRecord` from `archive/schema.cod`. On the old branch the record holds `report_number:UInt64`. On the new branch it holds `ref issued:IssuedReport`, whose `number` field contains that same report number. The migration command needs both definitions in one build.
+The catalog team wants to [try a different way to track damaged sheets](DomainLanguageDesign.md#trying-a-new-ontology-against-production-data).
+The **stable branch** is serving orders. An agent edits the development
+branch and a local migration entry together. The team needs to run that
+entry against a particular production revision before it knows whether
+the new feature is worth keeping. It may never deploy that branch.
 
-The developer selects the old branch's worktree and a second worktree containing the new definition. The new branch can still be local, and its latest field change can still be uncommitted. The command must compile against that edited definition even if the remote still describes the old shape. Moving either worktree to another directory leaves its package identity intact. [Local worktree dependencies and explicit package selection](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies)
+| Selection in the local build | What the entry needs |
+| --- | --- |
+| Dependency alias `stable` | The managed package for the production schema, at a revision compatible with the selected DBMR. Resolve its imports in its own dependency context. |
+| Ordinary project lookup | The experimental schema, read from the active worktree including unpublished commits and uncommitted edits. |
+| Local migration entry | Ordinary CoD code maintained and run by the agent for this experiment. It can use both sets of declarations in one program. |
 
-The migration project exposes the new branch as its ordinary archive dependency and binds the old branch to the dependency alias `legacy`. Both provide `archive/schema.cod`. The entry uses both types under the following local names.
+Here `stable` is a dependency alias chosen by the author. In a
+[Git package identity](../spec/Modules.md#git-package-identity-and-local-worktree-dependencies),
+**stable branch** means the author's compatibility line. In this example
+the two packages share a repository URL and have distinct compatibility
+lines. The experimental line can exist locally before anyone adopts it.
+Checking out a temporary feature branch, moving a worktree or adding
+an alias leaves package identity unchanged. Loading incompatible
+revisions under one defining identity side by side remains open.
 
-| Dependency selected by the entry | Module | Export selected | Local type |
-| --- | --- | --- | --- |
-| Current archive dependency, ordinary `using` | `archive/schema.cod` | `FilingRecord` | `FilingRecord` |
-| Old archive dependency, `using` through `legacy` | `archive/schema.cod` | `FilingRecord as LegacyFilingRecord` | `LegacyFilingRecord` |
+For the two distinct lines, keep both packages after resolution.
+[Whole-package replacement](../spec/Modules.md#package-replacement)
+would remove the very definitions needed to open the production image.
+An edit to the experiment must leave the managed dependency and the
+running service intact. Pin the source data revision, record the selected
+package revisions and preserve the actual experimental edits needed to
+repeat a run. A commit alone cannot describe a dirty worktree.
 
-The alias `legacy` answers which package supplies the module. The export rename `LegacyFilingRecord` lets its type coexist with `FilingRecord` in the entry. Either selection can use `import` when the caller needs the extension permissions of that verb. If the old schema uses `./codec.cod`, it resolves to its own sibling. Renaming the local dependency alias has no effect on saved tags. [Dependency alias rules](../spec/Modules.md#dependency-aliases-for-coexisting-branches)
+### Migrating saved filing records with two local branches
 
-Supplying a `LegacyFilingRecord` directly where current code expects its own `FilingRecord` fails the nominal type check. The clerk must construct the new record from the old one. [DBMR migration contract](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+A smaller example makes the two selections visible. An archive clerk
+reads report `171080` through `archive/schema.cod`. Both compatibility
+lines export `FilingRecord`. The stable record holds
+`report_number:UInt64`. The experiment uses `ref issued:IssuedReport`
+and stores the number on the issued report. The author can also stage
+both packages as [local worktrees](#building-against-an-unpublished-dependency)
+to try the conversion without pushing either one.
+
+| Route to `archive/schema.cod` | Export | Local name |
+| --- | --- | --- |
+| Through `stable` | `FilingRecord` | `StableFilingRecord` |
+| Ordinary project lookup | `FilingRecord` | `FilingRecord` |
+
+The alias selects the package. The export rename lets the entry refer
+to both types. Neither changes the defining identity. Both `using` and
+`import` keep their usual permissions. A relative `./codec.cod` in the
+stable module still selects its own sibling. A missing module under
+`stable` cannot fall back to the experimental project. The table
+describes resolution without choosing [alias syntax or metadata](../spec/Modules.md#dependency-aliases-for-coexisting-branches).
 
 ### Opening the source image and writing the destination
 
-Suppose both branches export a structural region schema named `Archive` with a required `filing` root. The entry selects the old schema through `legacy` under the local name `LegacyArchive`. It selects `Archive`, `FilingRecord` and `IssuedReport` from the current package. With those names in scope, the entry can use ordinary region operations.
+Select the stable `Archive` schema locally as `StableArchive`. The
+experiment supplies `Archive`, `FilingRecord` and `IssuedReport`.
+Both schemas require a `filing` root. A `StableFilingRecord` cannot
+satisfy the experimental nominal type. The entry maps the value explicitly.
 
 ```cod
-own region src:const LegacyArchive <- make const region(old_file, old_width -> ptr_bits)
-own region dst:Archive <- make region(new_width -> ptr_bits) {
+own region src:const StableArchive <- make const region(stable_file, stable_width -> ptr_bits)
+own region dst:Archive <- make region(candidate_width -> ptr_bits) {
     filing = make FilingRecord {
         issued = make IssuedReport { number <- src.filing.report_number }
     }
 }
-publish(dst, new_file)
+publish(dst, candidate_file)
 ```
 
-Opening the old image resolves its root, the type of `src.filing` and any required saved callables against the old package and its declared dependencies. The production type table can map an image-local type number to the stored defining identity and then to its compatible reader definition. Changing the entry’s alias from `legacy` to `prior` still opens the same bytes. Having the current branch’s same-named type in scope grants no fallback. An old filing action keeps its old selection. A migration that retains the job decides how to construct the destination action from the data it reads. Opening or inspecting the job executes no filing effect. [Acquisition and migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+The [typed open](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+checks the root and nested types against the stable package and its
+dependencies. A reader's type table can map an image-local type number
+through its stored defining identity to the compatible definition. An
+unpublished field edit can preserve a type UUID while invalidating a
+layout checksum. Check both before granting typed access.
 
-The [package UUID](../spec/Modules.md#stable-uuid-derivation) stays fixed for all checkouts of the old stable branch. The new branch gets a different one. Editing a field in an unpublished worktree can preserve the type UUID on that branch while invalidating an earlier [layout checksum](../spec/Regions.md#layout-checksums). Check both before granting a typed view of the filing.
+Resolve any saved callable against its original interpretation. Opening a
+filing executes no filing effect. If the candidate retains a job, decide
+explicitly which action to construct. A same-named experimental method
+cannot inherit the saved selection by renaming it.
 
 ### Production migration acceptance
 
-The production package manager and reader in `e-wrks/cod` share this end-to-end case.
+These are design cases for the [production package resolver](https://github.com/e-wrks/cod/blob/main/design/Packages.md#select-before-looking-in-the-cache)
+and reader. They cover the [filing caller in #21](https://github.com/e-wrks/cod-lang/issues/21)
+and the larger ontology experiment.
 
 | Development task | Observable result |
 | --- | --- |
-| Select the dependencies | One entry builds against both worktrees and sees an unpublished edit to the destination schema. Test both `using` and `import` through the legacy alias. Each selects the old module even though its path and exported type name also exist on the current branch. |
-| Open and convert the saved filing | With the correct source width, open the same bytes after changing only the local alias. Both runs read `171080`. Publish each result at a fresh name. A reader of the current schema observes `issued.number == 171080`, and the original bytes remain intact. |
-| Reject an incompatible reader | Opening the old image with the current branch’s same-named schema, an incompatible layout, or a missing required callable selection fails before graph access or any filing effect. |
+| Select both packages | Open the managed stable schema alongside an unpublished edit. Repeat with two worktrees. Check `using` and `import` through `stable`. Only the experimental reading changes with the edit. |
+| Change only the alias or checkout path | The same source bytes still open at the correct width and yield `171080`. Each distinct compatibility line retains its own [package UUID](../spec/Modules.md#stable-uuid-derivation). |
+| Reopen the candidate | At a fresh name the experimental reader observes `issued.number == 171080`. The source remains readable and unchanged. [Adoption](ConstructionAndAcquisition.md#keeping-a-stable-database-in-service) is a separate decision. |
+| Try an incompatible reader | A wrong defining identity, incompatible [layout checksum](../spec/Regions.md#layout-checksums) even under the same UUID, or unresolved required callable prevents typed access before any filing effect. |
 
 ### Proposed mapping for path-based images
 
-Some record-only images store the writer’s absolute defining-module path. For a supported historical format, the migration could supply an explicit mapping for that open, for example from the recorded `/build/archive-v1/__main__.cod` to the corresponding module of the selected legacy package. The historical reader would compare the recorded origin as data, without opening that path as source. It would validate the resulting descriptor, fields, layout, references, target format and original checksum. Such a mapping could identify a historical module but could never reinterpret an unknown tag or convert a field layout. A path alone cannot attest which Git revision produced the image. The migration author would need deployment or build records when that distinction matters.
+Some record-only images store the writer’s absolute defining-module path. For a supported historical format, the migration could supply an explicit mapping for that open, for example from the recorded `/build/archive-v1/__main__.cod` to the corresponding module of the selected source package. The historical reader would compare the recorded origin as data, without opening that path as source. It would validate the resulting descriptor, fields, layout, references, target format and original checksum. Such a mapping could identify a historical module but could never reinterpret an unknown tag or convert a field layout. A path alone cannot attest which Git revision produced the image. The migration author would need deployment or build records when that distinction matters.
 
 Review this proposal when a production migration needs a particular path-based format. At that point identify the format and its mapping input, verify an exact historical match, and reject an ambiguous mapping or incompatible descriptor before granting access.
 

@@ -107,6 +107,43 @@ proc (<-)(init dst:Link in D, src:const Link in S) -> void
 
 The hit arm can install an edge. Replacing it with `dst.key <- peer.key` requires readiness that the lookup alone cannot prove. Replacing the recursive call with a second registration leaves the new target unfinished. Both edits must fail. The [ref group](ConstructionAndAcquisition.md#in-place-construction-in-a-ref-group) and [init formal](ConstructionAndAcquisition.md#init-destinations-and-declared-place-aliasing) describe distinct duties. The call must fill its original target even when the caller supplied an existing one.
 
+## Moving an inspection history
+
+In the [E42 migration](DomainLanguageDesign.md#trying-a-new-ontology-against-production-data),
+two occurrences of F share a proof. Only the second occurrence on copy C7
+has a reported defect. The agent writing the migration has two jobs.
+
+* **Map the changed business records.** Read the inspection through the
+  [stable schema](CodProjectStructureAndPkgMgmt.md#keeping-production-and-experiments-in-one-build).
+  Construct an assertion in the candidate that names C7, E42, catalog
+  revision 17 and position 3. Connect it to the candidate occurrence and
+  retain the inspector and the source record key. A report naming only F
+  supplies no position. Keep it unresolved even if a traversal visits
+  position 1 first.
+* **Transfer the unchanged graph where the types permit it.** Suppose
+  both schemas use the same concrete proof and approval types from a
+  common package. Transfer the proof graph in one participating
+  [transfer session](../spec/Transfer.md#transfer-session). Register
+  each mapped root before descending. Both paths to the same proof can
+  then reuse one destination proof. If an approval points back to its
+  proof, an unfinished hit supplies identity for that edge. Reading the
+  payload must wait for [joint initialization](../spec/Transfer.md#joint-initialization-and-failure).
+
+The distinction matters even when the two branches declare identical
+fields. For a source of concrete type T, `@transfer.register` requires
+a target of that same T and `@transfer.lookup` returns a nullable selection
+of T. A readonly source suffices. A dependency alias cannot turn a stable
+inspection into a different experimental type. The program must maintain
+any correspondence it needs between those records. A general typed
+correspondence across schemas remains open.
+
+Reopen the [candidate](ConstructionAndAcquisition.md#keeping-a-stable-database-in-service)
+after releasing the migration's source mapping. Check for two distinct
+occurrences, one shared proof and a back edge to that proof in the
+candidate. Copying each path in a separate session could duplicate the
+proof. Merging equal-looking occurrences could lose the position of the
+defect. Neither error is visible in a check of the proof's contents alone.
+
 ## Choosing a policy
 
 Use the short declaration when the result must reproduce sharing. Use a handwritten `(<-)` to intern tokens by spelling, reuse a particular application object, convert between representations or publish a fresh version only after complete success. Interning intentionally merges identities. Such a policy must take responsibility for that part of the graph rather than claim the default correspondence.

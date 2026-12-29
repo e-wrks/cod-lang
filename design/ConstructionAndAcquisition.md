@@ -1082,6 +1082,30 @@ The final payload checksum marks completion and covers a validated extent. Exclu
 
 See [Publication outcomes at failure and installation](../spec/Regions.md#publishing-a-private-graph).
 
+### Keeping a stable database in service
+
+The printer still takes orders during the [E42 experiment](DomainLanguageDesign.md#trying-a-new-ontology-against-production-data).
+The agent's migration opens a selected production DBMR revision readonly,
+using the [stable package and its dependencies](CodProjectStructureAndPkgMgmt.md#keeping-production-and-experiments-in-one-build).
+Supply the image's pointer width and check the expected schema, defining
+identities, layouts and required callable selections before using the
+graph. The service keeps its own openings and its choice of revision.
+
+Each run builds a fresh private candidate under the experimental schema.
+Keep the source open through its last use. [Map the retained edges](GraphTransfer.md#moving-an-inspection-history)
+within the candidate and record the source revisions and business keys
+needed to trace the assertions. Reopen a published candidate with the
+experimental reader and check that it stands on its own.
+
+Use a fresh candidate name for each [publication](../spec/Regions.md#publishing-a-private-graph).
+`publish` consumes the builder at call entry. A failure before installation
+leaves the destination unchanged. A [post-installation synchronization failure](#when-synchronization-fails-after-publication)
+means the candidate is already installed. Report the outstanding
+synchronization without retrying publication. Neither outcome changes
+which database serves orders. The team can abandon a trial at any stage
+and repeat the [migration](../spec/Regions.md#migrating-a-dbmr-between-stable-branches)
+from stable data. Adopting a verified candidate is a separate decision.
+
 ### Anonymous backing and capacity
 
 Capacity hints at the private builder’s initial reservation and, where supported, at memory commitment. As the graph grows, apply the [shared page migration strategy](RegionalAndLexicalStorageRefactor.md#live-growth-of-private-regions) to the private file mapping on the publication filesystem selected at construction. A separate explicit budget can bound it. A provider can obtain file-backed pages on demand and let the host write back dirty pages and reclaim clean ones. On a disk filesystem this works even with system swap disabled. A large declared capacity need not occupy the same amount of RAM or allocate all storage blocks eagerly. Touched pages, the current working set, address-space limits, filesystem limits and quotas still matter. A successful virtual reservation does not promise that all future filesystem writes will fit. Providers may reserve disk blocks early or acquire them on demand. A space refusal follows the [filesystem space exhaustion contract](#filesystem-space-exhaustion). [Linux virtual memory and page cache](https://docs.kernel.org/admin-guide/mm/concepts.html)
