@@ -21,7 +21,7 @@ to check the declarations with Lean 4.37.1.
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. Slices and generator feedback remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
-| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. General slot contents and lifetimes remain open. |
 | [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. General consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
@@ -396,7 +396,7 @@ leaves a [pending call](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Res
 in `ScopeDrain.departure`. Failure after entry reaches the surviving
 caller, beyond the handlers of `relay`.
 
-`PreparedHere` keeps the argument value 2, the callback supplied by
+`PreparedCall` keeps the argument value 2, the callback supplied by
 `check` and the destination at its call to `relay`. If the transfer
 survives, follow `ScalarRead.input` in the callback to 2 and
 `ScalarRead.active` to the [restored installation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures)
@@ -414,3 +414,35 @@ test would match and replace that result with 99.
 The observations assume the selected callback, destination, scalar
 values and cleanup outcomes. They leave general prepared arguments,
 lifetime checks, matching, delivery and the stack bound open.
+
+## One offset and one live tree
+
+In [`probe`](../design/ActionReceiverConstraints.md#one-offset-as-bits-and-as-a-loan),
+`readOne` delivers a [fresh record](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#lexical-record-results).
+Its `past` holds 1. Its `root` selects a tree in N whose own `past` is
+already 2 after producer cleanup.
+
+For `effect return scoreParts(item.past, item.root)`, follow
+`PreparedCall.target` to `DirectTarget.lexical` with a family interpretation
+and method choice. The [earlier callback](#a-callback-after-cleanup) uses
+`DirectTarget.hereBody` with its supplier. Both keep ordered argument
+links and deliver to the surviving caller.
+
+* `PreparedArgument.scalar` saves 1 as a `ByteOffset`. Changing the
+  wrapper's `item.past` to 7 during cleanup leaves that value intact.
+* `PreparedArgument.borrow` keeps readonly access to the selected
+  `RecordSelection.managed`. Growth can change the backing in
+  `LiveCalls.regions` without changing the `RegionRef` or `TargetRef`.
+  After `revise`, `ScalarRead.field` on that tree observes 3. The expected
+  score is 13. Reloading the slot gives 73. Freezing the field gives 12.
+
+[Another root in N](../design/ActionReceiverConstraints.md#which-tree-reached-the-continuation)
+with `past` equal to 8 gives 18. Looking up `it.node` again would lose
+that selection. Passing the whole `item` to `score` instead borrows
+`localView` in the wrapper activation. An ordinary call can use those
+[slots](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#lexical-records).
+An [explicit transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#explicit-tail-transfer)
+would still need them after retirement and must be refused.
+
+The records show dependencies and supplied observations. They do not
+check survival, move storage, run the calls or establish a space bound.

@@ -682,12 +682,6 @@ inductive Scalar where
   | integer (type : TypeRef) (value : Int)
   | boolean (value : Bool)
 
--- Resolve the formal in the reading activation and the installation in
--- its installer. Neither lookup requires the departing caller to be live.
-inductive ScalarRead where
-  | input (reader : ActivationRef) (slot : Link .input) (value : Scalar)
-  | active (reader : ActivationRef) (binding : LiveInstallation) (value : Scalar)
-
 inductive HandlerEntry where
   | named (use : FamilyUse) (method : Id .method)
   | localBody  -- the installation itself identifies the anonymous body
@@ -710,10 +704,14 @@ inductive LiveCallable where
   | hereBody (supplied : LiveHere)
   | action (selection : LiveAction)
 
-inductive Invocation where
+-- These selections survive preparation without capturing entry-time supplies.
+inductive DirectTarget where
   | lexical (use : FamilyUse) (choice : MethodChoice)
-  | handler (active : LiveInstallation) (entry : HandlerEntry)
   | hereBody (supplied : LiveHere)
+
+inductive Invocation where
+  | direct (target : DirectTarget)
+  | handler (active : LiveInstallation) (entry : HandlerEntry)
   | action (selection : LiveAction) (incoming : List LiveInstallation)
 
 -- The invoking activation can differ from both supplier and installer.
@@ -733,6 +731,19 @@ inductive Activation where
 structure RegionRef where
   index : Nat
   deriving BEq, Hashable
+
+-- A borrowed view needs the slots of a particular activation. A managed
+-- record keeps its identity through changes to the region's backing.
+inductive RecordSelection where
+  | localView (activation : ActivationRef) (slot : Link .localValue)
+  | managed (owner : RegionRef) (target : TargetRef)
+
+-- Resolve the formal in the reading activation and the installation in
+-- its installer. Neither lookup requires the departing caller to be live.
+inductive ScalarRead where
+  | input (reader : ActivationRef) (slot : Link .input) (value : Scalar)
+  | active (reader : ActivationRef) (binding : LiveInstallation) (value : Scalar)
+  | field (reader : ActivationRef) (base : RecordSelection) (field : Link .field) (value : Scalar)
 
 inductive GraphWidth where
   | bits32 | bits64
@@ -835,20 +846,24 @@ inductive DeferredFailures where
       (unmatched incoming outgoing : List Raised)
   | finalizing (entry : Link .registration) (pending : List Raised)
 
--- Argument links belong to the preparing call in context. The callback
--- keeps its supplier. Delivery uses the surviving caller's receipt.
-structure PreparedHere where
+inductive PreparedArgument where
+  | scalar (value : Scalar)
+  | borrow (selection : RecordSelection) (access : Access)
+
+-- Argument links belong to the preparing call in context. On a tail
+-- transfer the destination belongs to the surviving caller.
+structure PreparedCall where
   context : InterpretationRef
   site : Link .call
-  supplied : LiveHere
-  arguments : List (Link .argument × Scalar)
+  target : DirectTarget
+  arguments : List (Link .argument × PreparedArgument)
   destination : Caller
 
 inductive CallableExit where
   | bodyFailure (failure : Raised)
   | void
   | ready (value : Scalar)
-  | transfer (prepared : PreparedHere)
+  | transfer (prepared : PreparedCall)
 
 -- Inside one Actor, retain the outer work while an inner scope drains.
 -- Deferred failures belong to the scope that owns the registrations.
