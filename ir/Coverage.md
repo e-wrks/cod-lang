@@ -17,7 +17,7 @@ to check the declarations with Lean 4.37.1.
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
-| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. Subobject overlap and disposal of omitted owners remain open. |
+| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
@@ -309,7 +309,7 @@ receives that count to size the line index.
 
 In [the swap](../design/ConstructionAndAcquisition.md#receiving-overlap-and-diagnostics),
 a and b hold 1 and 2. For `{ a <- second, b <- first }`, follow
-`ScalarReception.producer` to the call's `receiveFields` list. Select
+`FieldReception.producer` to the call's `receiveFields` list. Select
 existing destinations before the producer. A [yield](#two-yields-two-targets)
 selects them after preparing its payload. Pair each scalar receiver with
 its `ScalarDelivery` in receipt order, including repeated field selections.
@@ -336,6 +336,39 @@ Conflicting entries have undefined behavior. List order gives no final
 value. A single transfer reading and writing its own target falls outside
 this rule. The data assumes selected whole scalar locations and leaves
 overlap analysis and execution open.
+
+## Which region did this call return?
+
+In [`build()`](../design/ConstructionAndAcquisition.md#result-bound-owners-and-ordinary-liveness),
+the loan for `root` uses `Owner.resultField` with the field link for
+`arena`. The result contract establishes this link even if `root` comes
+first. Keep the [written order of preparation](#receiving-selected-fields).
+
+```cod
+{ own region storage:Graph <- arena, ref start = root } := build();
+```
+
+For one receipt, `FieldReception.owners` maps `arena` to R. Follow
+`recordLoans` at `root` to the selected node in R. Reordering the
+receivers preserves both field links. `LiveCalls.regions` now shows
+`storage` holding R. The borrow `start` depends on R for its entire use.
+
+A second call at the same site can return another live region S with
+the same schema. Pairing its node with R would pass a schema check
+but violate the owner link. Follow each receipt's actual `RegionRef`
+even when the call and field links coincide.
+
+In `{ val n <- value } := make_number()`, the omitted `arena` still
+appears in `owners`. Its `RegionHolder.resultField` identifies the
+producer call and that output. Follow `copyFrom` to the managed scalar
+in this live region. A `ScalarRead.payload` there can supply 42.
+The normal exit's `releaseRegion` discharges the temporary holder after
+the read. A later read of n still gives 42 from independent storage.
+
+A [retained loan](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists)
+to that scalar beyond release would lack a live owner. Discarding all
+fields still owes release. The data assumes actual selections, reads
+and cleanup outcomes. It leaves lifetime checking and execution open.
 
 ## One pair of readers in two sessions
 
