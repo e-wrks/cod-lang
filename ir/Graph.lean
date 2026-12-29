@@ -628,6 +628,7 @@ inductive HandlerEntry where
 -- the same code and owner while retaining different saved arguments.
 structure TargetRef where
   index : Nat
+  deriving BEq, Hashable
 
 structure LiveAction where
   receiver : TargetRef
@@ -689,11 +690,44 @@ inductive BorrowedRegionSlot where
   | stored (container : RegionRef) (byteOffset : Nat)
   deriving BEq, Hashable
 
+-- Observations in the source region. Absence needs no registration.
+-- A child has its own identity outside the reference lookup interface.
+inductive MappedEdge where
+  | absent
+  | target (source : TargetRef)
+  | child (source : RegionRef)
+
+-- The interpretation supplies the concrete type and its field links,
+-- including roots hidden by the caller's view. Only observed edges appear.
+structure MappedFields where
+  context : InterpretationRef
+  type : TypeRef
+  edges : List (Link .field × MappedEdge)
+
+structure TargetMapping where
+  destination : TargetRef
+  access : Access  -- upper bound on access through this registration
+  fields : MappedFields
+
+-- One evaluation of embedRegion. All roots share these registrations.
+-- Target keys are relative to the source region. Corresponding targets
+-- belong to the new child inside the evaluated left operand. Registration
+-- supplies identity even before the destination payload is readable.
+structure LiveEmbedding where
+  activation : ActivationRef
+  site : Link .point
+  source : RegionRef
+  destination : RegionRef
+  roots : MappedFields
+  targets : Std.HashMap TargetRef TargetMapping
+  children : Std.HashMap RegionRef RegionRef
+
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
   regions : Std.HashMap RegionRef LiveRegion
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
+  embeddings : List LiveEmbedding
 
 inductive ShutdownCause where
   | normal
