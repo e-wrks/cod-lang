@@ -4,6 +4,8 @@ import Search
    caller's supplied arguments and the scope of the observations. -/
 namespace CoDIR.Core.Position.LocateSpan
 
+def pointType : Id .type := ⟨3, 10⟩
+def lineTable : Id .type := ⟨3, 9⟩
 def source : Link .input := ⟨60⟩
 def starts : Link .input := ⟨61⟩
 def left : Link .input := ⟨62⟩
@@ -40,14 +42,14 @@ def caller : Body :=
   let s := Owner.parameter ⟨34⟩
   let r := Owner.parameter ⟨35⟩
   let shared := fun ty => Storage.borrow ⟨.nominal ty, s, .readOnly, .required⟩
-  let target := Storage.borrow ⟨.nominal ⟨3, 10⟩, r, .writable, .required⟩
+  let target := Storage.borrow ⟨.nominal pointType, r, .writable, .required⟩
   let firstCall : Call := {
     site := atSpan 2331 2382, scope := frame
     writtenName := some ⟨⟨"locate_source_position", atSpan 2331 2353⟩, ⟨7⟩⟩
     target := .lexical locateFamily, substitution := [.owner s, .owner r]
     explicitArguments := [
       ⟨⟨90⟩, atSpan 2354 2360, none, input, .selected (.read (.input source)) (shared bytes)⟩,
-      ⟨⟨91⟩, atSpan 2362 2367, none, lines, .selected (.read (.input starts)) (shared ⟨3, 9⟩)⟩,
+      ⟨⟨91⟩, atSpan 2362 2367, none, lines, .selected (.read (.input starts)) (shared lineTable)⟩,
       ⟨⟨92⟩, atSpan 2369 2374, none, given, .selected (.read (.input left)) (.value (.nominal offset))⟩,
       ⟨⟨93⟩, atSpan 2376 2381, none, output, .selected (.read (.input start)) target⟩]
     callerDefaults := [], definitionDefaults := [], effects := ⟨[], []⟩, failures := []
@@ -57,7 +59,7 @@ def caller : Body :=
     writtenName := some ⟨⟨"locate_source_position", atSpan 2387 2409⟩, ⟨7⟩⟩
     explicitArguments := [
       ⟨⟨94⟩, atSpan 2410 2416, none, input, .selected (.read (.input source)) (shared bytes)⟩,
-      ⟨⟨95⟩, atSpan 2418 2423, none, lines, .selected (.read (.input starts)) (shared ⟨3, 9⟩)⟩,
+      ⟨⟨95⟩, atSpan 2418 2423, none, lines, .selected (.read (.input starts)) (shared lineTable)⟩,
       ⟨⟨96⟩, atSpan 2425 2429, none, given, .selected (.read (.input right)) (.value (.nominal offset))⟩,
       ⟨⟨97⟩, atSpan 2431 2437, none, output, .selected (.read (.input finish)) target⟩]
     completion := .void ⟨[], .returnTo frame⟩ }
@@ -217,7 +219,7 @@ private def sample (f p : Nat) (last := 72) : Inputs :=
   ⟨#[0, 7, 18], 18, f, p, .present (.lexical ⟨8⟩ ⟨71⟩) .writable,
     .present (.lexical ⟨8⟩ ⟨last⟩) .writable⟩
 
-private def observe (body : Body) (args : Inputs) (inner := original) :
+def observe (body : Body) (args : Inputs) (inner := original) :
     Option (List (Nat × Nat × Int) × Option Nat) := do
   let report ← run body args inner
   let changes ← report.written.mapM fun
