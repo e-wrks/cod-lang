@@ -23,7 +23,8 @@ to check the declarations with Lean 4.37.1.
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
 | [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. Consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
-| [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. Root-directed compaction and edge mapping remain open. |
+| [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
+| [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Layout compatibility, publication, swarm ownership and channel transfers. |
 
 ## Two paths into one definition
@@ -226,6 +227,26 @@ backing, then bind `last.tree = y`. The local `m` still selects `x`.
 Follow its `RegionLocation.embedded` to the parent and the parent's
 current `BackingRef`. The stored selection uses the parent width.
 Internal edges use the child width. Only the outer region carries a
-`RegionHolder` for release. These records assume valid offsets, containment and lifetimes.
-They leave relocation, rebinding and the later `archive <- pkg` mapping
-to separate operations.
+`RegionHolder` for release. These records assume valid offsets, containment
+and lifetimes. They do not execute relocation or rebinding.
+
+## Two roots, one correspondence
+
+Continue [`assemble`](../design/NestedRegions.md#which-operation-does-the-author-need)
+at `archive <- pkg` with both trees still selecting `x`. A `LiveEmbedding`
+links the activation and operation to `pkg` and the new package inside
+`archive`. Each evaluation has its own [correspondence](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#transfer-session).
+A second transfer can copy the same source into a different child.
+
+Follow the observed [edges](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#mapping-selected-edges)
+in `MappedFields`. The root `last` and the successor of `first` use one
+`targets` entry. Both `tree` fields use one `children` entry for `x`.
+The lexical borrow of `y` survives in `LiveCalls.borrows` but contributes
+no root. Binding `last.tree = y` would require a second child pair.
+The back edge `last.next = first` can reuse the entry for `first` even
+while that target is [unfinished](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#joint-initialization-and-failure).
+Clearing both roots leaves two absent edges and empty maps despite the cycle.
+
+The records describe observations during transfer. They do not compute
+reachability, check that distinct sources have distinct destinations,
+establish readiness or execute publication. Session evidence ends on exit.
