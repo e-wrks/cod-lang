@@ -52,7 +52,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Visible.olean" Visible.lean
   lean -DwarningAsError=true -o "$out/Escape.olean" Escape.lean
   lean -DwarningAsError=true -o "$out/Excerpt.olean" Excerpt.lean
-  lean -DwarningAsError=true Unexpected.lean
+  lean -DwarningAsError=true -o "$out/Unexpected.olean" Unexpected.lean
+  lean -DwarningAsError=true Custom.lean
 )
 ```
 
@@ -763,6 +764,51 @@ The observation stops at entry to either list renderer. It supplies
 the earlier text for each separate visit, selected calls, successful
 header, span responses and whole-append decisions. It checks neither
 issue mutation nor the contents of the lists.
+
+## Which custom message comes next?
+
+[Custom.lean](Custom.lean) takes the writable output and readonly
+custom head from the preceding [case](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#case-heads-and-control).
+It follows [`message_count` and `render_custom`](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Diagnostics.cod#L153-L202).
+The [Report visit](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L29-L30)
+selects one seven-byte payload. The LF in `bad\nend` is byte 10
+at index 3. Rendering will have to escape that byte before appending
+a separate line ending.
+
+The [two nullable heads](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/DiagnosticStorage.cod#L17-L29)
+have distinct link types. A message has a required byte target and
+a nullable next message in P. Follow next until null to count the
+messages. The number of supplied rows only bounds this walk. A missing
+row, a foreign link or a budget exhausted before null leaves the check
+without a result. The example assumes finite, acyclic input with valid
+payloads and a representable count.
+
+On each scan start at the head. Select the first least spelling
+strictly after the previous one, comparing [unsigned bytes](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/DiagnosticByteOrder.cod#L10-L24)
+and preferring the shorter of two matching prefixes. A separate
+supplied chain has the following local identities.
+
+| Message | Payload | Bytes as text | Next |
+| --- | --- | --- | --- |
+| 10 | 20 | 🚀 | 11 |
+| 11 | 21 | note! | 12 |
+| 12 | 22 | note | 13 |
+| 13 | 23 | note | 14 |
+| 14 | 24 | 界 | null |
+| 15 | 25 | empty | null |
+
+From 10 the count is five. Row 15 is unreachable. With successful
+deliveries the scans select 12, 11, 14 and 10, then find no further
+spelling. `equalSpelling` shows why 13 neither replaces 12 nor follows
+it. This duplicate is a supplied control. The production
+[message union](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L177-L208)
+already filters equal spellings.
+
+Advancing `previous` assumes delivery of the entire selected line on
+the caller’s builder. `interrupted` preserves the previous selection
+if delivery fails. The comparison records the selected payload and
+order only. It leaves rendering, partial output on failure, list
+construction and the expected-item visitor outside this check.
 
 ## Which program needs the operation?
 

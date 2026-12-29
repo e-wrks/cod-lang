@@ -1,0 +1,211 @@
+import Unexpected
+
+/- The linked input to message_count and render_custom on a supplied
+   Report visit. Delivery of one whole line remains a separate operation. -/
+namespace CoDIR.Core.Position.Diagnostic
+
+inductive Role where
+  | custom | expected | bytes
+
+-- A required readonly target in the diagnostic's region. A link's role
+-- distinguishes the two lists even when both head slots are null.
+structure Key (role : Role) where
+  owner : RegionRef
+  target : TargetRef
+  deriving BEq, Hashable
+
+def Key.loan (k : Key role) := RecordLoan.present (.managed k.owner k.target) .readOnly
+
+inductive Ptr (role : Role) where
+  | absent (owner : RegionRef)
+  | present (key : Key role)
+
+def Ptr.customLoan : Ptr .custom → RecordLoan
+  | .absent p => .absent p .readOnly
+  | .present k => k.loan
+
+structure Heads where
+  custom : Ptr .custom
+  expected : Ptr .expected
+
+structure Message where
+  bytes : Key .bytes
+  next : Ptr .custom
+
+structure Read where
+  messages : Std.HashMap (Key .custom) Message
+  payloads : Std.HashMap (Key .bytes) (Array UInt8)
+
+namespace Custom
+
+-- The table size bounds a traversal of a finite acyclic chain. Reaching
+-- the bound with another item still pending cannot supply a count.
+def count (r : Read) (p : RegionRef) : Nat → Ptr .custom → Option Nat
+  | _, .absent q => do
+    guard (p == q)
+    return 0
+  | 0, .present _ => none
+  | fuel + 1, .present k => do
+    guard (k.owner == p)
+    let row ← r.messages[k]?
+    return (← count r p fuel row.next) + 1
+
+-- The first different unsigned byte decides. Only equal shared prefixes
+-- reach the length comparison in DiagnosticByteOrder.compare_bytes.
+def before : List UInt8 → List UInt8 → Bool
+  | [], _ :: _ => true
+  | _, [] => false
+  | a :: xs, b :: ys => if a == b then before xs ys else a < b
+
+structure Selection where
+  item : Key .custom
+  payload : Key .bytes
+  bytes : Array UInt8
+
+private def read (r : Read) (item : Key .custom) (row : Message) : Option Selection := do
+  guard (row.bytes.owner == item.owner)
+  return ⟨item, row.bytes, ← r.payloads[row.bytes]?⟩
+
+def consider (previous best : Option Selection) (item : Selection) : Option Selection := Id.run do
+  if let some last := previous then
+    unless before last.bytes.toList item.bytes.toList do return best
+  if let some selected := best then
+    unless before item.bytes.toList selected.bytes.toList do return best
+  return some item
+
+-- An equal spelling cannot follow the previous one, even at a different
+-- message and payload. It cannot replace the first best spelling either.
+theorem equalSpelling (a b : Selection) (same : a.bytes = b.bytes) :
+    consider (some a) none b = none ∧ consider none (some a) b = some a := by
+  have self (xs : List UInt8) : before xs xs = false := by
+    induction xs with
+    | nil => rfl
+    | cons x xs ih => simp [before, ih]
+  simp [consider, same, self]
+
+-- Each scan restarts at head with no best item yet. The count came from
+-- this same readonly chain, so all its nodes are available to every scan.
+def choose (r : Read) (head : Key .custom) (n : Nat) (previous : Option Selection) :
+    Option (Option Selection) := do
+  let mut cursor := Ptr.present head
+  let mut best := none
+  for _ in [:n] do
+    let .present k := cursor | none
+    let row ← r.messages[k]?
+    best := consider previous best (← read r k row)
+    cursor := row.next
+  return best
+
+structure History where
+  previous : Option Selection
+  delivered : List Selection
+
+inductive Stop where
+  | complete
+  | noFurtherSpelling
+  | interrupted (pending : Selection)
+
+structure Observation where
+  count : Nat
+  history : History
+  stop : Stop
+
+-- True supplies normal completion of indentation, [0,size) on this
+-- payload and the terminating LF on the same writable output.
+abbrev Delivery := RecordLoan → Selection → Bool
+
+def scan (r : Read) (out : RecordLoan) (head : Key .custom) (deliver : Delivery)
+    (n : Nat) : Nat → History → Option Observation
+  | 0, h => some ⟨n, h, .complete⟩
+  | remaining + 1, h => do
+    let some selected ← choose r head n h.previous | return ⟨n, h, .noFurtherSpelling⟩
+    unless deliver out selected do return ⟨n, h, .interrupted selected⟩
+    scan r out head deliver n remaining ⟨some selected, h.delivered ++ [selected]⟩
+
+def run (r : Read) (entry : Unexpected.Observation) (deliver : Delivery) :
+    Option Observation := do
+  let .toCustom out (.present (.managed p t) .readOnly) := entry.exit | none
+  let .present _ .writable := out | none
+  let head : Key .custom := ⟨p, t⟩
+  let n ← count r p r.messages.size (.present head)
+  scan r out head deliver n n ⟨none, []⟩
+
+-- The selected item becomes previous only after its whole line succeeds.
+theorem interrupted (r : Read) (out : RecordLoan) (head : Key .custom) (deliver : Delivery)
+    (n rest : Nat) (h : History) (item : Selection)
+    (picked : choose r head n h.previous = some (some item))
+    (failed : deliver out item = false) :
+    scan r out head deliver n (rest + 1) h = some ⟨n, h, .interrupted item⟩ := by
+  simp [scan, picked, failed]
+
+-- Report:29–30. The bytes are in P, separate from both the issue and
+-- the original source. The earlier text on the outer builder is supplied.
+private def p : RegionRef := ⟨1⟩
+private def report : Heads := ⟨.present ⟨p, ⟨10⟩⟩, .absent p⟩
+private def single : Read := {
+  messages := { (⟨p, ⟨10⟩⟩, ⟨⟨p, ⟨20⟩⟩, .absent p⟩) }
+  payloads := { (⟨p, ⟨20⟩⟩, #[98,97,100,10,101,110,100]) } }
+
+private def visit (r : Read) (heads := report) (deliver : Delivery := fun _ _ => true) :
+    Option Observation := do
+  let entry ← Unexpected.issueAtEOF 9 ⟨heads.custom.customLoan, .noUnexpected⟩ "prior"
+  run r entry deliver
+
+#guard match visit single report (fun out _ => match out with
+    | .present (.lexical ⟨6⟩ ⟨4⟩) .writable => true
+    | _ => false) with
+  | some ⟨1, ⟨_, [one]⟩, .complete⟩ =>
+    match one.item.loan, one.payload.loan with
+    | .present (.managed ⟨1⟩ ⟨10⟩) .readOnly, .present (.managed ⟨1⟩ ⟨20⟩) .readOnly =>
+      one.bytes == "bad\nend".toUTF8.data
+    | _, _ => false
+  | _ => false
+
+-- A supplied chain in encounter order. The unreachable empty spelling
+-- would sort first. Two equal "note" spellings have separate payloads.
+private def mixed : Read := {
+  messages := {
+    (⟨p, ⟨10⟩⟩, ⟨⟨p, ⟨20⟩⟩, .present ⟨p, ⟨11⟩⟩⟩),
+    (⟨p, ⟨11⟩⟩, ⟨⟨p, ⟨21⟩⟩, .present ⟨p, ⟨12⟩⟩⟩),
+    (⟨p, ⟨12⟩⟩, ⟨⟨p, ⟨22⟩⟩, .present ⟨p, ⟨13⟩⟩⟩),
+    (⟨p, ⟨13⟩⟩, ⟨⟨p, ⟨23⟩⟩, .present ⟨p, ⟨14⟩⟩⟩),
+    (⟨p, ⟨14⟩⟩, ⟨⟨p, ⟨24⟩⟩, .absent p⟩),
+    (⟨p, ⟨15⟩⟩, ⟨⟨p, ⟨25⟩⟩, .absent p⟩) }
+  payloads := {
+    (⟨p, ⟨20⟩⟩, "🚀".toUTF8.data), (⟨p, ⟨21⟩⟩, "note!".toUTF8.data),
+    (⟨p, ⟨22⟩⟩, "note".toUTF8.data), (⟨p, ⟨23⟩⟩, "note".toUTF8.data),
+    (⟨p, ⟨24⟩⟩, "界".toUTF8.data), (⟨p, ⟨25⟩⟩, #[]) } }
+
+private def links (h : History) :=
+  h.delivered.map fun x => (x.item.target.index, x.payload.target.index)
+
+#guard match visit mixed with
+  | some ⟨5, h, .noFurtherSpelling⟩ => links h == [(12,22),(11,21),(14,24),(10,20)]
+  | _ => false
+
+#guard match visit mixed report (fun _ item => item.item.target.index != 14) with
+  | some ⟨5, h, .interrupted pending⟩ =>
+    links h == [(12,22),(11,21)] && h.previous.any (·.item.target.index == 11) &&
+      pending.item.target.index == 14
+  | _ => false
+
+#guard (visit mixed ⟨.absent p, .present ⟨p, ⟨30⟩⟩⟩).isNone
+#guard count mixed p 4 report.custom == none
+#guard count mixed p 5 report.custom == some 5
+
+private def change (row : Message) : Read :=
+  { single with messages := single.messages.insert ⟨p, ⟨10⟩⟩ row }
+
+#guard (visit (change ⟨⟨p, ⟨20⟩⟩, report.custom⟩)).isNone
+#guard (visit (change ⟨⟨p, ⟨20⟩⟩, .absent ⟨2⟩⟩)).isNone
+-- A foreign payload exists at the same local index and has the same
+-- bytes. Finding that row cannot authorize a link from P to it.
+private def foreign : Read :=
+  { (change ⟨⟨⟨2⟩, ⟨20⟩⟩, .absent p⟩) with
+    payloads := single.payloads.insert ⟨⟨2⟩, ⟨20⟩⟩ "bad\nend".toUTF8.data }
+#guard (visit foreign).isNone
+
+#eval (visit mixed).map fun result => (result.count, links result.history)
+
+end Custom
+end CoDIR.Core.Position.Diagnostic

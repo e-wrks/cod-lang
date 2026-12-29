@@ -159,7 +159,7 @@ private def atEOF (frame : Nat) : Render.Visit :=
   { Render.firstLine with first := 22, stop := 22, activation := ⟨frame⟩ }
 private def withMessage (kind : Kind) : Fields :=
   ⟨.present (.managed ⟨1⟩ ⟨10⟩) .readOnly, kind⟩
-private def issueAtEOF (frame : Nat) (fields : Fields) (earlier : String) :=
+def issueAtEOF (frame : Nat) (fields : Fields) (earlier : String) :=
   run (atEOF frame) fields ⟨earlier, [], 100 * frame⟩ allow
 private def heading := "3:1: error\n  \n"
 private def afterCustom := "prior" ++ heading ++ "  bad\\nend\n"
