@@ -338,9 +338,19 @@ structure Installation where
   symbol : Id .symbol
   source : InstallationSource
 
+-- The field belongs to the call's result in the receiving world. The new
+-- local supplies its own name and storage, even for a same-name receipt.
+structure FieldReceiver where
+  site : Span
+  field : Link .field
+  localSlot : Link .localValue
+
 inductive Receipt where
   | discard
   | initialize (slot : Link .localValue)
+  -- A field can supply several fresh locals. An empty list still invokes
+  -- the producer with its complete result contract.
+  | declareFields (items : List FieldReceiver)
   | deliver
   | install (binding : Link .installation)
 
@@ -398,6 +408,10 @@ inductive Operation where
       (loan : Option (Link .localValue)) (present : ExitPath)
   | registerDefer (site : Link .registration) (action : Deferred) (next : ExitPath)
   | fullScope (body : Link .body) (normal : ExitPath)
+  -- Prepare each component under its declared storage where its expression
+  -- finishes. The pending fields survive together only on successful exit.
+  | prepareField (field : Link .field) (source : Source) (next : ExitPath)
+  | returnFields (exit : ExitPath)
   | returnValue (value : Source) (exit : ExitPath)
 
 structure Point where

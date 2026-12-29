@@ -16,6 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and graph transfers remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
+| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
@@ -137,3 +138,24 @@ can interleave A1, B1, A2. Both A fragments share their [top-level activation](h
 If each registers one module defer, [drain](../design/ModuleWorlds.md#cross-module-shutdown-order)
 A2, B1, A1. Only reached, successful registrations count. The graph
 records a supplied order and live evidence. It does not run startup.
+
+## Receiving selected fields
+
+[`message`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/builder/Message.cod#L49-L56)
+prepares `saved` from `utf8_size(original)` before evaluating
+`utf8_size(latest)` for `extended`. Swapping these two `UInt64` fields
+would exchange [18 and 19](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/builder/README.md#freeze-a-message-before-reuse)
+without changing a type. Follow `returnFields` through
+cleanup to normal delivery. The wrapper receives two locals and prepares
+its own pair. [The entry](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/builder/__main__.cod#L4-L9)
+receives them by name, then as `original` and `latest` on a second call.
+Each receiver links to a field in the caller's view of the result.
+[Receiving the column before the line](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/positions/__main__.cod#L10-L12)
+also shows why receiver position alone cannot identify the field.
+
+A [partial list](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
+such as `{ val latest <- extended } := prepare_message(64:UInt64)` would
+still require both fields. The [empty list](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/checkpoint/Probe.cod#L133-L137)
+on [`copy_source`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/SourcePosition.cod#L17-L26)
+drops its sole `count` and keeps the writes to `source`. [Revision](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L149-L152)
+receives that count to size the line index.
