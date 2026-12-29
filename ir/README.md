@@ -33,6 +33,8 @@ when spellings repeat.
 in a message with an embedded newline.
 [Expected.lean](Expected.lean) follows the ranked item links to
 [the two sites that can append LF](Core.md#which-lf-ends-the-expected-list).
+[Working.lean](Working.lean) follows [updates on one issue](Core.md#what-changes-on-the-same-working-issue)
+through both visitors and two builders.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.
