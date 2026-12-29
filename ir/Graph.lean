@@ -289,6 +289,7 @@ inductive Literal where
 
 inductive Source where
   | read (place : Place)
+  | catchTip (slot : Link .localValue)  -- readonly borrow from this catch
   -- Reuse the delivered result. After advance, the next availability
   -- test sees the updated position of that same lexical cursor.
   | result (call : Link .call)
@@ -450,7 +451,7 @@ inductive Destination where
   | next (point : Link .point)
   | resume (traversal : Link .traversal)
   | returnTo (scope : Link .scope)
-  | caught (handler : Link .body)
+  | caught (handler : CatchClause)
   | propagate
   | finishFragment  -- advance startup, retaining the module activation
 
@@ -537,6 +538,9 @@ inductive Operation where
   | sendPacket (endpoint : PacketEndpoint) (source : Place) (next : ExitPath)
   | receivePacket (endpoint : PacketEndpoint) (slot : Link .localValue) (next : ExitPath)
   | initialize (place : InitialPlace) (assignment : Assignment) (exit : ExitPath)
+  -- The destination's ownException declaration fixes type and access
+  -- before the consuming handoff selects a target from the live holder.
+  | takeException (holder destination : Link .localValue) (next : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
   -- Each option has its own failure edge before acquisition. Only the
   -- successful edge of acquireRegion starts an obligation for this build.
@@ -903,6 +907,18 @@ structure Raised where
   type : TypeRef
   object : TargetRef
 
+-- Only a catch retains both views. A plain arrival uses the same object
+-- for both. The next holder gets only the selected object, even on widening.
+inductive ExceptionSelection where
+  | caught (matched tip : Raised)
+  | held (target : Raised)
+
+-- Follow immediate causes within one owner. A link to an existing
+-- object preserves its identity and original construction trace.
+structure ExceptionChain where
+  selection : ExceptionSelection
+  causes : Std.HashMap TargetRef Raised
+
 -- Observations in an ordinary full scope. Each list is in arrival order.
 -- An active registration has already left ScopeDrain.remaining.
 inductive DeferredFailures where
@@ -1050,6 +1066,8 @@ structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
   regions : Std.HashMap RegionRef LiveRegion
+  -- For locally held exceptions, regions gives the sole release holder.
+  exceptions : Std.HashMap RegionRef ExceptionChain
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
   swarms : Std.HashMap SwarmRef LiveSwarm
