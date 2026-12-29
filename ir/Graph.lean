@@ -69,7 +69,7 @@ inductive Definition (contents : Type) where
 
 inductive Role where
   | type | owner | mode | requirement | input
-  | binding | scope | body | call | localValue | installation
+  | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
 -- stored inside different bodies or signatures. A callback can refer to an
@@ -216,6 +216,7 @@ structure NameUse where
 
 inductive CallTarget where
   | lexical (family : Id .family)
+  | qualified (start : TypeRef) (family : Id .family)
   | predecessor (family : Id .family) (method : Id .method)
   | required (constraint : Link .requirement) (operation : Id .family)
   | hereBody (input : Link .input)
@@ -241,9 +242,11 @@ structure HereBody where
 
 inductive Operand where
   | selected (source : Source) (asPassed : Storage)
-  | supplied (callback : HereBody)
+  | supplied (site : Link .hereBody)
+  | forwarded (input : Link .input)
 
 structure Argument where
+  slot : Link .argument
   site : Span
   formal : Link .input
   operand : Operand
@@ -364,5 +367,91 @@ structure World where
   inputs : Std.HashMap (Link .input) Formal
   scopes : Std.HashMap (Link .scope) Scope
   bodies : Std.HashMap (Link .body) Body
+  hereBodies : Std.HashMap (Link .hereBody) HereBody
+
+/- Execution preparation. Each interpretation keeps its own local links.
+   A reference here selects checked content in this program, never a module UUID. -/
+
+structure InterpretationRef where
+  index : Nat
+  deriving BEq, Hashable
+
+structure FamilyUse where
+  interpretation : InterpretationRef
+  family : Id .family
+
+-- A type-qualified call applies the type order to the selected signature.
+-- Its qualifier is not an implicit operand.
+structure QualifiedMethod where
+  linearization : List TypeRef
+  provider : TypeRef
+  method : Id .method
+
+inductive MethodChoice where
+  | ordinary (method : Id .method)
+  | qualified (selection : QualifiedMethod)
+
+-- The argument links belong to the calling world, before a winning method
+-- is known. Method choices belong to the family's selected interpretation.
+structure DispatchCase where
+  argumentTypes : List (Link .argument × TypeRef)
+  choice : MethodChoice
+
+inductive Resolution where
+  | selected (choice : MethodChoice)
+  | dispatch (first : DispatchCase) (others : List DispatchCase)
+
+inductive PreparedTarget where
+  | family (use : FamilyUse) (resolution : Resolution)
+  | activeHandler
+  | suppliedBody
+
+structure Interpretation where
+  world : World
+  -- Keys refer to calls in this world. A selected family may retain a
+  -- different interpretation, for instance the private policy helper.
+  calls : Std.HashMap (Link .call) PreparedTarget
+
+structure FusedProgram where
+  interpretations : Std.HashMap InterpretationRef Interpretation
+
+/- Live evidence, separate from reusable program data. -/
+
+structure ActivationRef where
+  index : Nat
+  deriving BEq, Hashable
+
+-- Resolve site in the supplier's world. Forwarding keeps both parts.
+structure LiveHere where
+  supplier : ActivationRef
+  site : Link .hereBody
+
+structure LiveInstallation where
+  installer : ActivationRef
+  site : Link .installation
+
+inductive HandlerEntry where
+  | named (use : FamilyUse) (method : Id .method)
+  | localBody  -- the installation itself identifies the anonymous body
+
+inductive Invocation where
+  | lexical (use : FamilyUse) (choice : MethodChoice)
+  | handler (active : LiveInstallation) (entry : HandlerEntry)
+  | hereBody (supplied : LiveHere)
+
+-- The invoking activation can differ from both supplier and installer.
+-- Its call site retains the requested call form, including perform vs behave.
+structure Caller where
+  activation : ActivationRef
+  site : Link .call
+
+structure Activation where
+  caller : Option Caller
+  invocation : Invocation
+  hereInputs : Std.HashMap (Link .input) LiveHere
+
+structure LiveCalls where
+  program : FusedProgram
+  activations : Std.HashMap ActivationRef Activation
 
 end CoDIR
