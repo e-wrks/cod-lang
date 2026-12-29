@@ -19,7 +19,7 @@ to check the declarations with Lean 4.37.1.
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
-| [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
+| [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. Matching and trace storage remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. [Zipped inputs](#one-complete-pair) keep payload order independent of delivery. [Call entry](#which-offset-starts-the-line) separates preparation from parameter initialization. General slot contents and lifetimes remain open. |
@@ -756,6 +756,37 @@ with its actual owner and access.
 
 These are supplied delivery observations. Deriving selections, checking
 lifetime and overlap, and general resource transfers remain open.
+
+## Which object does the holder take?
+
+For [`catch (e:UploadInterrupted)`](../design/ExceptionControl.md#choosing-the-target-of-an-owning-catch-handoff),
+follow `Destination.caught` to the clause, then its slot to
+`Storage.ownException`. Suppose two transparent wrappers W2 and W1
+precede the upload failure U. One `RegionRef` reaches both the sole
+release holder e in `LiveCalls.regions` and the chain in `LiveCalls.exceptions`.
+Its cause links are W2 → W1 → U. The two wrappers have the same type
+and distinct object identities.
+
+* `ExceptionSelection.caught` keeps U as the match and W2 as the tip.
+  Reading `e.upload_id` uses U. In `ref w:const Exception in e = e.tip`,
+  `Source.catchTip` lends W2 readonly even when the catch can write U.
+  Neither read consumes e.
+* For `Operation.takeException`, establish the destination type first.
+  [Prefer the incoming tip](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership)
+  when assignable, otherwise use the assignable match. A wrapper-only
+  destination would miss the plain arrival. Each cell below is a
+  separate handoff.
+
+| Arrival | `exception saved:Exception <- e` | `exception next:UploadInterrupted <- e` |
+| --- | --- | --- |
+| W2 → W1 → U | W2 | U |
+| U alone | U | U |
+
+On transfer the same region changes holder from e to the destination.
+`held` retains the selected object with its [original cause and trace](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#exception-construction-and-propagation).
+Widening `next` later still gives U. Only the catch had the choice of W2.
+These observations assume checked destinations, matches and transfers.
+They leave assignability, lifetime and exactly-once release unchecked.
 
 ## Who still owns A?
 
