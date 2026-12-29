@@ -19,6 +19,8 @@ checks which earlier builder calls survive an indexed departure.
 when writing the position, including a refusal during recursion.
 [Header.lean](Header.lean) joins those calls to the [header and excerpt](Core.md#when-can-the-excerpt-start)
 on the same builder.
+[Visible.lean](Visible.lean) checks [how many bytes were consumed](Core.md#how-many-bytes-did-the-append-consume)
+when copying or escaping the excerpt.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

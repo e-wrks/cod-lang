@@ -267,7 +267,7 @@ private def ranges (v : Visit) (g := sites) : Option (Nat × Nat × (Int × Int)
       _, .enterVisible more⟩ := run g v | none
   return (row, col, ← rangeOf v 115 args, ← rangeOf v 119 more)
 
-private def firstLine :=
+def firstLine :=
   { detail with output := .present (.lexical ⟨6⟩ ⟨4⟩) .writable, first := 0, stop := 1 }
 private def issueEnd := wrongEnd (member unexpectedPast)
 #guard (run sites { detail with output := detail.finding }).isNone

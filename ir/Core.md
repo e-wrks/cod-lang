@@ -48,7 +48,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
   lean -DwarningAsError=true -o "$out/Render.olean" Render.lean
   lean -DwarningAsError=true -o "$out/Decimal.olean" Decimal.lean
-  lean -DwarningAsError=true Header.lean
+  lean -DwarningAsError=true -o "$out/Header.olean" Header.lean
+  lean -DwarningAsError=true Visible.lean
 )
 ```
 
@@ -603,6 +604,42 @@ A late lookup miss on a damaged table instead leaves `界:` and the
 two point writes without even attempting a digit. The check assumes
 the initial bytes and fresh activation keys. It makes no decision
 about allocation, capacity or how the excerpt itself is printed.
+
+## How many bytes did the append consume?
+
+[Visible.lean](Visible.lean) takes the four excerpt arguments from
+`Header.run`. It checks the writable builder, readonly source and
+two ByteOffset inputs through `Render.rangeOf`. Supply valid backing
+for those loans and the [22 bytes of Report.cod](https://github.com/e-wrks/cod/blob/816037b3e01e5de3369851fd1343ba5b0df9e1c4/workloads/render/Report.cod#L55-L70)
+in that source. The entry checks that the half-open range lies inside
+it. The preceding header calls succeed. The detail builder already
+contains `2:10: error\n  ` when the loop starts at byte 2.
+
+[`append_visible_bytes`](https://github.com/e-wrks/cod/blob/816037b3e01e5de3369851fd1343ba5b0df9e1c4/bundled/pcl/Diagnostics.cod#L47-L74)
+visits each index through 20. The cursor tells it which bytes an earlier
+append consumed. Three observations expose different decisions.
+
+* `controlPair` covers `C2 80` at [14,16). This valid encoding of
+  U+0080 takes the control branch. Both bytes are escaped regardless
+  of what the UTF-8 primitive would return.
+* `malformedTail` covers `E2 82 0D` at [18,21). The proposed width
+  of three fits exactly. The primitive returns false. Only E2 is
+  escaped on that visit. The next two visits escape 82 and CR.
+* `noFallback` covers a supplied departure while appending the
+  valid rocket at [5,9). It retains the earlier header and 界,
+  skips the escape and leaves the remaining indices unvisited.
+
+Advancing by width after an escape loses `80`, then `82` and CR.
+Changing the width guard from `>` to `>=` skips the malformed attempt
+but prints the same excerpt. The [first line](https://github.com/e-wrks/cod/blob/816037b3e01e5de3369851fd1343ba5b0df9e1c4/workloads/render/Report.cod#L12-L18)
+reveals that edit. Its entire range is the single `?` at [0,1), which
+now prints as `\x3F`.
+
+The reference supplies [text storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#choosing-standard-receiver-members)
+responses by selected byte slice and successful `escape_byte` output
+by individual byte. An unsupported request gives `none`. The example
+stops before appending the following newline. It implements neither
+general UTF-8 validation nor the internals of escaping or builder growth.
 
 ### Which program needs the operation?
 
