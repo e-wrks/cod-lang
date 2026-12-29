@@ -105,6 +105,40 @@ after any matching prefix. `allEqual` uses each byte in the spelling.
 `changedEdge` shows that even a differing byte resumes the traversal
 in the changed graph.
 
+## Which bytes reached the comparison?
+
+Both operands of [the byte test](https://github.com/e-wrks/cod/blob/7bd3c2e76715ec4ca8ef9784a67ab4308a8d3d99/compiler/Spelling.cod#L14)
+are `UInt8`. Keep the back edge and returns unchanged for the following
+two experiments. The same loop now reads its operands from `uses`.
+
+- The source element belongs to input 4. The selected addition takes
+  `first` from input 5 and the loop's `ByteLength` index. It gives a
+  [`ByteOffset`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Bytes.md#moving-between-endpoints).
+- The spelling belongs to input 7. Its byte operation uses that same
+  index converted to its [exact backing](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#numeric-brands)
+  `UInt64`. It starts at zero within the string.
+
+`operands` proves which two results reach the test for an arbitrary
+reader. The loop reads bytes. `sharedOwner` observes the input,
+actual owner and position. Equal owners and equal positions still
+leave two distinct input links.
+
+`sourceTwice` keeps the spelling read but sends the source byte to
+both operands. `spanIgnored` uses `(i:UInt64):ByteOffset` for the source,
+an in-bounds offset that drops the displacement. The last eight output
+pairs exercise these changes. Numbers count compared byte pairs.
+
+| Change | Source and span | Spelling | Original | Changed |
+| --- | --- | --- | --- | --- |
+| Repeat source byte | `a界` [1, 4) | `畍` | false, 3 | true, 3 |
+| | `a界` [1, 4) | `界` | true, 3 | true, 3 |
+| | `a界` [1, 4) | `a` | false, 0 | false, 0 |
+| | `a界` [4, 4) | empty | true, 0 | true, 0 |
+| Drop displacement | `x SourceLines` [2, 13) | `SourceLines` | true, 11 | false, 1 |
+| | `a界!` [1, 4) | `界` | true, 3 | false, 1 |
+| | `a界!` [0, 1) | `a` | true, 1 | true, 1 |
+| | `a界!` [5, 5) | empty | true, 0 | true, 0 |
+
 ## Limits
 
 The example supplies the two signatures and identities in one
@@ -116,13 +150,13 @@ ends at the Boolean result of its supplied callee.
 
 The callee example starts at the length test with a valid ordered
 span and the [UTF-8 bytes](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/String.md#immutable-text)
-of the spelling. It uses the point table of a body and the initialization
-of one range. It supplies primitive operations at their result sites,
-using natural numbers for representable lengths and offsets. The byte
-reader supplies input 4 at `first + i` and the current spelling byte
-comes from the unvisited suffix. The two proofs about caller and callee
-are separate. They leave primitive implementations, overload resolution,
-other exits and translation of compiler sources outside the check.
+of the spelling. It uses the point table of a body, one range and the
+ordered operands of three selected primitive sites. The example supplies
+the signatures, meaning of each primitive and the two brands' common
+backing. It uses natural numbers for representable lengths and offsets.
+The spelling reader supplies the current byte from the unvisited suffix.
+The separate caller and callee proofs leave primitive implementations,
+overload resolution, other exits and source translation outside the check.
 
 The [compiler pilot](https://github.com/e-wrks/cod/blob/main/design/CorePilot.md#one-mistake-in-two-independent-graphs)
 uses an independent CoD graph. Lean works exclusively on its own
