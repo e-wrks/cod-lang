@@ -63,7 +63,9 @@ needs neither installation nor installer.
 ## A failed diagnostic write
 
 In [diagnostic delivery](../design/ProductionFileIO.md#compiler-diagnostics-through-logging),
-follow the `Answer` caller into `with_stderr`. The supplied `HereBody`
+follow [Answer](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/workloads/delivery/Answer.cod#L26-L55)
+into [`with_stderr`](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/bundled/os/file/StandardError.cod#L14-L28).
+The supplied `HereBody`
 captures `reports` and `revision` through `Source.input` links back to
 `deliver`. Their loans retain the read's two owner parameters. Those links
 identify declarations. In `LiveCalls`, recursive invocations can supply
