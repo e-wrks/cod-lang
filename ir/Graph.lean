@@ -497,8 +497,9 @@ structure Installation where
 inductive Receipt where
   | discard
   | initialize (slot : Link .localValue)
-  -- Open the direct loan's owner with this fresh local, even without
-  -- a written name. Reuse of an existing owner goes through initialize.
+  -- Open the result binder at the fresh local, even without a written
+  -- owner name. The payload can be a loan or a reader. Reuse of an
+  -- existing owner goes through initialize.
   | openOwner (slot : Link .localValue) (name : Option Name)
   -- One field can supply several receivers. The result stays complete.
   | receiveFields (items : List (Receiver .field))
@@ -822,11 +823,18 @@ inductive RecordLoan where
   | present (selection : RecordSelection) (access : Access)
   | absent (owner : RegionRef) (access : Access)
 
+-- Follow producer to the original openOwner receipt. Forwarding the
+-- reader keeps this region even when invocations lend different targets.
+structure OwnerOpening where
+  producer : Caller
+  actual : RegionRef
+
 structure LiveAction where
   receiver : RecordSelection
   access : Access
   use : FamilyUse
   choice : MethodChoice
+  opening : Option OwnerOpening  -- none for a binder on invocation
 
 -- A forwarded here input keeps its supplier. A passed action keeps the
 -- receiver and code. Only invocation needs the current installations.
