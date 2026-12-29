@@ -56,7 +56,13 @@ minimum of 100. In `FusedProgram`, a call link is local to its enclosing
 [type order and provider](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#type-qualified-methods)
 in that interpretation. For [dispatch](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#overload-resolution),
 `DispatchCase` refers to the caller's prepared arguments. No type order or
-winning method is computed here.
+winning method is computed for this example.
+
+[Location](Core.md#which-revision-supplied-the-line-starts) makes a
+static choice between two ordinary signatures using the nominal first
+input. It follows the selected field links to the actual readonly loans.
+The example takes the effective family as input. It leaves formation,
+more-specific candidates and runtime dispatch outside.
 
 ## An installed tariff
 

@@ -28,6 +28,9 @@ A strict comparison can report the previous line at EOF.
 [LocateSpan.lean](LocateSpan.lean) tracks the
 [two destination records](Core.md#which-record-received-the-end-position)
 even when they receive equal coordinates.
+[Location.lean](Location.lean) follows the [selected revision](Core.md#which-revision-supplied-the-line-starts)
+through a readonly field or a fixed local. Two files of equal size in
+the same owner can still give different coordinates.
 
 This slice works exclusively in Lean memory. It has no contact with a
 CoD process graph or DBMR and gives no permission to emit code.

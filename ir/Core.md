@@ -42,7 +42,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Position.olean" Position.lean
   lean -DwarningAsError=true -o "$out/Distance.olean" Distance.lean
   lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
-  lean -DwarningAsError=true LocateSpan.lean
+  lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
+  lean -DwarningAsError=true Location.lean
 )
 ```
 
@@ -336,6 +337,60 @@ The example starts with the selected calls, source and table inputs,
 live loans and established permissions. It observes the ordered field
 writes. It leaves record construction, alias analysis, simultaneous
 receipt conflicts and later reads of the stored values outside.
+
+## Which revision supplied the line starts?
+
+[Location.lean](Location.lean) follows
+[`locate(file, …)`](https://github.com/e-wrks/cod/blob/9f091f988197b72d90954f92e71281c3339ace2f/workloads/booter/lookup/Direct.cod#L12-L19)
+through [two ordinary calls](https://github.com/e-wrks/cod/blob/9f091f988197b72d90954f92e71281c3339ace2f/workloads/booter/lookup/Location.cod#L7-L17).
+The first takes a readonly `ReachedText`. The second takes a readonly
+`Revision` from `provider.revision`. Both take two byte offsets followed
+by two writable points. The second passes `body.source` and `body.lines`
+with those same four inputs to `locate_span`.
+
+The [source variants](https://github.com/e-wrks/cod/blob/9f091f988197b72d90954f92e71281c3339ace2f/workloads/booter/lookup/check.py#L73-L96)
+give both methods the name `locate` and also try
+`const ref body = provider.revision`. The example uses the original
+argument spans and the edited sites of the local variant. Reversing
+the effective candidate list tests order independently of source layout.
+
+* **Selection.** Supply the visible family at each site, the declarations
+  in one interpretation and the established type of `file`. For these
+  disjoint [CoD v0.11.0 overloads](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#overload-resolution),
+  `choose` needs only the nominal first input and the common call shape.
+  It looks up the five ordinary inputs of each candidate. `picked`
+  proves the choices 21 then 20 and the field links 41, 42 and 43.
+  `otherOrder` and `reversedHeads` show why reversing the candidates
+  preserves the result, including refusal. A foreign formal link for
+  the same `ByteOffset` fails the subsequent link check.
+* **Binding.** `project` follows the [product declarations](https://github.com/e-wrks/cod/blob/9f091f988197b72d90954f92e71281c3339ace2f/compiler/Revision.cod#L19-L29).
+  The [stored fields](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#stored-fields)
+  have fixed bindings and required readonly targets in their container's
+  owner. `sameLocal` proves that the fixed local leads to the same path
+  as the direct read. Changing its initializer to `provider.path`
+  consistently gives the local and its use type `SourceBytes`. Neither
+  method accepts that input.
+* **Use.** Supply live edges keyed by base and field in one read region.
+  `fromRevision` proves that both lookups start at the selected revision
+  and pass its source size and line table with the original offsets
+  and point loans to the span input. The two points live in a separate
+  lexical scope in the sample. The checks then run the existing search,
+  distance and field writes.
+
+Both supplied sources have 18 bytes. At [7, 8) the same two destination
+records receive different coordinates. Looking only at the size or
+even the coordinates would miss a change to the source target alone.
+
+| File | Revision | Source | Line table | Starts | Start 71 | Finish 72 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 3 | 5 | 6 | `[0, 7, 18]` | 2:1 | 2:2 |
+| 2 | 4 | 7 | 8 | `[0, 5, 18]` | 2:3 | 2:4 |
+
+This is a target caller. The [separate booter](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/design/CorePilot.md#what-should-the-authored-graph-look-like)
+has its own reachable reader and diagnostic operations. The check
+assumes valid live records, unique stored edges, valid tables and
+established lifetimes. It leaves reading files, forming the family,
+general overload resolution and lowering outside.
 
 ## Limits
 
