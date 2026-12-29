@@ -101,6 +101,11 @@ failed parameter initialization remain open.
 
 ## Which offset starts the line?
 
+[Position.lean](Position.lean) checks [both directions of binding](Core.md#which-argument-supplies-the-line-start).
+`Argument.label` retains the written name and its own span independently of
+the expression span and the selected formal. `DefaultRequest.named` keeps
+a request with no supplied expression.
+
 Change the positional call on [line 37](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/pcl/SourceStorage.cod#L37)
 to `source_position(low, offset -> offset, lines[low] -> line_start)`.
 At byte 9 of the [pilot sample](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/booter/lookup/check.py#L18),

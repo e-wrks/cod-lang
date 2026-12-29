@@ -39,6 +39,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   export LEAN_PATH="$out"
   lean -DwarningAsError=true -o "$out/Core.olean" Core.lean
   lean -DwarningAsError=true Named.lean
+  lean -DwarningAsError=true Position.lean
 )
 ```
 
@@ -138,6 +139,60 @@ pairs exercise these changes. Numbers count compared byte pairs.
 | | `a界!` [1, 4) | `界` | true, 3 | false, 1 |
 | | `a界!` [0, 1) | `a` | true, 1 | true, 1 |
 | | `a界!` [5, 5) | empty | true, 0 | true, 0 |
+
+## Which argument supplies the line start?
+
+[Position.lean](Position.lean) starts with the selected
+[`source_position` declaration](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/SourceStorage.cod#L9-L12)
+and the [call at line 37](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/SourceStorage.cod#L37).
+Both offsets have type `ByteOffset`. At byte 9 of the
+[sample](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/booter/lookup/check.py#L18)
+the line starts are 0, 7 and 18. The caller needs `line_index = 1`,
+`line_start = 7` and `offset = 9` to report line 2, byte column 3.
+
+The following edits keep the declaration fixed. The written list names
+the destination of each argument by **position**. The entry list gives
+the saved argument position for each formal. The graph uses distinct
+argument and input links for these edges. Zero is a valid position.
+
+| Revision | Arguments of `source_position` | Written → formal | Formal → saved |
+| --- | --- | --- | --- |
+| 1 | `low, lines[low], offset` | 0,1,2 | 0,1,2 |
+| 2 | `low, offset -> offset, lines[low] -> line_start` | 0,2,1 | 0,2,1 |
+| 3 | `lines[low] -> line_start, offset -> offset, low -> line_index` | 1,2,0 | 2,0,1 |
+| 4 | `low -> line_index, lines[low], offset` | 0,1,2 | 0,1,2 |
+| 5 | `offset -> offset, lines[low] -> line_start, low -> line_index` | 2,1,0 | 2,1,0 |
+| 6 | `lines[low] -> line_start, low -> line_index, offset -> offset` | 1,0,2 | 1,0,2 |
+
+The [run above](#run-the-lean-graph) prints both directions for revision 3,
+then the [saved and received values](Coverage.md#which-offset-starts-the-line)
+`[1,9,7]` and `[1,7,9]` for revision 2. Only revision 3 in this table
+detects using the forward permutation for both directions.
+
+* `bind` follows [CoD v0.11.0 argument binding](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults).
+  It derives each destination from the operand's position or written
+  label and the formal names before checking `Argument.formal`.
+  A default request has no expression. This signature requires three
+  explicit arguments. Unknown or duplicate labels, lost or extra slots,
+  and default requests produce no plan. `positionalLast` proves that an
+  accepted triple ending in a positional argument must be in declaration
+  order throughout. Removing the last label fails in revisions 2, 5 and 6,
+  even with the middle label in position in revision 5.
+* `writtenOrder` and `declarationOrder` give the two link orders.
+  `fromSaved` shows that following the bound links to saved observations
+  agrees with observing the operands they designate.
+* `accepts` also checks this caller's sources. For any accepted operation
+  and call, `supplied` proves that the readonly selection uses `lines`
+  and `low`, and that entry sees observations of `low`, that element
+  and the `offset` input in order. The owner may vary. Swapping only
+  formal links fails binding. Swapping only offset operands passes
+  binding but fails the origin check, even if their bits agree.
+
+The inputs include the selected callee and signature, its public names,
+the call at `siteKey`, and the normal indexed read with its owner.
+The read function is a pure observation of each operand. The example
+supplies the search results. Parsing, overload selection, owner validity,
+evaluation effects and the callee's arithmetic are outside these proofs.
 
 ## Limits
 
