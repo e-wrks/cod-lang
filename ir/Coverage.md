@@ -16,7 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) preserves [shared and independent owners](#which-two-trees-share-an-owner). [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
-| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. General holders, receiver-bound functor values, applied operation evidence and executable tags remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), [backed functor fields](#which-receiver-produces-the-batch), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. General holders, applied operation evidence and executable tag encoding remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
@@ -732,6 +732,57 @@ also needs a receiver. An action retains its own selection, and a
 `here` input needs the supplying activation. These are supplied examples
 of the data. Resolving compatibility, decoding and execution remain open.
 
+## Which receiver produces the batch?
+
+The [archive policy](../docs/IdiomaticCoD.md#retain-an-archive-policy-in-its-owner)
+binds `func locate in desk = shelf_for_batch · filing_batch`.
+A [functor value](../docs/Glossary.md#functor-value) borrows a receiver.
+The [function value](#which-predicate-gets-the-first-rune) path alone
+would lose which object to invoke.
+
+1. Prepare `shelf_for_batch`, then `filing_batch`. Each bare name
+   supplies a [singleton request](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#owned-callables)
+   in desk. Follow `Source.singleton` through `CallableSource.receiver`
+   to `Operation.selectFunctor`. Each `Operand.functor` names its
+   selection. `PreparedArgument.functor` saves the actual receiver,
+   access, family interpretation and selected function method.
+   Entry retains both as `LiveCallable.functor`. If the factory cannot
+   reserve the composite, neither field is initialized.
+2. Both operands have function contracts. The selected
+   [member](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Monad.md#function-and-procedure-layouts-of-composition)
+   carries `TypeArgument.callable .function`. The
+   [factory and constructor](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/bundled/monad/__modu__.cod#L166-L180)
+   take outer then inner, although the product declares inner first.
+   Each `InitialPlace.field` identifies the member initialized by
+   `Assignment.functor`. Neither stage runs during construction.
+3. The factory returns a reference to the composite. Selecting its
+   call operator via `Source.result` gives the lexical holder `locate`
+   a third receiver. Its `Storage.functorView` and each backed
+   `Storage.functorField` reach their respective `FunctorContract`
+   with an owner and an invocation signature.
+
+| In the same desk | Selected receiver | Input | Expected result |
+| --- | --- | --- | --- |
+| `locate` | Composite C | `ReportId` 171080 | `ArchiveShelf` 17 |
+| C’s `outer` | `shelf_for_batch` | `FilingBatch` 171 | `ArchiveShelf` 17 |
+| C’s `inner` | `filing_batch` | `ReportId` 171080 | `FilingBatch` 171 |
+
+Each `StoredFunctor` observation uses one `RegionRef` for C and the
+selected receiver. Their `TargetRef` values are distinct. It describes
+the [resolved selection](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#executable-identity-in-graph-nodes)
+when reading the field. It prescribes no tag encoding.
+
+For [`self.outer(self.inner(id))`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/bundled/monad/__modu__.cod#L182-L184),
+`CallableSource.read` selects the outer field first.
+`CallAttempt.preparing` retains that `DirectTarget.functor` while
+the inner call runs. Only its normal result supplies the pending
+argument via `Source.result`. Calling outer first would give it a
+report ID where it needs a batch. An inner departure skips outer.
+
+The example assumes the checked function member, successful construction
+and live receivers in desk. It leaves the action overload, authority
+and lifetime checks, tag resolution and execution outside.
+
 ## One pair of readers in two sessions
 
 [`prepare`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L85-L106)
@@ -961,7 +1012,7 @@ Their `RecordSelection.managed` values share the `RegionRef` for G and
 have distinct target identities. G must remain live through invocation.
 
 1. Follow the normal exits from `a()` to `factory` and from its
-   `actionView` result to `Operation.selectAction`. Its `ActionSource.result`
+   `actionView` result to `Operation.selectAction`. Its `CallableSource.result`
    names the factory call. Only this successful path reaches `b()`.
 2. The outer `CallTarget.action` uses that selection. Its argument reads
    `Source.result` of `b()`. If `b()` fails, `CallAttempt.preparationFailed`
