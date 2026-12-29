@@ -18,7 +18,7 @@ structure MethodId where
 structure Method where
   id : MethodId
   price : UInt64
-  deriving DecidableEq, Repr
+  deriving DecidableEq
 
 inductive Access where
   | identity
@@ -28,7 +28,6 @@ inductive Access where
 structure Binding where
   symbol : SymbolId
   access : Access
-  deriving DecidableEq
 
 structure World where
   names : List (String × Binding) := []
@@ -36,7 +35,7 @@ structure World where
 
 inductive Failure where
   | conflict | unknownName | identityOnly | noMethod | noHandler
-  deriving Repr, DecidableEq
+  deriving Repr
 
 -- The inputs are authorized imports. Only names carry access. The single
 -- Shipment method, when present, belongs to the receiving world's family.
@@ -62,16 +61,17 @@ structure Quote where
   family : FamilyId
   method : MethodId
   price : UInt64
-  deriving Repr, DecidableEq
+  deriving Repr
 
 def World.resolve (w : World) (name : String) : Except Failure Binding := do
   let some b := w.names.lookup name | throw .unknownName
   return b
 
-def World.family (w : World) (b : Binding) : Except Failure Family := do
+def World.lexicalFamily (w : World) (name : String) : Except Failure (SymbolId × Family) := do
+  let b ← w.resolve name
   if b.access == .identity then throw .identityOnly
   let id := FamilyId.named b.symbol
-  return ⟨id, w.methods.lookup id⟩
+  return (b.symbol, ⟨id, w.methods.lookup id⟩)
 
 -- There is only one possible signature here. Look for it inside the chosen family.
 def Family.quote (f : Family) (s : SymbolId) : Except Failure Quote := do
@@ -79,17 +79,16 @@ def Family.quote (f : Family) (s : SymbolId) : Except Failure Quote := do
   return ⟨s, f.id, m.id, m.price⟩
 
 def World.lexical (w : World) (name : String) : Except Failure Quote := do
-  let b ← w.resolve name
-  (← w.family b).quote b.symbol
+  let (s, f) ← w.lexicalFamily name
+  f.quote s
 
 abbrev Handlers := List (SymbolId × Family)
 
 def World.installProc (w : World) (name : String) (active : Handlers) :
     Except Failure Handlers := do
-  let b ← w.resolve name
-  let f ← w.family b
+  let (s, f) ← w.lexicalFamily name
   if f.shipment.isNone then throw .noMethod
-  return (b.symbol, f) :: active
+  return (s, f) :: active
 
 def World.installBody (w : World) (name : String) (site : Nat) (body : Method)
     (active : Handlers) : Except Failure Handlers := do
@@ -115,9 +114,24 @@ theorem bothAliases (s : SymbolId) (m : Method) (a b : String) (different : a �
       let w' ← receive s (b, some m) (a, none)
       return [← w.lexical a, ← w.lexical b, ← w'.lexical a, ← w'.lexical b]) =
     pure (List.replicate 4 (Quote.mk s (.named s) m.id m.price)) := by
-  simp [receive, World.importProc, World.lexical, World.family, World.resolve,
+  simp [receive, World.importProc, World.lexical, World.lexicalFamily, World.resolve,
         Family.quote, List.lookup, beq_eq_false_iff_ne.mpr different,
         beq_eq_false_iff_ne.mpr (Ne.symm different)]
+
+-- Importing @other last puts its method first in the list searched by @quote.
+theorem unrelatedTariff (s t : SymbolId) (different : s ≠ t)
+    (carrier other : MethodId) (price : UInt64) :
+    (do
+      let w ← receive s ("@quote", none) ("@rate", some ⟨carrier, price⟩)
+      let w ← w.importProc "@other" t (some ⟨other, price⟩)
+      let active ← w.installProc "@rate" []
+      return [← w.lexical "@quote", ← (engine s).behave "@quote" active]) =
+    pure (List.replicate 2 (Quote.mk s (.named s) carrier price)) := by
+  have h : FamilyId.named s ≠ .named t := by simp [different]
+  simp [receive, World.importProc, World.lexical, World.lexicalFamily, World.resolve,
+        World.installProc, World.behave, engine, Family.quote, List.lookup,
+        beq_eq_false_iff_ne.mpr h,
+        beq_eq_false_iff_ne.mpr (Ne.symm h)]
 
 theorem access (s : SymbolId) :
     (engine s).lexical "@quote" = .error .identityOnly ∧
@@ -144,23 +158,37 @@ theorem unrelatedHandler (s t : SymbolId) (different : s ≠ t) (f : Family) (ou
     (engine s).behave "@quote" ((t, f) :: outer) = (engine s).behave "@quote" outer := by
   simp [engine, World.behave, World.resolve, List.lookup, beq_eq_false_iff_ne.mpr different]
 
-def billing (s : SymbolId) (carrier override : Method) (site : Nat)
-    (outer : Handlers) : Except Failure (Quote × Quote × Quote) := do
+structure Charges where
+  before : Quote
+  during : Quote
+  lexical : Quote
+  deriving Repr
+
+def billing (s : SymbolId) (carrier temporary : Method) (site : Nat)
+    (outer : Handlers) : Except Failure Charges := do
   let w ← receive s ("@quote", none) ("@rate", some carrier)
   let installed ← w.installProc "@quote" outer
   let before ← (engine s).behave "@quote" installed
-  let inner ← w.installBody "@rate" site override installed
-  return (before, ← (engine s).behave "@quote" inner, ← w.lexical "@quote")
+  let inner ← w.installBody "@rate" site temporary installed
+  return ⟨before, ← (engine s).behave "@quote" inner, ← w.lexical "@quote"⟩
 
-theorem activeAndLexical (s : SymbolId) (carrier override : Method) (site : Nat)
+theorem activeAndLexical (s : SymbolId) (carrier temporary : Method) (site : Nat)
     (outer : Handlers) :
-    billing s carrier override site outer =
-      pure (⟨s, .named s, carrier.id, carrier.price⟩,
-            ⟨s, .anonymous site, override.id, override.price⟩,
-            ⟨s, .named s, carrier.id, carrier.price⟩) := by
-  simp [billing, receive, World.importProc, World.lexical, World.family, World.resolve,
+    billing s carrier temporary site outer =
+      pure ⟨⟨s, .named s, carrier.id, carrier.price⟩,
+            ⟨s, .anonymous site, temporary.id, temporary.price⟩,
+            ⟨s, .named s, carrier.id, carrier.price⟩⟩ := by
+  simp [billing, receive, World.importProc, World.lexical, World.lexicalFamily, World.resolve,
         Family.quote, World.installProc, World.installBody, engine, World.behave, List.lookup]
 
-#eval billing ⟨1⟩ ⟨⟨2⟩, 10⟩ ⟨⟨3⟩, 10⟩ 4 []
+-- A price-only comparison cannot detect calling the lexical tariff instead.
+def equalPrices := billing ⟨1⟩ ⟨⟨2⟩, 10⟩ ⟨⟨3⟩, 10⟩ 4 []
+
+example : (do
+    let q ← equalPrices
+    return (q.during.price == q.lexical.price, q.during.method == q.lexical.method)) =
+    pure (true, false) := by rfl
+
+#eval equalPrices
 
 end Billing
