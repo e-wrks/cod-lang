@@ -14,7 +14,7 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Reference identity](#two-diagnostics-with-one-span) keeps two places and their checked target owner. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
@@ -384,8 +384,8 @@ first. Keep the [written order of preparation](#receiving-selected-fields).
 ```
 
 For one receipt, `FieldReception.owners` maps `arena` to R. Follow
-`recordLoans` at `root` to the selected node in R. Reordering the
-receivers preserves both field links. `LiveCalls.regions` now shows
+`recordLoans` at `root` through `RecordLoan.present` to the node in R.
+Reordering the receivers preserves both field links. `LiveCalls.regions` now shows
 `storage` holding R. The borrow `start` depends on R for its entire use.
 
 A second call at the same site can return another live region S with
@@ -404,6 +404,48 @@ A [retained loan](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAn
 to that scalar beyond release would lack a live owner. Discarding all
 fields still owes release. The data assumes actual selections, reads
 and cleanup outcomes. It leaves lifetime checking and execution open.
+
+## Two diagnostics with one span
+
+[`latest(session)`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/bundles/Review.cod#L16-L21)
+returns `ptr const Diagnostic in P`. Its [result contract](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists)
+supplies the type and nullability. Follow `RecordReception.producer` to
+the call and its destination. An empty history gives a successful
+`RecordLoan.absent` with the actual region P and readonly access.
+A failed call has no normal receipt. For a structural result, omitting
+a receiver leaves the field in `FieldReception.recordLoans`, even for
+an absent selection.
+
+[Two registrations](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/bundles/Review.cod#L76-L92)
+of `[4, 6)` take [separate snapshots](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/Session.cod#L59-L65).
+The two `latest` calls give `older` and `newer` readonly
+`RecordLoan.present` values. Their `RecordSelection.managed` entries
+share one `RegionRef` for P and have distinct `TargetRef` values A and B.
+Restoring the session history and editing the working diagnostic leave
+both selections live. Follow them through `PreparedArgument.borrow` into
+[`check_pair`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/bundles/Review.cod#L24-L41).
+The present arms bind `first` to A and `second` to B.
+The [completed bundle](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/DiagnosticBundles.cod#L106-L150)
+visits the newer registration first at this tie.
+
+| [Bundle visit](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Parser.md#parser-library-api) | `saved` | `current` | `copy` |
+| --- | --- | --- | --- |
+| Third | B | B | A |
+| Fourth | A | A | B |
+
+Swapping the two findings preserves every endpoint and fails
+[`original`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/bundles/Snapshots.cod#L6-L9).
+Its two `Source.referenceIdentity` expressions use `same` for
+`saved is current` and `different` for `saved is not copy`.
+Each keeps the left selection through evaluation of the right.
+The [common owner](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#reference-identity)
+is established for the targets through P. Storing the bindings together
+would establish nothing about their targets. Neither comparison reads
+the payloads or tests the owners at runtime.
+
+This records supplied selections and checked place operands. Owner
+checking, general expressions, absence outside regions (including
+`null in here`) and execution remain open.
 
 ## One pair of readers in two sessions
 
@@ -727,9 +769,10 @@ surviving caller.
 
 * `PreparedArgument.scalar` saves 1 as a `ByteOffset`. Changing the
   wrapper's `item.past` to 7 during cleanup leaves that value intact.
-* `PreparedArgument.borrow` keeps readonly access to the selected
-  `RecordSelection.managed`. Growth can change the backing in
-  `LiveCalls.regions` without changing the `RegionRef` or `TargetRef`.
+* `PreparedArgument.borrow` carries a `RecordLoan.present` with
+  readonly access to the selected `RecordSelection.managed`. Growth can
+  change the backing in `LiveCalls.regions` without changing the
+  `RegionRef` or `TargetRef`.
   After `revise`, `ScalarRead.field` on that tree observes 3. The expected
   score is 13. Reloading the slot gives 73. Freezing the field gives 12.
 

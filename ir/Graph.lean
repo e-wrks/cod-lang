@@ -288,6 +288,9 @@ inductive Literal where
   | text (type : TypeRef) (value : String)
   | array (type : TypeRef) (elements : List Literal)
 
+inductive ReferenceTest where
+  | same | different
+
 inductive Source where
   | read (place : Place)
   | catchTip (slot : Link .localValue)  -- readonly borrow from this catch
@@ -302,6 +305,9 @@ inductive Source where
   | fromBacking (brand : TypeRef) (value : Source)
   | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
+  -- The checked common owner belongs to the selected targets. Keep
+  -- the left selection through the right one without reading payloads.
+  | referenceIdentity (test : ReferenceTest) (shared : Owner) (left right : Place)
 
 -- A caller default gets a checked body at each use. A definition
 -- default initializes the parameter at entry in the callee's scope.
@@ -794,6 +800,12 @@ inductive RecordSelection where
   | resultView (producer : Caller)  -- e.g. the cursor from this opening
   | managed (owner : RegionRef) (target : TargetRef)
 
+-- The contract supplies the target type and nullability. This slice
+-- covers absence in a region. A receiver still requires RecordSelection.
+inductive RecordLoan where
+  | present (selection : RecordSelection) (access : Access)
+  | absent (owner : RegionRef) (access : Access)
+
 structure LiveAction where
   receiver : RecordSelection
   access : Access
@@ -965,7 +977,7 @@ inductive DeferredFailures where
 
 inductive PreparedArgument where
   | scalar (value : Scalar)
-  | borrow (selection : RecordSelection) (access : Access)
+  | borrow (loan : RecordLoan)
   -- Preparing a consuming input identifies the region. RegionLocation
   -- records who still holds the release obligation at this point.
   | ownRegion (region : RegionRef)
@@ -1041,6 +1053,12 @@ inductive ScalarDelivery where
   | materialize (slot : ScalarTarget .referenceSlot)
       (owner : ActivationRef) (target : TargetRef) (value : Scalar)
 
+-- A successful single result. Follow producer to the call for its
+-- destination. Returning null is a receipt even without a target.
+structure RecordReception where
+  producer : Caller
+  loan : RecordLoan
+
 -- Result fields in the caller's contract, independent of receiver order
 -- and naming. Keep owning fields even when omitted from receiveFields.
 structure FieldReception where
@@ -1049,7 +1067,7 @@ structure FieldReception where
   -- fields selected zero or several times. A borrowed read stays separate.
   scalars : Std.HashMap (Link .field) Scalar
   owners : Std.HashMap (Link .field) RegionRef
-  recordLoans : Std.HashMap (Link .field) (RecordSelection × Access)
+  recordLoans : Std.HashMap (Link .field) RecordLoan
   -- Existing destinations are fixed before the producer call. One entry
   -- per scalar receiver in receipt order, without ordering the writes.
   deliveries : List ScalarDelivery
