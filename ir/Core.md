@@ -5,9 +5,10 @@
 The [lookup translator](https://github.com/e-wrks/cod/blob/7bd3c2e76715ec4ca8ef9784a67ab4308a8d3d99/workloads/booter/lookup/Methods.cod#L22-L25)
 recognizes a type such as `SourceLines` by calling
 [`named(text, site.first, site.past, name)`](https://github.com/e-wrks/cod/blob/7bd3c2e76715ec4ca8ef9784a67ab4308a8d3d99/compiler/Spelling.cod#L9-L17).
-The operation being checked belongs to that translator. The compiler's
-`locate_span` and the library's `source_position` are among the sources
-the translator has to handle.
+This earlier experiment used `word` in the translator and `locate_span`
+in the input. The production reader itself also needs the library’s
+`source_position` to [report an error](#which-writes-survive-a-failed-line-lookup)
+before any translated program can run.
 
 The span of `SourceLines` in `x SourceLines` is [2, 13). Reuse the
 second operand in the third position and the call still takes two
@@ -44,6 +45,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
   lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
   lean -DwarningAsError=true Location.lean
+  lean -DwarningAsError=true ReaderLine.lean
 )
 ```
 
@@ -386,15 +388,103 @@ even the coordinates would miss a change to the source target alone.
 | 1 | 3 | 5 | 6 | `[0, 7, 18]` | 2:1 | 2:2 |
 | 2 | 4 | 7 | 8 | `[0, 5, 18]` | 2:3 | 2:4 |
 
-This is a target caller. The [separate booter](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/design/CorePilot.md#what-should-the-authored-graph-look-like)
-has its own reachable reader and diagnostic operations. The check
-assumes valid live records, unique stored edges, valid tables and
-established lifetimes. It leaves reading files, forming the family,
-general overload resolution and lowering outside.
+This fixture supplies valid live records, unique stored edges, valid
+tables and established lifetimes. Reading files, forming the family,
+general overload resolution and lowering remain outside the check.
+
+## Which writes survive a failed line lookup?
+
+Delete the last label from the [mixed call](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/workloads/booter/labels/README.md#try-an-edit)
+in the input copy of `SourceStorage.cod`, leaving `lines[low] -> )`.
+The reader needs its own prepared `source_position` to locate that
+syntax error. The input’s damaged call cannot provide it.
+
+### The live visit
+
+In [`analyze`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/compiler/Project.cod#L74-L95)
+the read owns the source, line starts and reached revision.
+[`reports.visit`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/pcl/DiagnosticBundles.cod#L137-L152)
+lends a selected issue while the parse run is live.
+[`keep_finding`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/compiler/Project.cod#L280-L295)
+links the client and a [retained diagnostic](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/pcl/DiagnosticStorage.cod#L97-L109)
+in the read owner. They can survive the run’s cleanup.
+
+[`render_finding`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/compiler/Project.cod#L314-L324)
+appends the filename and colon. It takes both arrays from the client
+revision even when a declaration note names a different provider.
+[`render_diagnostic`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/pcl/Diagnostics.cod#L212-L224)
+checks the unexpected span before lending a fresh point and the local
+`past`. On success it uses the point for the coordinates and takes
+the excerpt from `lines[position.line - 1]` up to `past`.
+
+A rendering refusal skips the excerpt and note. The visitor’s
+`assert rendered` then fails. A successfully rendered syntax error
+can instead leave [`read_project`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/compiler/Project.cod#L121-L141)
+with retained findings and a normal negative result. A checked I/O
+departure has its own exceptional route.
+
+### The checked operation
+
+[ReaderLine.lean](ReaderLine.lean) starts at
+[`try_locate_line`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/pcl/IndexedSource.cod#L18-L33).
+It takes the source size, table, issue offset and live destinations as
+inputs. It follows the [ordinary call](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/pcl/SourceStorage.cod#L22-L40)
+through `Search.locate`, `source_position`, `byte_distance` and
+`LocateSpan.writes`. The point’s one-based line selects the **next**
+start directly. Subtracting one from the index here would select the
+current start and fail the later test.
+
+| Table, size 18 unless marked | Offset | Return or departure | Point writes | Write through `past` |
+| --- | ---: | --- | --- | --- |
+| `[0, 7, 18]` | 6 (LF) | true | 1:7 | 6 |
+| Same | 9 | true | 2:3 | 17 |
+| Same | 18 (EOF) | true | 3:1 | 18 |
+| `[0, 7]` | 9 | true | 2:3 | 18 |
+| `[0]`, size 0 | 0 | true | 1:1 | 0 |
+| `[0, 7, 18]` | 19 | false | None | None |
+| `[]` or `[1]` | 9 | false | None | None |
+| `[0, 7, 19]` | 9 | false | 2:3 | None |
+| Original, index with line minus one | 9 | false | 2:3 | None |
+| Original, index with column | 9 | Index 3 outside count 3 | 2:3 | None |
+| Original, exchanged inner offsets | 9 | Assertion failure | None | None |
+
+* `needsWrite` excludes saved bits and readonly loans for `past`.
+  `beyondSource` proves a normal false result with no writes for any
+  table when the offset exceeds the size. This branch precedes the
+  first table read.
+* `useWrittenLine` starts from the two received scalar locals, proves
+  which stores reach the point and uses that line for the index or
+  the EOF branch. `lateMiss` retains the preceding writes.
+  `lineEnd` writes the next start minus one to the selected scalar
+  target. The guard `offset < next` supplies the precondition of the
+  [checked subtraction](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/bundled/bytes/Storage.cod#L25-L28).
+* The edited source supplies 1,447 bytes. The issue at byte 1381
+  lies between starts 1285 and 1383. The reader writes 37:97 and
+  end 1382. The check supplies this offset and the starts independently
+  of issue selection and index construction.
+
+CoD v0.11.0 defines [byte positions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Parser.md#byte-positions-in-a-revision)
+and [checked indexing](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#bounds-and-indexed-destinations).
+The malformed tables are separate defensive controls supplied directly
+to the helper. The example records the offending index and count for an
+indexed departure. It supplies the selected primitive meanings and
+assumes representable arithmetic.
+It does not run the surrounding visit, output, handlers or cleanup.
+
+### Which program needs the operation?
+
+In the [bootstrap plan](https://github.com/e-wrks/cod/blob/main/design/CorePilot.md),
+G₀ is the prepared, fused Core for the actual production operations
+needed to build the compiler, wired by hand. The seed-built construction
+host must open zero production reader or pcl sources. It emits LLVM
+for G₀ to link the standalone B₀. B₀ reads the production sources,
+constructs G₁ and emits compiler IR. The diagnostic lookup above belongs
+to the reader B₀ needs. The Lean reference exercises that operation
+in its own memory and performs neither emission.
 
 ## Limits
 
-The example supplies the two signatures and identities in one
+The original `word` example supplies two signatures and identities in one
 interpretation. The numbers are local evidence for these declarations.
 The caller takes three inputs, and the selected method's formals have
 links 4 through 7 in declaration order. The checked shape is two reads,
