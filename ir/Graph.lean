@@ -1017,17 +1017,31 @@ inductive HandoffExit where
   | breakTraversal
   | outward (departure : CallableExit)
 
--- The same reference slot can select different targets on successive yields.
-inductive ScalarTarget where
+-- A rebind writes the slot. A write through it changes the payload.
+inductive ScalarRole where
+  | payload | referenceSlot
+
+inductive ScalarTarget (role : ScalarRole) where
   | lexical (owner : ActivationRef) (target : TargetRef)
   | managed (owner : RegionRef) (target : TargetRef)
 
+-- Selected transfers. A borrowed payload read remains visible even
+-- when the destination is a fresh value. Binding alone reads no payload.
 inductive ScalarDelivery where
-  | write (destination : ScalarTarget) (value : Scalar)
-  | borrow (source : ScalarTarget) (access : Access)
-  -- Only a new reference can materialize bits. Its control binding belongs
-  -- to the body invocation, its target to the enclosing full scope.
-  | materialize (owner : ActivationRef) (target : TargetRef) (value : Scalar)
+  | write (destination : ScalarTarget .payload) (value : Scalar)
+  | copyFrom (destination source : ScalarTarget .payload) (sourceAccess : Access)
+  | borrow (slot : ScalarTarget .referenceSlot)
+      (source : ScalarTarget .payload) (access : Access)
+  -- A new reference can materialize bits in the enclosing full scope.
+  | materialize (slot : ScalarTarget .referenceSlot)
+      (owner : ActivationRef) (target : TargetRef) (value : Scalar)
+
+-- Existing destinations are fixed before the producer call. Follow its
+-- receiveFields list, one entry per scalar receiver, including repeats.
+-- This order associates selections with receivers, without ordering writes.
+structure ScalarReception where
+  producer : Caller
+  deliveries : List ScalarDelivery
 
 -- The body's invoking Caller identifies the yield, possibly in a forwarding
 -- helper. Its LiveHere identifies the supplier. Break resumes after the call.

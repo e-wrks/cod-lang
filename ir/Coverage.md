@@ -17,7 +17,7 @@ to check the declarations with Lean 4.37.1.
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
-| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
+| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. Subobject overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
@@ -304,6 +304,38 @@ still require both fields. The [empty list](https://github.com/e-wrks/cod/blob/2
 on [`copy_source`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/SourcePosition.cod#L17-L26)
 drops its sole `count` and keeps the writes to `source`. [Revision](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L149-L152)
 receives that count to size the line index.
+
+## What still reads the payload?
+
+In [the swap](../design/ConstructionAndAcquisition.md#receiving-overlap-and-diagnostics),
+a and b hold 1 and 2. For `{ a <- second, b <- first }`, follow
+`ScalarReception.producer` to the call's `receiveFields` list. Select
+existing destinations before the producer. A [yield](#two-yields-two-targets)
+selects them after preparing its payload. Pair each scalar receiver with
+its `ScalarDelivery` in receipt order, including repeated field selections.
+Omitted fields have no receiving entry. Receiving writes require
+successful producer completion and cleanup.
+
+* With independent `val` results, `write` carries 2 for a and 1 for b.
+  Neither entry needs another read of the original variables.
+* With `views(a, b)`, `copyFrom` into a needs a payload read of b and
+  the other entry writes b. The reverse conflict also holds. In
+  `{ val saved <- second, b <- first }`, even the fresh `saved` still
+  needs that read of b. Readonly access would leave the conflict intact.
+* With `{ ref x = first, ref y = first }`, both `borrow` entries select
+  a. Their writes go to distinct reference slots x and y. Neither
+  accesses a's payload. Two borrowed reads of a without a conflicting
+  write are also allowed under ordinary lifetime and access rules.
+* For existing `{ x = first, y = first }`, if both names select the
+  same reference slot, both entries write it. They conflict even
+  though both select a.
+
+The [cross-entry rule](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
+also covers two writes to one selected destination, even for saved bits.
+Conflicting entries have undefined behavior. List order gives no final
+value. A single transfer reading and writing its own target falls outside
+this rule. The data assumes selected whole scalar locations and leaves
+overlap analysis and execution open.
 
 ## One pair of readers in two sessions
 
