@@ -288,7 +288,7 @@ inductive Literal where
   | text (type : TypeRef) (value : String)
   | array (type : TypeRef) (elements : List Literal)
 
-inductive ReferenceTest where
+inductive IdentityTest where
   | same | different
 
 inductive Source where
@@ -305,9 +305,11 @@ inductive Source where
   | fromBacking (brand : TypeRef) (value : Source)
   | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
+  -- An explicit owner test can establish equality on one branch.
+  | ownerIdentity (test : IdentityTest) (left right : Owner)
   -- The checked common owner belongs to the selected targets. Keep
   -- the left selection through the right one without reading payloads.
-  | referenceIdentity (test : ReferenceTest) (shared : Owner) (left right : Place)
+  | referenceIdentity (test : IdentityTest) (shared : Owner) (left right : Place)
 
 -- A caller default gets a checked body at each use. A definition
 -- default initializes the parameter at entry in the callee's scope.
