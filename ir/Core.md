@@ -1060,6 +1060,38 @@ The same target number can occur in P and S. Physical offsets, backing
 movement, reservation failure and exception handling remain outside
 this check.
 
+## Which links survive an interrupted copy?
+
+[Kept.lean](Kept.lean) follows the
+[two list builders](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/bundled/pcl/DiagnosticStorage.cod#L50-L109)
+through `retain_diagnostic`. Each iteration finishes copying the bytes
+before it links a node and moves the tail. If the tail stays at the
+first node, a two-item list still looks right. Appending a third item
+would overwrite the link to the second.
+
+Use the four expectations from [Report](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/workloads/render/Report.cod#L20-L25)
+as a retention input. Report itself renders them directly. Starting at
+the returned diagnostic in S, the check follows every `next` through
+Token `a`, Token `z`, the empty EndOfInput, Label `value` and null.
+
+For the departure controls, change only the destination subscript
+to `bytes.size` under the condition shown. Inspect the local head and
+tail while the partial bytes are live, before unwinding.
+
+| Condition | Completed links at the stop | Unfinished bytes |
+| --- | --- | --- |
+| `i == 1` | `a` → `z` → EndOfInput → null | `value` has `76 00 00 00 00` |
+| `bytes.size == 3 && i == 1` | `note` → null | `界` has `E7 00 00` |
+
+In the second control, [adding Token `a`](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/bundled/pcl/WorkingDiagnostics.cod#L33-L50)
+keeps the supplied `note` → `界` chain. The expected list has already
+completed inside `retain_diagnostic`. The size condition lets all four
+bytes of `note` through. Both stops leave the old tail's `next` null.
+The interrupted builder delivers no list and the caller receives no
+diagnostic. The observations separate completed nodes from the pending
+byte array. Allocation succeeds by assumption. Storage for the node
+under construction and cleanup after departure remain outside the check.
+
 ## Which program needs the operation?
 
 In the [bootstrap plan](https://github.com/e-wrks/cod/blob/main/design/CorePilot.md),
