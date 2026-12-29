@@ -29,6 +29,8 @@ after all the copies and escapes on one builder.
 and the second visible range on that builder.
 [Custom.lean](Custom.lean) checks [which linked message comes next](Core.md#which-custom-message-comes-next)
 when spellings repeat.
+[CustomOutput.lean](CustomOutput.lean) distinguishes [the two line feeds](Core.md#which-lf-completes-the-custom-line)
+in a message with an embedded newline.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

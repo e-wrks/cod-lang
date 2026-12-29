@@ -103,58 +103,67 @@ structure History where
 inductive Stop where
   | complete
   | noFurtherSpelling
-  | interrupted (pending : Selection)
+  | refused (pending : Selection) (attempt : Decimal.Attempt)
+  | spanRefused (pending : Selection) (first past : Nat)
 
 structure Observation where
   count : Nat
   history : History
   stop : Stop
+  lastWalk : Escape.State
 
--- True supplies normal completion of indentation, [0,size) on this
--- payload and the terminating LF on the same writable output.
-abbrev Delivery := RecordLoan → Selection → Bool
+-- Only normal completion of the whole line advances previous. The
+-- builder and its fresh activation keys carry over between lines.
+abbrev Delivery := Selection → Escape.State → Option Excerpt.Outcome
 
-def scan (r : Read) (out : RecordLoan) (head : Key .custom) (deliver : Delivery)
-    (n : Nat) : Nat → History → Option Observation
-  | 0, h => some ⟨n, h, .complete⟩
-  | remaining + 1, h => do
-    let some selected ← choose r head n h.previous | return ⟨n, h, .noFurtherSpelling⟩
-    unless deliver out selected do return ⟨n, h, .interrupted selected⟩
-    scan r out head deliver n remaining ⟨some selected, h.delivered ++ [selected]⟩
+def scan (r : Read) (head : Key .custom) (deliver : Delivery)
+    (n : Nat) : Nat → History → Escape.State → Option Observation
+  | 0, h, s => some ⟨n, h, .complete, s⟩
+  | remaining + 1, h, s => do
+    let some selected ← choose r head n h.previous | return ⟨n, h, .noFurtherSpelling, s⟩
+    match ← deliver selected s with
+    | .refused prior a => return ⟨n, h, .refused selected a, prior⟩
+    | .spanRefused prior lo hi => return ⟨n, h, .spanRefused selected lo hi, prior⟩
+    | .done next =>
+      scan r head deliver n remaining ⟨some selected, h.delivered ++ [selected]⟩ next
 
-def run (r : Read) (entry : Unexpected.Observation) (deliver : Delivery) :
-    Option Observation := do
-  let .toCustom out (.present (.managed p t) .readOnly) := entry.exit | none
-  let .present _ .writable := out | none
+def run (r : Read) (entry : Unexpected.Observation)
+    (deliver : ActivationRef → RecordSelection → Delivery) : Option Observation := do
+  let .toCustom (.present out .writable) (.present (.managed p t) .readOnly) := entry.exit | none
   let head : Key .custom := ⟨p, t⟩
   let n ← count r p r.messages.size (.present head)
-  scan r out head deliver n n ⟨none, []⟩
+  let builder := entry.lastWalk.builder
+  let frame : ActivationRef := ⟨builder.next⟩
+  scan r head (deliver frame out) n n ⟨none, []⟩
+    { entry.lastWalk with builder.next := builder.next + 1 }
 
--- The selected item becomes previous only after its whole line succeeds.
-theorem interrupted (r : Read) (out : RecordLoan) (head : Key .custom) (deliver : Delivery)
-    (n rest : Nat) (h : History) (item : Selection)
+-- A refused String append retains earlier effects of this line without
+-- moving previous to the item whose delivery failed.
+theorem interrupted (r : Read) (head : Key .custom) (deliver : Delivery)
+    (n rest : Nat) (h : History) (item : Selection) (s prior : Escape.State) (a : Decimal.Attempt)
     (picked : choose r head n h.previous = some (some item))
-    (failed : deliver out item = false) :
-    scan r out head deliver n (rest + 1) h = some ⟨n, h, .interrupted item⟩ := by
+    (failed : deliver item s = some (.refused prior a)) :
+    scan r head deliver n (rest + 1) h s = some ⟨n, h, .refused item a, prior⟩ := by
   simp [scan, picked, failed]
 
 -- Report:29–30. The bytes are in P, separate from both the issue and
 -- the original source. The earlier text on the outer builder is supplied.
 private def p : RegionRef := ⟨1⟩
-private def report : Heads := ⟨.present ⟨p, ⟨10⟩⟩, .absent p⟩
-private def single : Read := {
+def report : Heads := ⟨.present ⟨p, ⟨10⟩⟩, .absent p⟩
+def single : Read := {
   messages := { (⟨p, ⟨10⟩⟩, ⟨⟨p, ⟨20⟩⟩, .absent p⟩) }
   payloads := { (⟨p, ⟨20⟩⟩, #[98,97,100,10,101,110,100]) } }
 
-private def visit (r : Read) (heads := report) (deliver : Delivery := fun _ _ => true) :
-    Option Observation := do
+-- The selection checks supply delivery and make no observation of
+-- its builder effects. CustomOutput.lean follows the actual appends.
+private def visit (r : Read) (heads := report) : Option Observation := do
   let entry ← Unexpected.issueAtEOF 9 ⟨heads.custom.customLoan, .noUnexpected⟩ "prior"
-  run r entry deliver
+  run r entry fun _ out _ s => do
+    let .lexical ⟨6⟩ ⟨4⟩ := out | none
+    return .done s
 
-#guard match visit single report (fun out _ => match out with
-    | .present (.lexical ⟨6⟩ ⟨4⟩) .writable => true
-    | _ => false) with
-  | some ⟨1, ⟨_, [one]⟩, .complete⟩ =>
+#guard match visit single with
+  | some ⟨1, ⟨_, [one]⟩, .complete, _⟩ =>
     match one.item.loan, one.payload.loan with
     | .present (.managed ⟨1⟩ ⟨10⟩) .readOnly, .present (.managed ⟨1⟩ ⟨20⟩) .readOnly =>
       one.bytes == "bad\nend".toUTF8.data
@@ -163,7 +172,7 @@ private def visit (r : Read) (heads := report) (deliver : Delivery := fun _ _ =>
 
 -- A supplied chain in encounter order. The unreachable empty spelling
 -- would sort first. Two equal "note" spellings have separate payloads.
-private def mixed : Read := {
+def mixed : Read := {
   messages := {
     (⟨p, ⟨10⟩⟩, ⟨⟨p, ⟨20⟩⟩, .present ⟨p, ⟨11⟩⟩⟩),
     (⟨p, ⟨11⟩⟩, ⟨⟨p, ⟨21⟩⟩, .present ⟨p, ⟨12⟩⟩⟩),
@@ -176,17 +185,11 @@ private def mixed : Read := {
     (⟨p, ⟨22⟩⟩, "note".toUTF8.data), (⟨p, ⟨23⟩⟩, "note".toUTF8.data),
     (⟨p, ⟨24⟩⟩, "界".toUTF8.data), (⟨p, ⟨25⟩⟩, #[]) } }
 
-private def links (h : History) :=
+def links (h : History) :=
   h.delivered.map fun x => (x.item.target.index, x.payload.target.index)
 
 #guard match visit mixed with
-  | some ⟨5, h, .noFurtherSpelling⟩ => links h == [(12,22),(11,21),(14,24),(10,20)]
-  | _ => false
-
-#guard match visit mixed report (fun _ item => item.item.target.index != 14) with
-  | some ⟨5, h, .interrupted pending⟩ =>
-    links h == [(12,22),(11,21)] && h.previous.any (·.item.target.index == 11) &&
-      pending.item.target.index == 14
+  | some ⟨5, h, .noFurtherSpelling, _⟩ => links h == [(12,22),(11,21),(14,24),(10,20)]
   | _ => false
 
 #guard (visit mixed ⟨.absent p, .present ⟨p, ⟨30⟩⟩⟩).isNone

@@ -18,24 +18,24 @@ inductive Outcome where
 -- Each escape receives the existing builder. The next activation and
 -- the previous calls survive even when adjacent escapes use the same sites.
 def walk (g : Escape.Sites) (ops : Visible.SpanOps) (refuse : Decimal.Refusal)
-    (out : RecordSelection) (past : Nat) : List Nat → State → Option Outcome
+    (out : RecordSelection) (bytes : Array UInt8) (past : Nat) : List Nat → State → Option Outcome
   | [], s => some (.done s)
   | i :: rest, s => do
-    match ← Visible.select Visible.sites ops Visible.report past i s.visible with
+    match ← Visible.select Visible.sites ops bytes past i s.visible with
     | .finished (.departed _ lo hi) => return .spanRefused s lo hi
     | .finished (.done next) =>
-      walk g ops refuse out past rest
+      walk g ops refuse out bytes past rest
         ⟨next.cursor, next.events, { s.builder with content := next.content }⟩
     | .escape prior byte =>
       let result ← Escape.render g refuse out byte s.builder
       match ← Escape.resume i prior byte result with
       | .interrupted state a => return .refused state a
-      | .returned state => walk g ops refuse out past rest state
+      | .returned state => walk g ops refuse out bytes past rest state
 
 -- A fresh cursor for each invocation, even on the same builder and source.
 def start (g : Escape.Sites) (ops : Visible.SpanOps) (refuse : Decimal.Refusal)
-    (out : RecordSelection) (lo hi : Nat) (builder : Decimal.State) : Option Outcome :=
-  walk g ops refuse out hi (List.range' lo (hi - lo)) ⟨lo, [], builder⟩
+    (out : RecordSelection) (bytes : Array UInt8) (lo hi : Nat) (builder : Decimal.State) : Option Outcome :=
+  walk g ops refuse out bytes hi (List.range' lo (hi - lo)) ⟨lo, [], builder⟩
 
 -- Both visible ranges have a separate literal append on normal return.
 def afterWalk (g : Escape.Sites) (refuse : Decimal.Refusal) (out : RecordSelection)
@@ -53,7 +53,7 @@ def throughLF (v : Render.Visit) (initial : Decimal.State) (refuse : Decimal.Ref
     (g : Escape.Sites) (ops : Visible.SpanOps) : Option (Outcome × List ScalarDelivery) := do
   let (lo, hi, builder, writes) ← Visible.entry v initial
   let .present out .writable := v.output | none
-  let result ← start g ops refuse out lo hi builder
+  let result ← start g ops refuse out Visible.report lo hi builder
   return (← finish g refuse out v.activation result, writes)
 
 def run (v : Render.Visit) (initial : Decimal.State) (refuse : Decimal.Refusal)
@@ -63,13 +63,14 @@ def run (v : Render.Visit) (initial : Decimal.State) (refuse : Decimal.Refusal)
 -- A failed escape rules out both later visits and the caller's closing
 -- literal, regardless of the suffix or the target at the append site.
 theorem stopAtEscape (g : Escape.Sites) (ops : Visible.SpanOps) (refuse : Decimal.Refusal)
-    (out : RecordSelection) (caller : Caller) (text : String) (past i : Nat) (rest : List Nat)
+    (out : RecordSelection) (caller : Caller) (text : String)
+    (bytes : Array UInt8) (past i : Nat) (rest : List Nat)
     (s : State) (prior : Visible.State) (byte : UInt8) (builder : Decimal.State)
     (a : Decimal.Attempt)
-    (selected : Visible.select Visible.sites ops Visible.report past i s.visible =
+    (selected : Visible.select Visible.sites ops bytes past i s.visible =
       some (.escape prior byte))
     (failed : Escape.render g refuse out byte s.builder = some (.refused builder a)) :
-    (walk g ops refuse out past (i :: rest) s).bind (afterWalk g refuse out caller text) =
+    (walk g ops refuse out bytes past (i :: rest) s).bind (afterWalk g refuse out caller text) =
       some (.refused ⟨prior.cursor, prior.events, builder⟩ a) := by
   simp [walk, selected, failed, Escape.pending, afterWalk]
 

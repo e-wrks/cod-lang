@@ -48,7 +48,7 @@ private def quoted (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.Sp
     let .enterVisible args ← Render.unexpected g v writes | none
     let (.ofNat lo, .ofNat hi) ← Render.rangeOf v 119 args | none
     guard (lo ≤ hi && hi ≤ Visible.report.size)
-    let result ← Excerpt.start appends ops refuse out lo hi builder
+    let result ← Excerpt.start appends ops refuse out Visible.report lo hi builder
     Excerpt.afterWalk appends refuse out ⟨v.activation, closing⟩ "\"\n" result
 
 def afterLF (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.SpanOps)
