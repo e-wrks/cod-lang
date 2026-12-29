@@ -346,6 +346,7 @@ structure Argument where
   operand : Operand
 
 inductive InstallationSource where
+  | scalar (value : Source)
   | ownedHandle
   | view (place : Place)
   | hereBody (site : Link .hereBody)
@@ -419,6 +420,9 @@ inductive Receipt where
 
 inductive Completion where
   | bottom
+  -- Preparation leaves through the return boundary. Entry has no
+  -- continuation or catch in the departing invocation.
+  | transfer (result : Result) (cleanup : List Cleanup) (boundary : Link .scope)
   | void (exit : ExitPath)
   | normal (result : Payload) (receipt : Receipt) (exit : ExitPath)
 
@@ -462,6 +466,12 @@ structure PacketEndpoint where
   slot : Link .endpoint
   message : TypeRef
 
+-- Empty parentheses ask for an ordinary completion, even with a payload.
+inductive ReturningTest where
+  | bare
+  | empty
+  | value (slot : Link .localValue)
+
 -- A while back edge reaches the test in the same invocation. An explicit
 -- full scope in its body has its own invocation and normal continuation.
 inductive Operation where
@@ -488,6 +498,8 @@ inductive Operation where
   | test (condition : Source) (yes no : ExitPath)
   | presence (subject : Source) (absent : ExitPath)
       (loan : Option (Link .localValue)) (present : ExitPath)
+  | installScalar (binding : Link .installation) (next : ExitPath)
+  | ifReturning (test : ReturningTest) (yes no : ExitPath)
   | registerDefer (site : Link .registration) (action : Deferred) (next : ExitPath)
   | fullScope (body : Link .body) (normal : ExitPath)
   -- Prepare each component under its declared storage where its expression
@@ -665,6 +677,17 @@ structure LiveInstallation where
   installer : ActivationRef
   site : Link .installation
 
+-- A prepared scalar has no place to read again.
+inductive Scalar where
+  | integer (type : TypeRef) (value : Int)
+  | boolean (value : Bool)
+
+-- Resolve the formal in the reading activation and the installation in
+-- its installer. Neither lookup requires the departing caller to be live.
+inductive ScalarRead where
+  | input (reader : ActivationRef) (slot : Link .input) (value : Scalar)
+  | active (reader : ActivationRef) (binding : LiveInstallation) (value : Scalar)
+
 inductive HandlerEntry where
   | named (use : FamilyUse) (method : Id .method)
   | localBody  -- the installation itself identifies the anonymous body
@@ -812,13 +835,28 @@ inductive DeferredFailures where
       (unmatched incoming outgoing : List Raised)
   | finalizing (entry : Link .registration) (pending : List Raised)
 
+-- Argument links belong to the preparing call in context. The callback
+-- keeps its supplier. Delivery uses the surviving caller's receipt.
+structure PreparedHere where
+  context : InterpretationRef
+  site : Link .call
+  supplied : LiveHere
+  arguments : List (Link .argument × Scalar)
+  destination : Caller
+
+inductive CallableExit where
+  | bodyFailure (failure : Raised)
+  | void
+  | ready (value : Scalar)
+  | transfer (prepared : PreparedHere)
+
 -- Inside one Actor, retain the outer work while an inner scope drains.
 -- Deferred failures belong to the scope that owns the registrations.
 structure ScopeDrain where
   activation : ActivationRef
   scope : Link .scope
   remaining : List Cleanup
-  bodyFailure : Option Raised
+  departure : Option CallableExit  -- absent for a drain without a callable exit
   deferredFailures : DeferredFailures
 
 structure ActorDrain where

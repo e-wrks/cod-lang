@@ -18,7 +18,7 @@ to check the declarations with Lean 4.37.1.
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. Slices, generator feedback and surviving tail transfers remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. Slices and generator feedback remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
@@ -358,7 +358,7 @@ catch matching, failure aggregation and execution of the drains open.
 In the [H, D1, D2 example](../design/ExceptionControl.md#exceptions-between-deferred-actions),
 the last registered block D2 fails first. D1 fails next. H visits D2's
 error then D1's. A failure escaping the ordinary callable body stays in
-`ScopeDrain.bodyFailure`, outside the deferred queue.
+`ScopeDrain.departure` as `CallableExit.bodyFailure`, outside the deferred queue.
 
 Now attach a catch to D1. Its only candidate is the `own` failure in
 `DeferredFailures.blockFailure`. D2's error stays pending even if D1
@@ -384,3 +384,33 @@ once. Its failure would follow any earlier outputs. The active entry is
 already out of `ScopeDrain.remaining`. The observations assume the matches
 and outcomes. Catch selection, [aggregation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state)
 and module startup exception handling remain open.
+
+## A callback after cleanup
+
+In [`relay`](../design/ExceptionControl.md#cleanup-before-a-continuation),
+`effect return k(@mode)` selects the supplied `here` input. Follow the
+argument from `Place.active` to the inner installation of 2.
+`Completion.transfer` identifies the result contract, cleanup and return
+boundary. Preparation can still fail at the statement. Only success
+leaves a [pending call](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#explicit-tail-transfer)
+in `ScopeDrain.departure`. Failure after entry reaches the surviving
+caller, beyond the handlers of `relay`.
+
+`PreparedHere` keeps the argument value 2, the callback supplied by
+`check` and the destination at its call to `relay`. If the transfer
+survives, follow `ScalarRead.input` in the callback to 2 and
+`ScalarRead.active` to the [restored installation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures)
+of 1. The expected result is 21. Retaining the argument expression for
+a second read would give 11.
+
+The deferred block tests [`if returning ()` before the bare form](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#inspecting-a-pending-return).
+Only `ReturningTest.bare` matches a pending transfer, even to a void
+continuation. Ordinary void completion matches both. With `bypass`,
+`ready` holds 42 in place of the transfer. The callback never runs.
+A subsequent `ReturningTest.value` for a compatible local can bind 42.
+An ordinary `return k(@mode)` would first compute 22, so the empty
+test would match and replace that result with 99.
+
+The observations assume the selected callback, destination, scalar
+values and cleanup outcomes. They leave general prepared arguments,
+lifetime checks, matching, delivery and the stack bound open.
