@@ -13,7 +13,7 @@ to check the declarations with Lean 4.37.1.
 | [Source and identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#declaration-identities) | Covered | `Name` → `Span` → `Revision` preserves written spelling and byte range. `Id` distinguishes declaration roles. `Link` is local to a graph. |
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
-| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. Packs and owner set parameters remain open. |
+| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
@@ -519,8 +519,7 @@ revive an expired loan. Opening N grants no allocation authority,
 transfers no ownership and extends no lifetime.
 
 This covers one result binder and direct local reception. Multiple
-binders, bounds from owner set parameters, proof of membership and
-lifetime checking remain open.
+binders, proof of membership and lifetime checking remain open.
 
 ## When does the reader supply H?
 
@@ -558,8 +557,52 @@ An [owner test](#which-owner-did-the-producer-select)
 can establish equality on the path that needs it.
 
 This observation assumes checked contracts and regional owners.
-It leaves overload choice, owner set parameters and validation of
-each delivery open.
+It leaves overload choice and validation of each delivery open.
+
+## Which owners can abc supply?
+
+In [`parse(input, abc)`](../design/ParameterUnification.md#carrying-an-owner-set-through-a-reader),
+start with distinct X, Y and Z. Suppose the reader supplies a tree in
+Z. Retaining only Z would lose two possibilities before the next
+invocation. Taking only the first contribution would exclude this
+success.
+
+Follow [`ab <|> c`](../design/ParameterUnification.md#union-at-choice)
+through `Call.explicitArguments`. Each `Argument.formal` leads to the
+receiving action contract. The `offered` link on `Operand.action`
+selects the reader's own contract in `World.actionContracts` before
+adaptation.
+
+| Call | Published inputs contributing to the set | Established bound |
+| --- | --- | --- |
+| `a <\|> b` | exact X and exact Y | X, Y |
+| `ab <\|> c` | X, Y from ab and exact Z from c | X, Y, Z |
+| `parse(input, abc)` | X, Y, Z from abc | X, Y, Z |
+
+If X and Z coincide the last two bounds contain only X and Y.
+Reversing a and b preserves the set even though the reader tried
+first can change the outcome.
+
+Each choice returns an action whose invocation publishes the combined
+`OwnerBound.members`. Its construction selects no tree. The set parameter
+of [`parse`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#collecting-producer-bounds)
+has its own `Signature.ownerSets` link. Only B and G occupy ordinary
+positions. The reader's N and the result's R are distinct result binders
+with `OwnerBound.parameter` pointing to the same S. Even a singleton S
+cannot be used as the owner of a loan.
+
+In the [returned view](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#lexical-record-results)
+`Parsed[B,R]`, B is the source owner and this R is Z. The reader's
+receiver stays in G. Follow the [four components](../design/ActionReceiverConstraints.md#one-grammar-fresh-owners-on-each-call)
+in one `FieldReception`. Its `recordLoans` keep the source and the
+selected tree. Its `scalars` save first and past. This single view
+has no receiving list. After a writable alias changes the tree's
+past from 7 to 9, `ScalarRead.field` on that target observes 9 while
+`three.past` still holds 7.
+
+The bounds, successful selection and later read are supplied.
+Explicit unions of set parameters, inference, inclusion checks
+and running the alternatives remain open.
 
 ## One pair of readers in two sessions
 

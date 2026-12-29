@@ -69,7 +69,7 @@ inductive Definition (contents : Type) where
 /- Types and contracts -/
 
 inductive Role where
-  | type | owner | resultOwner | mode | requirement | input | field
+  | type | owner | ownerSet | resultOwner | mode | requirement | input | field
   | construction | regionBuild | point | element | traversal | registration
   | actionContract | action | placement | endpoint
   | binding | scope | body | hereBody | call | argument | localValue | installation
@@ -189,13 +189,17 @@ inductive Payload where
   | single (storage : Storage)
   | fields (ordered : List Field)
 
--- The binder scopes over its payload. The nonempty bound denotes a set
--- of actual owners. Its members are established outside that payload.
+-- A nonempty set of possible owners. Only a bound can refer to S in
+-- "within S". A delivered loan always has an individual owner.
+inductive OwnerBound where
+  | members (first : Owner) (others : List Owner)
+  | parameter (set : Link .ownerSet)
+
+-- The binder scopes over its payload. Establish the bound outside it.
 structure ResultOwner where
   binder : Link .resultOwner
   name : Name
-  first : Owner
-  others : List Owner
+  bound : OwnerBound
 
 inductive Result where
   | void | bottom
@@ -207,6 +211,7 @@ structure Effects where
   checked : List TypeRef
 
 structure Signature where
+  ownerSets : Std.HashMap (Link .ownerSet) Name  -- no call positions
   parameters : Parameters
   inputs : List (Link .input)
   result : Result
@@ -416,7 +421,8 @@ structure HereBody where
 
 inductive Operand where
   | selected (source : Source) (asPassed : Storage)
-  | action (selection : Link .action)
+  -- The reader contributes its own published bound to the mapped formal.
+  | action (selection : Link .action) (offered : Link .actionContract)
   | supplied (site : Link .hereBody)
   | forwarded (input : Link .input)
 
@@ -1083,8 +1089,8 @@ structure RecordReception where
   producer : Caller
   loan : RecordLoan
 
--- Result fields in the caller's contract, independent of receiver order
--- and naming. Keep owning fields even when omitted from receiveFields.
+-- Fields of a delivered view or structural result in the caller's contract.
+-- Keep owning fields even when omitted from receiveFields.
 structure FieldReception where
   producer : Caller
   -- Independent scalar results after successful cleanup, including
