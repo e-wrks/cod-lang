@@ -35,6 +35,8 @@ in a message with an embedded newline.
 [the two sites that can append LF](Core.md#which-lf-ends-the-expected-list).
 [Working.lean](Working.lean) follows [updates on one issue](Core.md#what-changes-on-the-same-working-issue)
 through both visitors and two builders.
+[Saved.lean](Saved.lean) checks [which saved header reaches each visit](Core.md#which-header-reaches-the-callback)
+after restoring the session history.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.
