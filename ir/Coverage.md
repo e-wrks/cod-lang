@@ -619,7 +619,7 @@ Follow the returned action to `ActionContract.invocation.result`.
 | `ab <* c` | `within S` | X, Y |
 | `ab <\|> c` | `within (S \| U)` | X, Y, Z |
 
-Both [sequences](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Monad.md#parser-choice-and-sequencing)
+Both [sequences](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Monad.md#other-combinators)
 require two successes. The first row lets a consumer receive the loan
 in Z. Collecting both inputs under one name would lose that guarantee.
 In the second row the left target survives the call of c. The last
