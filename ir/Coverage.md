@@ -15,7 +15,7 @@ to check the declarations with Lean 4.37.1.
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
-| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
+| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
@@ -66,6 +66,38 @@ decides whether to consult a handler. `PreparedTarget.activeHandler`
 leaves the choice to the active binding. `Invocation.handler` records
 the installation separately from the caller. A direct lexical invocation
 needs neither installation nor installer.
+
+## Which call requested the location?
+
+[Answer](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/delivery/Answer.cod#L104-L153)
+passes a finding whose position belongs to a user file. Its second
+input identifies where the compiler submitted the report. Follow
+[argument binding and defaults](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults)
+from `send_finding(item)` to the `site` formal.
+
+| Source of `site` | Link to follow | [Selected position](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/delivery/README.md#L48-L62) |
+| --- | --- | --- |
+| `{{ return origin() }}` | After `item`, the argument in `Call.callerDefaults` uses the result of a niladic `CallTarget.callerDefault`. Its body belongs to the caller. | 148:17, start of `send_finding` |
+| Change the declaration to `{ origin() }` | `Call.definitionDefaults` links to `Formal.fallback`. The callee evaluates that expression in its own scope during parameter initialization. | 114:43, start of `origin` in the changed declaration |
+| Supply `send_finding(item, origin())` | Both operands are in `explicitArguments`. Neither default runs. An explicit `site` forwarded from a wrapper likewise keeps its value. | 148:36, start of the explicit `origin` |
+
+In the [renamed client](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/projects/types/Inference.cod#L1-L7),
+`warn()` omits the input and `warn(-> site)` names the request.
+With the [caller default](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/projects/types/ReportSite.cod#L3)
+the two starts are 5:31 and 6:5. The second request begins at 6:10
+and its label at 6:13. In a method call such as `(batch.state).warn(-> site)`,
+`Call.site` starts at `(`. `Call.writtenName` records the selector used
+for lookup and `DefaultRequest.named` keeps the request and label.
+
+The checked [intrinsic](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#source-locations)
+keeps its family interpretation and method through a rename.
+`PreparedTarget.sourceLocation` carries the selected expression's span.
+Follow its revision to the original logical path, even when the
+intrinsic is selected through another package. A same-spelled ordinary
+helper keeps its own call behavior. The result uses a required readonly
+loan in `static`. These links assume the checked choice and original
+positions. Computing locations, instantiating the default and handling
+failed parameter initialization remain open.
 
 ## A failed diagnostic write
 
