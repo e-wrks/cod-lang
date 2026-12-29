@@ -18,7 +18,7 @@ to check the declarations with Lean 4.37.1.
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
@@ -492,6 +492,36 @@ both reached fragments register work. Record `shutdown` with cause
 and the command body. A successful drain finishes the command successfully.
 The data assumes entered scopes and actual registrations. It leaves
 catch matching, failure aggregation and execution of the drains open.
+
+## Two registrations at one site
+
+With `count = 2` in the [batch loop](../design/ExceptionControl.md#deferred-work-and-accumulation),
+`defer consume(i)` registers two calls at one site. Each `LiveRegistration.call`
+keeps its own `PreparedCall`. Read `ScopeDrain.remaining` from the front
+to find `begin_cleanup()`, `consume(1)`, `consume(0)`, then `finish_batch()`.
+Looking up saved arguments by site would lose the 0. Module registrations
+use the same entries in [registration order](#an-initializer-with-an-unused-result).
+
+A [plain deferred call](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-registration-and-execution)
+saves the direct target and prepared inputs once. A loan keeps its selected
+target. The owner must survive the use. A direct procedure uses the bindings
+active at invocation. A `delayed` entry retains the site of a block or handler.
+Moving the loop's read of `i` into a delayed block would outlive the index.
+
+Consider `defer f(saved -> packet)` after `defer finish_batch()`, using
+[the two defaults](#who-owns-the-region-before-the-body-starts).
+
+* If `mark(2)` fails during registration, `preparationFailed` retains the
+  selection of `saved`. No call to `f` joins the drain. With no other
+  transfer, the caller still owes release and `finish_batch()`. An escaping
+  failure here goes in `ScopeDrain.departure` as `bodyFailure`.
+* Success saves the region identity and the result of `mark(2)`. At drain time
+  `f` leaves the list and takes ownership on entry. If `mark(1)` fails,
+  the callee owes release even with no bound inputs. Its escaping failure
+  joins `DeferredFailures.pending`. The scope still owes `finish_batch()`.
+
+These observations assume the selected direct call, valid placement and
+actual cleanup obligations. Checking lifetimes and running the drain remain open.
 
 ## One visit to the queue
 

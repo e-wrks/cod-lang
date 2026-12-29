@@ -434,12 +434,13 @@ inductive RegionHolder where
   -- The callee can owe release before the parameter name is bound.
   | input (slot : Link .input)
 
-inductive Cleanup where
+-- Static exits name a site. A drain retains each actual registration.
+inductive Cleanup (entry : Type) where
   | releaseRegion (holder : RegionHolder)
   -- A second installation of a symbol can hide a still-live resource.
   | disposeHandle (installed : Link .installation)
   | restore (installed : Link .installation)
-  | deferred (registration : Link .registration)
+  | deferred (registration : entry)
   | finallyBody (body : Link .body)
 
 inductive Destination where
@@ -452,7 +453,7 @@ inductive Destination where
   | finishFragment  -- advance startup, retaining the module activation
 
 structure ExitPath where
-  cleanup : List Cleanup
+  cleanup : List (Cleanup (Link .registration))
   destination : Destination
 
 structure Installation where
@@ -473,7 +474,8 @@ inductive Completion where
   | bottom
   -- Preparation leaves through the return boundary. Entry has no
   -- continuation or catch in the departing invocation.
-  | transfer (result : Result) (cleanup : List Cleanup) (boundary : Link .scope)
+  | transfer (result : Result) (cleanup : List (Cleanup (Link .registration)))
+      (boundary : Link .scope)
   | void (exit : ExitPath)
   | normal (result : Payload) (receipt : Receipt) (exit : ExitPath)
 
@@ -928,6 +930,12 @@ structure PreparedCall where
   arguments : PreparedArguments
   destination : Caller
 
+-- One occurrence per successful registration, even at a repeated site.
+-- A delayed block or handler reads its lexical places when it runs.
+inductive LiveRegistration where
+  | call (site : Link .registration) (prepared : PreparedCall)
+  | delayed (site : Link .registration)
+
 -- A prepared value already exists under the caller's argument link.
 -- A definition default produces its value during initialization instead.
 inductive ParameterSource where
@@ -1016,7 +1024,7 @@ structure ExceptionDrain where
 structure ScopeDrain where
   activation : ActivationRef
   scope : Link .scope
-  remaining : List Cleanup
+  remaining : List (Cleanup LiveRegistration)  -- next first
   departure : Option CallableExit  -- absent for a drain without a callable exit
   deferredFailures : DeferredFailures
 
@@ -1095,6 +1103,6 @@ structure ModuleLifetime where
   ready : List (Id .global)
   -- Successful module registrations in actual registration order across
   -- all prefixes, blocks and the command. Drain from the end.
-  registered : List (ActivationRef × Link .registration)
+  registered : List (ActivationRef × LiveRegistration)
 
 end CoDIR
