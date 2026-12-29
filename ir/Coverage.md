@@ -17,7 +17,7 @@ to check the declarations with Lean 4.37.1.
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
-| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
+| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
@@ -120,7 +120,7 @@ by argument link, here called A, B and C.
 
 At `CallAttempt.ready`, `BoundInputs` follows [the declaration](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/pcl/SourceStorage.cod#L9-L12)
 and links back to A, C, B. The callee can return line 2 and byte column 3
-to the [receiving list](#receiving-selected-fields). Binding the two
+to the [receiving list](#which-value-reaches-the-column). Binding the two
 `ByteOffset` values in preparation order would give `byte_distance(9, 7)`
 and violate [`first <= past`](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/bytes/Storage.cod#L15-L18).
 Checking only the first byte on the line would hide the reversal.
@@ -300,15 +300,44 @@ cleanup to normal delivery. The wrapper receives two locals and prepares
 its own pair. [The entry](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/builder/__main__.cod#L4-L9)
 receives them by name, then as `original` and `latest` on a second call.
 Each receiver links to a field in the caller's view of the result.
-[Receiving the column before the line](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/positions/__main__.cod#L10-L12)
-also shows why receiver position alone cannot identify the field.
 
 A [partial list](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
 such as `{ val latest <- extended } := prepare_message(64:UInt64)` would
-still require both fields. The [empty list](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/checkpoint/Probe.cod#L133-L137)
+still require both fields. `FieldReception.scalars` has both saved
+values and `deliveries` has one write. The [empty list](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/checkpoint/Probe.cod#L133-L137)
 on [`copy_source`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/SourcePosition.cod#L17-L26)
-drops its sole `count` and keeps the writes to `source`. [Revision](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L149-L152)
+leaves the saved `count` with no receiving write. The producer still
+writes to `source`. [Revision](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L149-L152)
 receives that count to size the line index.
+
+## Which value reaches the column?
+
+Follow the [three bound inputs](#which-offset-starts-the-line) through
+[`source_position`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/SourceStorage.cod#L9-L12).
+After [successful cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists),
+`FieldReception.producer` identifies the calling activation and site.
+Take two live activations of `locate_source_position` at the
+[same site](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/SourceStorage.cod#L37-L39)
+with `abcdef\nXYZ` and line starts 0 and 7. The [Lean fragment](Position.lean) uses
+field links 31 for `line` and 32 for `byte_column`.
+
+| Calling activation | Offset | Saved by field | Fresh locals |
+| --- | ---: | --- | --- |
+| A | 9 | 31 → 2, 32 → 3 | `line` gets 2, `byte_column` gets 3 |
+| B | 4 | 31 → 1, 32 → 5 | `line` gets 1, `byte_column` gets 5 |
+
+A single result per call site could give A the column from B.
+Each receipt keeps its own saved values. If A received `byte_column`
+twice into different locals, both would get 3 from field 32. Field 31
+would still hold 2 for this receipt.
+
+[Another caller](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/workloads/positions/__main__.cod#L10-L12)
+receives the column before the line. Its saved fields are `line` 2 and
+`byte_column` 8. Follow each `Receiver.source` in the caller's contract.
+The writes take 8 to `second_column` and 2 to `second_line`. Writing by
+declaration position would print 8 then 2 instead of 2 then 8. These
+are supplied observations of normal delivery. The argument proofs
+stop at entry.
 
 ## What still reads the payload?
 
@@ -323,7 +352,8 @@ successful producer completion and cleanup.
 
 * With independent `val` results, `write` carries 2 for a and 1 for b.
   Neither entry needs another read of the original variables.
-* With `views(a, b)`, `copyFrom` into a needs a payload read of b and
+* With `views(a, b)`, neither borrow belongs in `scalars`.
+  `copyFrom` into a needs a payload read of b and
   the other entry writes b. The reverse conflict also holds. In
   `{ val saved <- second, b <- first }`, even the fresh `saved` still
   needs that read of b. Readonly access would leave the conflict intact.
