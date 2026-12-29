@@ -888,11 +888,26 @@ inductive HandoffExit where
   | breakTraversal
   | outward (departure : CallableExit)
 
+-- The same reference slot can select different targets on successive yields.
+inductive ScalarTarget where
+  | lexical (owner : ActivationRef) (target : TargetRef)
+  | managed (owner : RegionRef) (target : TargetRef)
+
+inductive ScalarDelivery where
+  | write (destination : ScalarTarget) (value : Scalar)
+  | borrow (source : ScalarTarget) (access : Access)
+  -- Only a new reference can materialize bits. Its control binding belongs
+  -- to the body invocation, its target to the enclosing full scope.
+  | materialize (owner : ActivationRef) (target : TargetRef) (value : Scalar)
+
 -- The body's invoking Caller identifies the yield, possibly in a forwarding
 -- helper. Its LiveHere identifies the supplier. Break resumes after the call.
 structure Handoff where
   traversal : Caller
   body : ActivationRef
+  -- In scalar receiver order, including repeated selections of one input.
+  -- Existing destinations are fixed after payload preparation, before writes.
+  deliveries : List ScalarDelivery
   exit : HandoffExit
 
 -- Inside one Actor, retain the outer work while an inner scope drains.
