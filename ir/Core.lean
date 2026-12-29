@@ -37,11 +37,11 @@ def word : Body :=
     site := span 1071 1111, scope, writtenName := some ⟨⟨"named", span 1071 1076⟩, ⟨1⟩⟩
     target := .lexical named, substitution := [.owner (.parameter n), .owner (.parameter t)]
     explicitArguments := [
-      ⟨⟨1⟩, span 1077 1081, ⟨4⟩, .selected (.read (.input text))
+      ⟨⟨1⟩, span 1077 1081, none, ⟨4⟩, .selected (.read (.input text))
         (.borrow ⟨.nominal bytes, .parameter n, .readOnly, .required⟩)⟩,
-      ⟨⟨2⟩, a, ⟨5⟩, .selected (.read (.localValue lo)) bits⟩,
-      ⟨⟨3⟩, b, ⟨6⟩, .selected (.read (.localValue hi)) bits⟩,
-      ⟨⟨4⟩, span 1106 1110, ⟨7⟩, .selected (.read (.input name))
+      ⟨⟨2⟩, a, none, ⟨5⟩, .selected (.read (.localValue lo)) bits⟩,
+      ⟨⟨3⟩, b, none, ⟨6⟩, .selected (.read (.localValue hi)) bits⟩,
+      ⟨⟨4⟩, span 1106 1110, none, ⟨7⟩, .selected (.read (.input name))
         (.borrow ⟨.nominal string, .parameter t, .readOnly, .required⟩)⟩]
     callerDefaults := [], definitionDefaults := [], effects := ⟨[], []⟩, failures := []
     completion := .normal (.single result) .deliver ⟨[], .next ⟨3⟩⟩ }
@@ -102,6 +102,7 @@ private def returning (body : Body) (targets : Choices) (pc : Destination) :
   let some ⟨_, region, .returnValue (.result result) ⟨[], .returnTo home⟩, []⟩ :=
     body.points[last]? | none
   guard (ty == bool && result == key && region == body.scope && home == body.scope)
+  guard (call.explicitArguments.all fun arg => arg.label.isNone)
   return call.explicitArguments
 
 -- Retain which input supplies a readonly loan, as well as the owner role

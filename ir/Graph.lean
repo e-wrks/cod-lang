@@ -403,7 +403,8 @@ inductive Operand where
 
 structure Argument where
   slot : Link .argument
-  site : Span
+  site : Span  -- the operand, excluding its label
+  label : Option Name  -- value -> name, independent of a no-value DefaultRequest
   formal : Link .input
   operand : Operand
 
