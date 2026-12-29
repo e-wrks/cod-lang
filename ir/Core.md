@@ -58,6 +58,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Expected.olean" Expected.lean
   lean -DwarningAsError=true -o "$out/Working.olean" Working.lean
   lean -DwarningAsError=true -o "$out/Saved.olean" Saved.lean
+  lean -DwarningAsError=true -o "$out/Payload.olean" Payload.lean
   lean -DwarningAsError=true Kept.lean
 )
 ```
@@ -1002,7 +1003,9 @@ the same path comes first in the [lookup](https://github.com/e-wrks/cod/blob/18c
 and has the wrong package.
 
 [Choose](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/workloads/failures/Choose.cod#L91-L138)
-exposes a mistake that sorted output can hide. The [two copy loops](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/DiagnosticStorage.cod#L43-L109)
+supplies the payloads for a control. The actual [Choose caller](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/workloads/failures/Choose.cod#L140-L146)
+passes `here` for N. The Lean example keeps [Project’s managed S](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/compiler/Project.cod#L280-L286)
+as N for both lists. The [two copy loops](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/DiagnosticStorage.cod#L43-L109)
 append at the tail. Follow the stored links using only S.
 
 | Copied chain | First | Second |
@@ -1016,10 +1019,46 @@ chain even though a later rendering scan can restore the printed order.
 
 The checks supply the selected history, denial records, reached texts,
 revision identities, package mapping, successful fresh allocation
-and the merged custom input. Byte arrays stand for copied values under
-new links. The example omits physical storage, conflict recording,
+and the merged custom input. The example omits conflict recording,
 finding-list insertion, rendering and cleanup. It checks availability
 through S alone without simulating disposal of P.
+
+## Which subscript fails first?
+
+Both chains in `Kept.retain` use [Payload.lean](Payload.lean) for
+[`copy_payload`](https://github.com/e-wrks/cod/blob/a13d55c605c4fedb68fe4a37777c4317074c3960/bundled/pcl/DiagnosticStorage.cod#L43-L47).
+Copying an array value wholesale would give the same successful contents
+but leave the order of the [builtin checks](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#bounds-and-indexed-destinations)
+unobserved. For `copy[i] <- bytes[i]`, follow the two
+[`selectElement` operations](Coverage.md#copying-the-two-byte-arrays)
+to the indexed value transfer. Each successful iteration selects the
+writable destination in S, selects the readonly source in P, reads a
+byte, stores it and resumes the traversal.
+
+`界` has bytes `E7 95 8C`. Replace either index or both by `bytes.size`.
+The table shows the attempted checks in the failing iteration with
+bounds checks enabled. Each departure reports index 3 outside [0,3).
+
+| Destination | Source | Checks before departure |
+| --- | --- | --- |
+| size | i or size | S at 3 |
+| i | size | S at i, then P at 3 |
+
+`destinationFirst` proves the first stop for any right operand on
+equal-sized arrays. `sourceSecond` proves the second stop for any
+in-range destination index. Both preserve the preceding stores. The
+first-iteration edits leave `00 00 00`. Applying each edit only when
+`i == 1` leaves `E7 00 00`. Neither failing iteration reads a byte
+or returns a loan. Only exhaustion delivers a readonly target to
+the receiving node. An empty array takes no element checks. Retaining
+the same empty spelling twice yields two distinct live targets in S.
+
+The slice supplies successful allocation, the exclusive range and
+the meaning of the conditional index in the later edits. Targets use
+the actual owner and an abstract identity, with a separate array index.
+The same target number can occur in P and S. Physical offsets, backing
+movement, reservation failure and exception handling remain outside
+this check.
 
 ## Which program needs the operation?
 

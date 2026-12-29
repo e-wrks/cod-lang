@@ -1,4 +1,5 @@
 import Saved
+import Payload
 
 /- DiagnosticStorage.retain_diagnostic and Project.keep_finding.
    A callback can still read the selected run P. Only the read owner
@@ -32,10 +33,14 @@ private def copyChain {role : Role} {Row : Type} (p : Working.State)
     let row ← source[k]?
     let fromBytes := bytes row
     guard (fromBytes.owner == p.issue.owner)
-    let payload ← p.payloads[fromBytes]?
-    let body : Key .bytes := ⟨s.owner, ⟨dest.next⟩⟩
+    let fresh : Key .bytes := ⟨s.owner, ⟨dest.next⟩⟩
+    guard (!dest.payloads.contains fresh)
+    let result ← Payload.run Payload.copyPayload fromBytes fresh p.payloads
+    let .returned (.present (.managed owner target) .readOnly) := result.exit | none
+    let body : Key .bytes := ⟨owner, target⟩
+    guard (body == fresh)
     let node : Key role := ⟨s.owner, ⟨dest.next + 1⟩⟩
-    dest := { dest with next := dest.next + 2, payloads := dest.payloads.insert body payload }
+    dest := { dest with next := dest.next + 2, payloads := dest.payloads.insert body result.contents }
     rows := rows.insert node (wire row body (.absent s.owner))
     match tail with
     | .absent _ => head := .present node
@@ -209,8 +214,8 @@ private def ties : Option Bool := do
 
 #guard ties == some true
 
--- Choose.cod:91–138. Two fresh runs retain into the same owner.
--- Supply the merged message chain. Choice itself is outside this cut.
+-- Use the payloads from Choose.cod:91–138 in Project’s managed S.
+-- Choose itself supplies here. The merged message chain is given.
 private def copies : Option (Key .issue × Key .issue × Store) := do
   let p ← Working.initial (.present (.managed ⟨6⟩ ⟨9⟩) .writable) 10
   let endItem := Working.expect (Working.reset p 9 1 3) .endOfInput ""
@@ -255,6 +260,21 @@ private def checkSaved (a b : Key .issue) (store : Store) : Option Bool := do
 #guard match copies with
   | some (a,b,store) => checkSaved a b store == some true
   | none => false
+
+-- Retaining the same empty spelling twice still needs two live targets.
+private def emptyTwice : Option Bool := do
+  let p ← Working.initial (.present (.managed ⟨6⟩ ⟨9⟩) .writable) 10
+  let p := Working.expect p .endOfInput ""
+  let (a, store) ← retain p p.toFinding empty
+  let (b, store) ← retain p p.toFinding store
+  let .present i := (← store.issues[a]?).heads.expected | none
+  let .present j := (← store.issues[b]?).heads.expected | none
+  let x := (← store.items[i]?).bytes
+  let y := (← store.items[j]?).bytes
+  return x.owner == s && y.owner == s && x != y &&
+    store.payloads[x]? == some #[] && store.payloads[y]? == some #[]
+
+#guard emptyTwice == some true
 
 #eval (ties, copies.bind fun (a,b,store) => checkSaved a b store)
 
