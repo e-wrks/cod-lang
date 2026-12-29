@@ -15,7 +15,8 @@ to check the declarations with Lean 4.37.1.
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and graph transfers remain open. |
-| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
+| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
@@ -159,3 +160,25 @@ still require both fields. The [empty list](https://github.com/e-wrks/cod/blob/2
 on [`copy_source`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/SourcePosition.cod#L17-L26)
 drops its sole `count` and keeps the writes to `source`. [Revision](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L149-L152)
 receives that count to size the line index.
+
+## One pair of readers in two sessions
+
+[`prepare`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L85-L106)
+stores two actions in `Readers` in G. The [binding call](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Monad.md#binding-one-argument)
+uses [`BoundValue`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/bundled/monad/__modu__.cod#L186-L201).
+Its `target` retains the selected action. A bits transfer saves the limit
+of three. Rereading `settings.limit` after it becomes zero would make
+the first reader reject a valid three-byte payload. Two `LiveAction`
+values can share code with distinct receivers. The `Fixed` reader
+has the same length contract and consumes no input.
+
+In [`frame`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L33-L50),
+`length` and `body` are lexical views of selections that outlive
+`prepare`. Between them, `after_count` uses its [live supplier](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access).
+The [nested call](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L108-L119)
+reuses both actions under the same [cap](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#asserting-and-forwarding-a-cap)
+with its own [`@active` and `@reject` installations](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/bundled/pcl/Parsing.cod#L32-L75).
+Saving the outer session with the receiver could advance the
+wrong cursor. `Invocation.action` carries the active supplies separately.
+The graph assumes checked selections and live targets. It does not
+execute the calls or establish restoration at byte one.
