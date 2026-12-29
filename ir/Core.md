@@ -46,8 +46,9 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
   lean -DwarningAsError=true Location.lean
   lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
-  lean -DwarningAsError=true Render.lean
-  lean -DwarningAsError=true Decimal.lean
+  lean -DwarningAsError=true -o "$out/Render.olean" Render.lean
+  lean -DwarningAsError=true -o "$out/Decimal.olean" Decimal.lean
+  lean -DwarningAsError=true Header.lean
 )
 ```
 
@@ -565,6 +566,43 @@ The refusal is supplied at the boundary of a whole append. The check
 stops at return or departure from `render_position`. It covers neither
 partial writes within an append nor a growth policy, failure mechanism,
 physical backing or general lifetime analysis.
+
+## When can the excerpt start?
+
+[Header.lean](Header.lean) joins the lookup, decimal calls and
+[header append](https://github.com/e-wrks/cod/blob/9ac1c702d84de78af4e97d451f0b9e12c0831cc8/bundled/pcl/Diagnostics.cod#L215-L222)
+before preparing the excerpt. `Render.run` still supplies both successful
+calls and can continue to the unexpected bytes. `Header.run` uses the
+same `Render.lookup` and `Render.excerpt`. Between them it runs
+`Decimal.render` on the written point and appends the header literal
+on the same builder. It stops at the first excerpt entry or an earlier
+exit.
+
+For the [fresh detail builder](https://github.com/e-wrks/cod/blob/9ac1c702d84de78af4e97d451f0b9e12c0831cc8/workloads/render/Report.cod#L20-L25),
+success leaves `2:10: error\n  ` before [2,21). Refusing the final
+zero leaves `2:1` with the local end still 21. Even removing the header
+target cannot change that departure. `interruptedPosition` proves the
+caller preserves the state and attempted append from a refused position
+call.
+
+For the [project prefix](https://github.com/e-wrks/cod/blob/9ac1c702d84de78af4e97d451f0b9e12c0831cc8/compiler/Project.cod#L316-L319)
+control, supply `界:` as the filename and colon already in the builder.
+At EOF the lookup writes 3:1 and end 22. Use the line number directly
+as the subscript in the last two cases.
+
+| Subscript | Header | Builder contents | Excerpt preparation |
+| --- | --- | --- | --- |
+| 2 | Completed | `界:3:1: error\n  ` | All four arguments, [22,22) |
+| 3 | Refused | `界:3:1` | None |
+| 3 | Completed | `界:3:1: error\n  ` | Builder and source loans, then bounds failure on 3 of 3 |
+
+`headerDecision` derives these two continuations from the supplied
+whole-append decision after a successful position call. Only success
+enters [argument preparation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults).
+A late lookup miss on a damaged table instead leaves `界:` and the
+two point writes without even attempting a digit. The check assumes
+the initial bytes and fresh activation keys. It makes no decision
+about allocation, capacity or how the excerpt itself is printed.
 
 ### Which program needs the operation?
 

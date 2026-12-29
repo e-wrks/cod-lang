@@ -28,11 +28,12 @@ structure Sites where
   colon : Source
   calls : Std.HashMap (Link .call) PreparedTarget
 
+def stringAppend := PreparedTarget.family ⟨context, append⟩ (.selected (.ordinary fromString))
+
 def sites : Sites :=
-  let chosen := PreparedTarget.family ⟨context, append⟩ (.selected (.ordinary fromString))
   { row := projection LocateSpan.row, column := projection LocateSpan.col
     compare := atLeast, digit := .result slice, colon := .literal (.text (.nominal string) ":")
-    calls := { (appendDigit, chosen), (separator, chosen) } }
+    calls := { (appendDigit, stringAppend), (separator, stringAppend) } }
 
 -- Historical evidence of a synchronous use. Only copied bytes are
 -- available to the builder after an append returns.
@@ -68,7 +69,7 @@ inductive Outcome where
 -- complete. There is no storage capacity or allocator in this example.
 abbrev Refusal := State → Attempt → Bool
 
-private def write (g : Sites) (refuse : Refusal) (s : State) (a : Attempt) :
+def write (g : Sites) (refuse : Refusal) (s : State) (a : Attempt) :
     Option Outcome := do
   let some (.family use (.selected (.ordinary method))) := g.calls[a.caller.site]? | none
   guard (use.interpretation == context && use.family == append && method == fromString)
@@ -147,7 +148,7 @@ theorem trailingZero (refuse : Refusal) (out : RecordSelection)
     change (s.next == s.next) = true
     simp
   have same : (context == context) = true := rfl
-  simp [lowDigit, write, sites, Attempt.bytes, self, guard, same, appendDigit, separator]
+  simp [lowDigit, write, sites, stringAppend, Attempt.bytes, self, guard, same, appendDigit, separator]
   split <;> simp_all
 
 -- The row call receives the builder and the projected value. An early

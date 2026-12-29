@@ -17,6 +17,8 @@ unexpected byte ranges](Core.md#which-bytes-reach-the-builder) and
 checks which earlier builder calls survive an indexed departure.
 [Decimal.lean](Decimal.lean) follows the [individual digit appends](Core.md#what-survives-a-refused-digit)
 when writing the position, including a refusal during recursion.
+[Header.lean](Header.lean) joins those calls to the [header and excerpt](Core.md#when-can-the-excerpt-start)
+on the same builder.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

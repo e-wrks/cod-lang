@@ -78,7 +78,7 @@ structure Observation where
   writes : Option (List ScalarDelivery)
   exit : Exit
 
-private def point (v : Visit) := RecordSelection.lexical v.activation ⟨71⟩
+def point (v : Visit) := RecordSelection.lexical v.activation ⟨71⟩
 private def pastTarget : TargetRef := ⟨73⟩
 private def scalarSlot (v : Visit) : ScalarTarget .payload := .lexical v.activation pastTarget
 
@@ -132,35 +132,58 @@ private def prepare (v : Visit) (writes : List ScalarDelivery) (row : Nat)
     | .ok n => saved := saved ++ [(arg.slot, .scalar (ReaderLine.offsetValue n))]
   return .enterVisible saved
 
-def afterLookup (g : Sites) (v : Visit) (found : ReaderLine.Observation) :
-    Option Observation := do
-  let finish := fun effects exit => some (Observation.mk v.output effects (some found.writes) exit)
-  match found.exit with
-  | .returned false => finish v.prior .refused
-  | .raised error => finish v.prior (.raised error)
-  | .outOfBounds i count => finish v.prior (.bounds i count [])
-  | .returned true =>
-    let row ← ReaderLine.readMember found.writes (point v) LocateSpan.row
-    let col ← ReaderLine.readMember found.writes (point v) LocateSpan.col
-    let header := v.prior ++ [.renderPosition (.present (point v) .readOnly) row col,
-                              .append ": error\n  "]
-    let entry ← prepare v found.writes row g.start g.excerpt
-    match v.showUnexpected, entry with
-    | true, .enterVisible args =>
-      -- On this path the excerpt and both intervening appends complete.
-      let printed := header ++ [.visible args, .append "\n", .append "  unexpected \""]
-      finish printed (← prepare v found.writes row g.start g.unexpected)
-    | _, _ => finish header entry
+-- Stop before any new builder call, or keep the actual stores for
+-- render_position and the subsequent line and past reads.
+inductive Lookup where
+  | stop (report : Observation)
+  | ready (writes : List ScalarDelivery)
 
-def run (g : Sites) (v : Visit) (inner := original) : Option Observation := do
+private def classify (v : Visit) (found : ReaderLine.Observation) : Lookup :=
+  let stop := fun exit => Lookup.stop ⟨v.output, v.prior, some found.writes, exit⟩
+  match found.exit with
+  | .returned false => stop .refused
+  | .raised error => stop (.raised error)
+  | .outOfBounds i count => stop (.bounds i count [])
+  | .returned true => .ready found.writes
+
+def lookup (v : Visit) (inner := original) : Option Lookup := do
   let .present _ .writable := v.output | none
   let .present _ .readOnly := v.finding | none
   let .present _ .readOnly := v.input | none
   let .present _ .readOnly := v.index | none
-  if v.stop < v.first || v.stop > v.size then return ⟨v.output, v.prior, none, .refused⟩
+  if v.stop < v.first || v.stop > v.size then return .stop ⟨v.output, v.prior, none, .refused⟩
   let found ← ReaderLine.run ReaderLine.points v.table v.size v.first
     (.present (point v) .writable) (.scalarLoan (scalarSlot v) .writable) inner
-  afterLookup g v found
+  return classify v found
+
+def heading := ": error\n  "
+
+def excerpt (g : Sites) (v : Visit) (writes : List ScalarDelivery) : Option Exit := do
+  let row ← ReaderLine.readMember writes (point v) LocateSpan.row
+  prepare v writes row g.start g.excerpt
+
+-- Original entry with success of render_position and the header supplied.
+private def assumeHeader (g : Sites) (v : Visit) (result : Lookup) : Option Observation := do
+  match result with
+  | .stop report => return report
+  | .ready writes =>
+    let finish := fun effects exit => some (Observation.mk v.output effects (some writes) exit)
+    let row ← ReaderLine.readMember writes (point v) LocateSpan.row
+    let col ← ReaderLine.readMember writes (point v) LocateSpan.col
+    let header := v.prior ++ [.renderPosition (.present (point v) .readOnly) row col, .append heading]
+    let entry ← excerpt g v writes
+    match v.showUnexpected, entry with
+    | true, .enterVisible args =>
+      -- On this path the excerpt and both intervening appends complete.
+      let printed := header ++ [.visible args, .append "\n", .append "  unexpected \""]
+      finish printed (← prepare v writes row g.start g.unexpected)
+    | _, _ => finish header entry
+
+def afterLookup (g : Sites) (v : Visit) (found : ReaderLine.Observation) : Option Observation :=
+  assumeHeader g v (classify v found)
+
+def run (g : Sites) (v : Visit) (inner := original) : Option Observation :=
+  (lookup v inner).bind (assumeHeader g v)
 
 theorem invalid (g : Sites) (dst finding src table : RecordSelection)
     (prior : List Effect) (size first stop : Nat) (a : Array Nat) (showBytes : Bool)
@@ -169,7 +192,7 @@ theorem invalid (g : Sites) (dst finding src table : RecordSelection)
     run g ⟨output, prior, .present finding .readOnly, .present src .readOnly,
       .present table .readOnly, size, a, first, stop, showBytes, frame⟩ =
         some ⟨output, prior, none, .refused⟩ := by
-  rcases bad with h | h <;> simp [run, h]
+  rcases bad with h | h <;> simp [run, lookup, assumeHeader, h]
 
 theorem miss (g : Sites) (v : Visit) (writes : List ScalarDelivery) :
     afterLookup g v ⟨writes, .returned false⟩ =
@@ -199,32 +222,32 @@ theorem excerptRange (v : Visit) (i col n : Nat) (stopHere : v.showUnexpected = 
   dsimp only
   by_cases h : i < v.table.size <;>
     simp [obj, slot, diff, -Int.ofNat_eq_natCast, -Int.natCast_add, List.findSome?, afterLookup,
-      stopHere, ReaderLine.readMember, Distance.word, point, self,
+      assumeHeader, classify, heading, excerpt, stopHere, ReaderLine.readMember, Distance.word, point, self,
       prepare, sites, builder, text, bits, readOffset, guard, h,
       readPast, value, scalarSlot]
 
 -- Report.cod supplies a 22-byte input. At byte 11 the detail builder
 -- shares the issue's region, while selecting another record.
-private def detail : Visit :=
+def detail : Visit :=
   ⟨.present (.managed ⟨1⟩ ⟨8⟩) .writable, [], .present (.managed ⟨1⟩ ⟨9⟩) .readOnly,
     .present (.lexical ⟨7⟩ ⟨1⟩) .readOnly, .present (.lexical ⟨7⟩ ⟨2⟩) .readOnly,
     22, #[0, 2, 22], 11, 14, true, ⟨8⟩⟩
 
 -- Separately supply the prefix from Project.render_finding.
-private def client : Visit :=
+def client : Visit :=
   { detail with output := .present (.managed ⟨2⟩ ⟨10⟩) .writable, prior := [.filename, .append ":"] }
 
 private def wrongEnd (rhs : Source) : Sites :=
   { sites with excerpt := sites.excerpt.modify 3 fun arg =>
     { arg with operand := .selected rhs bits } }
 
-private def wrongLine : Sites :=
+def wrongLine : Sites :=
   let rhs := Source.read (.field (.localValue position) LocateSpan.row .writable
     (.value (.nominal wordType)))
   { sites with start := { sites.start with index := rhs } }
 
 -- Check the argument keys and both actual loans before displaying the offsets.
-private def rangeOf (v : Visit) (base : Nat) (args : PreparedArguments) : Option (Int × Int) := do
+def rangeOf (v : Visit) (base : Nat) (args : PreparedArguments) : Option (Int × Int) := do
   let [(a, .borrow output), (b, .borrow input), (c, .scalar (.integer (.nominal x) lo)),
       (d, .scalar (.integer (.nominal y) hi))] := args | none
   guard ([a.index, b.index, c.index, d.index] == [base, base + 1, base + 2, base + 3])
@@ -258,7 +281,7 @@ private def issueEnd := wrongEnd (member unexpectedPast)
   | some ⟨_, _, _, .enterVisible args⟩ => rangeOf detail 115 args == some (2, 0)
   | _ => false
 
-private def eof := { client with first := 22, stop := 22, showUnexpected := false }
+def eof := { client with first := 22, stop := 22, showUnexpected := false }
 #guard match run sites eof with
   | some ⟨_, [.filename, .append ":", .renderPosition _ 3 1, .append ": error\n  "],
       _, .enterVisible args⟩ => rangeOf eof 115 args == some (22, 22)
