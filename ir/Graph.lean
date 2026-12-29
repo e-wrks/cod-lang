@@ -71,7 +71,7 @@ inductive Definition (contents : Type) where
 inductive Role where
   | type | owner | mode | requirement | input | field
   | construction | regionBuild | point | element | traversal | registration
-  | actionContract | action
+  | actionContract | action | placement
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -141,6 +141,8 @@ inductive Storage where
   | actionView (contract : Link .actionContract)
   | handle (type : TypeRef) (lender : Owner)
   | ownHandle (type : TypeRef)
+  | ownSwarm (provider : TypeRef)
+  | borrowedSwarm (provider : TypeRef)
   | ownRegion (schema : TypeRef)
   | borrowedRegion (schema : TypeRef) (access : Access)
   -- A child is always readonly. Its slot can still be writable.
@@ -247,17 +249,6 @@ structure PublishInputs where
   macosFullFsync : Link .input
   windowsWriteThrough : Link .input
 
-inductive CallTarget where
-  | publish (inputs : PublishInputs)
-  | lexical (family : Id .family)
-  | qualified (start : TypeRef) (family : Id .family)
-  | predecessor (family : Id .family) (method : Id .method)
-  | required (constraint : Link .requirement) (operation : Id .family)
-  | hereBody (input : Link .input)
-  | action (selection : Link .action)
-  | perform (symbol : Id .symbol)
-  | behave (symbol : Id .symbol)
-
 -- The field declaration can refer to its container. A projection retains
 -- the effective slot permission and storage through this particular base.
 inductive Place where
@@ -267,6 +258,18 @@ inductive Place where
   | active (symbol : Id .symbol)
   | field (base : Place) (member : Link .field) (binding : Access) (storage : Storage)
   | element (selected : Link .element)
+
+inductive CallTarget where
+  | publish (inputs : PublishInputs)
+  | launch (swarm : Place) (entry : Id .family)
+  | lexical (family : Id .family)
+  | qualified (start : TypeRef) (family : Id .family)
+  | predecessor (family : Id .family) (method : Id .method)
+  | required (constraint : Link .requirement) (operation : Id .family)
+  | hereBody (input : Link .input)
+  | action (selection : Link .action)
+  | perform (symbol : Id .symbol)
+  | behave (symbol : Id .symbol)
 
 inductive Source where
   | read (place : Place)
@@ -361,6 +364,7 @@ inductive RegionHolder where
   | pendingResult (region : Link .regionBuild)
   | localValue (slot : Link .localValue)
   | publishing (site : Link .call)
+  | input (slot : Link .input)
 
 inductive Cleanup where
   | releaseRegion (holder : RegionHolder)
@@ -584,7 +588,16 @@ inductive Resolution where
   | selected (choice : MethodChoice)
   | dispatch (first : DispatchCase) (others : List DispatchCase)
 
+-- A row identifies one placement condition in the launching world.
+-- Each owning argument links to the provider's transfer operation.
+-- A prepared launch needs a single row covering all owning arguments.
+structure LaunchPlacement where
+  provider : TypeRef
+  condition : Link .placement
+  transfers : Std.HashMap (Link .argument) (FamilyUse × MethodChoice)
+
 inductive PreparedTarget where
+  | launch (entry : FamilyUse) (resolution : Resolution) (placement : LaunchPlacement)
   | publish
   | family (use : FamilyUse) (resolution : Resolution)
   | activeHandler
@@ -686,8 +699,19 @@ inductive GraphWidth where
 structure BackingRef where
   index : Nat
 
+structure SwarmRef where
+  index : Nat
+  deriving BEq, Hashable
+
+structure LiveSwarm where
+  provider : Id .type
+  owner : ActivationRef  -- owning activation in the main process
+
+-- The owner of the binding changes at handoff. The swarm responsible
+-- for release stays the same. An ordinary local region has no swarm.
 inductive RegionLocation where
   | owned (activation : ActivationRef) (holder : RegionHolder) (backing : BackingRef)
+      (swarm : Option SwarmRef)
   | embedded (parent : RegionRef) (byteOffset : Nat)
 
 structure LiveRegion where
@@ -734,12 +758,31 @@ structure LiveEmbedding where
   targets : Std.HashMap TargetRef TargetMapping
   children : Std.HashMap RegionRef RegionRef
 
+structure HandleRef where
+  index : Nat
+
+inductive LaunchedOwner where
+  | region (resource : RegionRef)  -- follow its location to the releasing swarm
+  | handle (resource : HandleRef) (swarm : Option SwarmRef)
+
+-- Successful handoff at a named entry. Follow the launcher's argument
+-- links to the receiving formals. The child borrows the target swarm.
+-- The launcher's active installations stay with the launcher.
+structure LiveLaunch where
+  launcher : Caller
+  target : SwarmRef
+  child : ActivationRef
+  owners : Std.HashMap (Link .argument) LaunchedOwner
+  launcherBindings : List LiveInstallation
+  childInitialTLS : List (Id .symbol)
+
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
   regions : Std.HashMap RegionRef LiveRegion
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
+  swarms : Std.HashMap SwarmRef LiveSwarm
 
 -- The object identifies the original failure, including any provider
 -- details. The unwrapped publication examples use the caller's type links.
