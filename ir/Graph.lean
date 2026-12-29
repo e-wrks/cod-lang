@@ -69,7 +69,7 @@ inductive Definition (contents : Type) where
 /- Types and contracts -/
 
 inductive Role where
-  | type | owner | mode | requirement | input | field
+  | type | owner | resultOwner | mode | requirement | input | field
   | construction | regionBuild | point | element | traversal | registration
   | actionContract | action | placement | endpoint
   | binding | scope | body | hereBody | call | argument | localValue | installation
@@ -91,6 +91,8 @@ inductive Mode where
 inductive Owner where
   | static
   | parameter (binder : Link .owner)
+  | bound (binder : Link .resultOwner)  -- in the declared result
+  | opened (localSlot : Link .localValue)  -- fixed at successful reception
   | lexical (scope : Link .scope)
   | regionInput (slot : Link .input)
   | resultField (field : Link .field)  -- owning sibling in the result contract
@@ -187,9 +189,18 @@ inductive Payload where
   | single (storage : Storage)
   | fields (ordered : List Field)
 
+-- The binder scopes over its payload. The nonempty bound denotes a set
+-- of actual owners. Its members are established outside that payload.
+structure ResultOwner where
+  binder : Link .resultOwner
+  name : Name
+  first : Owner
+  others : List Owner
+
 inductive Result where
   | void | bottom
   | payload (value : Payload)
+  | bounded (owner : ResultOwner) (value : Payload)
 
 structure Effects where
   incoming : List (Id .symbol)
@@ -486,6 +497,9 @@ structure Installation where
 inductive Receipt where
   | discard
   | initialize (slot : Link .localValue)
+  -- Open the direct loan's owner with this fresh local, even without
+  -- a written name. Reuse of an existing owner goes through initialize.
+  | openOwner (slot : Link .localValue) (name : Option Name)
   -- One field can supply several receivers. The result stays complete.
   | receiveFields (items : List (Receiver .field))
   | deliver

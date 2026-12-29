@@ -13,7 +13,7 @@ to check the declarations with Lean 4.37.1.
 | [Source and identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#declaration-identities) | Covered | `Name` → `Span` → `Revision` preserves written spelling and byte range. `Id` distinguishes declaration roles. `Link` is local to a graph. |
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
-| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
+| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. Packs and owner set parameters remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
@@ -474,6 +474,53 @@ values still give false, this time at the target comparison. Two loans
 of the same declaration there give true. Both correct and reversed
 edges can be represented. Checking the facts on every incoming path
 and executing the tests remain open.
+
+## Which owner did the producer select?
+
+[`select`](../design/ParameterUnification.md#when-the-result-chooses-its-owner)
+takes a flag and `Roots[X,Y]`. True selects `pair.before` in X and
+false selects `pair.after` in Y. It returns
+`[const owner N within (X,Y)] ref const Tree in N`. Only X and Y
+occupy ordinary positions in `Parameters.binders` and `Call.substitution`.
+The selected signature's `Result.bounded` introduces N through a
+`Link .resultOwner`. Its `Owner.bound` use resolves inside that payload.
+The [bound](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#declaring-the-result)
+is nonempty. `(X,Y)` and `(Y,X,X)` admit the same actual owners.
+A caller cannot request `red -> N`.
+
+In [`compare`](../design/ParameterUnification.md#when-an-owner-name-is-already-in-scope),
+follow each successful call to `Receipt.openOwner`. The caller's
+`Completion.normal` loan and `LocalValue.storage` use `Owner.opened`
+with that local's link. The declaration of a opens N1 and the declaration
+of b opens N2. Each keeps its own `Name` and span. Omitting the name still
+opens a fresh owner. `RecordReception.loan` supplies the actual region,
+target and readonly access for each invocation.
+
+| Actual X, Y | Flags | a in N1 | b in N2 | `N1 is N2` |
+| --- | --- | --- | --- | --- |
+| red, blue | true, false | red, tree A | blue, tree B | false |
+| red, blue | true, true | red, tree A | red, tree A | true |
+| red, red | true, false | red, tree A | red, tree C | true |
+
+The two openings remain distinct in every row. Replacing N2 with
+an [existing N1](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-and-testing-an-owner)
+requires proof of equality at that binding. The same published bound
+or two observed red results cannot supply it. A static proof that X
+and Y coincide reduces the bound to one owner and permits reuse.
+On the equality path in `compare`, `Operation.initialize` binds c to b
+under a's fixed owner without opening an owner or repeating the test.
+Only then does `sameAtom(a, c)` read and compare the two atoms.
+Equal atoms establish neither shared ownership nor target identity.
+
+In [`preferLongLived`](../design/ParameterUnification.md#refining-the-lifetime-guarantee),
+X outlives Y. Test `N is X` while both are live. The true path returns
+a under X. The other path returns `pair.before`. A later test cannot
+revive an expired loan. Opening N grants no allocation authority,
+transfers no ownership and extends no lifetime.
+
+This covers one result binder and direct local reception. Multiple
+binders, bounds from owner set parameters, binder placement on returned
+readers, proof of membership and lifetime checking remain open.
 
 ## One pair of readers in two sessions
 
