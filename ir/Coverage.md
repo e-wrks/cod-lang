@@ -17,7 +17,7 @@ to check the declarations with Lean 4.37.1.
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
-| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
+| [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. Slices remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
@@ -477,4 +477,40 @@ catches. These [outward exits](https://github.com/e-wrks/cod-lang/blob/v0.11.0/s
 still await cleanup.
 
 The records assume a selected producer and an entered body. They leave
-general header reception, borrowed feedback and cleanup settlement open.
+borrowed feedback and cleanup settlement open.
+
+## One header for each handoff
+
+For [`inspect_one(storage)`](../design/RangedForAndGenerators.md#one-receiving-header-for-both-call-forms),
+follow the loop and the trailing body to the same receiving operations.
+
+```cod
+for { cursor = cell, val n <- count } := inspect_one(storage) { cursor <- n; }
+inspect_one(storage) ({ cursor = cell, val n <- count }) => { cursor <- n; };
+```
+
+The first input of the selected traversal supplies a `here` signature
+with `count` and `cell`. Each `Receiver .input` in `HereHeader.receive`
+selects one of those inputs. Reversing the receiver order leaves the
+links intact. The [ordinary result list](#receiving-selected-fields)
+uses `Receiver .field` with the same destination choices.
+
+| [Receiving item](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#generator-and-loop-body) | Target | What changes |
+| --- | --- | --- |
+| `cursor = cell` | `rebind` | The existing reference slot selects the yielded target in O. |
+| `val n <- count` | `fresh` | Each body invocation gets its own value slot. |
+| `ref selected = cell` | `fresh` | The new local's borrow retains the target and owner O. |
+| `total <-` from `values()` | `writeValue` | The existing value slot receives the bits. |
+| `cursor <-` from `values()` | `writeThrough` | The selected scalar changes while the reference stays bound. |
+
+The write `cursor <- n` in the body follows reception. For
+[`values()`](../design/RangedForAndGenerators.md#repeated-destination-selection),
+each actual handoff selects existing destinations after argument
+preparation and before any receiving write. A [one-shot receipt](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-destinations-and-overlap)
+selects them before the producer call.
+
+`({})` gives `receive []`. Both labelled inputs are still prepared.
+`()` gives `parameters []` and requires a niladic contract. With no
+handoff there is no selection or fresh control. The graph records
+declarations and receiving operations. Live destination selection,
+lifetime and overlap checks remain open.

@@ -326,10 +326,30 @@ inductive ReturnTarget where
   | supplier (scope : Link .scope)
   | ownInvocation
 
+-- A fresh declaration supplies its own storage and access. Existing
+-- destinations resolve in the preceding environment.
+inductive ReceiverTarget where
+  | fresh (slot : Link .localValue)
+  | rebind (slot : Place)
+  | writeValue (slot : Place)
+  | writeThrough (reference : Place)
+
+-- Select from the established contract in the receiving world. A result
+-- field and a handoff input have separate link spaces.
+structure Receiver (role : Role) where
+  site : Span
+  source : Link role
+  target : ReceiverTarget
+
+inductive HereHeader where
+  | parameters (inputs : List (Link .input))
+  -- An empty selection still receives a handoff of the full signature.
+  | receive (items : List (Receiver .input))
+
 structure HereBody where
   body : Link .body
   supplier : Link .scope
-  inputs : List (Link .input)
+  header : HereHeader
   captures : List Place
   returns : ReturnTarget
 
@@ -402,19 +422,11 @@ structure Installation where
   symbol : Id .symbol
   source : InstallationSource
 
--- The field belongs to the call's result in the receiving world. The new
--- local supplies its own name and storage, even for a same-name receipt.
-structure FieldReceiver where
-  site : Span
-  field : Link .field
-  localSlot : Link .localValue
-
 inductive Receipt where
   | discard
   | initialize (slot : Link .localValue)
-  -- A field can supply several fresh locals. An empty list still invokes
-  -- the producer with its complete result contract.
-  | declareFields (items : List FieldReceiver)
+  -- One field can supply several receivers. The result stays complete.
+  | receiveFields (items : List (Receiver .field))
   | deliver
   | install (binding : Link .installation)
 
