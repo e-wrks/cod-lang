@@ -89,6 +89,7 @@ inductive Mode where
   | parameter (binder : Link .mode)
 
 inductive Owner where
+  | static
   | parameter (binder : Link .owner)
   | lexical (scope : Link .scope)
   | regionInput (slot : Link .input)
@@ -268,6 +269,9 @@ inductive CallTarget where
   | publish (inputs : PublishInputs)
   | launch (swarm : Place) (entry : Id .family)
   | lexical (family : Id .family)
+  -- The opening member of a direct loop needs the actual Iterable[T]
+  -- conformance of its receiver, even when the input is empty.
+  | iterator (contract : TypeRef) (family : Id .family)
   | qualified (start : TypeRef) (family : Id .family)
   | predecessor (family : Id .family) (method : Id .method)
   | required (constraint : Link .requirement) (operation : Id .family)
@@ -276,12 +280,21 @@ inductive CallTarget where
   | perform (symbol : Id .symbol)
   | behave (symbol : Id .symbol)
 
-inductive Source where
-  | read (place : Place)
-  | result (call : Link .call)
-  | constructed (target : Link .construction)
+-- Keep the established array type (including its axis) and ordered
+-- elements, including duplicates. Borrow the literal readonly in static.
+inductive Literal where
   | boolean (value : Bool)
   | integer (type : TypeRef) (value : Int)
+  | text (type : TypeRef) (value : String)
+  | array (type : TypeRef) (elements : List Literal)
+
+inductive Source where
+  | read (place : Place)
+  -- Reuse the delivered result. After advance, the next availability
+  -- test sees the updated position of that same lexical cursor.
+  | result (call : Link .call)
+  | constructed (target : Link .construction)
+  | literal (value : Literal)
   | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
 
@@ -758,6 +771,7 @@ structure RegionRef where
 -- record keeps its identity through changes to the region's backing.
 inductive RecordSelection where
   | localView (activation : ActivationRef) (slot : Link .localValue)
+  | resultView (producer : Caller)  -- e.g. the cursor from this opening
   | managed (owner : RegionRef) (target : TargetRef)
 
 -- Resolve the formal in the reading activation and the installation in
