@@ -26,7 +26,7 @@ to check the declarations with Lean 4.37.1.
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) | Partial | [DBMR publication](#two-writers-one-filename) records the consuming call and which writer installed the image. Image validation, layout compatibility and reader acquisition remain open. |
-| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Partial | [Named launch](#one-placement-for-two-owners) connects provider support to the target swarm and child. Block entries, Actor completion and typed channels remain outstanding. |
+| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Partial | [Named launch](#one-placement-for-two-owners) connects provider support to the target swarm and child. [Typed channels](#a-packet-of-keys) separate send feedback from reception. Block entries and Actor completion remain open. |
 
 ## Two paths into one definition
 
@@ -305,3 +305,24 @@ Reading an installed `@amount` of 7 can supply 7 as `id`. The launcher
 retains the installation. The child starts with [fresh TLS](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#launch-and-completion)
 even on a reused worker. The records assume a successful handoff and
 initial supplies. They leave scheduling and failed handoffs open.
+
+## A packet of keys
+
+The [coordinator](../design/ActorChannels.md#process-local-regions-pool-bound-regions-and-packets)
+sends keys to a worker that uses its own index. Follow `PacketSend.site`
+to `sendPacket` and its local `PacketEndpoint.message`. At selection the
+source must be an owned [ordinary region](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer).
+The coordinator's swarm index is ineligible even within that swarm.
+A [completed outbound transfer](../design/RegionalOwnership.md#post-send-state-without-implicit-null-dereferences)
+ends sender access. Ordinary loss cannot restore it.
+
+`PacketReceive` uses the receiver's own endpoint. Incomplete or invalid
+[private storage](../design/ActorChannels.md#regional-transport-over-akcp)
+still needs cleanup. Only `validated` identifies a whole region for
+the receiving local. A worker returning results sends another packet
+under its application's contract.
+
+Normal [send feedback](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#typed-messages)
+leaves delivery unknown. A systemic fault concerns subsequent sends.
+Its ownership consequences remain open. These observations assume eligibility
+and validation. They leave endpoint syntax, timing and backpressure open.

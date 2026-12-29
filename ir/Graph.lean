@@ -71,7 +71,7 @@ inductive Definition (contents : Type) where
 inductive Role where
   | type | owner | mode | requirement | input | field
   | construction | regionBuild | point | element | traversal | registration
-  | actionContract | action | placement
+  | actionContract | action | placement | endpoint
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -449,9 +449,18 @@ structure RangeTraversal where
   body : ExitPath
   exhausted : ExitPath
 
+-- The local contract needs no link into the peer's world.
+structure PacketEndpoint where
+  slot : Link .endpoint
+  message : TypeRef
+
 -- A while back edge reaches the test in the same invocation. An explicit
 -- full scope in its body has its own invocation and normal continuation.
 inductive Operation where
+  -- A send has a normal continuation without a delivery result. Only a
+  -- validated whole region can reach the receiving local and its successor.
+  | sendPacket (endpoint : PacketEndpoint) (source : Place) (next : ExitPath)
+  | receivePacket (endpoint : PacketEndpoint) (slot : Link .localValue) (next : ExitPath)
   | initialize (place : InitialPlace) (assignment : Assignment) (exit : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
   -- Each option has its own failure edge before acquisition. Only the
@@ -783,6 +792,31 @@ structure LiveCalls where
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
   swarms : Std.HashMap SwarmRef LiveSwarm
+
+inductive SendFeedback where
+  | noFaultReported
+  | systemicFault
+
+-- The source region must be ordinary. Check its location at selection,
+-- independently of the Actor's swarm membership. Feedback concerns the
+-- facility and gives no evidence of this packet's delivery.
+structure PacketSend where
+  sender : ActivationRef
+  site : Link .point
+  source : RegionRef
+  feedback : SendFeedback
+
+-- A private assembly can still need release without exposing a typed root.
+-- The receiver has no dependency on a sender activation or send outcome.
+inductive PacketReception where
+  | incomplete (storage : BackingRef)
+  | invalid (storage : BackingRef)
+  | validated (packet : RegionRef)
+
+structure PacketReceive where
+  receiver : ActivationRef
+  site : Link .point
+  reception : PacketReception
 
 -- The object identifies the original failure, including any provider
 -- details. The unwrapped publication examples use the caller's type links.
