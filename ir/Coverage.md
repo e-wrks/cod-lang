@@ -14,7 +14,7 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Reference identity](#two-diagnostics-with-one-span) keeps two places and their checked target owner. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
@@ -446,6 +446,34 @@ the payloads or tests the owners at runtime.
 This records supplied selections and checked place operands. Owner
 checking, general expressions, absence outside regions (including
 `null in here`) and execution remain open.
+
+## When can the targets be compared?
+
+In [`sameTarget`](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator),
+`a` and `b` borrow declarations through independent owner parameters
+L and R. For `L is R && a is b`, the entry point holds
+`Operation.test` with condition `Source.ownerIdentity .same L R`.
+Its two ordinary exit paths suffice for short-circuiting.
+
+| [Owner test](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#receiving-and-testing-an-owner) | `yes` path | `no` path |
+| --- | --- | --- |
+| `L is R` in `L is R && a is b` | Return `a is b` | Return false |
+| `L is not R` in `L is not R \|\| a is not b` | Return true | Return `a is not b` |
+
+Only the equality path reaches `Source.referenceIdentity`. It can use L
+as the shared owner and the two input places as ordered operands.
+Reversing the exits of the first test would reach the comparison
+precisely when the owners differ.
+In `a is b && L is R` the [comparison](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#reference-identity)
+comes too early. Neither edit admits an implicit guard.
+
+Two regions can hold the same model of declarations at equal offsets.
+Their distinct `RegionRef` values take the false path in `sameTarget`
+without comparing targets. Within one region, two distinct `TargetRef`
+values still give false, this time at the target comparison. Two loans
+of the same declaration there give true. Both correct and reversed
+edges can be represented. Checking the facts on every incoming path
+and executing the tests remain open.
 
 ## One pair of readers in two sessions
 
