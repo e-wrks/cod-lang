@@ -112,7 +112,7 @@ theorem outside (s : State) (offset : Nat) (msg : String) (frame : ActivationRef
 private def root := initial (.present (.managed ⟨1⟩ ⟨9⟩) .writable) 10
 private def size := Visible.report.size
 private def names (s : State) := expect (expect (reset s size 0 1) .label "name") .label "name"
-private def detail (s : State) :=
+def reportDetail (s : State) :=
   let s := expect (reset s size 11 3) .label "value"
   expect (expect (expect s .endOfInput "") .token "z") .token "a"
 
@@ -132,7 +132,7 @@ private def links (s : State) (head : Ptr .expected) : Option (List (Nat × Nat)
 #guard match root with
   | some s =>
     let a := names s
-    let b := detail a
+    let b := reportDetail a
     let c := customFailure b size "bad\nend"
     let d := reset c size size 0
     [a, b, c, d].all (fun current => current.issue == s.issue) &&
@@ -152,7 +152,7 @@ private def report (update : State → State := id) (retain := false) : Option S
   let out := Render.firstLine.output
   let once ← render a out ⟨"", [], 100⟩
   let twice ← render a out once
-  let b := update (detail a)
+  let b := update (reportDetail a)
   let inner ← render b Render.detail.output ⟨"", [], twice.next⟩
   let copied := { twice with content := twice.content ++ inner.content, next := inner.next }
   let c := customFailure b size "bad\nend"

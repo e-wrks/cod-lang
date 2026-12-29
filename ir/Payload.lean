@@ -27,11 +27,15 @@ def copyPayload := body current current
 -- In the later-failure control the only added expression is
 -- if (i == 1:ByteOffset) { bytes.size } else { i }.
 def onSecond := Source.result ⟨90⟩
+-- Keep the four bytes of "note" intact before failing on byte 1 of 界.
+def onSecondOfThree := Source.result ⟨91⟩
+
 private def subscript (expr : Source) (i count : Nat) : Option Nat :=
   match expr with
   | .read (.localValue k) => if k == index then some i else none
   | .size (.input k) => if k == bytesSlot then some count else none
-  | .result k => if k == ⟨90⟩ then some (if i == 1 then count else i) else none
+  | .result ⟨90⟩ => some (if i == 1 then count else i)
+  | .result ⟨91⟩ => some (if count == 3 && i == 1 then count else i)
   | _ => none
 
 inductive Event where
