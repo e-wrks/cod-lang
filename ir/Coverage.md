@@ -124,6 +124,8 @@ to the [receiving list](#which-value-reaches-the-column). Binding the two
 `ByteOffset` values in preparation order would give `byte_distance(9, 7)`
 and violate [`first <= past`](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/bytes/Storage.cod#L15-L18).
 Checking only the first byte on the line would hide the reversal.
+[Distance.lean](Core.md#does-a-prepared-line-reach-its-receiver) follows
+the failed assertion through propagation with the line prepared.
 
 ## Who owns the region before the body starts?
 
@@ -337,7 +339,8 @@ receives the column before the line. Its saved fields are `line` 2 and
 The writes take 8 to `second_column` and 2 to `second_line`. Writing by
 declaration position would print 8 then 2 instead of 2 then 8. These
 are supplied observations of normal delivery. The argument proofs
-stop at entry.
+stop at entry. The [delivery proofs](Core.md#does-a-prepared-line-reach-its-receiver)
+start at the selected body with the original fresh locals for the write check.
 
 ## What still reads the payload?
 

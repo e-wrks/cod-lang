@@ -39,7 +39,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   export LEAN_PATH="$out"
   lean -DwarningAsError=true -o "$out/Core.olean" Core.lean
   lean -DwarningAsError=true Named.lean
-  lean -DwarningAsError=true Position.lean
+  lean -DwarningAsError=true -o "$out/Position.olean" Position.lean
+  lean -DwarningAsError=true Distance.lean
 )
 ```
 
@@ -193,6 +194,51 @@ the call at `siteKey`, and the normal indexed read with its owner.
 The read function is a pure observation of each operand. The example
 supplies the search results. Parsing, overload selection, owner validity,
 evaluation effects and the callee's arithmetic are outside these proofs.
+
+## Does a prepared line reach its receiver?
+
+[`Distance.lean`](Distance.lean) takes the three saved inputs through
+the [return in `source_position`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/pcl/SourceStorage.cod#L9-L12).
+The [first expression](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists)
+prepares line 2. The second calls
+[`byte_distance`](https://github.com/e-wrks/cod/blob/b8b7df60982c0db94b2f8aec292d20b11ec5f7a5/bundled/bytes/Storage.cod#L15-L18)
+before it can prepare a column. For `first > past`, CoD v0.11.0
+[requires a failure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Bytes.md#moving-between-endpoints)
+before delivery.
+
+`afterSearch` uses the preceding binding and entry operations. It
+supplies low 1 and line start 7. The two printed observations give
+the prepared prefix by field link, the error and the writes by target.
+The prefix records work done before any cancellation.
+
+| Call at byte 9 | Prepared | Error | Fresh receiver writes |
+| --- | --- | --- | --- |
+| Displaced labels, offsets 7 and 9 | 31 → 2, 32 → 3 | None | 51 → 2, 52 → 3 |
+| Exchanged sources, offsets 9 and 7 | 31 → 2 | `AssertionFailedError` | No receipt |
+
+* `interrupted` follows the false edge of `Operation.test` to
+  `raiseError` and propagation. For any reversed endpoints the line
+  was prepared and neither field is delivered, independently of the
+  receiving list. Starting at the distance call loses the prefix.
+  Redirecting just the false edge in `bypass` reaches the subtraction
+  instead. The check observes that edge before any invalid arithmetic.
+* `completed` follows the ordinary return from `ByteOffset` through
+  its backing to `ByteLength`. It supplies both fields to reception.
+  `freshWrites` derives both writes for the original locals. At byte 7
+  both input orders yield column 1.
+* Reversing the receiver list keeps each source paired with its own
+  target. Selecting only line still prepares the column. An empty
+  receiving list gives a successful receipt with zero writes. The
+  list identifies entries without imposing an order on their writes.
+
+The theorems start at the selected three-input body. They use integer
+arithmetic for the supplied primitive sites. Apply them to representable
+inputs and results. The selected methods, the distance call's operand
+order and ordinary continuation, the resolved field and local links,
+and fresh targets are given. Search, overflow, error object construction,
+cleanup, handlers and writes to the caller's final record are outside.
+An unsupported path yields `none`. The failed assertion is a distinct
+observation with an error and no receipt.
 
 ## Limits
 
