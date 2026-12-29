@@ -70,7 +70,7 @@ inductive Definition (contents : Type) where
 
 inductive Role where
   | type | owner | mode | requirement | input | field
-  | construction | point | element | traversal | registration
+  | construction | regionBuild | point | element | traversal | registration
   | actionContract | action
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
@@ -92,6 +92,7 @@ inductive Owner where
   | parameter (binder : Link .owner)
   | lexical (scope : Link .scope)
   | resource (slot : Link .localValue)
+  | building (region : Link .regionBuild)
   | symbolic (symbol : Id .symbol)
   | container  -- the actual backing of the enclosing record
 
@@ -281,7 +282,13 @@ structure Construction where
   owner : Owner
   initialization : Initialization
 
+-- A region supplies the owner for its roots. Its own acquisition has
+-- no placement inside an existing owner.
+inductive RegionOption where
+  | capacityHint | ptrBits | maxBackingSize | publishHint
+
 inductive InitialPlace where
+  | root (region : Link .regionBuild) (member : Link .field)
   | global (id : Id .global)
   | localValue (slot : Link .localValue)
   | field (product : Link .construction) (member : Link .field)
@@ -333,9 +340,16 @@ inductive Deferred where
   | call (call : Link .call)
   | block (body : Link .body)
 
--- A release is tied to the installation that acquired the resource. A second
--- installation of the same symbol can hide a different, still-live resource.
+-- The unfinished graph, a pending return and a successfully initialized
+-- local are distinct holders of the same release obligation.
+inductive RegionHolder where
+  | building (region : Link .regionBuild)
+  | pendingResult (region : Link .regionBuild)
+  | localValue (slot : Link .localValue)
+
 inductive Cleanup where
+  | releaseRegion (holder : RegionHolder)
+  -- A second installation of a symbol can hide a still-live resource.
   | disposeHandle (installed : Link .installation)
   | restore (installed : Link .installation)
   | deferred (registration : Link .registration)
@@ -421,6 +435,11 @@ structure RangeTraversal where
 inductive Operation where
   | initialize (place : InitialPlace) (assignment : Assignment) (exit : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
+  -- Each option has its own failure edge before acquisition. Only the
+  -- successful edge of acquireRegion starts an obligation for this build.
+  | regionOption (region : Link .regionBuild) (option : RegionOption)
+      (value : Source) (next : ExitPath)
+  | acquireRegion (region : Link .regionBuild) (schema : TypeRef) (next : ExitPath)
   | construct (target : Link .construction) (next : ExitPath)
   | complete (target : Link .construction) (receipt : Receipt) (exit : ExitPath)
   | selectElement (selected : Link .element) (element : ArrayElement) (next : ExitPath)
@@ -436,6 +455,8 @@ inductive Operation where
   -- finishes. The pending fields survive together only on successful exit.
   | prepareField (field : Link .field) (source : Source) (next : ExitPath)
   | returnFields (exit : ExitPath)
+  -- The pending result retains release responsibility through cleanup.
+  | returnRegion (region : Link .regionBuild) (exit : ExitPath)
   | returnValue (value : Source) (exit : ExitPath)
 
 structure Point where
@@ -631,9 +652,24 @@ inductive Activation where
       (callables : Std.HashMap (Link .input) LiveCallable)
   | fullScope (enclosing : ActivationRef) (site : Link .point)
 
+-- Keep the same instance across delivery. The current holder's links
+-- are local to its activation. Nested calls can share a local declaration.
+structure RegionRef where
+  index : Nat
+  deriving BEq, Hashable
+
+inductive GraphWidth where
+  | bits32 | bits64
+
+structure LiveRegion where
+  width : GraphWidth
+  activation : ActivationRef
+  holder : RegionHolder
+
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
+  regions : Std.HashMap RegionRef LiveRegion
 
 inductive ShutdownCause where
   | normal
