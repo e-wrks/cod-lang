@@ -18,7 +18,7 @@ to check the declarations with Lean 4.37.1.
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. Slices, generator feedback and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
@@ -352,3 +352,35 @@ both reached fragments register work. Record `shutdown` with cause
 and the command body. A successful drain finishes the command successfully.
 The data assumes entered scopes and actual registrations. It leaves
 catch matching, failure aggregation and execution of the drains open.
+
+## One visit to the queue
+
+In the [H, D1, D2 example](../design/ExceptionControl.md#exceptions-between-deferred-actions),
+the last registered block D2 fails first. D1 fails next. H visits D2's
+error then D1's. A failure escaping the ordinary callable body stays in
+`ScopeDrain.bodyFailure`, outside the deferred queue.
+
+Now attach a catch to D1. Its only candidate is the `own` failure in
+`DeferredFailures.blockFailure`. D2's error stays pending even if D1
+recovers. H would then see only D2's error.
+
+For the bodyless form, follow `registerDefer` to `Deferred.handler` and
+each `CatchClause.slot` to its local declaration. Each match gives that
+declaration a fresh
+[owning binding](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership),
+even for a readonly target.
+
+For a [visit](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-registration-and-execution)
+with arrivals A, B, C, use a narrower catch that forwards A and skips B.
+In `visiting`,
+`unmatched` holds B, `incoming` holds C and `outgoing` holds the new
+occurrence of A with the original object. This visit cannot catch A again.
+Forwarding C leaves B, A, C for entries visited later. The lists
+describe eligibility without prescribing queue storage.
+
+The optional finalizer belongs to the registration. Even an empty visit
+can reach `finalizing` with no pending errors and still call `close_log`
+once. Its failure would follow any earlier outputs. The active entry is
+already out of `ScopeDrain.remaining`. The observations assume the matches
+and outcomes. Catch selection, [aggregation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state)
+and module startup exception handling remain open.

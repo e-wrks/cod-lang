@@ -141,6 +141,7 @@ inductive Storage where
   | actionView (contract : Link .actionContract)
   | handle (type : TypeRef) (lender : Owner)
   | ownHandle (type : TypeRef)
+  | ownException (type : TypeRef) (access : Access)
   | ownSwarm (provider : TypeRef)
   | borrowedSwarm (provider : TypeRef)
   | ownRegion (schema : TypeRef)
@@ -351,11 +352,18 @@ inductive InstallationSource where
   | namedFamily (family : Id .family) (capture : List (Id .symbol))
   | localBody (body : Link .body)
 
+-- The local declares the catch type and target access through ownException.
+-- Each invocation binds a fresh holder at that declaration.
+structure CatchClause where
+  slot : Link .localValue
+  body : Link .body
+
 -- A call prepares its arguments at registration. A block reads its
 -- lexical places when it runs. The registering point supplies the site.
 inductive Deferred where
   | call (call : Link .call)
-  | block (body : Link .body)
+  | block (body : Link .body) (catches : List CatchClause) (finalizer : Option (Link .body))
+  | handler (first : CatchClause) (others : List CatchClause) (finalizer : Option (Link .body))
 
 -- A single release obligation changes hands through construction,
 -- return, local receipt and entry to a consuming operation.
@@ -794,13 +802,24 @@ structure Raised where
   type : TypeRef
   object : TargetRef
 
+-- Observations in an ordinary full scope. Each list is in arrival order.
+-- An active registration has already left ScopeDrain.remaining.
+inductive DeferredFailures where
+  | pending (queue : List Raised)
+  | blockFailure (entry : Link .registration) (own : Raised) (pending : List Raised)
+  -- Between catch invocations only incoming is eligible for this visit.
+  | visiting (entry : Link .registration)
+      (unmatched incoming outgoing : List Raised)
+  | finalizing (entry : Link .registration) (pending : List Raised)
+
 -- Inside one Actor, retain the outer work while an inner scope drains.
 -- Deferred failures belong to the scope that owns the registrations.
 structure ScopeDrain where
   activation : ActivationRef
   scope : Link .scope
   remaining : List Cleanup
-  deferredFailures : List Raised  -- arrival order
+  bodyFailure : Option Raised
+  deferredFailures : DeferredFailures
 
 structure ActorDrain where
   request : Caller
