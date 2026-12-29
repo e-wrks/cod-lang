@@ -22,7 +22,7 @@ to check the declarations with Lean 4.37.1.
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
-| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. General slot contents and lifetimes remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. [Zipped inputs](#one-complete-pair) keep payload order independent of delivery. General slot contents and lifetimes remain open. |
 | [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. General consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
@@ -576,6 +576,32 @@ selects them before the producer call.
 `({})` gives `receive []`. Both labelled inputs are still prepared.
 `()` gives `parameters []` and requires a niladic contract. With no
 handoff there is no selection or fresh control.
+
+## One complete pair
+
+For [`zip(argument, spelling)`](../design/CollectionsAndBuiltinContainers.md#static-array-literals),
+`argument` supplies text and `spelling` supplies `Rune["--run"]`. Open
+[one cursor per input](#one-cursor-for-two-names) in written order.
+Test both before reading either Rune. The left false edge exits without
+testing the right. With `"--ru"`, four matching pairs fall short of
+`spelling.size`. With an empty middle input to a [three-way zip](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#zipped-inputs),
+all three openings precede the tests. The middle false edge skips
+the last test and every read. Neither exit attempts another yield.
+
+On the all-true path the yield arguments select the `.current()` results
+in order. Follow `Argument.formal` to `first` and `second`. Even when
+both Runes denote a hyphen, the two argument links differ.
+`YieldAttempt.entered` keeps the complete payload alongside the
+[handoff](#one-header-for-each-handoff), including when the receiver
+selects just `second`. Void feedback reaches both advances in order.
+A break or outward exit skips both.
+
+If the second cursor is procedure-backed and its `.current()` throws,
+`YieldAttempt.failed` identifies the yield site, the first prepared
+argument, the failing argument and the exception. There is no body
+activation or receiving write for that group. The graph records supplied
+observations. Executing the calls, comparing Runes and settling cleanup
+remain open.
 
 ## Two yields, two targets
 

@@ -886,13 +886,16 @@ inductive PreparedArgument where
   | scalar (value : Scalar)
   | borrow (selection : RecordSelection) (access : Access)
 
+-- In preparation order, before any receiving list reorders or omits inputs.
+abbrev PreparedArguments := List (Link .argument × PreparedArgument)
+
 -- Argument links belong to the preparing call in context. On a tail
 -- transfer the destination belongs to the surviving caller.
 structure PreparedCall where
   context : InterpretationRef
   site : Link .call
   target : DirectTarget
-  arguments : List (Link .argument × PreparedArgument)
+  arguments : PreparedArguments
   destination : Caller
 
 inductive CallableExit where
@@ -929,6 +932,13 @@ structure Handoff where
   -- Existing destinations are fixed after payload preparation, before writes.
   deliveries : List ScalarDelivery
   exit : HandoffExit
+
+-- A failed argument leaves only the earlier inputs. On success follow
+-- the entered body's caller to the yield site, even for an empty header.
+inductive YieldAttempt where
+  | failed (offer : Caller) (prepared : PreparedArguments)
+      (argument : Link .argument) (failure : Raised)
+  | entered (payload : PreparedArguments) (handoff : Handoff)
 
 -- Each member carries its own release obligation. A nested batch occupies
 -- one position. The separate body failure never supplies a drain item.
