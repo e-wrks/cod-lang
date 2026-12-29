@@ -19,7 +19,7 @@ to check the declarations with Lean 4.37.1.
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
-| [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. Matching and trace storage remain open. |
+| [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. [Zipped inputs](#one-complete-pair) keep payload order independent of delivery. [Call entry](#which-offset-starts-the-line) separates preparation from parameter initialization. General slot contents and lifetimes remain open. |
@@ -807,14 +807,44 @@ R alone would also fit W2. Preparing the pair leaves e responsible.
   [departure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures)
   carries the audit failure. The callee owes `releaseRegion` for R.
 * After a successful audit, `throw failure` uses `Operation.forwardException`
-  with `ThrowSource.holder` of the input. `Raised` carries R and U.
-  In a separate path, `throw` in the original catch uses
+  with `ThrowSource.supplied` of the input and no lexical catch. `Raised`
+  carries R and U. In a separate path, `throw` in the original catch uses
   [the incoming tip](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#exception-construction-and-propagation)
   and carries R and W2. A plain arrival gives U on both paths.
 
 Both forwarding paths put R in `RegionLocation.propagating`, with the
 existing cause links and no sender release. These are supplied
 observations. Checking transfers and running cleanup remain open.
+
+## Which cause does the retry keep?
+
+In [`relay` and `retry_layer`](../design/ExceptionControl.md#application-facing-failure-contracts),
+E is a `NullPointerException`. Both signatures keep E's type in
+`Effects.checked`. E and each new `RethrownException` have actual kind
+[`checked`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#standard-exceptions-and-output).
+Automatic wrapping of an unchecked cause would use `RethrownError`.
+
+Follow `ThrowSource.supplied` to the explicit operand and, separately,
+to the nearest lexical catch if present. Evaluate the operand once.
+When it [identifies the matched object](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#exception-construction-and-propagation),
+use the incoming tip. Otherwise keep the operand itself, including
+outside a catch. A bare `incoming` already designates the tip.
+
+| Operation | Selected object | Chain after success |
+| --- | --- | --- |
+| `relay` executes `rethrow from e` outside a catch | E | W1 → E |
+| `retry_layer` catches E through W1 and executes `rethrow from caught` | W1 | W2 → W1 → E |
+| Bare `rethrow` in that catch | W1 | another fresh wrapper → W1 → E |
+| Bare `throw` in that catch | W1 | W1 → E |
+| `rethrow from other` with a distinct instance of E's type | other | a fresh wrapper → other |
+
+Each catch row is an alternative. `Operation.wrapException` adds one
+object and one immediate cause edge in the selected cause's region.
+`Operation.forwardException` keeps the existing object. Follow
+`ExceptionObject.createdAt` to the construction span when observed.
+Two constructions at the same span still have distinct `TargetRef` values.
+These observations supply the catch context, identities and successful
+outcomes. They leave matching, trace storage and execution open.
 
 ## Who still owns A?
 
