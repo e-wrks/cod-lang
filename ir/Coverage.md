@@ -16,7 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) preserves [shared and independent owners](#which-two-trees-share-an-owner). [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
-| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. General holders, receiver-bound functor values, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
@@ -687,6 +687,50 @@ Order and repetitions leave the bound unchanged. On an input,
 `within (S | X)` requires an inclusion check. It supplies no
 contribution to S, even if the offered bound is exactly X and Y.
 The signature still needs a direct source for S.
+
+## Which predicate gets the first Rune?
+
+[Spelling](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/predicates/Spelling.cod#L10-L24)
+passes two [function values](../docs/Glossary.md#function-value) to
+[`rune_end`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/bundled/pcl/RuneInput.cod#L10-L23).
+Both have contract `func(Rune) -> bool`. On
+[`!界🚀🚀界`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/predicates/__main__.cod#L5-L7) at [1, 15),
+`initial` accepts 界 and `following` accepts 🚀. The byte boundaries
+after the first three accepted scalars are 4, 8 and 12.
+
+| Function for `head` | Function for `tail` | Expected past | First refusal |
+| --- | --- | ---: | --- |
+| `initial` | `following` | 12 | Second 界 |
+| `following` | `initial` | 1 | First 界 |
+| `initial` | `initial` | 4 | First 🚀 |
+
+1. Each `Operand.function` has its own `NameUse`. In the supplying
+   interpretation, `Argument.slot` keys `Interpretation.functions`.
+   The saved `PreparedArgument.function` retains the selected
+   `FunctionValue`, including the family interpretation and method.
+2. In the elaborated world, follow `Argument.formal` to the named
+   `head` or `tail` input. Its `Input.function` signature has one
+   unnamed input. `FormalSite.unnamed` retains the type span of
+   `Rune`. The name `r` belongs to the selected implementation alone.
+   The [label lookup](Position.lean) only considers written names.
+3. At entry, `Activation.invoked` holds a `LiveCallable.function`
+   under each formal link. At `head(value)` and `tail(value)`,
+   `PreparedTarget.function` follows `CallTarget.function` to the
+   corresponding holder. `Invocation.direct` uses the retained
+   family and method as `DirectTarget.lexical`. Looking up `initial`
+   again inside `rune_end` would lose the caller's choice.
+
+[Names](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/unicode/Names.cod#L14-L17)
+legitimately passes `symbol` twice. Two argument links and two formal
+links can retain the same selection. The middle call consumes · at
+[7, 9) in [`总价2·税率`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/unicode/__main__.cod#L5-L8).
+The three expected ends are 7, 9 and 15.
+
+This covers [receiverless code](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage)
+with a checked, closed contract. A [functor value](../docs/Glossary.md#functor-value)
+also needs a receiver. An action retains its own selection, and a
+`here` input needs the supplying activation. These are supplied examples
+of the data. Resolving compatibility, decoding and execution remain open.
 
 ## One pair of readers in two sessions
 

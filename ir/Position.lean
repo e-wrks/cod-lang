@@ -26,9 +26,9 @@ def signature : Signature := ⟨{}, ⟨[], []⟩, [index, start, byte], .payload
 abbrev Formals := Std.HashMap (Link .input) Formal
 
 def formals : Formals := {
-  (index, ⟨⟨"line_index", atBytes 357 367⟩, .ordinary (.value (.nominal wordType)), none⟩),
-  (start, ⟨⟨"line_start", atBytes 376 386⟩, .ordinary (.value (.nominal offset)), none⟩),
-  (byte, ⟨⟨"offset", atBytes 399 405⟩, .ordinary (.value (.nominal offset)), none⟩)}
+  (index, ⟨.named ⟨"line_index", atBytes 357 367⟩, .ordinary (.value (.nominal wordType)), none⟩),
+  (start, ⟨.named ⟨"line_start", atBytes 376 386⟩, .ordinary (.value (.nominal offset)), none⟩),
+  (byte, ⟨.named ⟨"offset", atBytes 399 405⟩, .ordinary (.value (.nominal offset)), none⟩)}
 
 -- The declaration and its unique public names are supplied. Search only
 -- its own inputs. A positional argument is legal throughout the initial
@@ -38,7 +38,9 @@ def candidate (table : Formals) (position : Link .input) (displaced : Bool)
   match label with
   | none => if displaced then none else some position
   | some name => signature.inputs.find? fun key =>
-      (table[key]?.map (·.name.spelling)) == some name.spelling
+      match table[key]? with
+      | some ⟨.named declared, _, _⟩ => declared.spelling == name.spelling
+      | _ => false
 
 -- Check a written triple against the selected signature. A full lookup
 -- in declaration order also rules out a repeated or missing destination.

@@ -237,6 +237,7 @@ structure ActionContract where
 
 inductive Input where
   | ordinary (storage : Storage)
+  | function (contract : Signature)  -- lexical holder of receiverless code
   | hereBody (contract : Signature)
 
 inductive SymbolContract where
@@ -302,6 +303,7 @@ inductive CallTarget where
   | qualified (start : TypeRef) (family : Id .family)
   | predecessor (family : Id .family) (method : Id .method)
   | required (constraint : Link .requirement) (operation : Id .family)
+  | function (input : Link .input)  -- invoke the selection in this formal
   | hereBody (input : Link .input)
   | action (selection : Link .action)
   | perform (symbol : Id .symbol)
@@ -344,8 +346,14 @@ inductive ParameterDefault where
   | caller (site : Span)
   | definition (site : Span) (expression : Source)
 
+-- In head:func(Rune) -> bool, head is named and Rune has only a type
+-- span. A selected implementation may have its own name for that input.
+inductive FormalSite where
+  | named (name : Name)
+  | unnamed (typeSpan : Span)
+
 structure Formal where
-  name : Name
+  site : FormalSite
   input : Input
   fallback : Option ParameterDefault
 
@@ -431,6 +439,7 @@ structure HereBody where
   returns : ReturnTarget
 
 inductive Operand where
+  | function (use : NameUse)  -- a named family supplied as a function value
   | selected (source : Source) (asPassed : Storage)
   -- Retain the published bound for collection or an inclusion check.
   | action (selection : Link .action) (offered : Link .actionContract)
@@ -538,7 +547,7 @@ inductive DefaultRequest where
 structure Call where
   site : Span  -- begins at the first written token, including a grouped receiver
   scope : Link .scope
-  writtenName : Option NameUse  -- implicit calls have no written name
+  writtenName : Option NameUse  -- a world binding, absent for calls through formals
   target : CallTarget
   substitution : List TypeArgument
   explicitArguments : List Argument  -- written order, regardless of formal position
@@ -719,6 +728,12 @@ structure FamilyUse where
   interpretation : InterpretationRef
   family : Id .family
 
+-- Capture-free selection for a closed function contract. The selected
+-- method belongs to the retained family interpretation.
+structure FunctionValue where
+  use : FamilyUse
+  method : Id .method
+
 -- A type-qualified call applies the type order to the selected signature.
 -- Its qualifier is not an implicit operand.
 structure QualifiedMethod where
@@ -757,6 +772,7 @@ inductive PreparedTarget where
   | publish
   | family (use : FamilyUse) (resolution : Resolution)
   | activeHandler
+  | function  -- follow the call's input link in the invoking activation
   | suppliedBody
   | action
 
@@ -765,6 +781,9 @@ structure Interpretation where
   -- Keys refer to calls in this world. A selected family may retain a
   -- different interpretation, for instance the private policy helper.
   calls : Std.HashMap (Link .call) PreparedTarget
+  -- Argument keys belong to this supplying interpretation. Equal
+  -- signatures can select different functions or the same one twice.
+  functions : Std.HashMap (Link .argument) FunctionValue
 
 -- A step names a whole dependency prefix or a postponed block. Its body
 -- link belongs to that interpretation, including when two links coincide.
@@ -858,6 +877,7 @@ structure LiveAction where
 -- A forwarded here input keeps its supplier. A passed action keeps the
 -- receiver and code. Only invocation needs the current installations.
 inductive LiveCallable where
+  | function (value : FunctionValue)
   | hereBody (supplied : LiveHere)
   | action (selection : LiveAction)
 
@@ -1021,6 +1041,7 @@ inductive DeferredFailures where
   | finalizing (entry : Link .registration) (pending : List Raised)
 
 inductive PreparedArgument where
+  | function (value : FunctionValue)
   | scalar (value : Scalar)
   | borrow (loan : RecordLoan)
   -- Preparing a consuming input identifies the region. RegionLocation
