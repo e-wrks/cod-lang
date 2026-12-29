@@ -31,7 +31,7 @@ alone grants no lexical access to its family. For
 the active handler supplies the family. A comparison that starts with
 the winning method already supplied misses that choice.
 
-Use `ir/` for small executable Lean definitions of the CoD IR data and
+Use [`ir/`](../ir/README.md) for small executable Lean definitions of the CoD IR data and
 operations that explain such cases. Keep the definitions close to what
 an author could write in idiomatic CoD. A useful proof rules out a
 specific mistake in those operations. Show the counterexample and make

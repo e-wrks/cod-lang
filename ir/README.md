@@ -1,0 +1,64 @@
+# Which tariff quoted 10?
+
+In the [billing example](../design/CoDIR.md#executable-semantic-reference),
+the engine calls `behave @quote(shipment)`. If it charged the lexical tariff
+during a local installation, the total could still be right. [Quote.lean](Quote.lean)
+records which method supplied each price.
+
+From this directory, with [Elan](https://github.com/leanprover/elan) and
+the pinned Lean 4.37.1, run
+
+```sh
+lean -DwarningAsError=true Quote.lean
+```
+
+Lean checks the proofs and prints three observations for symbol 1.
+
+| Observation | Call | Family | Method | Price |
+| --- | --- | --- | --- | --- |
+| `before` | Engine's `behave` after the command installs via `@quote` | Named by 1 | 2 | 10 |
+| `during` | Engine's `behave` inside the local installation via `@rate` | Anonymous at site 4 | 3 | 10 |
+| `lexical` | Command's direct `@quote` in that same scope | Named by 1 | 2 | 10 |
+
+## Where the choice happens
+
+The command imports the vocabulary's empty family as `@quote` and the
+carrier's contribution as `@rate`. Both imports enter one receiving world.
+The engine has only `symbol from` for the same symbol.
+
+* `bothAliases` checks both import orders for any two distinct names. Even
+  the name from the empty vocabulary finds the carrier method.
+  `repeatedRoute` counts the same contribution once. `equalPriceConflict`
+  rejects competing definitions of this signature even at equal prices.
+* `unrelatedTariff` puts another symbol's method first in the receiving
+  world's list. It has the same signature and price. The command's
+  direct `@quote` and the engine's `behave` after installation through
+  `@rate` must still reach the carrier's method.
+* `access` distinguishes the engine's lack of lexical access from the
+  vocabulary's visible family with no applicable method.
+* `activeAndLexical` starts with the two imports and any prior handlers.
+  It checks both installations and all three calls for arbitrary tariffs.
+  `unrelatedHandler` rules out using the newest handler for a different
+  symbol. The final example compares the two prices and method identities.
+
+## Inputs and limits
+
+The inputs are authorized selections and completed flat tariffs for one
+concrete `Shipment` signature. Each family has zero or one applicable method.
+The method body returns its fixed price and needs no other bindings.
+The conflict case uses independent fixed definitions and excludes overrides.
+The numbers stand for distinct symbol, method and local installation evidence.
+`named` represents the family key derived from the symbol. Neither the
+anonymous family nor its method token claims a stable UUID.
+
+This [CoD¹ reference](https://github.com/e-wrks/cod-lang/issues/201) covers
+family lookup and installation for these calls. UUID computation, checking
+the input declarations, general overload resolution, startup, capture and
+restoration are outside the example. The proofs concern these Lean operations
+alone.
+
+CoD v0.11.0 defines [public selectors](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors),
+[stable UUID derivation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#stable-uuid-derivation),
+[visibility and family identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#visibility-and-family-identity),
+[procedure call forms](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#procedure-call-forms)
+and [installation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#installing-a-declared-symbol).
