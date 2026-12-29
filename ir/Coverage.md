@@ -16,7 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. Packs and owner set parameters remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
-| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
@@ -519,8 +519,47 @@ revive an expired loan. Opening N grants no allocation authority,
 transfers no ownership and extends no lifetime.
 
 This covers one result binder and direct local reception. Multiple
-binders, bounds from owner set parameters, binder placement on returned
-readers, proof of membership and lifetime checking remain open.
+binders, bounds from owner set parameters, proof of membership and
+lifetime checking remain open.
+
+## When does the reader supply H?
+
+In [`pick`](../design/ParameterUnification.md#choosing-a-reader-once),
+the caller saves one reader and calls it twice. Both forms of the
+[public contract](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader)
+put the receiver in G and give the action the Parsing cap. Follow
+`Storage.actionView` to its `ActionContract`. The placement of
+`Result.bounded` determines which successful delivery opens H.
+
+| Binder on | Receiving `saved` | Receiving x and y from `saved()` |
+| --- | --- | --- |
+| Factory's `Signature.result` | `Receipt.openOwner saved none` | Ordinary initialization of both loans under `Owner.opened saved` |
+| Reader's `ActionContract.invocation.result` | `Receipt.initialize saved` | Separate `Receipt.openOwner` with x and y as the respective keys |
+
+In the first row the return of `a` supplies A for H, say red.
+`LiveAction.opening` records the delivering `Caller` and red's
+`RegionRef`. Forwarding through `LiveCallable.action` keeps both,
+even if the next caller has a local with the same index. Selecting
+`a` again at another call site can yield the same red, receiver and
+code with a different opening. The calling activation and site identify
+the caller here. Repeated visits to that site can share this key.
+The receiver stays in G throughout. Each `Invocation.action` has its
+own incoming bindings.
+
+The two `RecordReception` loans can select distinct trees in red.
+With both loans live, `sameAtom(x, y)` can compare 41 and 43, or
+two occurrences of 41. Keeping one target with the reader in place
+of the owner would turn the first comparison into a match.
+
+In the second row `LiveAction.opening` stays absent. Only a successful
+invocation supplies H. The two loans can select red then blue. Even
+red twice establishes no shared-owner guarantee for this contract.
+An [owner test](#which-owner-did-the-producer-select)
+can establish equality on the path that needs it.
+
+This observation assumes checked contracts and regional owners.
+It leaves overload choice, owner set parameters and validation of
+each delivery open.
 
 ## One pair of readers in two sessions
 
