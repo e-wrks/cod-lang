@@ -115,16 +115,17 @@ def walk (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past : Nat) :
 def report : Array UInt8 :=
   #[63,10,231,149,140,240,159,154,128,65,66,9,0,255,194,128,92,34,226,130,13,10]
 
-def entry (v : Render.Visit) (initial : Decimal.State) : Option (Nat × Nat × Decimal.State) := do
-  let some (.excerpt s _ (.enterVisible args)) :=
+def entry (v : Render.Visit) (initial : Decimal.State) :
+    Option (Nat × Nat × Decimal.State × List ScalarDelivery) := do
+  let some (.excerpt s writes (.enterVisible args)) :=
     Header.run Render.sites Header.sites (fun _ _ => false) v initial | none
   let (.ofNat lo, .ofNat hi) ← Render.rangeOf v 115 args | none
   guard (v.size == report.size && lo ≤ hi && hi ≤ report.size)
-  return (lo, hi, s)
+  return (lo, hi, s, writes)
 
 def run (g : Sites) (ops : Supplied) (v : Render.Visit) (initial : Decimal.State) :
     Option Outcome := do
-  let (lo, hi, s) ← entry v initial
+  let (lo, hi, s, _) ← entry v initial
   walk g ops report hi (List.range' lo (hi - lo)) ⟨lo, s.content, []⟩
 
 -- Whole-call responses for this fixture. None means an unsupported

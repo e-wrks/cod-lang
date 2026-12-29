@@ -51,7 +51,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Header.olean" Header.lean
   lean -DwarningAsError=true -o "$out/Visible.olean" Visible.lean
   lean -DwarningAsError=true -o "$out/Escape.olean" Escape.lean
-  lean -DwarningAsError=true Excerpt.lean
+  lean -DwarningAsError=true -o "$out/Excerpt.olean" Excerpt.lean
+  lean -DwarningAsError=true Unexpected.lean
 )
 ```
 
@@ -717,6 +718,51 @@ append either leaves the completed excerpt intact or adds one LF.
 These byte counts start with an empty detail builder. They identify
 where to supply a whole-append refusal and say nothing about capacity.
 The reference ends before the custom message and unexpected bytes.
+
+## Which message follows the excerpt?
+
+[Unexpected.lean](Unexpected.lean) continues from the [first LF](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Diagnostics.cod#L222-L239)
+on the same builder. It keeps the writes to the point and local
+`past` from the first lookup. There is no second lookup or header.
+The earlier `showUnexpected` request in `Render.run` controls only
+that example’s inspection point.
+
+Two [Report visits](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L29-L32)
+use the same [22,22) span and outer builder in separate invocations.
+The example supplies the [fields of the issue](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/DiagnosticStorage.cod#L15-L29)
+for each visit. The [nullable case](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#case-heads-and-control)
+selects the custom link once. With a head the next call borrows it
+readonly in P. On its normal return the caller returns true. With
+no head and `UnexpectedEnd`, the caller appends the end-of-input
+line and proceeds to `render_expected`.
+
+A third control keeps the head with `UnexpectedEnd`.
+[`unexpected_at`](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L255-L300)
+can set this tag at EOF and keep the link.
+`unexpected_failure` clears the link. `customFirst` proves that a present
+readonly head in P takes priority for every supplied tag.
+
+For the [detail visit](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L66-L68)
+the ordinary `UnexpectedBytes` arm opens a quote and prepares
+`out, source, issue.offset, issue.unexpected_past`. The builder and
+source loans carry over. Each walk starts its own cursor at its
+lower bound. Reusing 21 from the first walk would skip all three
+bytes in [11,14), producing empty quotes. Using the earlier `past`
+as the upper bound escapes through CR again. That edit is invisible
+on the first line where both ranges are [0,1).
+
+| Detail bytes already appended | Next String append | Cursor of the last walk |
+| --- | --- | --- |
+| 56 | Opening text and quote | 21 |
+| 79 | Final F of `\xFF` | 13 |
+| 80 | Closing quote and LF together | 14 |
+
+A refusal at 79 skips the closing site. Refusing the close leaves the
+escaped bytes intact. Success reaches the expected list with 82 bytes.
+The observation stops at entry to either list renderer. It supplies
+the earlier text for each separate visit, selected calls, successful
+header, span responses and whole-append decisions. It checks neither
+issue mutation nor the contents of the lists.
 
 ## Which program needs the operation?
 

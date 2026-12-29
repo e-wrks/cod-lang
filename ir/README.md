@@ -25,6 +25,8 @@ when copying or escaping the excerpt.
 and the cursor update.
 [Excerpt.lean](Excerpt.lean) checks [when the caller can append LF](Core.md#does-the-caller-append-the-newline)
 after all the copies and escapes on one builder.
+[Unexpected.lean](Unexpected.lean) follows [the next message](Core.md#which-message-follows-the-excerpt)
+and the second visible range on that builder.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.
