@@ -14,16 +14,17 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and graph transfers remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
-| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
 | [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. Consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
-| [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Nested images, layout compatibility, publication, swarm ownership and channel transfers. |
+| [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. Root-directed compaction and edge mapping remain open. |
+| [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Layout compatibility, publication, swarm ownership and channel transfers. |
 
 ## Two paths into one definition
 
@@ -206,3 +207,25 @@ On [successful delivery](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Re
 The inner 64-bit run can then retire while the outer 32-bit run and
 `g` remain live. The map records who owes release. It does not
 establish that cleanup runs exactly once.
+
+## Two children and one shared selection
+
+In [`assemble`](../design/NestedRegions.md#which-operation-does-the-author-need),
+the writable `pkg` and readonly `source` are borrowed inputs. Given allocation
+authority in `pkg`, each [`pkg <- source`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#transfer-into-a-borrowed-region)
+uses `embedRegion`. Success initializes `x` and then a distinct `y`. Failure
+on the second transfer leaves `x` live and delivers no `y`. Both `Entry`
+constructions in `pkg` bind their [`tree` fields](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#borrowed-region-fields)
+to `x`. The writable slots require readonly children of the immediate
+container `Owner.regionInput pkg`. A loan into `x` has owner
+`Owner.resource x`. Equal contents in `y` cannot satisfy that owner.
+
+In `LiveCalls.borrows`, the two stored slots have different offsets in
+`pkg` and the same `RegionRef`. Read `region m = last.tree`, move the package
+backing, then bind `last.tree = y`. The local `m` still selects `x`.
+Follow its `RegionLocation.embedded` to the parent and the parent's
+current `BackingRef`. The stored selection uses the parent width.
+Internal edges use the child width. Only the outer region carries a
+`RegionHolder` for release. These records assume valid offsets, containment and lifetimes.
+They leave relocation, rebinding and the later `archive <- pkg` mapping
+to separate operations.
