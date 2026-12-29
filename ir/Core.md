@@ -45,7 +45,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
   lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
   lean -DwarningAsError=true Location.lean
-  lean -DwarningAsError=true ReaderLine.lean
+  lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
+  lean -DwarningAsError=true Render.lean
 )
 ```
 
@@ -470,6 +471,58 @@ to the helper. The example records the offending index and count for an
 indexed departure. It supplies the selected primitive meanings and
 assumes representable arithmetic.
 It does not run the surrounding visit, output, handlers or cleanup.
+
+## Which bytes reach the builder?
+
+[`render_diagnostic`](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/bundled/pcl/Diagnostics.cod#L212-L236)
+calls `append_visible_bytes` twice for an ordinary unexpected byte sequence.
+In [Report.cod](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/workloads/render/Report.cod#L12-L32)
+the detail builder and the issue live in the same region P. The builder
+is a separate writable object. The renderer borrows the issue, source
+and starts readonly.
+
+[Render.lean](Render.lean) uses the size of the [22-byte input](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/workloads/render/Report.cod#L55-L70)
+with starts `[0,2,22]` and the supplied [issue fields](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/bundled/pcl/WorkingDiagnostics.cod#L254-L265).
+The two entries take the same builder and source in [written order](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults).
+
+| Issue | Position | Excerpt from the line table and local `past` | Unexpected bytes from the issue |
+| --- | --- | --- | --- |
+| Question mark | 1:1 | [0,1) | [0,1) |
+| Tab, NUL and 0xFF | 2:10 | [2,21) | [11,14) |
+
+Changing just the fourth operand of the excerpt to
+`issue.unexpected_past` passes the first case. It cuts the second
+excerpt short at 14. Passing the scalar’s initial zero instead gives
+[2,0) at entry. That control stops before consuming the invalid range.
+
+In a separate control the [project caller](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/compiler/Project.cod#L314-L325)
+has already appended a filename and colon. Three observations distinguish
+a normal refusal from a later departure.
+
+* `invalid` proves a reversed or oversized unexpected span returns
+  `false` with the earlier output intact, before initializing either local.
+  The custom failure at byte 23 takes this path.
+* `miss` preserves the lookup’s writes and leaves the builder alone.
+  An empty index leaves both locals at zero. A damaged next start of 23
+  leaves 2:10 in the point. Separately, swapping the inner offsets
+  at byte 11 raises the distance assertion before either write.
+* `excerptRange` starts with the helper’s successful stores of line
+  `i + 1`, column and end. Assume `render_position` on that readonly
+  point and the header append both succeed. The theorem preserves
+  both effects and derives the first call’s arguments from `lines[i]`
+  and the stored end, or a bounds departure with just the builder
+  and source loans prepared. At EOF the excerpt is
+  [22,22). Changing the subscript to `position.line` attempts index 3
+  of 3. The earlier position and header calls still count.
+
+The reference supplies selected sites, live inputs and the association
+of their fields and elements with those loans. The effect list records
+calls assumed to finish on one builder. To reach the second entry we
+supply a null custom message, `UnexpectedBytes`, successful excerpt
+output and both intervening appends. The check ends at the argument
+boundary. It does not implement formatting, allocation, escaping or
+failures within a builder operation. It uses only native Lean memory
+and has no contact with a CoD process graph or DBMR.
 
 ### Which program needs the operation?
 
