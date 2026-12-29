@@ -37,6 +37,8 @@ in a message with an embedded newline.
 through both visitors and two builders.
 [Saved.lean](Saved.lean) checks [which saved header reaches each visit](Core.md#which-header-reaches-the-callback)
 after restoring the session history.
+[Kept.lean](Kept.lean) checks [which owner supplies each link](Core.md#which-owner-supplies-the-retained-finding)
+when keeping the report and matching its declaration note.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

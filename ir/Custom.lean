@@ -5,7 +5,7 @@ import Unexpected
 namespace CoDIR.Core.Position.Diagnostic
 
 inductive Role where
-  | custom | expected | bytes | issue
+  | custom | expected | bytes | issue | text | revision | denial
 
 -- A required readonly target in the diagnostic's region. A link's role
 -- distinguishes the two lists even when both head slots are null.
