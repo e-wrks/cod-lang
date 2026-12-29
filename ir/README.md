@@ -39,6 +39,8 @@ through both visitors and two builders.
 after restoring the session history.
 [Kept.lean](Kept.lean) checks [which owner supplies each link](Core.md#which-owner-supplies-the-retained-finding)
 when keeping the report and matching its declaration note.
+[Payload.lean](Payload.lean) checks [which subscript fails first](Core.md#which-subscript-fails-first)
+when copying the retained bytes.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.
