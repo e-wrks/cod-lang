@@ -295,6 +295,10 @@ inductive Source where
   | result (call : Link .call)
   | constructed (target : Link .construction)
   | literal (value : Literal)
+  -- Conversion between a numeric brand and its exact backing preserves
+  -- bits. A path through that backing retains both brand identities.
+  | toBacking (brand : TypeRef) (value : Source)
+  | fromBacking (brand : TypeRef) (value : Source)
   | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
 

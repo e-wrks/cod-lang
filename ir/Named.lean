@@ -1,13 +1,13 @@
 import Core
 
-/- The control points of Spelling.named, at the boundary of its primitive
-   operations. See Core.md for the supplied results and valid spans. -/
+/- The control points of Spelling.named, and the operands of its byte
+   comparison. See Core.md for the primitive operations and valid spans. -/
 namespace CoDIR.Core.Named
 
 abbrev Points := Std.HashMap (Link .point) Point
 
--- Input 4 is the readonly SourceBytes loan from word. The primitive
--- sites supply distance != size, first + i and the unequal-byte test.
+-- Input 4 is the readonly SourceBytes loan from word. Input 5 is first,
+-- input 6 is past and input 7 is the spelling.
 def source : Link .input := ⟨4⟩
 def owner : Link .owner := ⟨3⟩
 def size : Link .localValue := ⟨3⟩
@@ -73,30 +73,156 @@ private def finish (g : Points) (pc : Destination) (pairs : Nat) : Option Outcom
 
 abbrev ReadByte := Nat → Option UInt8
 
-private def step (g : Points) (pc : Destination) (readByte : ReadByte)
-    (pos : Nat) (b : UInt8) : Option Destination := do
+-- Binary primitive sites from the prepared body. Each pair is in argument
+-- order. The two input roles are independent even if the owners coincide.
+abbrev Uses := List (Link .call × Operand × Operand)
+
+def spelling : Link .input := ⟨7⟩
+def spellingOwner : Link .owner := ⟨4⟩
+def readText : Link .call := ⟨5⟩
+def wordType : Id .type := ⟨3, 6⟩
+def byteType : Id .type := ⟨3, 7⟩
+
+def uses : Uses :=
+  [(plusIndex,
+    .selected (.read (.input ⟨5⟩)) (.value (.nominal offset)),
+    .selected (.read (.localValue index)) (.value (.nominal lengthType))),
+   (readText,
+    .selected (.read (.input spelling))
+      (.borrow ⟨.nominal string, .parameter spellingOwner, .readOnly, .required⟩),
+    .selected (.toBacking (.nominal lengthType) (.read (.localValue index)))
+      (.value (.nominal wordType))),
+   (byteDiffers,
+    .selected (.read (.element ⟨1⟩)) (.value (.nominal byteType)),
+    .selected (.result readText) (.value (.nominal byteType)))]
+
+-- Both reads remain. Only the second operand of != changes.
+def repeatedByte : Uses :=
+  uses.map fun (k, a, b) => (k, a, if k == byteDiffers then a else b)
+
+-- The loop index can be converted to an offset through UInt64. This
+-- yields an in-bounds index here, but loses the start of the span.
+def unshifted : Points :=
+  points.modify selectByte fun p =>
+    match p.operation with
+    | .selectElement id elem next =>
+      let raw := Source.toBacking (.nominal lengthType) (.read (.localValue index))
+      let moved := { elem with index := .fromBacking (.nominal offset) raw }
+      { p with operation := .selectElement id moved next }
+    | _ => p
+
+private def sourceIndex (args : Uses) (expr : Source) (start i : Nat) : Option Nat := do
+  match expr with
+  | .result k =>
+    guard (k == plusIndex)
+    let some (.selected (.read (.input base)) (.value (.nominal a)),
+              .selected (.read (.localValue step)) (.value (.nominal b))) := args.lookup k | none
+    guard (base == ⟨5⟩ && a == offset && step == index && b == lengthType)
+    return start + i
+  | .fromBacking (.nominal ty) (.toBacking (.nominal fromTy) (.read (.localValue slot))) =>
+    guard (ty == offset && fromTy == lengthType && slot == index)
+    return i
+  | _ => none
+
+private def operand (element : Link .element) (x y : α) (arg : Operand) : Option α := do
+  let .selected src (.value (.nominal ty)) := arg | none
+  guard (ty == byteType)
+  match src with
+  | .read (.element id) =>
+    guard (id == element)
+    return x
+  | .result k =>
+    guard (k == readText)
+    return y
+  | _ => none
+
+-- Passing a reader that returns its own coordinates observes origins.
+-- The loop uses the same operation with actual bytes.
+def atPoint (g : Points) (pc : Destination) (args : Uses)
+    (read : Borrow → Nat → Option α) (start i : Nat) :
+    Option (Link .point × α × α) := do
   let .next key := pc | none
-  let some ⟨_, _, .selectElement _
-      ⟨.input src, .result k, .parameter role, .readOnly⟩ ⟨[], .next test⟩, []⟩ := g[key]? | none
-  guard (src == source && k == plusIndex && role == owner)
-  let actual ← readByte pos
-  branch g test byteDiffers (actual != b)
+  let some ⟨_, _, .selectElement element array ⟨[], .next test⟩, []⟩ := g[key]? | none
+  let ⟨.input src, expr, .parameter role, .readOnly⟩ := array | none
+  let x ← read ⟨src, role⟩ (← sourceIndex args expr start i)
+  let some (.selected (.read (.input textSlot))
+        (.borrow ⟨.nominal ty, .parameter textRole, .readOnly, .required⟩),
+      .selected (.toBacking (.nominal brand) (.read (.localValue slot)))
+        (.value (.nominal target))) := args.lookup readText | none
+  guard (ty == string && brand == lengthType && slot == index && target == wordType)
+  let y ← read ⟨textSlot, textRole⟩ i
+  let (a, b) ← args.lookup byteDiffers
+  return (test, ← operand element x y a, ← operand element x y b)
+
+theorem operands (read : Borrow → Nat → Option α) (start i : Nat) :
+    atPoint points (.next selectByte) uses read start i = (do
+      let x ← read ⟨source, owner⟩ (start + i)
+      let y ← read ⟨spelling, spellingOwner⟩ i
+      return (compareByte, x, y)) := by
+  simp only [atPoint, points, entry, loopHead, selectByte, compareByte, reject, accept,
+    Std.HashMap.getElem?_insert]
+  simp [point]
+  rfl
+
+theorem sourceTwice (read : Borrow → Nat → Option α) (start i : Nat) :
+    atPoint points (.next selectByte) repeatedByte read start i = (do
+      let x ← read ⟨source, owner⟩ (start + i)
+      let _ ← read ⟨spelling, spellingOwner⟩ i
+      return (compareByte, x, x)) := by
+  simp only [atPoint, points, entry, loopHead, selectByte, compareByte, reject, accept,
+    Std.HashMap.getElem?_insert]
+  simp [point]
+  rfl
+
+theorem spanIgnored (read : Borrow → Nat → Option α) (start i : Nat) :
+    atPoint unshifted (.next selectByte) uses read start i = (do
+      let x ← read ⟨source, owner⟩ i
+      let y ← read ⟨spelling, spellingOwner⟩ i
+      return (compareByte, x, y)) := by
+  simp only [atPoint, unshifted, points, entry, loopHead, selectByte, compareByte, reject, accept,
+    Std.HashMap.getElem?_modify, Std.HashMap.getElem?_insert]
+  simp [point]
+  rfl
+
+-- At the same numeric position and with a common actual owner the
+-- two reads still select different inputs.
+theorem sharedOwner (actual : Link .owner → α) (common : actual spellingOwner = actual owner)
+    (i : Nat) :
+    atPoint points (.next selectByte) uses
+        (fun loan pos => some (loan.input, actual loan.owner, pos)) 0 i =
+      some (compareByte, (source, actual owner, i), (spelling, actual owner, i)) := by
+  simp [operands, common]
+
+private theorem sameReads (read : Borrow → Nat → Option α) (start i : Nat) :
+    atPoint skipMismatch (.next selectByte) uses read start i =
+      atPoint points (.next selectByte) uses read start i := by
+  simp only [atPoint, skipMismatch, points, entry, loopHead, selectByte, compareByte, reject, accept,
+    Std.HashMap.getElem?_modify, Std.HashMap.getElem?_insert]
+  rfl
+
+private def step (g : Points) (args : Uses) (pc : Destination) (readByte : ReadByte)
+    (start i : Nat) (b : UInt8) : Option Destination := do
+  let read := fun (base : Borrow) (pos : Nat) =>
+    if base = ⟨source, owner⟩ then readByte pos
+    else if base = ⟨spelling, spellingOwner⟩ ∧ pos = i then some b else none
+  let (test, x, y) ← atPoint g pc args read start i
+  branch g test byteDiffers (x != y)
 
 -- The remaining UTF-8 bytes measure the exclusive range. Only a
 -- resume edge to this traversal advances the index by one.
-private def scan (g : Points) (traversal : Link .traversal) (body done : Destination)
+private def scan (g : Points) (args : Uses) (traversal : Link .traversal) (body done : Destination)
     (readByte : ReadByte) (start i : Nat) : List UInt8 → Option Outcome
   | [] => finish g done i
   | b :: rest => do
-    let next ← step g body readByte (start + i) b
+    let next ← step g args body readByte start i b
     match next with
     | .resume k =>
       guard (k == traversal)
-      scan g traversal body done readByte start (i + 1) rest
+      scan g args traversal body done readByte start (i + 1) rest
     | other => finish g other (i + 1)
 
-def run (g : Points) (readByte : ReadByte) (start stop : Nat) (text : List UInt8) :
-    Option Outcome := do
+def run (g : Points) (readByte : ReadByte) (start stop : Nat) (text : List UInt8)
+    (args := uses) : Option Outcome := do
   let pc ← branch g entry lengthDiffers (stop - start != text.length)
   let .next key := pc | none
   let some p := g[key]? | none
@@ -105,7 +231,7 @@ def run (g : Points) (readByte : ReadByte) (start stop : Nat) (text : List UInt8
     let .range (.literal (.integer (.nominal ty) 0)) (.read (.localValue limit))
       .exclusive := bounds | none
     guard (range == interval && ty == lengthType && item == index && limit == size)
-    scan g k body done readByte start 0 text
+    scan g args k body done readByte start 0 text
   | _ => finish g pc 0
 
 private theorem lengthBranch (d : Bool) :
@@ -121,16 +247,17 @@ private theorem rejected (n : Nat) :
     Std.HashMap.getElem?_insert]
   simp [point, guard]
 
-private theorem iteration (readByte : ReadByte) (pos : Nat) (b x : UInt8)
-    (available : readByte pos = some x) :
-    step points (.next selectByte) readByte pos b =
+private theorem iteration (readByte : ReadByte) (start i : Nat) (b x : UInt8)
+    (available : readByte (start + i) = some x) :
+    step points uses (.next selectByte) readByte start i b =
       some (if x != b then .next reject else .resume visit) := by
-  simp only [step, branch, points, entry, loopHead, selectByte, compareByte, reject, accept,
+  simp only [step, operands]
+  simp only [branch, points, compareByte, reject, accept,
     Std.HashMap.getElem?_insert]
-  simp [point, guard, available]
+  simp [point, guard, available, source, spelling]
 
 private abbrev walk (readByte : ReadByte) (start i : Nat) :=
-  scan points visit (.next selectByte) (.next accept) readByte start i
+  scan points uses visit (.next selectByte) (.next accept) readByte start i
 
 theorem differentLength (readByte : ReadByte) (start stop : Nat) (text : List UInt8)
     (h : stop - start ≠ text.length) :
@@ -161,7 +288,7 @@ private theorem advance (readByte : ReadByte) (start i : Nat) (same rest : List 
     have tail := ih (i + 1) (fun j x eq => by
       rw [Nat.add_assoc, Nat.add_comm 1 j]
       exact h (j + 1) x eq)
-    simp [walk, scan, iteration _ _ b b head, guard, Nat.add_assoc, Nat.add_comm 1] at tail ⊢
+    simp [walk, scan, iteration _ _ _ b b head, guard, Nat.add_assoc, Nat.add_comm 1] at tail ⊢
     exact tail
 
 theorem allEqual (readByte : ReadByte) (start : Nat) (text : List UInt8)
@@ -179,26 +306,39 @@ theorem firstMismatch (readByte : ReadByte) (start : Nat) (same rest : List UInt
     run points readByte start (start + (same ++ y :: rest).length) (same ++ y :: rest) =
       some ⟨reject, false, same.length + 1⟩ := by
   rw [equalLength _ _ _ _ (by omega), advance _ _ 0 same _ (by simpa using h)]
-  simp [walk, scan, iteration _ _ y x diff, ne, rejected]
+  simp [walk, scan, iteration _ _ _ y x diff, ne, rejected]
 
 -- Reading a different byte now takes the very same back edge as equality.
-theorem changedEdge (readByte : ReadByte) (pos : Nat) (b x : UInt8)
-    (available : readByte pos = some x) :
-    step skipMismatch (.next selectByte) readByte pos b = some (.resume visit) := by
-  simp only [step, branch, skipMismatch, points, entry, loopHead, selectByte, compareByte,
+theorem changedEdge (readByte : ReadByte) (start i : Nat) (b x : UInt8)
+    (available : readByte (start + i) = some x) :
+    step skipMismatch uses (.next selectByte) readByte start i b = some (.resume visit) := by
+  simp only [step, sameReads, operands]
+  simp only [branch, skipMismatch, points, compareByte,
     reject, accept, Std.HashMap.getElem?_modify, Std.HashMap.getElem?_insert]
-  simp [point, guard, available]
+  simp [point, guard, available, source, spelling]
 
-private def probe (stop : Nat) (s : String) :=
-  let src := "x SourceLines".toUTF8
-  let check := fun g => (run g (fun i => src[i]?) 2 stop s.toUTF8.data.toList).map
+private def compareWith (other : Points) (args : Uses) (input : String)
+    (start stop : Nat) (s : String) :=
+  let src := input.toUTF8
+  let check := fun g ops => (run g (fun i => src[i]?) start stop s.toUTF8.data.toList ops).map
     fun r => (r.answer, r.pairs)
-  (check points, check skipMismatch)
+  (check points uses, check other args)
+
+private def probe := compareWith skipMismatch uses "x SourceLines" 2
 
 #eval probe 13 "SourceLine"
 #eval probe 13 "XourceLines"
 #eval probe 13 "SourceLineX"
 #eval probe 13 "SourceLines"
 #eval probe 2 ""
+
+#eval compareWith points repeatedByte "a界" 1 4 "畍"
+#eval compareWith points repeatedByte "a界" 1 4 "界"
+#eval compareWith points repeatedByte "a界" 1 4 "a"
+#eval compareWith points repeatedByte "a界" 4 4 ""
+#eval compareWith unshifted uses "x SourceLines" 2 13 "SourceLines"
+#eval compareWith unshifted uses "a界!" 1 4 "界"
+#eval compareWith unshifted uses "a界!" 0 1 "a"
+#eval compareWith unshifted uses "a界!" 5 5 ""
 
 end CoDIR.Core.Named
