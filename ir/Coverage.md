@@ -16,7 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
-| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
@@ -523,6 +523,32 @@ Consider `defer f(saved -> packet)` after `defer finish_batch()`, using
 These observations assume the selected direct call, valid placement and
 actual cleanup obligations. Checking lifetimes and running the drain remain open.
 
+## Which receiver did the factory return?
+
+Take [`defer factory(a())(b())`](../design/ExceptionControl.md#deferred-work-and-explicit-scopes)
+with a [lexical action result](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage)
+in G. The factory reads a field holding an action on X. Suppose `b()`
+replaces that field with an action on Y. Both `LiveAction` values use the
+same [method and interpretation](#one-pair-of-readers-in-two-sessions).
+Their `RecordSelection.managed` values share the `RegionRef` for G and
+have distinct target identities. G must remain live through invocation.
+
+1. Follow the normal exits from `a()` to `factory` and from its
+   `actionView` result to `Operation.selectAction`. Its `ActionSource.result`
+   names the factory call. Only this successful path reaches `b()`.
+2. The outer `CallTarget.action` uses that selection. Its argument reads
+   `Source.result` of `b()`. If `b()` fails, `CallAttempt.preparationFailed`
+   retains `some (.action …)` on X even with no prepared arguments.
+   Earlier effects stand and [registration stops](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-registration-and-execution)
+   without adding an entry to the drain.
+3. On success `LiveRegistration.call` keeps `PreparedCallee.action` on X
+   and the prepared argument. At scope exit `Invocation.action` uses that
+   same receiver, access and code with the incoming bindings then active.
+   Reading the field again would invoke Y with the right argument.
+
+This assumes a checked action contract, live receivers and supplied outcomes.
+The data leaves general callable storage and execution open.
+
 ## One visit to the queue
 
 In the [H, D1, D2 example](../design/ExceptionControl.md#exceptions-between-deferred-actions),
@@ -593,10 +619,11 @@ Its `past` holds 1. Its `root` selects a tree in N whose own `past` is
 already 2 after producer cleanup.
 
 For `effect return scoreParts(item.past, item.root)`, follow
-`PreparedCall.target` to `DirectTarget.lexical` with a family interpretation
-and method choice. The [earlier callback](#a-callback-after-cleanup) uses
-`DirectTarget.hereBody` with its supplier. Both keep ordered argument
-links and deliver to the surviving caller.
+`PreparedCall.target` through `PreparedCallee.direct` to `DirectTarget.lexical`
+with a family interpretation and method choice. The
+[earlier callback](#a-callback-after-cleanup) uses `DirectTarget.hereBody`
+with its supplier. Both keep ordered argument links and deliver to the
+surviving caller.
 
 * `PreparedArgument.scalar` saves 1 as a `ByteOffset`. Changing the
   wrapper's `item.past` to 7 during cleanup leaves that value intact.
