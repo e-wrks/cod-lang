@@ -14,9 +14,9 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Storage` distinguishes values, loans and ownership. Ordinary value operations, projection, transfer sessions and relocation evidence remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields. `Assignment` distinguishes binding from bits transfer. General value expressions, indexed places and graph transfers remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `ExitPath` keeps cleanup with its destination. `Body.calls` is unordered. Entry, control between calls, loops, deferred failures and surviving tail transfers remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms and full scopes. Generator feedback, deferred failures and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Outstanding | Globals, startup supplies, ordered initialization and module cleanup. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
@@ -66,7 +66,7 @@ In [diagnostic delivery](../design/ProductionFileIO.md#compiler-diagnostics-thro
 follow [Answer](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/workloads/delivery/Answer.cod#L26-L55)
 into [`with_stderr`](https://github.com/e-wrks/cod/blob/734120b7cb98e90083b4522844974f02a6255354/bundled/os/file/StandardError.cod#L14-L28).
 The supplied `HereBody`
-captures `reports` and `revision` through `Source.input` links back to
+captures `reports` and `revision` through `Place.input` links back to
 `deliver`. Their loans retain the read's two owner parameters. Those links
 identify declarations. In `LiveCalls`, recursive invocations can supply
 the same site from different activations. Forwarding one callback keeps
@@ -79,3 +79,19 @@ follow `Call.failures` through disposal and restoration for **that installation*
 and propagation to the caller's catch. Returning 74 must leave both findings
 available and the outer handle active. These are requirements on the caller.
 The data does not run the delivery or establish those outcomes.
+
+## A short binding to a lasting target
+
+In [`copy_sites`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L79-L105)
+follow `Body.entry` to the loop test. The present cursor arm enters a
+[fresh full scope](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#loop-body-scope).
+The fixed local `copy` lives there. Its [construction](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#owner-qualified-construction)
+selects S. Field initializers and completion refer to that construction.
+The calls supplying `path` and `head` each retain their own owner arguments.
+
+A null tail binds `sites`. A present tail updates the
+[writable slot](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#stored-fields)
+`prev.prior` with a readonly target in S. Both arms reach the updates
+of `tail` and `cursor` before the full scope exits back to the test.
+The links distinguish a misplaced record from either misplaced byte array.
+Checking the placements and proving reachability remain separate work.

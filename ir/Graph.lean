@@ -68,7 +68,7 @@ inductive Definition (contents : Type) where
 /- Types and contracts -/
 
 inductive Role where
-  | type | owner | mode | requirement | input
+  | type | owner | mode | requirement | input | field | construction | point
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -137,6 +137,7 @@ inductive Storage where
   | ownRegion (schema : TypeRef)
 
 structure Field where
+  slot : Link .field
   name : Name
   binding : Access
   storage : Storage
@@ -223,11 +224,33 @@ inductive CallTarget where
   | perform (symbol : Id .symbol)
   | behave (symbol : Id .symbol)
 
-inductive Source where
+-- The field declaration can refer to its container. A projection retains
+-- the effective slot permission and storage through this particular base.
+inductive Place where
   | input (slot : Link .input)
   | localValue (slot : Link .localValue)
   | active (symbol : Id .symbol)
+  | field (base : Place) (member : Link .field) (binding : Access) (storage : Storage)
+
+inductive Source where
+  | read (place : Place)
   | result (call : Link .call)
+  | boolean (value : Bool)
+  | null (target : TypeRef) (owner : Owner) (access : Access)
+
+-- A fresh product can be initialized across several calls. The successful
+-- receipt refers to the same construction as its individual field writes.
+structure Construction where
+  type : TypeRef
+  owner : Owner
+
+inductive InitialPlace where
+  | localValue (slot : Link .localValue)
+  | field (product : Link .construction) (member : Link .field)
+
+inductive Assignment where
+  | bind (target : Source)
+  | transferBits (value : Source)
 
 inductive ReturnTarget where
   | supplier (scope : Link .scope)
@@ -237,7 +260,7 @@ structure HereBody where
   body : Link .body
   supplier : Link .scope
   inputs : List (Link .input)
-  captures : List Source
+  captures : List Place
   returns : ReturnTarget
 
 inductive Operand where
@@ -267,6 +290,7 @@ inductive Cleanup where
 
 inductive Destination where
   | nextCall (call : Link .call)
+  | next (point : Link .point)
   | returnTo (scope : Link .scope)
   | caught (handler : Link .body)
   | propagate
@@ -311,10 +335,33 @@ structure Scope where
 structure LocalValue where
   name : Name
   scope : Link .scope
+  binding : Access
   storage : Storage
+
+-- A loop back edge reaches the test in the same invocation. An explicit
+-- full scope in its body has its own invocation and normal continuation.
+inductive Operation where
+  | initialize (place : InitialPlace) (assignment : Assignment) (exit : ExitPath)
+  | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
+  | construct (product : Link .construction) (fields : ExitPath)
+  | complete (product : Link .construction) (receipt : Receipt) (exit : ExitPath)
+  | test (condition : Source) (yes no : ExitPath)
+  | presence (subject : Source) (absent : ExitPath)
+      (loan : Option (Link .localValue)) (present : ExitPath)
+  | fullScope (body : Link .body) (normal : ExitPath)
+  | returnValue (value : Source) (exit : ExitPath)
+
+structure Point where
+  site : Span
+  scope : Link .scope
+  operation : Operation
+  failures : List (TypeRef × ExitPath)
 
 structure Body where
   scope : Link .scope
+  entry : Destination
+  points : Std.HashMap (Link .point) Point
+  constructions : Std.HashMap (Link .construction) Construction
   calls : Std.HashMap (Link .call) Call
   locals : Std.HashMap (Link .localValue) LocalValue
   installations : Std.HashMap (Link .installation) Installation
@@ -445,10 +492,10 @@ structure Caller where
   activation : ActivationRef
   site : Link .call
 
-structure Activation where
-  caller : Option Caller
-  invocation : Invocation
-  hereInputs : Std.HashMap (Link .input) LiveHere
+inductive Activation where
+  | invoked (caller : Option Caller) (invocation : Invocation)
+      (hereInputs : Std.HashMap (Link .input) LiveHere)
+  | fullScope (enclosing : ActivationRef) (site : Link .point)
 
 structure LiveCalls where
   program : FusedProgram
