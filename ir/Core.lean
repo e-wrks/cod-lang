@@ -43,7 +43,7 @@ def word : Body :=
       ⟨⟨3⟩, b, ⟨6⟩, .selected (.read (.localValue hi)) bits⟩,
       ⟨⟨4⟩, span 1106 1110, ⟨7⟩, .selected (.read (.input name))
         (.borrow ⟨.nominal string, .parameter t, .readOnly, .required⟩)⟩]
-    callerDefaults := [], effects := ⟨[], []⟩, failures := []
+    callerDefaults := [], definitionDefaults := [], effects := ⟨[], []⟩, failures := []
     completion := .normal (.single result) .deliver ⟨[], .next ⟨3⟩⟩ }
   { scope, entry := .next ⟨1⟩
     points := {
@@ -96,8 +96,8 @@ private def returning (body : Body) (targets : Choices) (pc : Destination) :
   let .lexical family := call.target | none
   let [.owner (.parameter a), .owner (.parameter b)] := call.substitution | none
   guard (family == named && a == n && b == t && call.scope == body.scope)
-  guard (call.callerDefaults.isEmpty && call.effects.incoming.isEmpty &&
-    call.effects.checked.isEmpty && call.failures.isEmpty)
+  guard (call.callerDefaults.isEmpty && call.definitionDefaults.isEmpty &&
+    call.effects.incoming.isEmpty && call.effects.checked.isEmpty && call.failures.isEmpty)
   let .normal (.single (.value (.nominal ty))) .deliver ⟨[], .next last⟩ := call.completion | none
   let some ⟨_, region, .returnValue (.result result) ⟨[], .returnTo home⟩, []⟩ :=
     body.points[last]? | none

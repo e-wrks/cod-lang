@@ -211,10 +211,6 @@ inductive Input where
   | ordinary (storage : Storage)
   | hereBody (contract : Signature)
 
-structure Formal where
-  name : Name
-  input : Input
-
 inductive SymbolContract where
   | variable (parameters : Parameters) (storage : Storage)
   | procedure (signature : Signature)
@@ -266,6 +262,9 @@ inductive Place where
   | element (selected : Link .element)
 
 inductive CallTarget where
+  -- One immediate niladic invocation in the requesting caller. Its own
+  -- return supplies the argument. Captures denote live caller places.
+  | callerDefault (body : Link .body) (captures : List Place)
   | publish (inputs : PublishInputs)
   | launch (swarm : Place) (entry : Id .family)
   | lexical (family : Id .family)
@@ -301,6 +300,17 @@ inductive Source where
   | fromBacking (brand : TypeRef) (value : Source)
   | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
+
+-- A caller default gets a checked body at each use. A definition
+-- default initializes the parameter at entry in the callee's scope.
+inductive ParameterDefault where
+  | caller (site : Span)
+  | definition (site : Span) (expression : Source)
+
+structure Formal where
+  name : Name
+  input : Input
+  fallback : Option ParameterDefault
 
 -- Selection precedes use. The destination and the right-hand side can use
 -- the same index and still select places in different owners.
@@ -466,14 +476,21 @@ inductive Completion where
   | void (exit : ExitPath)
   | normal (result : Payload) (receipt : Receipt) (exit : ExitPath)
 
+inductive DefaultRequest where
+  | omitted
+  | named (site : Span) (label : Name)  -- the whole request and the name after ->
+
 structure Call where
-  site : Span
+  site : Span  -- begins at the first written token, including a grouped receiver
   scope : Link .scope
   writtenName : Option NameUse  -- implicit calls have no written name
   target : CallTarget
   substitution : List TypeArgument
   explicitArguments : List Argument  -- written order, regardless of formal position
-  callerDefaults : List Argument
+  -- Both lists follow formal order. Prepare caller defaults after all
+  -- explicit operands. Definition defaults have no pre-entry argument.
+  callerDefaults : List (DefaultRequest × Argument)
+  definitionDefaults : List (DefaultRequest × Link .input)
   effects : Effects
   completion : Completion
   failures : List (TypeRef × ExitPath)  -- retain handler order
@@ -567,6 +584,7 @@ structure Body where
 /- One interpretation per identity within this world -/
 
 inductive Implementation where
+  | sourceLocation
   | checked (body : Link .body)
   | native (entry : String)
   -- Both calls have bottom result. Only actorDone requests a CoD drain.
@@ -668,6 +686,10 @@ structure LaunchPlacement where
   transfers : Std.HashMap (Link .argument) (FamilyUse × MethodChoice)
 
 inductive PreparedTarget where
+  | callerDefault
+  -- The selected intrinsic keeps its identity. Its static result uses
+  -- the start of this original expression in the selected revision.
+  | sourceLocation (use : FamilyUse) (method : Id .method) (expression : Span)
   | launch (entry : FamilyUse) (resolution : Resolution) (placement : LaunchPlacement)
   | publish
   | family (use : FamilyUse) (resolution : Resolution)
