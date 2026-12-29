@@ -14,7 +14,7 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and transfer policies remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
@@ -151,6 +151,37 @@ The selected call connects each argument to its formal. The same open slice
 can serve another axis without acquiring its endpoints in the saved value.
 The graph assumes compatible types and supplied fields. Overload choice,
 checking the step, resolving open bounds and advancement remain open.
+
+## One cursor for two names
+
+In [`for (name in ["Jo", "Lin"])`](../design/CollectionsAndBuiltinContainers.md#one-cursor-for-a-direct-loop)
+the [literal](../design/CollectionsAndBuiltinContainers.md#static-array-literals)
+keeps its established type `array[String, UInt32]` including the default
+axis. A readonly loan in `Owner.static` supplies the opening call. Follow
+`CallTarget.iterator` to the selected nominal
+[`Iterable[String]`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#iterables-and-zipped-traversal)
+and its `.iter()` family. A same-spelled free family cannot supply the
+conformance. The selected result gives the concrete lexical cursor.
+Each subsequent receiver uses `Source.result` of this opening call.
+A live `RecordSelection.resultView` identifies the call site and activation.
+Advancing that cursor updates the position the next test observes.
+A second opening on the same array gets an independent cursor. Rebinding
+a variable that supplied the array leaves the first cursor on its input.
+
+| [Direct loop edge](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#direct-iteration-over-an-iterable) | Next operation |
+| --- | --- |
+| Cursor delivered | Call `.has_current()`. |
+| False, including on `String[]` | Leave the loop. |
+| True | Call `.current()` once. Its receipt initializes the fresh `name` binding before body entry. |
+| Body completes or reaches bare `continue` | Call `.advance()` once, then test availability again. |
+| `break`, outward return or escaping failure | Follow that exit's cleanup and destination, skipping advance. |
+
+The [array contract](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#array-iteration)
+gives each name a readonly String loan in the actual owner. Two equal
+literals still occupy two slots. The registration factory needs its own
+retained selection for each notice.
+This graph assumes the conformance, typed literals and selected calls.
+It leaves conformance checking, cursor execution and retention checks open.
 
 ## An initializer with an unused result
 
