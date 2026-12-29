@@ -446,11 +446,11 @@ inductive Cleanup (entry : Type) where
   | deferred (registration : entry)
   | finallyBody (body : Link .body)
 
--- Bare throw uses the nearest lexical catch. An owning input can
--- forward only the object selected at its own reception.
-inductive ThrowSource where
+-- A bare use takes the incoming tip. For an explicit operand the
+-- nearest lexical catch, if any, supplies the identity comparison.
+inductive ThrowSource (operand : Type) where
   | incoming (slot : Link .localValue)
-  | holder (place : Place)
+  | supplied (value : operand) (nearest : Option (Link .localValue))
 
 inductive Destination where
   | nextCall (call : Link .call)
@@ -547,7 +547,9 @@ inductive Operation where
   -- The destination's ownException declaration fixes type and access
   -- before the consuming handoff selects a target from the live holder.
   | takeException (holder destination : Link .localValue) (next : ExitPath)
-  | forwardException (source : ThrowSource) (exit : ExitPath)
+  | forwardException (source : ThrowSource Place) (exit : ExitPath)
+  -- Automatic rethrow constructs a standard wrapper at this point.
+  | wrapException (cause : ThrowSource Source) (exit : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
   -- Each option has its own failure edge before acquisition. Only the
   -- successful edge of acquireRegion starts an obligation for this build.
@@ -909,11 +911,16 @@ structure LiveLaunch where
   launcherBindings : List LiveInstallation
   childInitialTLS : List (Id .symbol)
 
--- The object identifies the original failure, including any provider
--- details. The unwrapped publication examples use the caller's type links.
+-- The actual category of a cause determines its standard wrapper.
+-- The callable's declared checked departures remain in Effects.
+inductive ExceptionKind where
+  | checked | unchecked
+
 structure ExceptionObject where
   type : TypeRef
   object : TargetRef
+  kind : ExceptionKind
+  createdAt : Option Span  -- observed construction site, independent of identity
 
 -- Follow the same owner through propagation, even after the sending
 -- activation ends. RegionLocation identifies who owes release.
@@ -927,8 +934,8 @@ inductive ExceptionSelection where
   | caught (matched tip : ExceptionObject)
   | held (target : ExceptionObject)
 
--- Follow immediate causes within one owner. A link to an existing
--- object preserves its identity and original construction trace.
+-- Follow immediate causes within one owner. Existing objects retain
+-- their identities. The trace itself is outside these observations.
 structure ExceptionChain where
   selection : ExceptionSelection
   causes : Std.HashMap TargetRef ExceptionObject
