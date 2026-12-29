@@ -40,7 +40,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Core.olean" Core.lean
   lean -DwarningAsError=true Named.lean
   lean -DwarningAsError=true -o "$out/Position.olean" Position.lean
-  lean -DwarningAsError=true Distance.lean
+  lean -DwarningAsError=true -o "$out/Distance.olean" Distance.lean
+  lean -DwarningAsError=true Search.lean
 )
 ```
 
@@ -206,9 +207,10 @@ before it can prepare a column. For `first > past`, CoD v0.11.0
 [requires a failure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Bytes.md#moving-between-endpoints)
 before delivery.
 
-`afterSearch` uses the preceding binding and entry operations. It
-supplies low 1 and line start 7. The two printed observations give
-the prepared prefix by field link, the error and the writes by target.
+`afterSearch` uses the preceding binding and entry operations. The
+`lineTwo` controls supply index 1 and line start 7. The two printed
+observations give the prepared prefix by field link, the error and the
+writes by target.
 The prefix records work done before any cancellation.
 
 | Call at byte 9 | Prepared | Error | Fresh receiver writes |
@@ -239,6 +241,51 @@ and fresh targets are given. Search, overflow, error object construction,
 cleanup, handlers and writes to the caller's final record are outside.
 An unsupported path yields `none`. The failed assertion is a distinct
 observation with an error and no receipt.
+
+## Which line owns an exact start?
+
+[Search.lean](Search.lean) follows
+[`locate_source_position`](https://github.com/e-wrks/cod/blob/863160b6c9a13ec77e40c24fa4d4a21d32ff19a9/bundled/pcl/SourceStorage.cod#L23-L39)
+up to the two fresh locals. For the 18-byte sample, supply the
+readonly line starts `[0, 7, 18]`. Changing only the comparison of
+`lines[middle]` with the requested byte from `<=` to `<` passes
+both the size and distance assertions at every offset in the table below.
+The last output compares the two receipts as (line, byte column).
+
+| Offset | Original | Strict comparison |
+| --- | --- | --- |
+| 6 | (1, 7) | (1, 7) |
+| 7 | (2, 1) | (1, 8) |
+| 9 | (2, 3) | (2, 3) |
+| 18, EOF | (3, 1) | (2, 12) |
+
+* `outside` follows the first assertion for any offset past
+  [the source size](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Bytes.md#size-and-length).
+  This raises `AssertionFailedError` before the search, with no
+  prepared fields or receipt. EOF itself is valid. For an empty
+  source with starts `[0]`, the loop body never runs and the answer
+  is (1, 1).
+* `predecessor` assumes a nonempty, nondecreasing table starting at
+  zero and an offset within the source or at its end. The start at
+  `low` qualifies and all entries from `high` onward are too late.
+  While the interval has more than one entry, the midpoint lies
+  strictly between the bounds. Each update shrinks the interval, so
+  the table size bounds the number of loop tests. At byte 9 the last
+  probe reads 18. The final selection reads 7 from `lines[low]`.
+* `delivered` follows the original call through binding and
+  `byte_distance` to both writes. If `i` is the last qualifying index,
+  the values are `i + 1` and `offset - lines[i] + 1`. The same handoff
+  runs the labelled controls. Exchanging the two offsets at byte 9
+  still leaves a prepared line before the later assertion fails.
+
+The interval proof keeps both reads within the
+[logical array domain](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#array-size-and-index-type).
+An edit to read `lines[high]` would use index 3 at count 3 on the
+first iteration. That operand link is unsupported here (`none`).
+The example does not route an indexed exception. It assumes the
+table describes this source revision, the selected primitive sites
+have their stated meanings and the arithmetic fits. It neither builds
+the table nor writes the caller's final record.
 
 ## Limits
 

@@ -22,6 +22,9 @@ of `source_position` from written labels to saved values. Two offsets
 can have the right type and still reach the wrong parameters.
 [Distance.lean](Distance.lean) follows the [assertion and delivery](Core.md#does-a-prepared-line-reach-its-receiver).
 Reversing 7 and 9 leaves a prepared line but no writes to either receiver.
+[Search.lean](Search.lean) supplies both operations from the
+[last qualifying line start](Core.md#which-line-owns-an-exact-start).
+A strict comparison can report the previous line at EOF.
 
 This slice works exclusively in Lean memory. It has no contact with a
 CoD process graph or DBMR and gives no permission to emit code.
