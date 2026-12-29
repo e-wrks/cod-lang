@@ -21,7 +21,7 @@ to check the declarations with Lean 4.37.1.
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. Slices remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
-| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. General slot contents and lifetimes remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. General slot contents and lifetimes remain open. |
 | [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. General consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
@@ -511,6 +511,25 @@ selects them before the producer call.
 
 `({})` gives `receive []`. Both labelled inputs are still prepared.
 `()` gives `parameters []` and requires a niladic contract. With no
-handoff there is no selection or fresh control. The graph records
-declarations and receiving operations. Live destination selection,
-lifetime and overlap checks remain open.
+handoff there is no selection or fresh control.
+
+## Two yields, two targets
+
+In [`for dst <- values()`](../design/RangedForAndGenerators.md#repeated-destination-selection)
+one `writeThrough` names the reference slot throughout the traversal.
+`Handoff.deliveries` records each scalar receiver in header order, even
+when two receivers select the same input. The first handoff selects
+`a` in owner O after preparing the payload. Its `write` retains that target.
+Rebinding `dst` to `b` in the body affects the next selection. Following
+`dst` again to interpret the first delivery would put both writes in `b`.
+
+In [`distinct_targets`](../design/RangedForAndGenerators.md#fresh-scalar-materialization-keeps-the-enclosing-full-scope-owner)
+each `materialize` carries the bits (1 then 2) and a distinct `TargetRef`
+in the same [enclosing full scope](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#loop-body-scope).
+Each `item` binding ends with its own body invocation. The saved references
+`first` and `last` can still identify both targets after the loop.
+`ref selected = cell` [borrows the existing target](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#scalar-result-reception)
+with its actual owner and access.
+
+These are supplied delivery observations. Deriving selections, checking
+lifetime and overlap, and tracking owning controls remain open.
