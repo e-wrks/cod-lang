@@ -50,7 +50,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Decimal.olean" Decimal.lean
   lean -DwarningAsError=true -o "$out/Header.olean" Header.lean
   lean -DwarningAsError=true -o "$out/Visible.olean" Visible.lean
-  lean -DwarningAsError=true Escape.lean
+  lean -DwarningAsError=true -o "$out/Escape.olean" Escape.lean
+  lean -DwarningAsError=true Excerpt.lean
 )
 ```
 
@@ -685,7 +686,39 @@ supplied. Each observation starts separately with fresh local keys.
 It makes no claim about partial writes inside one append or the storage
 failure mechanism.
 
-### Which program needs the operation?
+## Does the caller append the newline?
+
+[Excerpt.lean](Excerpt.lean) follows the entire [2,21) range in
+[Report](https://github.com/e-wrks/cod/blob/5fcfdd7721d1538c2f8ade2fa6ffdabc9fc16a5b/workloads/render/Report.cod#L55-L70)
+through the [next call in `render_diagnostic`](https://github.com/e-wrks/cod/blob/5fcfdd7721d1538c2f8ade2fa6ffdabc9fc16a5b/bundled/pcl/Diagnostics.cod#L219-L224).
+The CR at byte 20 contributes the two characters `\r`. The LF at
+byte 21 lies outside the range. The caller appends its own LF even
+for an empty excerpt.
+
+The range and builder come from `Visible.entry` after successful
+position and header appends. `Visible.select` takes only the supplied
+validation and span append responses. Four spans copy successfully.
+All ten escapes run through `Escape.render` and `Escape.resume`.
+Each receives the preceding builder state, including the next fresh
+activation key. The six hex escapes use twelve separate digit calls.
+
+| UTF-8 bytes already on the detail builder | Refused String append | Cursor | Output retained after the heading |
+| --- | --- | --- | --- |
+| 47 | E | 18 | Through the `\x` of E2 |
+| 48 | 2 | 18 | Through `\xE` |
+| 55 | LF | 21 | Entire excerpt, including `\r` |
+
+`stopAtEscape` proves that a selected escape’s refusal skips the
+remaining visits and the newline. Removing the newline site still
+allows the same earlier refusal. On normal return the missing site
+blocks the call. `newlineDecision` shows that the selected String
+append either leaves the completed excerpt intact or adds one LF.
+
+These byte counts start with an empty detail builder. They identify
+where to supply a whole-append refusal and say nothing about capacity.
+The reference ends before the custom message and unexpected bytes.
+
+## Which program needs the operation?
 
 In the [bootstrap plan](https://github.com/e-wrks/cod/blob/main/design/CorePilot.md),
 G₀ is the prepared, fused Core for the actual production operations

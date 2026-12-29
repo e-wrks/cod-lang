@@ -58,17 +58,26 @@ def render (g : Sites) (refuse : Decimal.Refusal) (out : RecordSelection) (b : U
     | .refused prior a => return .refused prior a
     | .done high => hex g refuse out value g.low high
 
+-- One builder throughout. The event list records the validated spans
+-- too. Only String appends produce Decimal.Attempt records.
+structure State where
+  cursor : Nat
+  events : List Visible.Event
+  builder : Decimal.State
+
+def State.visible (s : State) : Visible.State := ⟨s.cursor, s.builder.content, s.events⟩
+
 inductive Receipt where
-  | returned (state : Visible.State) (calls : List Decimal.Attempt)
-  | interrupted (state : Visible.State) (calls : List Decimal.Attempt) (attempt : Decimal.Attempt)
+  | returned (state : State)
+  | interrupted (state : State) (attempt : Decimal.Attempt)
 
 def resume (i : Nat) (prior : Visible.State) (b : UInt8) (result : Decimal.Outcome) :
     Option Receipt := do
   match result with
-  | .refused s a => return .interrupted { prior with content := s.content } s.completed a
+  | .refused s a => return .interrupted ⟨prior.cursor, prior.events, s⟩ a
   | .done s =>
     let .done next ← Visible.afterEscape Visible.sites i prior b s.content | none
-    return .returned next s.completed
+    return .returned ⟨next.cursor, next.events, s⟩
 
 -- Use the actual excerpt range to reach one pending escape. Keep the
 -- earlier bytes and events. Count only calls inside this escape.
@@ -80,7 +89,8 @@ def atByte (i : Nat) (g := sites) (refuse : Decimal.Refusal := fun _ _ => false)
   let .present out .writable := v.output | none
   let .done before ← Visible.walk Visible.sites Visible.supplied Visible.report hi
     (List.range' lo (i - lo)) ⟨lo, builder.content, []⟩ | none
-  let .escape prior b ← Visible.select Visible.sites Visible.supplied Visible.report hi i before | none
+  let .escape prior b ←
+    Visible.select Visible.sites Visible.supplied.toSpanOps Visible.report hi i before | none
   let result ← render g refuse out b ⟨prior.content, [], builder.next⟩
   resume i prior b result
 
@@ -89,7 +99,7 @@ def atByte (i : Nat) (g := sites) (refuse : Decimal.Refusal := fun _ _ => false)
 theorem pending (i : Nat) (prior : Visible.State) (b : UInt8)
     (s : Decimal.State) (a : Decimal.Attempt) :
     resume i prior b (.refused s a) =
-      some (.interrupted { prior with content := s.content } s.completed a) := rfl
+      some (.interrupted ⟨prior.cursor, prior.events, s⟩ a) := rfl
 
 -- A tab returns directly from the literal call. No assumption on the
 -- hex operands or the availability of any other append site.
@@ -107,11 +117,11 @@ private def decimalTable :=
   { sites with alphabet := .literal (.text (.nominal string) Decimal.decimalDigits) }
 
 private def finished (i : Nat) (g := sites) : Option (Nat × String) := do
-  let some (.returned s calls) := atByte i g | none
-  guard (calls.all fun a => match a.receiver with
+  let some (.returned s) := atByte i g | none
+  guard (s.builder.completed.all fun a => match a.receiver with
     | .managed ⟨1⟩ ⟨8⟩ => true
     | _ => false)
-  return (s.cursor, s.content)
+  return (s.cursor, s.builder.content)
 
 -- Project only the bytes committed before refusal and the piece that
 -- was refused. Keep the caller's earlier content arbitrary.
@@ -155,7 +165,7 @@ private def throughQuote := throughFF ++ "\\xC2\\x80\\\\\\\""
 
 -- Even equal digits come from two fresh invocations of the same site.
 #guard match atByte 13 with
-  | some (.returned _ [_, high, low]) =>
+  | some (.returned ⟨_, _, ⟨_, [_, high, low], _⟩⟩) =>
     match high.piece, low.piece with
     | .localSlice a _ 15 16, .localSlice b _ 15 16 =>
       a.activation != b.activation && a.site == b.site
@@ -165,15 +175,16 @@ private def throughQuote := throughFF ++ "\\xC2\\x80\\\\\\\""
 -- The malformed proposal is already in the trace. Neither refusal
 -- consumes E2 or visits the following 82.
 private def refusedDigit (n : Nat) : Option (Nat × String × String) := do
-  let some (.interrupted state calls a) := atByte 18 sites (stopAfter n) | none
-  guard (state.events.getLast? == some (.invalid 18 21) && calls.length == n)
-  return (state.cursor, state.content, ← a.bytes)
+  let some (.interrupted state a) := atByte 18 sites (stopAfter n) | none
+  guard (state.events.getLast? == some (.invalid 18 21) && state.builder.completed.length == n)
+  return (state.cursor, state.builder.content, ← a.bytes)
 
 #guard refusedDigit 1 == some (18, throughQuote ++ "\\x", "E")
 #guard refusedDigit 2 == some (18, throughQuote ++ "\\xE", "2")
 #guard match atByte 11 sites (stopAfter 0) with
-  | some (.interrupted state [] a) =>
-    state.cursor == 11 && state.content == "2:10: error\n  界🚀AB" &&
+  | some (.interrupted state a) =>
+    state.builder.completed.isEmpty && state.cursor == 11 &&
+    state.builder.content == "2:10: error\n  界🚀AB" &&
     a.caller.site == tab && a.bytes == some "\\t"
   | _ => false
 

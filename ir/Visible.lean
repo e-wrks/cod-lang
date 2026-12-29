@@ -24,10 +24,12 @@ inductive Validation where
 
 -- The validation input is the actual candidate byte slice. A malformed
 -- selection contributes no bytes. A valid append can itself depart.
-structure Supplied where
+structure SpanOps where
   validate : Array UInt8 → Option Validation
-  escape : UInt8 → Option String
   refuse : Nat → Nat → Bool
+
+structure Supplied extends SpanOps where
+  escape : UInt8 → Option String
 
 inductive Event where
   | covered (index : Nat)
@@ -72,7 +74,7 @@ inductive Action where
   | finished (result : Outcome)
   | escape (prior : State) (byte : UInt8)
 
-def select (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past i : Nat)
+def select (g : Sites) (ops : SpanOps) (bytes : Array UInt8) (past i : Nat)
     (s : State) : Option Action := do
   if i < s.cursor then return .finished (.done { s with events := s.events ++ [.covered i] })
   let b ← bytes[i]?
@@ -95,7 +97,7 @@ def afterEscape (g : Sites) (i : Nat) (s : State) (b : UInt8) (content : String)
 
 def visit (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past i : Nat)
     (s : State) : Option Outcome := do
-  match ← select g ops bytes past i s with
+  match ← select g ops.toSpanOps bytes past i s with
   | .finished result => return result
   | .escape prior b => afterEscape g i prior b (prior.content ++ (← ops.escape b))
 
