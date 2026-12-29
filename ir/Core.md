@@ -53,7 +53,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Escape.olean" Escape.lean
   lean -DwarningAsError=true -o "$out/Excerpt.olean" Excerpt.lean
   lean -DwarningAsError=true -o "$out/Unexpected.olean" Unexpected.lean
-  lean -DwarningAsError=true Custom.lean
+  lean -DwarningAsError=true -o "$out/Custom.olean" Custom.lean
+  lean -DwarningAsError=true CustomOutput.lean
 )
 ```
 
@@ -804,11 +805,42 @@ it. This duplicate is a supplied control. The production
 [message union](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L177-L208)
 already filters equal spellings.
 
-Advancing `previous` assumes delivery of the entire selected line on
-the caller’s builder. `interrupted` preserves the previous selection
-if delivery fails. The comparison records the selected payload and
-order only. It leaves rendering, partial output on failure, list
-construction and the expected-item visitor outside this check.
+The selection example supplies successful delivery of each whole
+line. It observes payloads and order only. The next check gives the
+same scan the results of the individual appends.
+
+## Which LF completes the custom line?
+
+[CustomOutput.lean](CustomOutput.lean) follows the [three calls for a selected message](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Diagnostics.cod#L192-L199)
+on the writable outer builder. The message supplies a readonly
+`SourceBytes` target in P. The walk starts at zero and takes its
+upper bound from those same bytes. Redirecting just the payload
+link from `bad\nend` to `bad\tend` preserves the length and changes
+the escape.
+
+In [Report](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L66-L70)
+the preceding excerpt was empty at EOF. A fresh message walk handles
+the embedded LF at index 3 with an append of backslash and n.
+The indentation and terminating LF belong to the same invocation
+of `render_custom`. Only the latter completes the line.
+
+| Refused append | Last observed cursor | Bytes retained after the preceding excerpt LF |
+| --- | --- | --- |
+| Indentation | 22 in the earlier excerpt | None |
+| Embedded LF escape | 3 | Two spaces and `bad` |
+| Terminator | 7 | Two spaces and `bad\nend` |
+
+`refusedTerminator` starts with a selected item, completed indentation
+and a completed payload walk. It derives the scan’s stop with the
+completed bytes and the old `previous` when the final append is refused.
+In the longer chain the third terminator can fail after 界. Both
+earlier lines and 界 survive. Message 11 remains previous and 14
+is pending. On success all four lines share the builder.
+
+The example supplies the earlier text, selected calls, valid backing,
+validation and whole-append decisions. It leaves list construction,
+storage failures inside one append and the expected-item visitor
+outside this check.
 
 ## Which program needs the operation?
 
