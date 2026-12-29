@@ -88,7 +88,7 @@ private def readPast (v : Visit) (writes : List ScalarDelivery) : Nat :=
       if a == v.activation && t == pastTarget && ty == offset then some n else none
     | _ => none).getD 0
 
-private def readOffset (v : Visit) (writes : List ScalarDelivery) (row : Nat)
+private def readOffset (v : Visit) (writes : List ScalarDelivery)
     (start : ArrayElement) (operand : Operand) : Option (Except Nat Nat) := do
   let .selected rhs (.value (.nominal ty)) := operand | none
   guard (ty == offset)
@@ -96,6 +96,7 @@ private def readOffset (v : Visit) (writes : List ScalarDelivery) (row : Nat)
   | .read (.element key) =>
     let ⟨.input base, subscript, _, .readOnly⟩ := start | none
     guard (key == selected && base == starts)
+    let row ← ReaderLine.readMember writes (point v) LocateSpan.row
     let i ← match subscript with
       | .read (.localValue l) => do
         guard (l == line && row > 0)
@@ -118,7 +119,7 @@ private def readOffset (v : Visit) (writes : List ScalarDelivery) (row : Nat)
     return .ok n
   | _ => none
 
-private def prepare (v : Visit) (writes : List ScalarDelivery) (row : Nat)
+private def prepare (v : Visit) (writes : List ScalarDelivery)
     (start : ArrayElement) (args : List Argument) : Option Exit := do
   let [a, b, c, d] := args | none
   guard ([a.formal, b.formal, c.formal, d.formal] == [⟨89⟩, ⟨90⟩, ⟨91⟩, ⟨92⟩])
@@ -127,7 +128,7 @@ private def prepare (v : Visit) (writes : List ScalarDelivery) (row : Nat)
   guard (dst == out && src == source)
   let mut saved : PreparedArguments := [(a.slot, .borrow v.output), (b.slot, .borrow v.input)]
   for arg in [c, d] do
-    match ← readOffset v writes row start arg.operand with
+    match ← readOffset v writes start arg.operand with
     | .error i => return .bounds i v.table.size saved
     | .ok n => saved := saved ++ [(arg.slot, .scalar (ReaderLine.offsetValue n))]
   return .enterVisible saved
@@ -158,9 +159,11 @@ def lookup (v : Visit) (inner := original) : Option Lookup := do
 
 def heading := ": error\n  "
 
-def excerpt (g : Sites) (v : Visit) (writes : List ScalarDelivery) : Option Exit := do
-  let row ← ReaderLine.readMember writes (point v) LocateSpan.row
-  prepare v writes row g.start g.excerpt
+def excerpt (g : Sites) (v : Visit) (writes : List ScalarDelivery) : Option Exit :=
+  prepare v writes g.start g.excerpt
+
+def unexpected (g : Sites) (v : Visit) (writes : List ScalarDelivery) : Option Exit :=
+  prepare v writes g.start g.unexpected
 
 -- Original entry with success of render_position and the header supplied.
 private def assumeHeader (g : Sites) (v : Visit) (result : Lookup) : Option Observation := do
@@ -176,7 +179,7 @@ private def assumeHeader (g : Sites) (v : Visit) (result : Lookup) : Option Obse
     | true, .enterVisible args =>
       -- On this path the excerpt and both intervening appends complete.
       let printed := header ++ [.visible args, .append "\n", .append "  unexpected \""]
-      finish printed (← prepare v writes row g.start g.unexpected)
+      finish printed (← unexpected g v writes)
     | _, _ => finish header entry
 
 def afterLookup (g : Sites) (v : Visit) (found : ReaderLine.Observation) : Option Observation :=

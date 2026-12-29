@@ -84,7 +84,7 @@ def resume (i : Nat) (prior : Visible.State) (b : UInt8) (result : Decimal.Outco
 def atByte (i : Nat) (g := sites) (refuse : Decimal.Refusal := fun _ _ => false) :
     Option Receipt := do
   let v := Render.detail
-  let (lo, hi, builder) ← Visible.entry v ⟨"", [], 100⟩
+  let (lo, hi, builder, _) ← Visible.entry v ⟨"", [], 100⟩
   guard (lo ≤ i && i < hi)
   let .present out .writable := v.output | none
   let .done before ← Visible.walk Visible.sites Visible.supplied Visible.report hi
