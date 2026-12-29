@@ -27,6 +27,10 @@ For example, a caller can initialize an inline array with its own `Entry` type o
 
 Use bootstrap examples, failures and costs as evidence. Check [bootstrap topics](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for omissions. A bootstrap choice alone cannot authorize a production decision. Reuse an independent operation when it fits the confirmed production contract, as Unicode classification may do. Keep the handwritten reader for comparison. Leave the concrete representations open.
 
+**Study both implementations when extending the Lean seed.** For generics and other substantial gaps, examine the algorithms in the C++ seed and CoD booter directly. Reimplement compatible algorithms in idiomatic Lean over the new seed’s types. For example, dictionary lookup needs the same key type in `Entry[K,V]` and in the search argument, even when the two keys live in different owners. Two aliases of the same declaration see the same contributions in the [receiving world](../spec/Modules.md#a-type-in-the-receiving-module-world). An independent world can select different evidence. Sharing one specialization globally by declaration identity can therefore give a caller the wrong result.
+
+Check the released rule, a real caller and a counterexample independently. Preserve world isolation, pass boundaries, owner-relative storage and the meaning of the typed graph. Keep the earlier representations, implementation limits and tools outside the required build. The [Lean seed engineering record](https://github.com/e-wrks/cod/blob/main/design/LeanSeed.md#study-the-earlier-compilers) follows the earlier algorithms through current dictionary and vector callers.
+
 ### Building from Lean 4
 
 The [revised bootstrap decision](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-8041599240) lets a maintainer start without a working CoD compiler.
@@ -82,7 +86,11 @@ experience. See [how the compiler team evaluates a change](https://github.com/e-
 
 **Adopt pcl for the CoD lexer and parser in both commands.** Following the [grammar authoring review](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7892405231), we consider pcl ready for production use. The production compiler still has to demonstrate its own readiness on [real CoD programs](#what-the-first-compiler-must-demonstrate). Let those programs drive further improvements to pcl.
 
-`e-wrks/cod` will carry its own pcl sources. Develop them independently of the copy in `e-wrks/cod-seed` for now. Choose a common home later. The public namespace remains [`pcl`](../spec/Modules.md#parser-combinator-library-namespace). The booter keeps its handwritten parser. Consider a [backport](../docs/DesignTopics.md#production-parser-combinators) separately when there is a demonstrable benefit.
+**Complete the production lexer and parser first, whichever bootstrap route is chosen.** Build and exercise the idiomatic CoD implementation and its dependencies with the Lean seed. Extend the seed as actual callers require. Cover the released language and library forms without waiting for a general redesign of generics.
+
+Before successful self-hosting, [keep syntax recovery simple](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#recovery-before-self-hosting). Use pcl commitment and local grammar boundaries to preserve [located errors in the expected roles](ParserCombinatorLibSupport.md#recovering-two-missing-initializers). Continue through the whole input by default, report later independent errors and fail compilation on a damaged read. Revisit complex ambiguous repairs, speculative searches, cascade refinement and editor explanations after self-hosting succeeds.
+
+`e-wrks/cod` carries its own [bundled pcl](https://github.com/e-wrks/cod/tree/main/bundled/pcl). Develop it independently of the copy in `e-wrks/cod-seed` for now. Choose a common home later. The public namespace remains [`pcl`](../spec/Modules.md#parser-combinator-library-namespace). The booter keeps its handwritten parser. Consider a [backport](../docs/DesignTopics.md#production-parser-combinators) separately when there is a demonstrable benefit.
 
 Use combinators where they express the grammar clearly. A production can also use ordinary CoD procedures, loops and recursion with the same pcl session. For example, the expression reader consults the [current module's operator vocabulary](#one-expression-two-imports) before parsing the right operand. Both styles share [transactional parsing state](ParserCombinatorLibSupport.md#module-worlds-during-parsing), commitment and recovery.
 
