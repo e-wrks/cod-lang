@@ -91,6 +91,7 @@ inductive Mode where
 inductive Owner where
   | parameter (binder : Link .owner)
   | lexical (scope : Link .scope)
+  | regionInput (slot : Link .input)
   | resource (slot : Link .localValue)
   | building (region : Link .regionBuild)
   | symbolic (symbol : Id .symbol)
@@ -141,6 +142,9 @@ inductive Storage where
   | handle (type : TypeRef) (lender : Owner)
   | ownHandle (type : TypeRef)
   | ownRegion (schema : TypeRef)
+  | borrowedRegion (schema : TypeRef) (access : Access)
+  -- A child is always readonly. Its slot can still be writable.
+  | childRegion (schema : TypeRef) (parent : Owner)
 
 structure Field where
   slot : Link .field
@@ -440,6 +444,9 @@ inductive Operation where
   | regionOption (region : Link .regionBuild) (option : RegionOption)
       (value : Source) (next : ExitPath)
   | acquireRegion (region : Link .regionBuild) (schema : TypeRef) (next : ExitPath)
+  -- The selected intrinsic borrows the destination for allocation and
+  -- the source for reading. Binding an existing child uses Assignment.bind.
+  | embedRegion (destination source : Place) (receipt : Receipt) (next : ExitPath)
   | construct (target : Link .construction) (next : ExitPath)
   | complete (target : Link .construction) (receipt : Receipt) (exit : ExitPath)
   | selectElement (selected : Link .element) (element : ArrayElement) (next : ExitPath)
@@ -661,15 +668,32 @@ structure RegionRef where
 inductive GraphWidth where
   | bits32 | bits64
 
+-- Moving the outer storage changes its backing identity. Every child
+-- keeps its position relative to its immediate parent.
+structure BackingRef where
+  index : Nat
+
+inductive RegionLocation where
+  | owned (activation : ActivationRef) (holder : RegionHolder) (backing : BackingRef)
+  | embedded (parent : RegionRef) (byteOffset : Nat)
+
 structure LiveRegion where
   width : GraphWidth
-  activation : ActivationRef
-  holder : RegionHolder
+  location : RegionLocation
+
+-- A stored slot and the child it selects have separate positions in the
+-- container. A lexical borrow retains the selected RegionRef across rebinds.
+inductive BorrowedRegionSlot where
+  | input (activation : ActivationRef) (slot : Link .input)
+  | localValue (activation : ActivationRef) (slot : Link .localValue)
+  | stored (container : RegionRef) (byteOffset : Nat)
+  deriving BEq, Hashable
 
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
   regions : Std.HashMap RegionRef LiveRegion
+  borrows : Std.HashMap BorrowedRegionSlot RegionRef
 
 inductive ShutdownCause where
   | normal
