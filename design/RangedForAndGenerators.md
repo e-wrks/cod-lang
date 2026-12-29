@@ -23,6 +23,20 @@ samples[odd]
 
 Both uses visit 1, 3 and 5. Even an empty bounded slice retains its written endpoints, inclusion policy and step. For `samples[.. by -1]`, the receiving axis supplies both endpoints before the selection can be traversed. [Axis-relative selectors and units](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 
+### A call named `by`
+
+Suppose a sheet has rows 0 through 7, `lo` is 1, `k` is 2 and a routine named `by` records each call and returns 4. The axis supplies an exclusive stop of 8 for forward traversal.
+
+| Selection | Rows in column `j` | Calls to `by` |
+| --- | --- | --- |
+| `m[lo .. by(k), j]` | 1, 3, 5, 7 | None |
+| `m[lo .. (by(k)), j]` | 1, 2, 3 | Once for the stop |
+| `m[lo .. by by(k), j]` | 1, 5 | Once for the step |
+
+[Giving the marker priority](../spec/Iteration.md#choosing-the-step-marker) keeps a grouped advance and a negative advance as direct as `by k`. An author can group the whole stop expression to make the call explicit. Adding a declaration named `by` or moving the opening parenthesis to the next line cannot introduce a call.
+
+The [decision](https://github.com/e-wrks/cod-lang/issues/32) applies only when both readings fit. In `m[lo .. by by 2, j]`, the first `by` names the stop. Treating it as a marker would leave `2` outside the selector. A CoD² specification proof should distinguish the selected operands and establish the call counts above.
+
 ### Concrete types of range and slice literals
 
 `Range` and `Slice` are siblings under the open nominal abstract type `AxisSelector`. An overload can receive any of the three. A value-producing case on the open parent handles other admitted conformers or establishes a narrower subject. The builtin ADT schemas use the following determining field types. The brackets in this table describe concrete types.

@@ -8,6 +8,32 @@ Evaluate supplied start, stop and step once in source order. Supplied bounds mus
 
 Integer traversal of a range advances by one. Unsigned coordinates can descend using a signed step in a slice. A bounded slice follows its step. Positive steps advance towards an upper stop, negative steps towards a lower stop. A step pointing away from the stop yields no items. Inclusive traversal ends at a representable endpoint without overflowing a final increment. A multidimensional bracket operation receives each range or slice as one selector. [Indexed storage and traversal](libraries/Collections.md#indexed-storage-and-traversal)
 
+### Choosing the step marker
+
+In `m[lo .. by(k), j]`, the first selector has an omitted stop and step `k`. To call `by(k)` for the stop, group the whole call as in `m[lo .. (by(k)), j]`.
+
+Apply this rule to both `..` and `..=`, with or without a start, in any expression context. When `by` could mark a step or name an operand, consider which readings complete the expression in its enclosing grammar, respecting [operator precedence](Source.md#standard-operator-vocabulary).
+
+* If only one reading fits, use it.
+* If both fit, **prefer the step marker** at the first `by` where they differ.
+* If neither fits, report a syntax error. A written step marker requires an operand.
+
+Decide from syntax before resolving the operands. Spacing, comments and line breaks between tokens do not choose a reading. A missing declaration or a type error in the chosen reading cannot switch it to the other one.
+
+| Expression | Stop | Step |
+| --- | --- | --- |
+| `.. by -1` | Omitted | `-1` |
+| `lo .. by -1` | Omitted | `-1` |
+| `lo ..= by` | The name `by` | Omitted |
+| `lo .. by(k)` | Omitted | Grouped `k` |
+| `lo .. (by(k))` | Call `by(k)` | Omitted |
+| `lo .. by by(k)` | Omitted | Call `by(k)` |
+| `lo .. by by 2` | The name `by` | `2` |
+| `lo .. by - 1 by 2` | `by - 1` | `2` |
+| `lo .. by(k,)` | Call `by(k,)` | Omitted |
+
+In `lo .. by by 2`, treating the first `by` as the marker would leave `2` unconsumed. In `lo .. by - 1 by 2`, it would leave a second step. In `lo .. by(k,)`, the [argument list](Source.md#comma-separated-lists) cannot group a step. The same distinction applies to `by()` and `by(k, j)`.
+
 ### Array indices in a range
 
 An inline `for` header, a parenthesized range and a range saved in a local binding use the same coordinate typing rules. Infer a bare integer bound from an established compatible coordinate type before applying [numeric defaults](Source.md#numeric-inference-and-text-literals). The loop variable has the resulting coordinate type.
