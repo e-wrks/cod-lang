@@ -22,8 +22,8 @@ to check the declarations with Lean 4.37.1.
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
-| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. [Zipped inputs](#one-complete-pair) keep payload order independent of delivery. General slot contents and lifetimes remain open. |
-| [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. General consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
+| [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. [Zipped inputs](#one-complete-pair) keep payload order independent of delivery. [Call entry](#which-offset-starts-the-line) separates preparation from parameter initialization. General slot contents and lifetimes remain open. |
+| [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. [Entry](#who-owns-the-region-before-the-body-starts) transfers a supplied region before parameter initialization. Replacement and competing cleanup failures remain open. |
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) | Partial | [DBMR publication](#two-writers-one-filename) records the consuming call and which writer installed the image. Image validation, layout compatibility and reader acquisition remain open. |
@@ -98,6 +98,50 @@ helper keeps its own call behavior. The result uses a required readonly
 loan in `static`. These links assume the checked choice and original
 positions. Computing locations, instantiating the default and handling
 failed parameter initialization remain open.
+
+## Which offset starts the line?
+
+Change the positional call on [line 37](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/pcl/SourceStorage.cod#L37)
+to `source_position(low, offset -> offset, lines[low] -> line_start)`.
+At byte 9 of the [pilot sample](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/workloads/booter/lookup/check.py#L18),
+`low` is 1. Follow the [labelled inputs](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults)
+by argument link, here called A, B and C.
+
+| `PreparedCall.arguments` in written order | Saved bits | `Argument.formal` |
+| --- | --- | --- |
+| A, `low` | 1 as `UInt64` | `line_index` |
+| B, `offset` | 9 as `ByteOffset` | `offset` |
+| C, selected element `lines[low]` | 7 as `ByteOffset` | `line_start` |
+
+At `CallAttempt.ready`, `BoundInputs` follows [the declaration](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/pcl/SourceStorage.cod#L9-L12)
+and links back to A, C, B. The callee can return line 2 and byte column 3
+to the [receiving list](#receiving-selected-fields). Binding the two
+`ByteOffset` values in preparation order would give `byte_distance(9, 7)`
+and violate [`first <= past`](https://github.com/e-wrks/cod/blob/de92e65de0707dc9b0811ce72cf10af0e583d02c/bundled/bytes/Storage.cod#L15-L18).
+Checking only the first byte on the line would hide the reversal.
+
+## Who owns the region before the body starts?
+
+In [the two defaults of `f`](../design/SymbolicDynamicScope.md#named-arguments-defaults-and-complete-binding),
+the caller prepares `mark(2)` for `b`. At entry
+`mark(1)` initializes `a` before the callee binds `b`. Thus the marks
+are 2 then 1, while the bound sources are `definition` then `prepared`.
+
+Add a consuming region input `packet` after `b`. In `f(saved -> packet)`,
+prepare the owning local `saved` first. Follow its `RegionRef` to
+`LiveCalls.regions` at each [ownership boundary](../design/ExceptionControl.md#e4--consuming-calls-and-results).
+
+* If `mark(2)` fails, `preparationFailed` identifies the argument for `b`
+  and keeps the earlier region selection. The call never entered.
+  With no intervening transfer the caller still holds the region.
+* If `mark(1)` fails, `initializationFailed` retains the complete
+  prepared call, callee activation and failure at `a`. Even with
+  `bound = []`, the callee owes release through `RegionHolder.input`
+  for the later region. Waiting for its name to bind would leak it.
+
+Earlier effects stand on both paths. These observations assume the
+selected direct call and the actual values, holders and failures.
+Executing defaults and proving release remain open.
 
 ## A failed diagnostic write
 

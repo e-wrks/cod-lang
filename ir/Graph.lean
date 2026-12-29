@@ -431,6 +431,7 @@ inductive RegionHolder where
   | pendingResult (region : Link .regionBuild)
   | localValue (slot : Link .localValue)
   | publishing (site : Link .call)
+  -- The callee can owe release before the parameter name is bound.
   | input (slot : Link .input)
 
 inductive Cleanup where
@@ -911,6 +912,9 @@ inductive DeferredFailures where
 inductive PreparedArgument where
   | scalar (value : Scalar)
   | borrow (selection : RecordSelection) (access : Access)
+  -- Preparing a consuming input identifies the region. RegionLocation
+  -- records who still holds the release obligation at this point.
+  | ownRegion (region : RegionRef)
 
 -- In preparation order, before any receiving list reorders or omits inputs.
 abbrev PreparedArguments := List (Link .argument × PreparedArgument)
@@ -923,6 +927,25 @@ structure PreparedCall where
   target : DirectTarget
   arguments : PreparedArguments
   destination : Caller
+
+-- A prepared value already exists under the caller's argument link.
+-- A definition default produces its value during initialization instead.
+inductive ParameterSource where
+  | prepared (slot : Link .argument)
+  | definition (value : PreparedArgument)
+
+-- In declaration order, with input links in the callee's interpretation.
+abbrev BoundInputs := List (Link .input × ParameterSource)
+
+-- A failure leaves only the completed prefix of the interrupted phase.
+-- Both entered cases retain every prepared input, including owning ones
+-- whose parameter names have yet to be initialized.
+inductive CallAttempt where
+  | preparationFailed (caller : Caller) (prepared : PreparedArguments)
+      (argument : Link .argument) (failure : Raised)
+  | initializationFailed (call : PreparedCall) (callee : ActivationRef)
+      (bound : BoundInputs) (input : Link .input) (failure : Raised)
+  | ready (call : PreparedCall) (callee : ActivationRef) (bound : BoundInputs)
 
 inductive CallableExit where
   | bodyFailure (failure : Raised)
