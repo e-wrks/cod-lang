@@ -71,6 +71,7 @@ inductive Definition (contents : Type) where
 inductive Role where
   | type | owner | mode | requirement | input | field
   | construction | point | element | traversal | registration
+  | actionContract | action
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -134,6 +135,8 @@ inductive Storage where
   | value (type : TypeRef)
   | borrow (loan : Loan)
   | view (type : TypeRef) (access : Access)
+  | actionField (contract : Link .actionContract)
+  | actionView (contract : Link .actionContract)
   | handle (type : TypeRef) (lender : Owner)
   | ownHandle (type : TypeRef)
   | ownRegion (schema : TypeRef)
@@ -184,6 +187,13 @@ structure Signature where
   result : Result
   effects : Effects
 
+-- The receiver lives in this owner. Invocation has its own signature
+-- and incoming requirements. An effect set alone grants no nominal cap.
+structure ActionContract where
+  owner : Owner
+  invocation : Signature
+  cap : Option (Id .cap)
+
 inductive Input where
   | ordinary (storage : Storage)
   | hereBody (contract : Signature)
@@ -229,6 +239,7 @@ inductive CallTarget where
   | predecessor (family : Id .family) (method : Id .method)
   | required (constraint : Link .requirement) (operation : Id .family)
   | hereBody (input : Link .input)
+  | action (selection : Link .action)
   | perform (symbol : Id .symbol)
   | behave (symbol : Id .symbol)
 
@@ -245,6 +256,7 @@ inductive Place where
 inductive Source where
   | read (place : Place)
   | result (call : Link .call)
+  | constructed (target : Link .construction)
   | boolean (value : Bool)
   | integer (type : TypeRef) (value : Int)
   | size (array : Place)  -- an independent value of the array’s axis type
@@ -274,9 +286,16 @@ inductive InitialPlace where
   | localValue (slot : Link .localValue)
   | field (product : Link .construction) (member : Link .field)
 
+-- A new selection needs a compatible call operator. A field or lexical
+-- view already supplies both the selected receiver and its interpretation.
+inductive ActionSource where
+  | receiver (target : Source) (access : Access) (family : Id .family)
+  | read (place : Place)
+
 inductive Assignment where
   | bind (target : Source)
   | transferBits (value : Source)
+  | action (selection : Link .action)
 
 inductive ReturnTarget where
   | supplier (scope : Link .scope)
@@ -291,6 +310,7 @@ structure HereBody where
 
 inductive Operand where
   | selected (source : Source) (asPassed : Storage)
+  | action (selection : Link .action)
   | supplied (site : Link .hereBody)
   | forwarded (input : Link .input)
 
@@ -302,6 +322,8 @@ structure Argument where
 
 inductive InstallationSource where
   | ownedHandle
+  | view (place : Place)
+  | hereBody (site : Link .hereBody)
   | namedFamily (family : Id .family) (capture : List (Id .symbol))
   | localBody (body : Link .body)
 
@@ -402,6 +424,8 @@ inductive Operation where
   | construct (target : Link .construction) (next : ExitPath)
   | complete (target : Link .construction) (receipt : Receipt) (exit : ExitPath)
   | selectElement (selected : Link .element) (element : ArrayElement) (next : ExitPath)
+  | selectAction (selection : Link .action) (source : ActionSource)
+      (contract : Link .actionContract) (next : ExitPath)
   | iterate (traversal : Link .traversal) (range : RangeTraversal)
   | test (condition : Source) (yes no : ExitPath)
   | presence (subject : Source) (absent : ExitPath)
@@ -483,6 +507,7 @@ structure World where
   knowhows : Std.HashMap (Id .knowhow) Knowhow
   globals : Std.HashMap (Id .global) GlobalDecl
   topLevel : TopLevel
+  actionContracts : Std.HashMap (Link .actionContract) ActionContract
   inputs : Std.HashMap (Link .input) Formal
   scopes : Std.HashMap (Link .scope) Scope
   bodies : Std.HashMap (Link .body) Body
@@ -524,6 +549,7 @@ inductive PreparedTarget where
   | family (use : FamilyUse) (resolution : Resolution)
   | activeHandler
   | suppliedBody
+  | action
 
 structure Interpretation where
   world : World
@@ -570,10 +596,28 @@ inductive HandlerEntry where
   | named (use : FamilyUse) (method : Id .method)
   | localBody  -- the installation itself identifies the anonymous body
 
+-- Abstract target identity within this run. Two receivers can share
+-- the same code and owner while retaining different saved arguments.
+structure TargetRef where
+  index : Nat
+
+structure LiveAction where
+  receiver : TargetRef
+  access : Access
+  use : FamilyUse
+  choice : MethodChoice
+
+-- A forwarded here input keeps its supplier. A passed action keeps the
+-- receiver and code. Only invocation needs the current installations.
+inductive LiveCallable where
+  | hereBody (supplied : LiveHere)
+  | action (selection : LiveAction)
+
 inductive Invocation where
   | lexical (use : FamilyUse) (choice : MethodChoice)
   | handler (active : LiveInstallation) (entry : HandlerEntry)
   | hereBody (supplied : LiveHere)
+  | action (selection : LiveAction) (incoming : List LiveInstallation)
 
 -- The invoking activation can differ from both supplier and installer.
 -- Its call site retains the requested call form, including perform vs behave.
@@ -584,7 +628,7 @@ structure Caller where
 inductive Activation where
   | topLevel (context : InterpretationRef)
   | invoked (caller : Option Caller) (invocation : Invocation)
-      (hereInputs : Std.HashMap (Link .input) LiveHere)
+      (callables : Std.HashMap (Link .input) LiveCallable)
   | fullScope (enclosing : ActivationRef) (site : Link .point)
 
 structure LiveCalls where
