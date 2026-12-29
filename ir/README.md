@@ -6,6 +6,17 @@ example](Quote.lean) works through the symbol, family and method roles
 with local tokens for one signature. Its definitions and proofs are
 specific to that case.
 
+## Which span reached the call?
+
+[Core.lean](Core.lean) constructs a native Lean graph of the lookup
+translator's `word` caller, then changes one argument edge. Both graphs
+read `site.first` and `site.past`. Only one passes both results to
+`named`. The [walkthrough and run instructions](Core.md) explain the
+proof, including why an empty input can hide the error.
+
+This slice works exclusively in Lean memory. It has no contact with a
+CoD process graph or DBMR and gives no permission to emit code.
+
 ## Which tariff quoted 10?
 
 In the [billing example](../design/CoDIR.md#executable-semantic-reference),

@@ -1,6 +1,6 @@
 # CoD¹ semantic graph coverage
 
-[Order of work](../design/CoDIR.md#coverage-and-order-of-work) · [CoD v0.11.0](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/README.md) · [Graph.lean](Graph.lean) · [Billing example](README.md#which-tariff-quoted-10)
+[Order of work](../design/CoDIR.md#coverage-and-order-of-work) · [CoD v0.11.0](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/README.md) · [Graph.lean](Graph.lean) · [Core example](Core.md) · [Billing example](README.md#which-tariff-quoted-10)
 
 **Covered** means the data can express the distinction in that row.
 **Partial** identifies where a caller still needs more evidence.
