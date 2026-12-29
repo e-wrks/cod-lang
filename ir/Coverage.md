@@ -26,7 +26,7 @@ to check the declarations with Lean 4.37.1.
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) | Partial | [DBMR publication](#two-writers-one-filename) records the consuming call and which writer installed the image. Image validation, layout compatibility and reader acquisition remain open. |
-| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Swarm ownership and channel transfers. |
+| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Partial | [Named launch](#one-placement-for-two-owners) connects provider support to the target swarm and child. Block entries, Actor completion and typed channels remain outstanding. |
 
 ## Two paths into one definition
 
@@ -278,3 +278,30 @@ Keep the subtype catch before `IOException` in `Call.failures`.
 `Raised` refers to the original exception object. The data assumes the
 provider outcome and checked routes. It does not execute installation,
 inspect native errors, select a catch or establish exactly one release.
+
+## One placement for two owners
+
+For [`build_index(part, sink, id)`](../design/SymbolicDynamicScope.md#go-process-launch),
+`CallTarget.launch` keeps the target swarm place alongside the entry family.
+Follow `Argument.formal` to the consuming region and handle inputs.
+The scalar `id` needs no ownership transfer.
+
+Each [provider placement](../design/ActorChannels.md#declaring-a-swarm-providers-handoff-operations)
+has its own `LaunchPlacement`. Suppose one permits only the region and
+another permits only the handle. Combining those rows would promise a
+child that can receive both without any such placement. A successful
+`PreparedTarget.launch` needs one row with both argument links. The
+example uses supplied provider methods and placement conditions. It
+leaves their declaration form and compatibility checks open.
+
+Even two swarms of the same provider type have distinct `SwarmRef`s.
+In `LiveLaunch`, the child borrows the actual target. On handoff the
+region holder changes from the launcher's local to the child's input.
+The [releasing swarm](../design/ActorChannels.md#swarm-ownership-and-region-release)
+stays the one recorded at acquisition and must match the target. A
+swarm-independent handle keeps its own release contract.
+
+Reading an installed `@amount` of 7 can supply 7 as `id`. The launcher
+retains the installation. The child starts with [fresh TLS](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#launch-and-completion)
+even on a reused worker. The records assume a successful handoff and
+initial supplies. They leave scheduling and failed handoffs open.
