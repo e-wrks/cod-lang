@@ -14,9 +14,9 @@ to check the declarations with Lean 4.37.1.
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. Packs, owner sets and existential bounds remain open. |
-| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields. `Assignment` distinguishes binding from bits transfer. General value expressions, indexed places and graph transfers remain open. |
+| [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and graph transfers remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms and full scopes. Generator feedback, deferred failures and surviving tail transfers remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Outstanding | Globals, startup supplies, ordered initialization and module cleanup. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
@@ -95,3 +95,20 @@ A null tail binds `sites`. A present tail updates the
 of `tail` and `cursor` before the full scope exits back to the test.
 The links distinguish a misplaced record from either misplaced byte array.
 Checking the placements and proving reachability remain separate work.
+
+## Copying the two byte arrays
+
+Both calls to [`copy_bytes`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/compiler/Revision.cod#L72-L76)
+map the callee's S to the caller's S. The [`SourceBytes` alias](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/bundled/pcl/SourceStorage.cod#L14)
+leads to [`Bytes[ByteOffset]:UInt8`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/bundled/bytes/Storage.cod#L7-L9).
+`filledArray` takes the [size](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#array-size-and-index-type)
+in `ByteOffset` and a zero in `UInt8`. Completion binds the fixed local
+`bytes` to a writable array. The result signature exposes a readonly loan in S.
+
+The [range](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#array-indices-in-a-range)
+starts at `0:ByteOffset` and stops before `source.size`. An empty range
+goes straight to the return. Otherwise follow `selectElement` first to
+`bytes[i]` in S and then to `source[i]` in N. With default [bounds checks](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#bounds-and-indexed-destinations),
+a destination failure must bypass the indexed read. The indexed value
+transfer reads the second place, writes the first and resumes the same
+traversal. These edges describe order without executing checks or iteration.

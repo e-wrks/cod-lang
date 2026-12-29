@@ -68,7 +68,8 @@ inductive Definition (contents : Type) where
 /- Types and contracts -/
 
 inductive Role where
-  | type | owner | mode | requirement | input | field | construction | point
+  | type | owner | mode | requirement | input | field
+  | construction | point | element | traversal
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -146,6 +147,7 @@ inductive TypeForm where
   | intrinsic
   | abstractType
   | product (fields : List Field)
+  | array (element : Storage) (axis : TypeRef)
   | sum (alternatives : List (Name × List Field))
   | enumeration (backing : TypeRef) (members : List (Name × Int))
   | brand (backing : TypeRef)
@@ -231,18 +233,34 @@ inductive Place where
   | localValue (slot : Link .localValue)
   | active (symbol : Id .symbol)
   | field (base : Place) (member : Link .field) (binding : Access) (storage : Storage)
+  | element (selected : Link .element)
 
 inductive Source where
   | read (place : Place)
   | result (call : Link .call)
   | boolean (value : Bool)
+  | integer (type : TypeRef) (value : Int)
+  | size (array : Place)  -- an independent value of the array’s axis type
   | null (target : TypeRef) (owner : Owner) (access : Access)
+
+-- Selection precedes use. The destination and the right-hand side can use
+-- the same index and still select places in different owners.
+structure ArrayElement where
+  array : Place
+  index : Source
+  owner : Owner
+  access : Access
+
+inductive Initialization where
+  | fields
+  | filledArray (count initial : Source)
 
 -- A fresh product can be initialized across several calls. The successful
 -- receipt refers to the same construction as its individual field writes.
 structure Construction where
   type : TypeRef
   owner : Owner
+  initialization : Initialization
 
 inductive InitialPlace where
   | localValue (slot : Link .localValue)
@@ -291,6 +309,7 @@ inductive Cleanup where
 inductive Destination where
   | nextCall (call : Link .call)
   | next (point : Link .point)
+  | resume (traversal : Link .traversal)
   | returnTo (scope : Link .scope)
   | caught (handler : Link .body)
   | propagate
@@ -338,13 +357,28 @@ structure LocalValue where
   binding : Access
   storage : Storage
 
--- A loop back edge reaches the test in the same invocation. An explicit
+inductive StopKind where
+  | exclusive | inclusive
+
+-- Entry evaluates the two bounds in order. A resume edge continues the
+-- same traversal, without another evaluation of either bound.
+structure RangeTraversal where
+  start : Source
+  stop : Source
+  stopKind : StopKind
+  item : Link .localValue
+  body : ExitPath
+  exhausted : ExitPath
+
+-- A while back edge reaches the test in the same invocation. An explicit
 -- full scope in its body has its own invocation and normal continuation.
 inductive Operation where
   | initialize (place : InitialPlace) (assignment : Assignment) (exit : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
-  | construct (product : Link .construction) (fields : ExitPath)
-  | complete (product : Link .construction) (receipt : Receipt) (exit : ExitPath)
+  | construct (target : Link .construction) (next : ExitPath)
+  | complete (target : Link .construction) (receipt : Receipt) (exit : ExitPath)
+  | selectElement (selected : Link .element) (element : ArrayElement) (next : ExitPath)
+  | iterate (traversal : Link .traversal) (range : RangeTraversal)
   | test (condition : Source) (yes no : ExitPath)
   | presence (subject : Source) (absent : ExitPath)
       (loan : Option (Link .localValue)) (present : ExitPath)
