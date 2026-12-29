@@ -1,0 +1,368 @@
+import Std.Data.HashMap.Basic
+
+/- Data retained by a receiving world. See Coverage.md for the limits of each part. -/
+namespace CoDIR
+
+/- Identity and source evidence -/
+
+inductive Declaration where
+  | package | type | symbol | family | method | cap | knowhow
+
+-- The role distinguishes UUID brands even when all the bits agree.
+structure Id (role : Declaration) where
+  high : UInt64
+  low : UInt64
+  deriving BEq, Hashable
+
+inductive PackageRef where
+  | samePackage
+  | namedPackage (id : Id .package)
+
+-- Relative to the package containing this reference. A module has no UUID.
+structure ModulePath where
+  packageRef : PackageRef
+  path : String
+
+structure Revision where
+  source : ModulePath
+  revision : Nat
+
+structure Span where
+  revision : Revision
+  firstByte : Nat
+  pastByte : Nat
+
+structure Name where
+  spelling : String
+  site : Span
+
+inductive Subject where
+  | type (id : Id .type)
+  | family (id : Id .family)
+  | symbol (id : Id .symbol)
+  | procedure (symbol : Id .symbol) (family : Id .family)
+  | cap (id : Id .cap)
+  | knowhow (id : Id .knowhow)
+
+inductive Selection where
+  | usingName | importName | symbolFrom | exportFrom
+
+-- Keep the route even if the direct path to the definition skips this module.
+structure SelectionStep where
+  provider : ModulePath
+  request : Span
+  selection : Selection
+  offered : String
+  alias : Option Name
+
+structure Binding where
+  target : Subject
+  route : List SelectionStep
+  spelling : String
+
+-- Resolved content has exactly one representation in this world.
+inductive Definition (contents : Type) where
+  | elaborated (complete : contents)
+  | verbatim (direct : ModulePath)
+
+/- Types and contracts -/
+
+inductive Role where
+  | type | owner | mode | requirement | input
+  | binding | scope | body | call | localValue | installation
+
+-- Each role has one index space throughout a World, even for declarations
+-- stored inside different bodies or signatures. A callback can refer to an
+-- enclosing input. No index crosses a verbatim path into another world.
+structure Link (role : Role) where
+  index : Nat
+  deriving BEq, Hashable
+
+inductive Access where
+  | readOnly | writable
+
+inductive Mode where
+  | val | ref | ptr
+  | parameter (binder : Link .mode)
+
+inductive Owner where
+  | parameter (binder : Link .owner)
+  | lexical (scope : Link .scope)
+  | resource (slot : Link .localValue)
+  | symbolic (symbol : Id .symbol)
+  | container  -- the actual backing of the enclosing record
+
+mutual
+  inductive TypeRef where
+    | nominal (id : Id .type)
+    | member (head : Id .type) (arguments : List TypeArgument)
+    | parameter (binder : Link .type)
+
+  inductive TypeArgument where
+    | type (value : TypeRef)
+    | mode (value : Mode)
+    | owner (value : Owner)
+end
+
+inductive Binder where
+  | type (slot : Link .type) (name : Name)
+  | owner (slot : Link .owner) (name : Name) (access : Access)
+  | mode (slot : Link .mode) (name : Name)
+
+structure Requirement where
+  head : Id .knowhow
+  arguments : List TypeArgument
+  site : Span
+
+-- A constraint consumes no argument position.
+structure Parameters where
+  binders : List Binder
+  requirements : List (Link .requirement × Requirement)
+
+inductive Nullability where
+  | required | nullable
+
+structure Loan where
+  target : TypeRef
+  owner : Owner
+  access : Access
+  presence : Nullability
+
+inductive Storage where
+  | value (type : TypeRef)
+  | borrow (loan : Loan)
+  | view (type : TypeRef) (access : Access)
+  | handle (type : TypeRef) (lender : Owner)
+  | ownHandle (type : TypeRef)
+  | ownRegion (schema : TypeRef)
+
+structure Field where
+  name : Name
+  binding : Access
+  storage : Storage
+
+inductive TypeForm where
+  | intrinsic
+  | abstractType
+  | product (fields : List Field)
+  | sum (alternatives : List (Name × List Field))
+  | enumeration (backing : TypeRef) (members : List (Name × Int))
+  | brand (backing : TypeRef)
+  | view (components : List Field)
+  | region (roots : List Field)
+  | nativeHandle
+
+structure TypeContents where
+  form : TypeForm
+  parents : List TypeRef
+  families : List (Id .family)
+
+structure TypeDecl where
+  origin : Name
+  parameters : Parameters
+  definition : Definition TypeContents
+
+inductive Payload where
+  | single (storage : Storage)
+  | fields (ordered : List Field)
+
+inductive Result where
+  | void | bottom
+  | payload (value : Payload)
+
+structure Effects where
+  incoming : List (Id .symbol)
+  checked : List TypeRef
+
+structure Signature where
+  parameters : Parameters
+  inputs : List (Link .input)
+  result : Result
+  effects : Effects
+
+inductive Input where
+  | ordinary (storage : Storage)
+  | hereBody (contract : Signature)
+
+structure Formal where
+  name : Name
+  input : Input
+
+inductive SymbolContract where
+  | variable (parameters : Parameters) (storage : Storage)
+  | procedure (signature : Signature)
+  | hereExit (signature : Signature)
+
+structure SymbolDecl where
+  origin : Name
+  contract : SymbolContract
+
+structure Capability where
+  origin : Name
+  parents : List (Id .cap)
+  declared : List (Id .symbol)
+  included : List (Id .symbol)
+
+structure Knowhow where
+  origin : Name
+  parameters : Parameters
+  operations : List (Id .family)
+
+/- Checked uses and departures inside a body -/
+
+structure NameUse where
+  written : Name
+  binding : Link .binding
+
+inductive CallTarget where
+  | lexical (family : Id .family)
+  | predecessor (family : Id .family) (method : Id .method)
+  | required (constraint : Link .requirement) (operation : Id .family)
+  | hereBody (input : Link .input)
+  | perform (symbol : Id .symbol)
+  | behave (symbol : Id .symbol)
+
+inductive Source where
+  | input (slot : Link .input)
+  | localValue (slot : Link .localValue)
+  | active (symbol : Id .symbol)
+  | result (call : Link .call)
+
+inductive ReturnTarget where
+  | supplier (scope : Link .scope)
+  | ownInvocation
+
+structure HereBody where
+  body : Link .body
+  supplier : Link .scope
+  inputs : List (Link .input)
+  captures : List Source
+  returns : ReturnTarget
+
+inductive Operand where
+  | selected (source : Source) (asPassed : Storage)
+  | supplied (callback : HereBody)
+
+structure Argument where
+  site : Span
+  formal : Link .input
+  operand : Operand
+
+inductive InstallationSource where
+  | ownedHandle
+  | namedFamily (family : Id .family) (capture : List (Id .symbol))
+  | localBody (body : Link .body)
+
+-- A release is tied to the installation that acquired the resource. A second
+-- installation of the same symbol can hide a different, still-live resource.
+inductive Cleanup where
+  | disposeHandle (installed : Link .installation)
+  | restore (installed : Link .installation)
+  | deferredCall (registration : Span) (call : Link .call)
+  | deferredBlock (registration : Span) (body : Link .body)
+  | finallyBody (body : Link .body)
+
+inductive Destination where
+  | nextCall (call : Link .call)
+  | returnTo (scope : Link .scope)
+  | caught (handler : Link .body)
+  | propagate
+
+structure ExitPath where
+  cleanup : List Cleanup
+  destination : Destination
+
+structure Installation where
+  site : Span
+  scope : Link .scope
+  symbol : Id .symbol
+  source : InstallationSource
+
+inductive Receipt where
+  | discard
+  | initialize (slot : Link .localValue)
+  | deliver
+  | install (binding : Link .installation)
+
+inductive Completion where
+  | bottom
+  | void (exit : ExitPath)
+  | normal (result : Payload) (receipt : Receipt) (exit : ExitPath)
+
+structure Call where
+  site : Span
+  scope : Link .scope
+  writtenName : Option NameUse  -- implicit calls have no written name
+  target : CallTarget
+  substitution : List TypeArgument
+  explicitArguments : List Argument  -- written order, regardless of formal position
+  callerDefaults : List Argument
+  effects : Effects
+  completion : Completion
+  failures : List (TypeRef × ExitPath)
+
+structure Scope where
+  extent : Span
+  enclosing : Option (Link .scope)
+
+structure LocalValue where
+  name : Name
+  scope : Link .scope
+  storage : Storage
+
+structure Body where
+  scope : Link .scope
+  calls : Std.HashMap (Link .call) Call
+  locals : Std.HashMap (Link .localValue) LocalValue
+  installations : Std.HashMap (Link .installation) Installation
+
+/- One interpretation per identity within this world -/
+
+inductive Implementation where
+  | checked (body : Link .body)
+  | native (entry : String)
+
+structure Method where
+  origin : Name
+  signature : Signature
+  implementation : Implementation
+
+inductive FamilyOwner where
+  | free
+  | symbolic (symbol : Id .symbol)
+  | member (receiver : Id .type)
+  | operation (head : Id .knowhow)
+
+structure FamilyContents where
+  methods : Std.HashMap (Id .method) Method
+  outstanding : List (Id .symbol)
+
+inductive CallableKind where
+  | function | procedure
+
+structure FamilyDecl where
+  origin : Name
+  owner : FamilyOwner
+  kind : CallableKind
+  definition : Definition FamilyContents
+
+-- Local selections and publications are independent. A forwarding path
+-- can publish a family without introducing any local binding.
+structure Publication where
+  binding : Binding
+  byDefault : Bool
+
+structure World where
+  home : ModulePath
+  bindings : List (Link .binding × Binding)
+  exports : List Publication
+  types : Std.HashMap (Id .type) TypeDecl
+  families : Std.HashMap (Id .family) FamilyDecl
+  symbols : Std.HashMap (Id .symbol) SymbolDecl
+  caps : Std.HashMap (Id .cap) Capability
+  knowhows : Std.HashMap (Id .knowhow) Knowhow
+  inputs : Std.HashMap (Link .input) Formal
+  scopes : Std.HashMap (Link .scope) Scope
+  bodies : Std.HashMap (Link .body) Body
+
+end CoDIR

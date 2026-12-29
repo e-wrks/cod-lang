@@ -1,4 +1,12 @@
-# Which tariff quoted 10?
+# CoD¹ IR reference
+
+Start with the [coverage map](Coverage.md) and [graph declarations](Graph.lean).
+The graph uses `CoDIR.Id` for distinct declaration roles. The [billing
+example](Quote.lean) works through the symbol, family and method roles
+with local tokens for one signature. Its definitions and proofs are
+specific to that case.
+
+## Which tariff quoted 10?
 
 In the [billing example](../design/CoDIR.md#executable-semantic-reference),
 the engine calls `behave @quote(shipment)`. If it charged the lexical tariff
