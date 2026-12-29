@@ -47,6 +47,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true Location.lean
   lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
   lean -DwarningAsError=true Render.lean
+  lean -DwarningAsError=true Decimal.lean
 )
 ```
 
@@ -523,6 +524,47 @@ output and both intervening appends. The check ends at the argument
 boundary. It does not implement formatting, allocation, escaping or
 failures within a builder operation. It uses only native Lean memory
 and has no contact with a CoD process graph or DBMR.
+
+## What survives a refused digit?
+
+[Decimal.lean](Decimal.lean) follows the
+[`render_position` call](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/bundled/pcl/Diagnostics.cod#L204-L210)
+whose success the [excerpt example](#which-bytes-reach-the-builder)
+supplies. The readonly point comes from the live line lookup for 2:10.
+The other controls supply the two point fields directly. One writable
+builder receives the row, colon and column in order.
+
+[`append_decimal`](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/bundled/pcl/Diagnostics.cod#L25-L29)
+first recurses on the quotient when the value is at least ten.
+Each invocation uses its own `utf8_slice` result for the remaining
+digit. At 37:97 both 7s use bytes [7,8) of `0123456789` at the same
+site in different activations. Substituting the earlier producer in
+the later call fails the activation check. Only the copied text goes
+into the builder. The trace records the calls for inspection.
+
+Both [dotted calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#named-dotted-calls)
+use the selected [String overload](https://github.com/e-wrks/cod/blob/828ca58f778bd9f3c8aa5af3ec33e349cab87de3/bundled/string/Builder.cod#L11-L19),
+including for the colon literal. Substituting the StringBuilder sibling
+at either site leaves the supported fragment (`none`). The reference
+supplies the selections and checks their use. It assumes the primitive
+arithmetic on UInt64 inputs and the local one-byte String results.
+
+* `trailingZero` starts with a successful quotient call on positive
+  `n`. For `10 * n` the suspended invocation must still attempt its
+  own zero, even if that append is refused. Changing `>=` to `>` at
+  the recursion test preserves 37:97 but turns 10:100 into 0:00.
+* `recursiveRefusal` and `rowRefusal` propagate the same refused
+  request and the exact state it left. With `file.cod:` already
+  present and both fields at the UInt64 maximum, refusing the next
+  append at 18 bytes leaves `file.cod:184467440`. The attempted 7
+  contributes no byte. Even an unusable separator and column leave
+  that outcome unchanged. Refusing the final digit of 37:97 instead
+  retains `37:9`.
+
+The refusal is supplied at the boundary of a whole append. The check
+stops at return or departure from `render_position`. It covers neither
+partial writes within an append nor a growth policy, failure mechanism,
+physical backing or general lifetime analysis.
 
 ### Which program needs the operation?
 
