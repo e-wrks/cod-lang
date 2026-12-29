@@ -55,7 +55,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Unexpected.olean" Unexpected.lean
   lean -DwarningAsError=true -o "$out/Custom.olean" Custom.lean
   lean -DwarningAsError=true -o "$out/CustomOutput.olean" CustomOutput.lean
-  lean -DwarningAsError=true Expected.lean
+  lean -DwarningAsError=true -o "$out/Expected.olean" Expected.lean
+  lean -DwarningAsError=true Working.lean
 )
 ```
 
@@ -881,6 +882,44 @@ The examples assume successful earlier output on the same builder,
 a supplied issue and chains for each visit, selected calls, valid
 backing, validation and whole-append decisions. They leave issue
 mutation, the outer copy of the detail text and storage growth open.
+
+## What changes on the same working issue?
+
+[Working.lean](Working.lean) starts with the [initial fields of ParseRun.issue](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Run.cod#L21-L24)
+and a supplied writable target in P. Each [Report visit](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L12-L34)
+lends that target readonly. The [stored links](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#stored-fields)
+change with the working issue. Earlier nodes remain in P.
+
+* Two [copies of the label](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L33-L50)
+  give nodes 13 and 11 with byte targets 12 and 10. Both visits
+  print one label each. The outer builder now has 112 bytes.
+* Reset before recording `value` cuts off the old tail. The four new
+  nodes print on a separate builder in P. Supplying the successful
+  String copy and append brings the outer builder to 249 bytes.
+* [Custom failure](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L291-L301)
+  clears the expected link. Its EOF header brings the outer builder
+  to 263 bytes. The custom line brings it to 274.
+
+At byte 22, even a zero count sets UnexpectedEnd. The two
+[updates](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L254-L282)
+agree on the tag and the empty span. `unexpected_at` leaves the custom
+head live, so the next visit repeats the custom line (299 bytes).
+`unexpected_failure` clears both heads and the visit prints end of
+input (314 bytes). A final custom message at 23 fails the [span check](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Diagnostics.cod#L212-L218).
+`outside` proves that the prior builder survives with no point initialized.
+
+For an in-bounds start, `clamped` shows why even the largest
+[byte count](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Parser.md#byte-positions-in-a-revision)
+ends at the source size. Change the width at 11 after adding
+the final token. Counts 11 and 2⁶⁴ − 1 both end at 22. They give
+338 bytes with expectations and 283 after reset. Count zero ends
+at 11 and suppresses the unexpected line, giving 288 and 233.
+
+These are local identities and representable lengths in natural
+numbers. The example supplies fresh allocation, UTF-8 copies,
+the indexed source, validation, selected calls and successful
+appends. It leaves region acquisition, allocation failure and
+merging other diagnostics outside the check.
 
 ## Which program needs the operation?
 
