@@ -1045,6 +1045,9 @@ inductive ScalarDelivery where
 -- and naming. Keep owning fields even when omitted from receiveFields.
 structure FieldReception where
   producer : Caller
+  -- Independent scalar results after successful cleanup, including
+  -- fields selected zero or several times. A borrowed read stays separate.
+  scalars : Std.HashMap (Link .field) Scalar
   owners : Std.HashMap (Link .field) RegionRef
   recordLoans : Std.HashMap (Link .field) (RecordSelection × Access)
   -- Existing destinations are fixed before the producer call. One entry
