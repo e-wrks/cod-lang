@@ -580,6 +580,8 @@ inductive Operation where
   -- The destination's ownException declaration fixes type and access
   -- before the consuming handoff selects a target from the live holder.
   | takeException (holder destination : Link .localValue) (next : ExitPath)
+  -- A failed predicate can originate a fresh standard error here.
+  | raiseError (error : Id .type) (exit : ExitPath)
   | forwardException (source : ThrowSource Place) (exit : ExitPath)
   -- Automatic rethrow constructs a standard wrapper at this point.
   | wrapException (cause : ThrowSource Source) (exit : ExitPath)

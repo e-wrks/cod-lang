@@ -20,6 +20,8 @@ of the same length compare equal.
 [Position.lean](Position.lean) follows the [three required arguments](Core.md#which-argument-supplies-the-line-start)
 of `source_position` from written labels to saved values. Two offsets
 can have the right type and still reach the wrong parameters.
+[Distance.lean](Distance.lean) follows the [assertion and delivery](Core.md#does-a-prepared-line-reach-its-receiver).
+Reversing 7 and 9 leaves a prepared line but no writes to either receiver.
 
 This slice works exclusively in Lean memory. It has no contact with a
 CoD process graph or DBMR and gives no permission to emit code.
