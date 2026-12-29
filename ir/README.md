@@ -12,6 +12,9 @@ specific to that case.
 [diagnostic lookup](Core.md#which-writes-survive-a-failed-line-lookup)
 through the search, distance check and writes. A lookup can return
 `false` after writing the point and before writing the line end.
+[Render.lean](Render.lean) follows those writes into the [excerpt and
+unexpected byte ranges](Core.md#which-bytes-reach-the-builder) and
+checks which earlier builder calls survive an indexed departure.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

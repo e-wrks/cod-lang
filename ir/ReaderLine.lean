@@ -145,7 +145,7 @@ def validate (g : Points) (pc : Link .point) (writes : List ScalarDelivery)
 
 -- The diagnostic owns an ordinary point here. Read the payload
 -- actually written in this activation, selected by target and field.
-private def readMember (writes : List ScalarDelivery) (record : RecordSelection)
+def readMember (writes : List ScalarDelivery) (record : RecordSelection)
     (field : Link .field) : Option Nat := do
   let .lexical activation object := record | none
   writes.findSome? fun
