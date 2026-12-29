@@ -20,14 +20,14 @@ inductive Outcome where
 private def request (v : Render.Visit) (out : RecordSelection) : Decimal.Attempt :=
   ⟨⟨v.activation, headingSite⟩, out, .literal Render.heading⟩
 
-def afterPosition (g : Render.Sites) (calls : Decimal.Sites) (refuse : Decimal.Refusal)
+def afterPosition (g : Render.Sites) (decimalSites : Decimal.Sites) (refuse : Decimal.Refusal)
     (v : Render.Visit) (writes : List ScalarDelivery) (result : Decimal.Outcome) :
     Option Outcome := do
   match result with
   | .refused s a => return .interrupted s writes a
   | .done s =>
     let .present out .writable := v.output | none
-    match ← Decimal.write calls refuse s (request v out) with
+    match ← Decimal.write decimalSites.calls refuse s (request v out) with
     | .refused prior a => return .interrupted prior writes a
     | .done printed => return .excerpt printed writes (← Render.excerpt g v writes)
 

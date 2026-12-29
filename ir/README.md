@@ -21,6 +21,8 @@ when writing the position, including a refusal during recursion.
 on the same builder.
 [Visible.lean](Visible.lean) checks [how many bytes were consumed](Core.md#how-many-bytes-did-the-append-consume)
 when copying or escaping the excerpt.
+[Escape.lean](Escape.lean) follows one such [escape through the digit calls](Core.md#which-digit-was-refused)
+and the cursor update.
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

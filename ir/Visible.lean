@@ -60,33 +60,44 @@ private def control (bytes : Array UInt8) (i remaining : Nat) (b : UInt8) : Opti
   let second ← bytes[i + 1]?
   return second >= 128 && second < 160
 
-private def advance (rhs : Source) (s : State) (i n : Nat) (text : String)
+private def advance (rhs : Source) (s : State) (i n : Nat) (content : String)
     (event : Event) : Option Outcome := do
   let .result k := rhs | none
   guard (k == plusOne || k == plusWidth)
   let cursor := if k == plusOne then i + 1 else i + n
-  return .done ⟨cursor, s.content ++ text, s.events ++ [event]⟩
+  return .done ⟨cursor, content, s.events ++ [event]⟩
 
-def visit (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past i : Nat)
-    (s : State) : Option Outcome := do
-  if i < s.cursor then return .done { s with events := s.events ++ [.covered i] }
+-- Stop at the call to escape_byte, before the corresponding cursor update.
+inductive Action where
+  | finished (result : Outcome)
+  | escape (prior : State) (byte : UInt8)
+
+def select (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past i : Nat)
+    (s : State) : Option Action := do
+  if i < s.cursor then return .finished (.done { s with events := s.events ++ [.covered i] })
   let b ← bytes[i]?
   let n := width b
   let remaining := past - i
-  let escape := fun prior => do
-    let text ← ops.escape b
-    advance g.afterEscape prior i n text (.escaped i b)
   if (← control bytes i remaining b) || b == 34 || b == 92 || n == 0 then
-    return ← escape s
+    return .escape s b
   guard (g.tooWide == exceeds || g.tooWide == reaches)
   if (if g.tooWide == exceeds then n > remaining else n ≥ remaining) then
-    return ← escape s
+    return .escape s b
   let stop := i + n
   match ← ops.validate (bytes.extract i stop) with
-  | .malformed => escape { s with events := s.events ++ [.invalid i stop] }
+  | .malformed => return .escape { s with events := s.events ++ [.invalid i stop] } b
   | .valid text =>
-    if ops.refuse i stop then return .departed s i stop
-    advance g.afterCopy s i n text (.copied i stop)
+    if ops.refuse i stop then return .finished (.departed s i stop)
+    return .finished (← advance g.afterCopy s i n (s.content ++ text) (.copied i stop))
+
+def afterEscape (g : Sites) (i : Nat) (s : State) (b : UInt8) (content : String) : Option Outcome :=
+  advance g.afterEscape s i (width b) content (.escaped i b)
+
+def visit (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past i : Nat)
+    (s : State) : Option Outcome := do
+  match ← select g ops bytes past i s with
+  | .finished result => return result
+  | .escape prior b => afterEscape g i prior b (prior.content ++ (← ops.escape b))
 
 -- The for loop still visits each index of the original range.
 def walk (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past : Nat) :
@@ -102,12 +113,16 @@ def walk (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past : Nat) :
 def report : Array UInt8 :=
   #[63,10,231,149,140,240,159,154,128,65,66,9,0,255,194,128,92,34,226,130,13,10]
 
-def run (g : Sites) (ops : Supplied) (v : Render.Visit) (initial : Decimal.State) :
-    Option Outcome := do
+def entry (v : Render.Visit) (initial : Decimal.State) : Option (Nat × Nat × Decimal.State) := do
   let some (.excerpt s _ (.enterVisible args)) :=
     Header.run Render.sites Header.sites (fun _ _ => false) v initial | none
   let (.ofNat lo, .ofNat hi) ← Render.rangeOf v 115 args | none
   guard (v.size == report.size && lo ≤ hi && hi ≤ report.size)
+  return (lo, hi, s)
+
+def run (g : Sites) (ops : Supplied) (v : Render.Visit) (initial : Decimal.State) :
+    Option Outcome := do
+  let (lo, hi, s) ← entry v initial
   walk g ops report hi (List.range' lo (hi - lo)) ⟨lo, s.content, []⟩
 
 -- Whole-call responses for this fixture. None means an unsupported

@@ -11,6 +11,11 @@ def appendDigit : Link .call := ⟨46⟩
 def separator : Link .call := ⟨47⟩
 def atLeast : Link .call := ⟨48⟩
 def greater : Link .call := ⟨49⟩
+-- Digit lookup uses two different static inputs at two different sites.
+def hexSlice : Link .call := ⟨55⟩
+def hexAppend : Link .call := ⟨64⟩
+def decimalDigits := "0123456789"
+def hexDigits := "0123456789ABCDEF"
 def append : Id .family := ⟨1, 13⟩
 def fromString : Id .method := ⟨2, 13⟩
 def fromBuilder : Id .method := ⟨2, 14⟩
@@ -39,21 +44,23 @@ def sites : Sites :=
 -- available to the builder after an append returns.
 inductive Piece where
   | literal (text : String)
-  | localSlice (producer : Caller) (first past : Nat)
+  | localSlice (producer : Caller) (alphabet : String) (first past : Nat)
 
 structure Attempt where
   caller : Caller
   receiver : RecordSelection
   piece : Piece
 
--- Read the one-byte result in its own decimal activation. The static
+-- Read the one-byte result in its own digit activation. The static
 -- colon has no such producer. Keep a bad edge distinct from refusal.
 def Attempt.bytes (a : Attempt) : Option String := do
   match a.piece with
   | .literal text => return text
-  | .localSlice producer lo hi =>
-    guard (producer.activation == a.caller.activation && producer.site == slice && hi == lo + 1)
-    let some ch := "0123456789".toList[lo]? | none
+  | .localSlice producer alphabet lo hi =>
+    guard (producer.activation == a.caller.activation && hi == lo + 1)
+    guard ((a.caller.site == appendDigit && producer.site == slice && alphabet == decimalDigits) ||
+      (a.caller.site == hexAppend && producer.site == hexSlice && alphabet == hexDigits))
+    let some ch := alphabet.toList[lo]? | none
     return String.singleton ch
 
 structure State where
@@ -69,9 +76,9 @@ inductive Outcome where
 -- complete. There is no storage capacity or allocator in this example.
 abbrev Refusal := State → Attempt → Bool
 
-def write (g : Sites) (refuse : Refusal) (s : State) (a : Attempt) :
-    Option Outcome := do
-  let some (.family use (.selected (.ordinary method))) := g.calls[a.caller.site]? | none
+def write (calls : Std.HashMap (Link .call) PreparedTarget) (refuse : Refusal)
+    (s : State) (a : Attempt) : Option Outcome := do
+  let some (.family use (.selected (.ordinary method))) := calls[a.caller.site]? | none
   guard (use.interpretation == context && use.family == append && method == fromString)
   let piece ← a.bytes
   if refuse s a then return .refused s a
@@ -81,8 +88,8 @@ private def lowDigit (g : Sites) (refuse : Refusal) (out : RecordSelection)
     (frame : ActivationRef) (value : Nat) (s : State) : Option Outcome := do
   let .result op := g.digit | none
   let digit := value % 10
-  write g refuse s ⟨⟨frame, appendDigit⟩, out,
-    .localSlice ⟨frame, op⟩ digit (digit + 1)⟩
+  write g.calls refuse s ⟨⟨frame, appendDigit⟩, out,
+    .localSlice ⟨frame, op⟩ decimalDigits digit (digit + 1)⟩
 
 -- Save this invocation's frame across recursion. The nested invocation
 -- finishes before we prepare our own slice, even for the same digit.
@@ -116,7 +123,7 @@ def render (g : Sites) (refuse : Refusal) (builder point : RecordLoan)
   | .done before =>
     let .literal (.text (.nominal ty) sep) := g.colon | none
     guard (ty == string)
-    match ← write g refuse before ⟨⟨frame, separator⟩, out, .literal sep⟩ with
+    match ← write g.calls refuse before ⟨⟨frame, separator⟩, out, .literal sep⟩ with
     | .refused prior a => return .refused prior a
     | .done prior => decimal g refuse out (← field writes p g.column) prior
 
@@ -135,7 +142,8 @@ theorem recursiveRefusal (refuse : Refusal) (out : RecordSelection)
 theorem trailingZero (refuse : Refusal) (out : RecordSelection)
     (n : Nat) (pos : n > 0) (s prior : State)
     (high : decimal sites refuse out n { s with next := s.next + 1 } = some (.done prior)) :
-    let a : Attempt := ⟨⟨⟨s.next⟩, appendDigit⟩, out, .localSlice ⟨⟨s.next⟩, slice⟩ 0 1⟩
+    let a : Attempt := ⟨⟨⟨s.next⟩, appendDigit⟩, out,
+      .localSlice ⟨⟨s.next⟩, slice⟩ decimalDigits 0 1⟩
     decimal sites refuse out (n * 10) s = some (
       if refuse prior a then .refused prior a
       else .done { prior with content := prior.content ++ "0", completed := prior.completed ++ [a] }) := by
@@ -148,7 +156,8 @@ theorem trailingZero (refuse : Refusal) (out : RecordSelection)
     change (s.next == s.next) = true
     simp
   have same : (context == context) = true := rfl
-  simp [lowDigit, write, sites, stringAppend, Attempt.bytes, self, guard, same, appendDigit, separator]
+  simp [lowDigit, write, sites, stringAppend, Attempt.bytes, decimalDigits,
+    self, guard, same, appendDigit, separator]
   split <;> simp_all
 
 -- The row call receives the builder and the projected value. An early
@@ -204,8 +213,8 @@ private def strict := { sites with compare := greater }
 #guard match sample 37 97 with
   | some (.done s) =>
     match s.completed.map Attempt.piece with
-    | [.localSlice a 3 4, .localSlice b 7 8, .literal ":",
-       .localSlice c 9 10, .localSlice d 7 8] =>
+    | [.localSlice a _ 3 4, .localSlice b _ 7 8, .literal ":",
+       .localSlice c _ 9 10, .localSlice d _ 7 8] =>
       b.site == d.site && [a.activation, b.activation, c.activation, d.activation].eraseDups.length == 4
     | _ => false
   | _ => false
@@ -213,7 +222,7 @@ private def strict := { sites with compare := greater }
 -- Supplying a piece from the earlier activation or selecting the
 -- StringBuilder overload cannot serve this String append.
 #guard (Attempt.bytes ⟨⟨⟨103⟩, appendDigit⟩, detail,
-    .localSlice ⟨⟨101⟩, slice⟩ 7 8⟩).isNone
+    .localSlice ⟨⟨101⟩, slice⟩ decimalDigits 7 8⟩).isNone
 private def other (site : Link .call) : Sites :=
   let target := PreparedTarget.family ⟨context, append⟩ (.selected (.ordinary fromBuilder))
   { sites with calls := sites.calls.insert site target }

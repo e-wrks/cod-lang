@@ -49,7 +49,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Render.olean" Render.lean
   lean -DwarningAsError=true -o "$out/Decimal.olean" Decimal.lean
   lean -DwarningAsError=true -o "$out/Header.olean" Header.lean
-  lean -DwarningAsError=true Visible.lean
+  lean -DwarningAsError=true -o "$out/Visible.olean" Visible.lean
+  lean -DwarningAsError=true Escape.lean
 )
 ```
 
@@ -640,6 +641,49 @@ responses by selected byte slice and successful `escape_byte` output
 by individual byte. An unsupported request gives `none`. The example
 stops before appending the following newline. It implements neither
 general UTF-8 validation nor the internals of escaping or builder growth.
+
+## Which digit was refused?
+
+[Escape.lean](Escape.lean) follows a single pending
+[`escape_byte`](https://github.com/e-wrks/cod/blob/5fcfdd7721d1538c2f8ade2fa6ffdabc9fc16a5b/bundled/pcl/Diagnostics.cod#L31-L45)
+from the [detail excerpt](https://github.com/e-wrks/cod/blob/5fcfdd7721d1538c2f8ade2fa6ffdabc9fc16a5b/workloads/render/Report.cod#L55-L70).
+`Visible.run` remains usable with supplied escapes. `Escape.atByte`
+uses the same header, range and earlier successful responses. It takes
+the selected byte and current cursor from `Visible.select`. Only this
+escape’s calls are expanded. The check stops on refusal or just after
+the corresponding cursor update.
+
+The five short forms append one literal each. LF lies outside this
+excerpt, so its control calls the operation directly. `shortTab`
+shows that even a refused tab returns the literal call’s outcome
+without reaching the hex path.
+
+For other bytes the first append writes `\x`. The two
+`append_hex_digit` calls take the widened byte’s quotient and
+remainder by 16 in that order. They use separate activations and
+the same [String append](https://github.com/e-wrks/cod/blob/5fcfdd7721d1538c2f8ade2fa6ffdabc9fc16a5b/bundled/string/Builder.cod#L11-L19)
+on the detail builder. The local slice must connect the hex digit
+table, its slice site and its consumer. The decimal table also has
+a zero but cannot supply this site.
+
+| Byte | Ordinary output | Exchanged digit inputs |
+| --- | --- | --- |
+| 00 | `\x00` | `\x00` |
+| FF | `\xFF` | `\xFF` |
+| C2 | `\xC2` | `\x2C` |
+| E2 | `\xE2` | `\x2E` |
+
+After the malformed [18,21) attempt, refusing E leaves `\x` after
+the earlier text. Refusing 2 leaves `\xE`. Both retain cursor 18
+and the failed validation event. `partialHex` derives both partial
+outputs for arbitrary earlier text. `pending` preserves the cursor
+and trace on a refused append. Only success reaches byte 19.
+
+The [call roles](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#named-dotted-calls),
+ASCII slice primitive, valid backing and whole-append decisions remain
+supplied. Each observation starts separately with fresh local keys.
+It makes no claim about partial writes inside one append or the storage
+failure mechanism.
 
 ### Which program needs the operation?
 
