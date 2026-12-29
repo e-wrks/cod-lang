@@ -446,6 +446,12 @@ inductive Cleanup (entry : Type) where
   | deferred (registration : entry)
   | finallyBody (body : Link .body)
 
+-- Bare throw uses the nearest lexical catch. An owning input can
+-- forward only the object selected at its own reception.
+inductive ThrowSource where
+  | incoming (slot : Link .localValue)
+  | holder (place : Place)
+
 inductive Destination where
   | nextCall (call : Link .call)
   | next (point : Link .point)
@@ -541,6 +547,7 @@ inductive Operation where
   -- The destination's ownException declaration fixes type and access
   -- before the consuming handoff selects a target from the live holder.
   | takeException (holder destination : Link .localValue) (next : ExitPath)
+  | forwardException (source : ThrowSource) (exit : ExitPath)
   | assign (place : Place) (assignment : Assignment) (exit : ExitPath)
   -- Each option has its own failure edge before acquisition. Only the
   -- successful edge of acquireRegion starts an obligation for this build.
@@ -838,6 +845,7 @@ inductive RegionLocation where
   | owned (activation : ActivationRef) (holder : RegionHolder) (backing : BackingRef)
       (swarm : Option SwarmRef)
   | embedded (parent : RegionRef) (byteOffset : Nat)
+  | propagating (backing : BackingRef)  -- no remaining obligation on the sender
 
 structure LiveRegion where
   width : GraphWidth
@@ -903,21 +911,27 @@ structure LiveLaunch where
 
 -- The object identifies the original failure, including any provider
 -- details. The unwrapped publication examples use the caller's type links.
-structure Raised where
+structure ExceptionObject where
   type : TypeRef
   object : TargetRef
+
+-- Follow the same owner through propagation, even after the sending
+-- activation ends. RegionLocation identifies who owes release.
+structure Raised where
+  owner : RegionRef
+  target : ExceptionObject
 
 -- Only a catch retains both views. A plain arrival uses the same object
 -- for both. The next holder gets only the selected object, even on widening.
 inductive ExceptionSelection where
-  | caught (matched tip : Raised)
-  | held (target : Raised)
+  | caught (matched tip : ExceptionObject)
+  | held (target : ExceptionObject)
 
 -- Follow immediate causes within one owner. A link to an existing
 -- object preserves its identity and original construction trace.
 structure ExceptionChain where
   selection : ExceptionSelection
-  causes : Std.HashMap TargetRef Raised
+  causes : Std.HashMap TargetRef ExceptionObject
 
 -- Observations in an ordinary full scope. Each list is in arrival order.
 -- An active registration has already left ScopeDrain.remaining.
@@ -935,6 +949,8 @@ inductive PreparedArgument where
   -- Preparing a consuming input identifies the region. RegionLocation
   -- records who still holds the release obligation at this point.
   | ownRegion (region : RegionRef)
+  -- Two possible destinations can take different objects in that region.
+  | ownException (region : RegionRef) (target : ExceptionObject)
 
 -- In preparation order, before any receiving list reorders or omits inputs.
 abbrev PreparedArguments := List (Link .argument × PreparedArgument)
@@ -1066,7 +1082,7 @@ structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
   regions : Std.HashMap RegionRef LiveRegion
-  -- For locally held exceptions, regions gives the sole release holder.
+  -- Keep the chain with its owner as the release obligation moves.
   exceptions : Std.HashMap RegionRef ExceptionChain
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
