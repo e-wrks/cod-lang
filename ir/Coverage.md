@@ -13,7 +13,7 @@ to check the declarations with Lean 4.37.1.
 | [Source and identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#declaration-identities) | Covered | `Name` → `Span` → `Revision` preserves written spelling and byte range. `Id` distinguishes declaration roles. `Link` is local to a graph. |
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
-| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
+| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) preserves [shared and independent owners](#which-two-trees-share-an-owner). [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
@@ -492,10 +492,11 @@ is nonempty. `(X,Y)` and `(Y,X,X)` admit the same actual owners.
 A caller cannot request `red -> N`.
 
 In [`compare`](../design/ParameterUnification.md#when-an-owner-name-is-already-in-scope),
-follow each successful call to `Receipt.openOwner`. The caller's
-`Completion.normal` loan and `LocalValue.storage` use `Owner.opened`
-with that local's link. The declaration of a opens N1 and the declaration
-of b opens N2. Each keeps its own `Name` and span. Omitting the name still
+follow each successful call to `Receipt.openOwners`. Open every binder
+in the result. For a, the `Completion.normal` loan and
+`LocalValue.storage` both use `Owner.opened a N`. For b both use
+`Owner.opened b N`. The first receipt records the written `Name` N1
+and its span under N. The second records N2 under N. Omitting the name still
 opens a fresh owner. `RecordReception.loan` supplies the actual region,
 target and readonly access for each invocation.
 
@@ -521,8 +522,48 @@ a under X. The other path returns `pair.before`. A later test cannot
 revive an expired loan. Opening N grants no allocation authority,
 transfers no ownership and extends no lifetime.
 
-This covers one result binder and direct local reception. Multiple
-binders, proof of membership and lifetime checking remain open.
+## Which two trees share an owner?
+
+[`readPair` and `span`](../design/ParameterUnification.md#which-two-trees-share-an-owner)
+both return a `Roots` view. Follow the
+[declared result](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#declaring-the-result)
+in the caller's effective signature. `Result.bounded` has a first
+binder and any peers. The two owner arguments in `TypeRef.member`
+identify which binder each component uses.
+
+| View received | Published payload | Before | After |
+| --- | --- | --- | --- |
+| a from the first `readPair` | `Roots[N,N]` | (a,N) | (a,N) |
+| b from the second `readPair` | `Roots[N,N]` | (b,N) | (b,N) |
+| p from `span` | `Roots[L,R]` | (p,L) | (p,R) |
+
+Each pair in the table is an `Owner.opened` key. Both links belong
+to the receiving world. All three name tables are empty. L and R
+stay separate even when both bounds are (X,Y) and one delivery
+puts both trees in X. The keys identify static bindings. Separate
+activations can reuse the keys with different actual regions.
+
+For a hit then a miss, follow `FieldReception.recordLoans` to
+two distinct cached trees in X with atoms 41 and 41 and two fresh
+trees in Y with atoms 43 and 41. With live loans `sameAtom` is
+admissible within each pair, giving true then false. Forwarding
+one whole result with `return readPair(...)` preserves the
+shared owner through `Source.result`. A wrapper can use its own
+repeated binder for that promise.
+
+In `span`, the two `prepareField` operations take `a.before` and
+`b.after`. Promising one N would require proof of sharing at
+the second field. Taking `a.after` instead supplies that proof
+and leaves both calls intact. Conversely, publishing only L and R
+on `readPair` loses the unconditional comparison even for a hit.
+
+The crossed trees both have atom 41. For distinct X and Y an
+unguarded `sameAtom(a.before, b.after)` lacks the required common
+owner. In `equalIfShared(p)`, U and V stand for the two component
+owners. `Operation.test` on `Source.ownerIdentity .different U V`
+takes the true edge to `return false` without reading either atom.
+Only the other edge reaches `sameAtom`. These are supplied paths
+and outcomes. Checking equality evidence and executing calls remain open.
 
 ## When does the reader supply H?
 
@@ -535,8 +576,8 @@ put the receiver in G and give the action the Parsing cap. Follow
 
 | Binder on | Receiving `saved` | Receiving x and y from `saved()` |
 | --- | --- | --- |
-| Factory's `Signature.result` | `Receipt.openOwner saved none` | Ordinary initialization of both loans under `Owner.opened saved` |
-| Reader's `ActionContract.invocation.result` | `Receipt.initialize saved` | Separate `Receipt.openOwner` with x and y as the respective keys |
+| Factory's `Signature.result` | `Receipt.openOwners saved {}` | Ordinary initialization of both loans under `Owner.opened saved H` |
+| Reader's `ActionContract.invocation.result` | `Receipt.initialize saved` | Separate openings `Owner.opened x H` and `Owner.opened y H` |
 
 In the first row the return of `a` supplies A for H, say red.
 `LiveAction.opening` records the delivering `Caller` and red's
@@ -559,8 +600,9 @@ red twice establishes no shared-owner guarantee for this contract.
 An [owner test](#which-owner-did-the-producer-select)
 can establish equality on the path that needs it.
 
-This observation assumes checked contracts and regional owners.
-It leaves overload choice and validation of each delivery open.
+This observation covers one H on a live reader with a checked contract
+and regional owners. Overload choice, membership and lifetime checks
+remain open.
 
 ## Which owners can abc supply?
 

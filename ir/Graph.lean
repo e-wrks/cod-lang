@@ -92,7 +92,9 @@ inductive Owner where
   | static
   | parameter (binder : Link .owner)
   | bound (binder : Link .resultOwner)  -- in the declared result
-  | opened (localSlot : Link .localValue)  -- fixed at successful reception
+  -- One opening per result binder at a receiving declaration. Both
+  -- links belong to the receiving world.
+  | opened (localSlot : Link .localValue) (binder : Link .resultOwner)
   | lexical (scope : Link .scope)
   | regionInput (slot : Link .input)
   | resultField (field : Link .field)  -- owning sibling in the result contract
@@ -211,7 +213,9 @@ structure ResultOwner where
 inductive Result where
   | void | bottom
   | payload (value : Payload)
-  | bounded (owner : ResultOwner) (value : Payload)
+  -- Sharing follows repeated binder links in the payload. Equal bounds
+  -- on separate binders do not establish a shared owner.
+  | bounded (first : ResultOwner) (others : List ResultOwner) (value : Payload)
 
 structure Effects where
   incoming : List (Id .symbol)
@@ -510,10 +514,9 @@ structure Installation where
 inductive Receipt where
   | discard
   | initialize (slot : Link .localValue)
-  -- Open the result binder at the fresh local, even without a written
-  -- owner name. The payload can be a loan or a reader. Reuse of an
-  -- existing owner goes through initialize.
-  | openOwner (slot : Link .localValue) (name : Option Name)
+  -- Open every result binder at this fresh local. Only written names
+  -- have entries. Proven reuse of an existing owner uses initialize.
+  | openOwners (slot : Link .localValue) (names : Std.HashMap (Link .resultOwner) Name)
   -- One field can supply several receivers. The result stays complete.
   | receiveFields (items : List (Receiver .field))
   | deliver
@@ -838,7 +841,7 @@ inductive RecordLoan where
   | present (selection : RecordSelection) (access : Access)
   | absent (owner : RegionRef) (access : Access)
 
--- Follow producer to the original openOwner receipt. Forwarding the
+-- Follow producer to the original openOwners receipt. Forwarding the
 -- reader keeps this region even when invocations lend different targets.
 structure OwnerOpening where
   producer : Caller
