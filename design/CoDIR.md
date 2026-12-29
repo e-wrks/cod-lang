@@ -31,12 +31,10 @@ alone grants no lexical access to its family. For
 the active handler supplies the family. A comparison that starts with
 the winning method already supplied misses that choice.
 
-Use [`ir/`](../ir/README.md) for small executable Lean definitions of the CoD IR data and
-operations that explain such cases. Keep the definitions close to what
-an author could write in idiomatic CoD. A useful proof rules out a
-specific mistake in those operations. Show the counterexample and make
-clear which facts the example supplies. Extend the reference when
-another compiler question calls for it.
+The [runnable tariff example](../ir/README.md) records methods 2, 3 and 2
+for three charges of 10. A local installation changes the active handler
+while the command's lexical call still reaches the carrier. This example
+assumes one concrete signature and already authorized imports.
 
 The published specification governs the answer. Investigate a disagreement
 by tracing the same caller in the [production compiler](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md).
@@ -45,6 +43,35 @@ mechanically verified correspondence, automatic translation requirement
 or dependency on the reference in the compiler build. Proofs here concern
 the stated CoD¹ operations. [CoD² research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research)
 has a separate scope.
+
+### Coverage and order of work
+
+**Cover the CoD¹ semantic graph with algebraic data types (ADTs) first.**
+Use [`ir/`](../ir/) to make the distinctions and connections inspectable
+across the [released language](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/README.md).
+Keep the Lean declarations close to idiomatic CoD. Follow a caller through
+the data. Which facts can it express today? Which links still stop short?
+Record partial coverage where a worked example assumes the answer.
+
+For instance, follow two spellings of Parcel from their source revisions
+through [selection and publication](#two-paths-to-keep) to one effective
+definition. Trace the bound types and owners into a method's signature,
+the call's operands, effects and result destinations, and the cleanup on
+each departure. Follow the selected interpretation into
+[execution preparation](#from-module-worlds-to-execution).
+These connections can expose a missing distinction long before the whole
+path runs. Reuse the resolved facts. Leave layout and traversal choices
+to production.
+
+**Let the production compiler set the pace for semantics and proofs.**
+Just before work on a consumer, implement the relevant operations in the
+reference and check a claim that helps the developer choose or debug the
+implementation. For a diagnostic writer, a failed second write can skip
+the flush while cleanup must still restore the previous binding. The two
+[selected findings](ProductionFileIO.md#compiler-diagnostics-through-logging)
+must remain available to the caller. The ADTs should distinguish the read
+that owns them from the shorter delivery session. Showing those owners in
+the data and establishing what happens on failure are separate results.
 
 ## From a spelling to a checked operation
 

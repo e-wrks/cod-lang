@@ -113,6 +113,11 @@ support in 2.0.
 
 **Semantic graph.** Plan one [CoD IR](CoDIR.md) for both commands. Carry resolved operations, identities, interpretations and source locations from module formation to [execution preparation](AheadOfTimeExecutionPreparation.md#selected-worlds-and-required-dynamic-context). Check the [symbol and family](ModuleWorlds.md#selecting-a-symbolic-procedure-family) through actual selection, a contribution and a call. Preserve source scopes and locations through LLVM lowering for [DWARF and LLDB](../README.md#toolchain-distribution-and-editor-integrations).
 
+The [CoD¹ reference](CoDIR.md#coverage-and-order-of-work) prioritizes
+comprehensive ADT coverage. Develop semantics and proofs just ahead of
+the production feature that needs them. Production builds and verification
+remain independent.
+
 **Initial backend.** Emit verified LLVM bitcode (`.bc`) and use the matching Clang at `-O1` for both commands. This gives the first host clients one code generation path to exercise. The [charter](Manifesto.md#核心原则) sets different priorities. Measure time from an edit to entering the program for `cod`. For `cfe`, weigh build time against executable size and repeated execution time. The settings can diverge when production workloads justify it.
 
 The [bootstrap measurements](https://github.com/e-wrks/cod-seed/blob/main/design/BootstrapAndProduction.md#current-bootstrap)

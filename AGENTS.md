@@ -28,12 +28,18 @@ plans distinct from delivered behavior.
 
 ## CoD¹ IR reference
 
-Proofing leads the [executable semantic reference](design/CoDIR.md#executable-semantic-reference)
-in `ir/`. Start with a real caller and a mistake a reviewer needs to see.
-Keep Lean data types easy to express in idiomatic CoD. Run the operations
-on the example and explain what each proof excludes and assumes. Give a
-reader a short way to reproduce the result. Prefer clarity for authors and
-reviewers, then reasonable machine cost. Omit machinery without a caller.
+Proofing leads the [CoD¹ IR reference](design/CoDIR.md#coverage-and-order-of-work)
+in `ir/`. Prioritize comprehensive coverage of the semantic graph with
+algebraic data types (ADTs). Follow the links a real caller needs and
+identify any missing distinctions. Keep Lean types easy to express in
+idiomatic CoD. A data type can be useful before its operations run.
+
+Develop executable semantics and useful proofs just ahead of each
+corresponding production compiler change. Show the error the operation
+must exclude, its assumptions and how to run the example. Keep data
+coverage, reference behavior and production verification distinct.
+Prefer clarity for authors and reviewers, then reasonable machine cost.
+Omit machinery without a caller.
 
 Design coordinates the work, reviews the architecture and accepts changes.
 Bring material choices to the human user. The released specification
