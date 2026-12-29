@@ -19,6 +19,7 @@ to check the declarations with Lean 4.37.1.
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. Overlap and disposal of omitted owners remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. Slices remain open. |
+| [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. Wrappers and cause chains remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. [Scalar deliveries](#two-yields-two-targets) retain the selected target per handoff. General slot contents and lifetimes remain open. |
@@ -532,4 +533,30 @@ Each `item` binding ends with its own body invocation. The saved references
 with its actual owner and access.
 
 These are supplied delivery observations. Deriving selections, checking
-lifetime and overlap, and tracking owning controls remain open.
+lifetime and overlap, and general resource transfers remain open.
+
+## Who still owns A?
+
+In [`for exception e:Error <- batch.exceptions.drain()`](../design/ExceptionControl.md#enumerating-and-taking-deferred-failures),
+follow `ExceptionDrain.control` to the fresh receiver's `ownException`
+declaration. Each `received` links to a distinct `Handoff.body` under
+the same traversal. The [loop](../design/RangedForAndGenerators.md#owning-loop-controls)
+can still owe a release after that binding goes out of scope.
+
+Start with [A, B, C](../design/CollectionsAndBuiltinContainers.md#removal-order-and-failure).
+Follow A through the possible continuations of the first handoff.
+
+| Observation | Members still in the batch | Release obligation |
+| --- | --- | --- |
+| First `received` | B, C | The loop takes A and replaces nothing. |
+| `preparing` B after feedback | B, C | The loop still holds A. |
+| `preparationFailed` on B | B, C | No new handoff. A remains held through the failure. |
+| Second `received` | C | The overwrite releases A and the loop takes B. |
+| `leaving` on break or an escaping failure preparing B | B, C | Loop cleanup owes A. |
+| `thrown` when the body throws A itself | B, C | Propagation takes A. Loop cleanup no longer owes it. |
+
+An [empty drain](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Collections.md#observation-and-removal)
+has no handoff and leaves with no held member. In every case the
+aggregate retains its separate optional body failure. These observations
+assume the handoffs and transfers. They leave removal, cleanup ordering
+and exactly-once release unchecked.

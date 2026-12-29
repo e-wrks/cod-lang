@@ -910,6 +910,28 @@ structure Handoff where
   deliveries : List ScalarDelivery
   exit : HandoffExit
 
+-- Each member carries its own release obligation. A nested batch occupies
+-- one position. The separate body failure never supplies a drain item.
+structure ExceptionBatch where
+  aggregate : Raised
+  members : List Raised
+  bodyFailure : Option Raised
+
+-- Observations of one owning control. Only reception identifies a new
+-- Handoff.body. A preceding body can end while its member is still held.
+inductive DrainPoint where
+  | preparing (held : Option Raised)
+  | preparationFailed (held : Option Raised) (failure : Raised)
+  | received (body : ActivationRef) (incoming : Raised) (replaced : Option Raised)
+  | leaving (held : Option Raised)
+  | thrown (member : Raised)  -- propagation now owns this member
+
+structure ExceptionDrain where
+  traversal : Caller
+  control : Link .localValue
+  batch : ExceptionBatch  -- members still in the collection at this point
+  point : DrainPoint
+
 -- Inside one Actor, retain the outer work while an inner scope drains.
 -- Deferred failures belong to the scope that owns the registrations.
 structure ScopeDrain where
