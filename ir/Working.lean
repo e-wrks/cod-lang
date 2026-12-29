@@ -5,12 +5,15 @@ import Expected
    and a fresh suffix of local identities in P for this bounded run. -/
 namespace CoDIR.Core.Position.Diagnostic.Working
 
-structure State where
-  issue : Key .issue
+-- snapshot_failure copies these fields and leaves the payloads in P.
+structure Finding where
   first : Nat
   past : Nat
   kind : Unexpected.Kind
   heads : Heads
+
+structure State extends Finding where
+  issue : Key .issue
   items : Std.HashMap (Key .expected) Expected.Item
   messages : Std.HashMap (Key .custom) Message
   payloads : Std.HashMap (Key .bytes) (Array UInt8)
@@ -21,7 +24,7 @@ private def cleared (p : RegionRef) : Heads := ⟨.absent p, .absent p⟩
 -- Initial fields of the successfully acquired root in Run.cod:21–24.
 def initial (target : RecordLoan) (next : Nat) : Option State := do
   let .present (.managed p issue) .writable := target | none
-  return ⟨⟨p, issue⟩, 0, 0, .noUnexpected, cleared p, {}, {}, {}, next⟩
+  return ⟨⟨0, 0, .noUnexpected, cleared p⟩, ⟨p, issue⟩, {}, {}, {}, next⟩
 
 -- WorkingDiagnostics.cod:254–282. The tag test precedes the zero
 -- count test. Only reset_failure drops both links.

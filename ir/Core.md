@@ -56,7 +56,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Custom.olean" Custom.lean
   lean -DwarningAsError=true -o "$out/CustomOutput.olean" CustomOutput.lean
   lean -DwarningAsError=true -o "$out/Expected.olean" Expected.lean
-  lean -DwarningAsError=true Working.lean
+  lean -DwarningAsError=true -o "$out/Working.olean" Working.lean
+  lean -DwarningAsError=true Saved.lean
 )
 ```
 
@@ -920,6 +921,59 @@ numbers. The example supplies fresh allocation, UTF-8 copies,
 the indexed source, validation, selected calls and successful
 appends. It leaves region acquisition, allocation failure and
 merging other diagnostics outside the check.
+
+## Which header reaches the callback?
+
+[Saved.lean](Saved.lean) follows [two registrations of the same span](Coverage.md#two-diagnostics-with-one-span).
+The [parser API](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Parser.md#parser-library-api)
+specifies snapshots in the run owner and ascending offsets, newest
+first at a tie, including duplicates. At [registration](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/Session.cod#L59-L65)
+the [fresh header](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/DiagnosticStorage.cod#L31-L40)
+copies the working span, tag and two head links. The nodes and their
+bytes stay in P. [Finishing a failure](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/DiagnosticBundles.cod#L106-L150)
+adds one terminal snapshot to the view. `historyUnchanged` shows
+that the registered history stays intact for all four outcomes.
+
+For [Review](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/workloads/bundles/Review.cod#L60-L103)
+the reference checks a proposed permutation of six collection positions.
+It compares offsets from the saved headers, using collection position
+to break ties. Position zero is the terminal failure.
+
+| Visit | Collection position | Span | Source |
+| --- | --- | --- | --- |
+| 1 | 4 | [1,2) | Second registration |
+| 2 | 0 | [4,7) | Terminal |
+| 3 | 2 | [4,6) | Newer of the equal pair |
+| 4 | 3 | [4,6) | Older of the equal pair |
+| 5 | 5 | [4,5) | Checkpoint |
+| 6 | 1 | [7,8) | Last registration |
+
+Restore the checkpoint and change the working span to [0,1).
+`afterRestore` shows that reading an earlier loan still finds the same
+header while P stays live. The old bundle yields starts 144447 and
+ends 276658. A new successful finish sees only [4,5).
+
+[Project.reported](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L220-L242)
+also tests [target identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#reference-identity).
+This is a concrete dependency of that caller. A new equal snapshot
+at visit three loses the registered target. Exchanging the two loans
+also fails the identity check. Both edits preserve every endpoint.
+
+Two separate runs supply the source spans and spellings before
+registration. For [Private.cod](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/workloads/projects/writers/Private.cod)
+the [first](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Formation.cod#L914-L921)
+and [second](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Formation.cod#L5480-L5499)
+`@active` reports retain distinct custom messages at [37,44) and
+[90,97) under UnexpectedBytes. For [Relative.cod](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/workloads/projects/graph/Relative.cod)
+the [missing file](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Discovery.cod#L431-L438)
+gives the label `module path` at [33,48). After a further working edit
+the checks follow the saved links to the original byte targets.
+
+The example supplies fresh allocation, live owners, outcomes and
+well-formed histories. Lists represent the selected entries and
+their counts. It checks order without implementing the sort. It stops
+at readonly callback arguments, before note selection or any copy
+out of P.
 
 ## Which program needs the operation?
 
