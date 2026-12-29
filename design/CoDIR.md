@@ -15,6 +15,37 @@ needs no second instruction language or optimizer. The examples describe
 what must survive. The [production compiler](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md)
 owns the concrete representation, algorithms and implementation evidence.
 
+## Executable semantic reference
+
+Suppose two tariffs quote the same price. Billing still needs to know
+which method ran. A compiler that takes the first method it finds for
+the spelling `@quote` can print the right total and attribute the charge
+to the wrong tariff. To debug the call, compare the symbol, the family
+available at the call and the selected method before comparing prices.
+
+Start with the [billing vocabulary](ModuleWorlds.md#selecting-a-symbolic-procedure-family).
+Follow the aliases through the receiving world. Under CoD v0.11.0,
+[knowing the symbol](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#stable-uuid-derivation)
+alone grants no lexical access to its family. For
+[`behave @quote(shipment)`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#procedure-call-forms)
+the active handler supplies the family. A comparison that starts with
+the winning method already supplied misses that choice.
+
+Use `ir/` for small executable Lean definitions of the CoD IR data and
+operations that explain such cases. Keep the definitions close to what
+an author could write in idiomatic CoD. A useful proof rules out a
+specific mistake in those operations. Show the counterexample and make
+clear which facts the example supplies. Extend the reference when
+another compiler question calls for it.
+
+The published specification governs the answer. Investigate a disagreement
+by tracing the same caller in the [production compiler](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md).
+The two implementations can use different representations. There is no
+mechanically verified correspondence, automatic translation requirement
+or dependency on the reference in the compiler build. Proofs here concern
+the stated CoD¹ operations. [CoD² research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research)
+has a separate scope.
+
 ## From a spelling to a checked operation
 
 Located syntax records what the author wrote. While reading a damaged

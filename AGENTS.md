@@ -26,6 +26,21 @@ Link to the maintained topic and pin revision-specific claims at the source.
 Check incoming references and anchors in both repositories. Keep production
 plans distinct from delivered behavior.
 
+## CoD¹ IR reference
+
+Proofing leads the [executable semantic reference](design/CoDIR.md#executable-semantic-reference)
+in `ir/`. Start with a real caller and a mistake a reviewer needs to see.
+Keep Lean data types easy to express in idiomatic CoD. Run the operations
+on the example and explain what each proof excludes and assumes. Give a
+reader a short way to reproduce the result. Prefer clarity for authors and
+reviewers, then reasonable machine cost. Omit machinery without a caller.
+
+Design coordinates the work, reviews the architecture and accepts changes.
+Bring material choices to the human user. The released specification
+governs. Keep production algorithms and verification in `e-wrks/cod`.
+No mechanical correspondence with the compiler is required or implied.
+Targeted seed assessments are secondary to this work.
+
 ## Design issues, pull requests, and releases
 
 - Use this repository's published versions as the authority for the language
