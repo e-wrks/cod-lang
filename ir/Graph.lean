@@ -495,6 +495,10 @@ inductive Operation where
   | selectAction (selection : Link .action) (source : ActionSource)
       (contract : Link .actionContract) (next : ExitPath)
   | iterate (traversal : Link .traversal) (range : RangeTraversal)
+  -- A single-brace body can resume the current yield or end the whole
+  -- traversal. A return still uses the body's lexical return target.
+  | feedback (value : Option Source)
+  | breakTraversal
   | test (condition : Source) (yes no : ExitPath)
   | presence (subject : Source) (absent : ExitPath)
       (loan : Option (Link .localValue)) (present : ExitPath)
@@ -864,6 +868,20 @@ inductive CallableExit where
   | void
   | ready (value : Scalar)
   | transfer (prepared : PreparedCall)
+
+-- Observed before settling intervening cleanup. A void response is still
+-- feedback. The traversal's own final void completion belongs to its Call.
+inductive HandoffExit where
+  | feedback (value : Option Scalar)
+  | breakTraversal
+  | outward (departure : CallableExit)
+
+-- The body's invoking Caller identifies the yield, possibly in a forwarding
+-- helper. Its LiveHere identifies the supplier. Break resumes after the call.
+structure Handoff where
+  traversal : Caller
+  body : ActivationRef
+  exit : HandoffExit
 
 -- Inside one Actor, retain the outer work while an inner scope drains.
 -- Deferred failures belong to the scope that owns the registrations.

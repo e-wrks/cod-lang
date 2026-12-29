@@ -18,7 +18,7 @@ to check the declarations with Lean 4.37.1.
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, lexical action views and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. `declareFields` links selected fields to fresh locals. Existing destinations, overlap and disposal of omitted owning fields remain open. |
-| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. Slices and generator feedback remain open. |
+| [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. Slices remain open. |
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. [Prepared arguments](#one-offset-and-one-live-tree) distinguish saved bits, lexical slots and managed targets. General slot contents and lifetimes remain open. |
@@ -446,3 +446,35 @@ would still need them after retirement and must be refused.
 
 The records show dependencies and supplied observations. They do not
 check survival, move storage, run the calls or establish a space bound.
+
+## One traversal, two call forms
+
+In [`ascending` and `descending`](../design/RangedForAndGenerators.md#generalized-for-loops),
+both a loop and a trailing single-brace body supply the first
+`Input.hereBody`. Its signature takes one integer and returns Boolean
+feedback. The traversal's own result is void. Follow each
+`Argument.formal` to that first input and `Operand.supplied` to the
+body. The two calls to `ascending` share the [selected traversal](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#generator-and-loop-body)
+in `PreparedTarget.family`. With `continue true` both accumulate 12.
+Changing either call to `descending` selects the other method and
+gives 21.
+
+For a [handoff](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#completion-and-feedback),
+follow `Handoff.body` to its invocation. Its caller identifies the current
+yield. `continue false` supplies `feedback` with a Boolean. Both examples
+test the first response, so false leaves just 1 or 2 respectively.
+A producer can instead use `Receipt.discard` and offer another item.
+Even void feedback resumes the producer. A `breakTraversal` carries no
+payload and leaves through the traversal call's void exit after cleanup.
+
+In [`first_stocked`](../design/RangedForAndGenerators.md#returning-from-a-library-traversal),
+a paging helper can invoke the forwarded body at warehouse 9. Feedback
+would resume the helper. Breaking resumes the supplier after
+`Handoff.traversal`, reaching `return 0`. An outward return of 9 targets
+the invocation identified by `LiveHere.supplier` and skips that fallback.
+An escaping body failure reaches the supplying site past the producer's
+catches. These [outward exits](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#effects-failures-and-cleanup)
+still await cleanup.
+
+The records assume a selected producer and an entered body. They leave
+general header reception, borrowed feedback and cleanup settlement open.
