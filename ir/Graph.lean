@@ -354,6 +354,8 @@ inductive InitialPlace where
 inductive ActionSource where
   | receiver (target : Source) (access : Access) (family : Id .family)
   | read (place : Place)
+  -- The producer delivered an action view with its receiver already selected.
+  | result (producer : Link .call)
 
 inductive Assignment where
   | bind (target : Source)
@@ -756,8 +758,27 @@ structure TargetRef where
   index : Nat
   deriving BEq, Hashable
 
+-- The invoking activation can differ from both supplier and installer.
+-- Its call site retains the requested call form, including perform vs behave.
+structure Caller where
+  activation : ActivationRef
+  site : Link .call
+
+-- Keep the same instance across delivery. The current holder's links
+-- are local to its activation. Nested calls can share a local declaration.
+structure RegionRef where
+  index : Nat
+  deriving BEq, Hashable
+
+-- A borrowed view needs the slots of a particular activation. A managed
+-- record keeps its identity through changes to the region's backing.
+inductive RecordSelection where
+  | localView (activation : ActivationRef) (slot : Link .localValue)
+  | resultView (producer : Caller)  -- e.g. the cursor from this opening
+  | managed (owner : RegionRef) (target : TargetRef)
+
 structure LiveAction where
-  receiver : TargetRef
+  receiver : RecordSelection
   access : Access
   use : FamilyUse
   choice : MethodChoice
@@ -778,30 +799,11 @@ inductive Invocation where
   | handler (active : LiveInstallation) (entry : HandlerEntry)
   | action (selection : LiveAction) (incoming : List LiveInstallation)
 
--- The invoking activation can differ from both supplier and installer.
--- Its call site retains the requested call form, including perform vs behave.
-structure Caller where
-  activation : ActivationRef
-  site : Link .call
-
 inductive Activation where
   | topLevel (context : InterpretationRef)
   | invoked (caller : Option Caller) (invocation : Invocation)
       (callables : Std.HashMap (Link .input) LiveCallable)
   | fullScope (enclosing : ActivationRef) (site : Link .point)
-
--- Keep the same instance across delivery. The current holder's links
--- are local to its activation. Nested calls can share a local declaration.
-structure RegionRef where
-  index : Nat
-  deriving BEq, Hashable
-
--- A borrowed view needs the slots of a particular activation. A managed
--- record keeps its identity through changes to the region's backing.
-inductive RecordSelection where
-  | localView (activation : ActivationRef) (slot : Link .localValue)
-  | resultView (producer : Caller)  -- e.g. the cursor from this opening
-  | managed (owner : RegionRef) (target : TargetRef)
 
 -- Resolve the formal in the reading activation and the installation in
 -- its installer. Neither lookup requires the departing caller to be live.
@@ -921,12 +923,18 @@ inductive PreparedArgument where
 -- In preparation order, before any receiving list reorders or omits inputs.
 abbrev PreparedArguments := List (Link .argument × PreparedArgument)
 
+-- An acquired action retains its receiver and method through later operands.
+-- Only Invocation.action records the installations at entry.
+inductive PreparedCallee where
+  | direct (target : DirectTarget)
+  | action (selection : LiveAction)
+
 -- Argument links belong to the preparing call in context. On a tail
 -- transfer the destination belongs to the surviving caller.
 structure PreparedCall where
   context : InterpretationRef
   site : Link .call
-  target : DirectTarget
+  target : PreparedCallee
   arguments : PreparedArguments
   destination : Caller
 
@@ -946,11 +954,13 @@ inductive ParameterSource where
 abbrev BoundInputs := List (Link .input × ParameterSource)
 
 -- A failure leaves only the completed prefix of the interrupted phase.
+-- A method may still await dispatch on the arguments. An action acquired
+-- before the first argument already has a selection even if that input fails.
 -- Both entered cases retain every prepared input, including owning ones
 -- whose parameter names have yet to be initialized.
 inductive CallAttempt where
-  | preparationFailed (caller : Caller) (prepared : PreparedArguments)
-      (argument : Link .argument) (failure : Raised)
+  | preparationFailed (caller : Caller) (selected : Option PreparedCallee)
+      (prepared : PreparedArguments) (argument : Link .argument) (failure : Raised)
   | initializationFailed (call : PreparedCall) (callee : ActivationRef)
       (bound : BoundInputs) (input : Link .input) (failure : Raised)
   | ready (call : PreparedCall) (callee : ActivationRef) (bound : BoundInputs)
