@@ -5,7 +5,7 @@ import Unexpected
 namespace CoDIR.Core.Position.Diagnostic
 
 inductive Role where
-  | custom | expected | bytes
+  | custom | expected | bytes | issue
 
 -- A required readonly target in the diagnostic's region. A link's role
 -- distinguishes the two lists even when both head slots are null.
@@ -36,19 +36,16 @@ structure Read where
   messages : Std.HashMap (Key .custom) Message
   payloads : Std.HashMap (Key .bytes) (Array UInt8)
 
-namespace Custom
-
 -- The table size bounds a traversal of a finite acyclic chain. Reaching
 -- the bound with another item still pending cannot supply a count.
-def count (r : Read) (p : RegionRef) : Nat → Ptr .custom → Option Nat
+def countLinks (next : Key role → Option (Ptr role)) (p : RegionRef) : Nat → Ptr role → Option Nat
   | _, .absent q => do
     guard (p == q)
     return 0
   | 0, .present _ => none
   | fuel + 1, .present k => do
     guard (k.owner == p)
-    let row ← r.messages[k]?
-    return (← count r p fuel row.next) + 1
+    return (← countLinks next p fuel (← next k)) + 1
 
 -- The first different unsigned byte decides. Only equal shared prefixes
 -- reach the length comparison in DiagnosticByteOrder.compare_bytes.
@@ -56,6 +53,10 @@ def before : List UInt8 → List UInt8 → Bool
   | [], _ :: _ => true
   | _, [] => false
   | a :: xs, b :: ys => if a == b then before xs ys else a < b
+
+namespace Custom
+
+def count (r : Read) := countLinks (fun k => (r.messages[k]?).map Message.next)
 
 structure Selection where
   item : Key .custom

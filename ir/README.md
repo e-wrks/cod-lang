@@ -31,6 +31,8 @@ and the second visible range on that builder.
 when spellings repeat.
 [CustomOutput.lean](CustomOutput.lean) distinguishes [the two line feeds](Core.md#which-lf-completes-the-custom-line)
 in a message with an embedded newline.
+[Expected.lean](Expected.lean) follows the ranked item links to
+[the two sites that can append LF](Core.md#which-lf-ends-the-expected-list).
 The [run instructions](Core.md#run-the-lean-graph) use Lean memory
 alone. See [the bootstrap boundary](Core.md#which-program-needs-the-operation)
 for the distinction between the reader and its input.

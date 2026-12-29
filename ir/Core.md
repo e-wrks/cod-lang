@@ -54,7 +54,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Excerpt.olean" Excerpt.lean
   lean -DwarningAsError=true -o "$out/Unexpected.olean" Unexpected.lean
   lean -DwarningAsError=true -o "$out/Custom.olean" Custom.lean
-  lean -DwarningAsError=true CustomOutput.lean
+  lean -DwarningAsError=true -o "$out/CustomOutput.olean" CustomOutput.lean
+  lean -DwarningAsError=true Expected.lean
 )
 ```
 
@@ -841,6 +842,45 @@ The example supplies the earlier text, selected calls, valid backing,
 validation and whole-append decisions. It leaves list construction,
 storage failures inside one append and the expected-item visitor
 outside this check.
+
+## Which LF ends the expected list?
+
+[Expected.lean](Expected.lean) picks up the writable builder and
+readonly diagnostic from the ordinary `toExpected` exit. It follows
+[`item_rank` through `render_expected`](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/Diagnostics.cod#L76-L151).
+The [Report visits](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/workloads/render/Report.cod#L15-L32)
+supply different chains on the same issue. Each expectation is
+[prepended](https://github.com/e-wrks/cod/blob/84de76273f2dcefb642b2690636d78147cec1dde/bundled/pcl/WorkingDiagnostics.cod#L33-L50).
+Counting follows the expected links in P, with the same bounds as
+the [custom walk](#which-custom-message-comes-next).
+
+| Reachable items in link order | Items delivered in order | LF after the unexpected line |
+| --- | --- | --- |
+| Token a, token z, end of input, label value | Token a, token z, label value, end of input | After four deliveries at line 150 |
+| Label name, label name | First label name | On the second scan at line 142 |
+| Cleared head with old rows still present | None | None |
+
+Each scan [cases on nullable links](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Source.md#case-heads-and-control)
+and chooses the least item strictly after the previous delivery.
+`rankFirst` proves that different kinds decide the comparison without
+reading the payloads. Within a kind the unsigned byte comparison decides.
+Reversing the two token links still prints `"a" or "z"`. The two
+`name` nodes have separate byte targets. Changing one to a token gives
+`"name" or label "name"` and takes the full-count exit.
+
+The separator precedes the selected item. A token or label gets a
+fresh visible range over its spelling. End of input appends a
+literal and returns.
+`stopAtItem` shows that a refused String append during this step
+leaves earlier writes and the previous delivery intact, skipping
+later separators and both LF sites. A separate refused span at the
+`l` in `value` leaves both tokens delivered and the line ending in
+`label "va`.
+
+The examples assume successful earlier output on the same builder,
+a supplied issue and chains for each visit, selected calls, valid
+backing, validation and whole-append decisions. They leave issue
+mutation, the outer copy of the detail text and storage growth open.
 
 ## Which program needs the operation?
 
