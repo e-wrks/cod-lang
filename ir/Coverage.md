@@ -26,7 +26,7 @@ to check the declarations with Lean 4.37.1.
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) | Partial | [DBMR publication](#two-writers-one-filename) records the consuming call and which writer installed the image. Image validation, layout compatibility and reader acquisition remain open. |
-| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Partial | [Named launch](#one-placement-for-two-owners) connects provider support to the target swarm and child. [Typed channels](#a-packet-of-keys) separate send feedback from reception. Block entries and Actor completion remain open. |
+| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Partial | [Named launch](#one-placement-for-two-owners) connects provider support to the target swarm and child. [Typed channels](#a-packet-of-keys) separate send feedback from reception. [Completion](#finishing-one-actor) keeps each child's cleanup separate. Block entries remain open. |
 
 ## Two paths into one definition
 
@@ -326,3 +326,29 @@ Normal [send feedback](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Conc
 leaves delivery unknown. A systemic fault concerns subsequent sends.
 Its ownership consequences remain open. These observations assume eligibility
 and validation. They leave endpoint syntax, timing and backpressure open.
+
+## Finishing one Actor
+
+In [`scan_partition`](../design/ActorChannels.md#finishing-the-current-actor),
+withdrawal leads to a call with `Completion.bottom`. Follow the selected
+method to `Implementation.actorDone`. The request bypasses ordinary
+catches and has no edge to `scan_remaining_rows`. The same bottom result
+on [`os.exit`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#host-modules)
+with `Implementation.hostExit` terminates the hosting process directly.
+
+Key `LiveCalls.children` by the entry activation, even when a deeper
+invocation requests [completion](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#launch-and-completion).
+That child's `ActorDrain` retains the requesting call and entered scopes.
+A sibling scanning another partition stays `running`. Follow each
+`Cleanup.deferred` to its registration in the indicated activation.
+If `close_cursor` fails, its [pending failure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state)
+belongs to the inner scope. The caller still owes `release_claim`.
+Cleanup failures have their own handling routes.
+
+At the application root, suppose B1 requests completion in the
+[startup order](#an-initializer-with-an-unused-result) A1, B1, A2 after
+both reached fragments register work. Record `shutdown` with cause
+`actorDone`. Local cleanup precedes the module drain B1, A1. Skip A2
+and the command body. A successful drain finishes the command successfully.
+The data assumes entered scopes and actual registrations. It leaves
+catch matching, failure aggregation and execution of the drains open.
