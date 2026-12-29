@@ -189,11 +189,18 @@ inductive Payload where
   | single (storage : Storage)
   | fields (ordered : List Field)
 
--- A nonempty set of possible owners. Only a bound can refer to S in
--- "within S". A delivered loan always has an individual owner.
+-- Each term already has a bound. An individual owner contributes
+-- its singleton. No term can itself be a union.
+inductive UnionTerm where
+  | owner (value : Owner)
+  | parameter (set : Link .ownerSet)
+
+-- Only a direct parameter occurrence on an input reader collects a
+-- contribution. A union uses established bounds even in that position.
 inductive OwnerBound where
   | members (first : Owner) (others : List Owner)
   | parameter (set : Link .ownerSet)
+  | union (first second : UnionTerm) (others : List UnionTerm)
 
 -- The binder scopes over its payload. Establish the bound outside it.
 structure ResultOwner where
@@ -421,7 +428,7 @@ structure HereBody where
 
 inductive Operand where
   | selected (source : Source) (asPassed : Storage)
-  -- The reader contributes its own published bound to the mapped formal.
+  -- Retain the published bound for collection or an inclusion check.
   | action (selection : Link .action) (offered : Link .actionContract)
   | supplied (site : Link .hereBody)
   | forwarded (input : Link .input)

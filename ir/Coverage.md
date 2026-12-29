@@ -13,7 +13,7 @@ to check the declarations with Lean 4.37.1.
 | [Source and identity](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#declaration-identities) | Covered | `Name` → `Span` → `Revision` preserves written spelling and byte range. `Id` distinguishes declaration roles. `Link` is local to a graph. |
 | [Selection and publication](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#public-selectors) | Covered | `Binding` retains a route to a subject. `World` separates local bindings and exports. A publication alone supplies no local grant. |
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
-| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. Packs remain open. |
+| [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) can open one owner on receipt. [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | Typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. Function and functor holders, applied operation evidence and executable tags remain open. |
@@ -604,8 +604,33 @@ past from 7 to 9, `ScalarRead.field` on that target observes 9 while
 `three.past` still holds 7.
 
 The bounds, successful selection and later read are supplied.
-Explicit unions of set parameters, inference, inclusion checks
-and running the alternatives remain open.
+Inference, inclusion checks and running the alternatives remain open.
+
+## Which reader supplies the tree?
+
+Keep the same inputs but give [each its own set](../design/ParameterUnification.md#what-if-two-inputs-both-mention-s).
+The left action promises a tree in X or Y, establishing S. The right
+promises Z, establishing U. Assume all three owners are distinct.
+Follow the returned action to `ActionContract.invocation.result`.
+
+| Expression | Bound on the invocation's result | Possible owners |
+| --- | --- | --- |
+| `ab *> c` | `within U` | Z |
+| `ab <* c` | `within S` | X, Y |
+| `ab <\|> c` | `within (S \| U)` | X, Y, Z |
+
+Both [sequences](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Monad.md#parser-choice-and-sequencing)
+require two successes. The first row lets a consumer receive the loan
+in Z. Collecting both inputs under one name would lose that guarantee.
+In the second row the left target survives the call of c. The last
+row gives the same bound as [single-set choice](#which-owners-can-abc-supply).
+
+`OwnerBound.union` takes at least two [established terms](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#collecting-producer-bounds).
+Each `UnionTerm` names a set or lifts an owner to a singleton.
+Order and repetitions leave the bound unchanged. On an input,
+`within (S | X)` requires an inclusion check. It supplies no
+contribution to S, even if the offered bound is exactly X and Y.
+The signature still needs a direct source for S.
 
 ## One pair of readers in two sessions
 
