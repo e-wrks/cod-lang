@@ -6,7 +6,7 @@ namespace CoDIR
 /- Identity and source evidence -/
 
 inductive Declaration where
-  | package | type | symbol | family | method | cap | knowhow
+  | package | type | symbol | family | method | cap | knowhow | global
 
 -- The role distinguishes UUID brands even when all the bits agree.
 structure Id (role : Declaration) where
@@ -43,6 +43,7 @@ inductive Subject where
   | procedure (symbol : Id .symbol) (family : Id .family)
   | cap (id : Id .cap)
   | knowhow (id : Id .knowhow)
+  | global (id : Id .global)
 
 inductive Selection where
   | usingName | importName | symbolFrom | exportFrom
@@ -69,7 +70,7 @@ inductive Definition (contents : Type) where
 
 inductive Role where
   | type | owner | mode | requirement | input | field
-  | construction | point | element | traversal
+  | construction | point | element | traversal | registration
   | binding | scope | body | hereBody | call | argument | localValue | installation
 
 -- Each role has one index space throughout a World, even for declarations
@@ -196,6 +197,11 @@ inductive SymbolContract where
   | procedure (signature : Signature)
   | hereExit (signature : Signature)
 
+structure GlobalDecl where
+  origin : Name
+  binding : Access
+  storage : Storage
+
 structure SymbolDecl where
   origin : Name
   contract : SymbolContract
@@ -229,6 +235,7 @@ inductive CallTarget where
 -- The field declaration can refer to its container. A projection retains
 -- the effective slot permission and storage through this particular base.
 inductive Place where
+  | global (id : Id .global)
   | input (slot : Link .input)
   | localValue (slot : Link .localValue)
   | active (symbol : Id .symbol)
@@ -263,6 +270,7 @@ structure Construction where
   initialization : Initialization
 
 inductive InitialPlace where
+  | global (id : Id .global)
   | localValue (slot : Link .localValue)
   | field (product : Link .construction) (member : Link .field)
 
@@ -297,13 +305,18 @@ inductive InstallationSource where
   | namedFamily (family : Id .family) (capture : List (Id .symbol))
   | localBody (body : Link .body)
 
+-- A call prepares its arguments at registration. A block reads its
+-- lexical places when it runs. The registering point supplies the site.
+inductive Deferred where
+  | call (call : Link .call)
+  | block (body : Link .body)
+
 -- A release is tied to the installation that acquired the resource. A second
 -- installation of the same symbol can hide a different, still-live resource.
 inductive Cleanup where
   | disposeHandle (installed : Link .installation)
   | restore (installed : Link .installation)
-  | deferredCall (registration : Span) (call : Link .call)
-  | deferredBlock (registration : Span) (body : Link .body)
+  | deferred (registration : Link .registration)
   | finallyBody (body : Link .body)
 
 inductive Destination where
@@ -313,6 +326,7 @@ inductive Destination where
   | returnTo (scope : Link .scope)
   | caught (handler : Link .body)
   | propagate
+  | finishFragment  -- advance startup, retaining the module activation
 
 structure ExitPath where
   cleanup : List Cleanup
@@ -382,6 +396,7 @@ inductive Operation where
   | test (condition : Source) (yes no : ExitPath)
   | presence (subject : Source) (absent : ExitPath)
       (loan : Option (Link .localValue)) (present : ExitPath)
+  | registerDefer (site : Link .registration) (action : Deferred) (next : ExitPath)
   | fullScope (body : Link .body) (normal : ExitPath)
   | returnValue (value : Source) (exit : ExitPath)
 
@@ -436,6 +451,13 @@ structure Publication where
   binding : Binding
   byDefault : Bool
 
+-- One lexical context spans the ordinary body and all postponed blocks.
+-- Startup catches cover only this module's scheduled initialization.
+structure TopLevel where
+  ordinary : Option (Link .body)
+  postponed : List (Link .body)
+  catches : List (TypeRef × Link .body)
+
 structure World where
   home : ModulePath
   bindings : List (Link .binding × Binding)
@@ -445,6 +467,8 @@ structure World where
   symbols : Std.HashMap (Id .symbol) SymbolDecl
   caps : Std.HashMap (Id .cap) Capability
   knowhows : Std.HashMap (Id .knowhow) Knowhow
+  globals : Std.HashMap (Id .global) GlobalDecl
+  topLevel : TopLevel
   inputs : Std.HashMap (Link .input) Formal
   scopes : Std.HashMap (Link .scope) Scope
   bodies : Std.HashMap (Link .body) Body
@@ -493,8 +517,25 @@ structure Interpretation where
   -- different interpretation, for instance the private policy helper.
   calls : Std.HashMap (Link .call) PreparedTarget
 
+-- A step names a whole dependency prefix or a postponed block. Its body
+-- link belongs to that interpretation, including when two links coincide.
+structure Fragment where
+  context : InterpretationRef
+  body : Link .body
+
+structure Startup where
+  entry : InterpretationRef
+  hostGlobals : List (Id .global)
+  freshTLS : List (Id .symbol)
+  -- Installed defaults use the entry's family interpretation. All were
+  -- selected against fresh TLS. Two aliases reach one symbol slot.
+  entryDefaults : Std.HashMap (Id .symbol) (Id .family)
+  -- The entry's own postponed blocks participate. Its ordinary body follows.
+  order : List Fragment
+
 structure FusedProgram where
   interpretations : Std.HashMap InterpretationRef Interpretation
+  startup : Startup
 
 /- Live evidence, separate from reusable program data. -/
 
@@ -527,6 +568,7 @@ structure Caller where
   site : Link .call
 
 inductive Activation where
+  | topLevel (context : InterpretationRef)
   | invoked (caller : Option Caller) (invocation : Invocation)
       (hereInputs : Std.HashMap (Link .input) LiveHere)
   | fullScope (enclosing : ActivationRef) (site : Link .point)
@@ -534,5 +576,26 @@ inductive Activation where
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
+
+inductive ShutdownCause where
+  | normal
+  | startupFailure (activation : ActivationRef) (failure : TypeRef)
+  | commandFailure (failure : TypeRef)
+
+-- The active fragment shares its module's activation across intervening
+-- fragments. A successful catch continues after the interrupted fragment.
+inductive ProgramPhase where
+  | initializing (activation : ActivationRef) (body : Link .body)
+  | recovering (activation : ActivationRef) (interrupted handler : Link .body)
+  | command (activation : ActivationRef)
+  | shutdown (cause : ShutdownCause)
+
+structure ModuleLifetime where
+  live : LiveCalls
+  phase : ProgramPhase
+  ready : List (Id .global)
+  -- Successful module registrations in actual registration order across
+  -- all prefixes, blocks and the command. Drain from the end.
+  registered : List (ActivationRef × Link .registration)
 
 end CoDIR

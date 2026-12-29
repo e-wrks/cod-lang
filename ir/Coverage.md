@@ -17,7 +17,7 @@ to check the declarations with Lean 4.37.1.
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. `Assignment` distinguishes binding from bits transfer. General expressions, overloaded indexing and graph transfers remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. Defaults on entry, cap evidence and handler snapshots remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. Slices, generator feedback, deferred failures and surviving tail transfers remain open. |
-| [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Outstanding | Globals, startup supplies, ordered initialization and module cleanup. |
+| [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Nested images, layout compatibility, publication, swarm ownership and channel transfers. |
@@ -112,3 +112,28 @@ goes straight to the return. Otherwise follow `selectElement` first to
 a destination failure must bypass the indexed read. The indexed value
 transfer reads the second place, writes the first and resumes the same
 traversal. These edges describe order without executing checks or iteration.
+
+## An initializer with an unused result
+
+[Read.cod](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/launch/Read.cod#L20-L30)
+calls `check_launch` even though no one reads `argument_count`. Both Read
+and [the entry](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/launch/__main__.cod#L1-L6)
+can read the same [host global](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#host-modules)
+`argv`. A binding in `World` establishes a name. `ModuleLifetime.ready`
+records which globals are ready to read. For this launch, take
+[`@print`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#standard-exceptions-and-output)
+as supplied in `Startup.freshTLS`. Read's `symbol from` gives it the identity
+of `@print` and contributes no [entry default](../design/AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults).
+
+On success the call prints the count and delivers it to the initializer.
+A [failed assertion](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#standard-exceptions-and-output)
+escapes this prefix with no [startup catch](../design/ModuleWorlds.md#recovering-a-module-initializer).
+Shutdown then starts without that result or the entry call to `inspect`.
+Its [deferred report](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/launch/Read.cod#L37-L47)
+belongs to the procedure.
+
+The [startup order](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime)
+can interleave A1, B1, A2. Both A fragments share their [top-level activation](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access).
+If each registers one module defer, [drain](../design/ModuleWorlds.md#cross-module-shutdown-order)
+A2, B1, A1. Only reached, successful registrations count. The graph
+records a supplied order and live evidence. It does not run startup.
