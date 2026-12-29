@@ -510,6 +510,9 @@ structure Body where
 inductive Implementation where
   | checked (body : Link .body)
   | native (entry : String)
+  -- Both calls have bottom result. Only actorDone requests a CoD drain.
+  | actorDone
+  | hostExit
 
 structure Method where
   origin : Name
@@ -785,6 +788,28 @@ structure LiveLaunch where
   launcherBindings : List LiveInstallation
   childInitialTLS : List (Id .symbol)
 
+-- The object identifies the original failure, including any provider
+-- details. The unwrapped publication examples use the caller's type links.
+structure Raised where
+  type : TypeRef
+  object : TargetRef
+
+-- Inside one Actor, retain the outer work while an inner scope drains.
+-- Deferred failures belong to the scope that owns the registrations.
+structure ScopeDrain where
+  activation : ActivationRef
+  scope : Link .scope
+  remaining : List Cleanup
+  deferredFailures : List Raised  -- arrival order
+
+structure ActorDrain where
+  request : Caller
+  scopes : List ScopeDrain  -- innermost first
+
+inductive ChildPhase where
+  | running (current : ActivationRef)
+  | draining (work : ActorDrain)
+
 structure LiveCalls where
   program : FusedProgram
   activations : Std.HashMap ActivationRef Activation
@@ -792,6 +817,7 @@ structure LiveCalls where
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
   swarms : Std.HashMap SwarmRef LiveSwarm
+  children : Std.HashMap ActivationRef ChildPhase  -- keyed by LiveLaunch.child
 
 inductive SendFeedback where
   | noFaultReported
@@ -818,12 +844,6 @@ structure PacketReceive where
   site : Link .point
   reception : PacketReception
 
--- The object identifies the original failure, including any provider
--- details. The unwrapped publication examples use the caller's type links.
-structure Raised where
-  type : TypeRef
-  object : TargetRef
-
 inductive PublishResult where
   | failedBeforeInstall (failure : Raised)
   | installed
@@ -841,6 +861,7 @@ inductive ShutdownCause where
   | normal
   | startupFailure (activation : ActivationRef) (failure : TypeRef)
   | commandFailure (failure : TypeRef)
+  | actorDone (localWork : ActorDrain)  -- module registrations stay in ModuleLifetime
 
 -- The active fragment shares its module's activation across intervening
 -- fragments. A successful catch continues after the interrupted fragment.
