@@ -1082,6 +1082,7 @@ inductive PreparedArgument where
   | function (value : FunctionValue)
   | functor (value : FunctorValue)
   | scalar (value : Scalar)
+  | scalarLoan (target : ScalarTarget .payload) (access : Access)
   | borrow (loan : RecordLoan)
   -- Preparing a consuming input identifies the region. RegionLocation
   -- records who still holds the release obligation at this point.

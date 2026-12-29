@@ -1095,6 +1095,16 @@ The observations assume the selected callback, destination, scalar
 values and cleanup outcomes. They leave general prepared arguments,
 lifetime checks, matching, delivery and the stack bound open.
 
+## A writable scalar input
+
+For the reader’s [line lookup](Core.md#which-writes-survive-a-failed-line-lookup),
+`offset` and `past` both concern a `ByteOffset`. The former supplies bits.
+The latter supplies `PreparedArgument.scalarLoan` with writable access
+to a `ScalarTarget.payload`. A successful lookup writes through that
+loan. Neither the scalar itself nor a reference binding slot can
+identify that destination. The formal supplies the brand. The
+point travels separately as a writable record loan.
+
 ## One offset and one live tree
 
 In [`probe`](../design/ActionReceiverConstraints.md#one-offset-as-bits-and-as-a-loan),
