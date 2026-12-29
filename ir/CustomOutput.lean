@@ -52,7 +52,7 @@ theorem refusedTerminator (r : Read) (head : Key .custom) (n rest : Nat)
 
 -- Supply validation for printable ASCII and the two multibyte
 -- characters in the comparison chain. Control bytes take the escape path.
-private def spans : Visible.SpanOps where
+def spans : Visible.SpanOps where
   validate bytes := match bytes.toList with
     | [b] => if 32 ≤ b && b < 127 then some (.valid (String.singleton (Char.ofNat b.toNat))) else none
     | _ => Visible.supplied.validate bytes
