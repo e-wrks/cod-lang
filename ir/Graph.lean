@@ -93,6 +93,7 @@ inductive Owner where
   | parameter (binder : Link .owner)
   | lexical (scope : Link .scope)
   | regionInput (slot : Link .input)
+  | resultField (field : Link .field)  -- owning sibling in the result contract
   | resource (slot : Link .localValue)
   | building (region : Link .regionBuild)
   | symbolic (symbol : Id .symbol)
@@ -432,6 +433,8 @@ inductive Deferred where
 inductive RegionHolder where
   | building (region : Link .regionBuild)
   | pendingResult (region : Link .regionBuild)
+  -- A delivered owning field can still be needed during reception.
+  | resultField (call : Link .call) (field : Link .field)
   | localValue (slot : Link .localValue)
   | publishing (site : Link .call)
   -- The callee can owe release before the parameter name is bound.
@@ -818,9 +821,18 @@ inductive Activation where
       (callables : Std.HashMap (Link .input) LiveCallable)
   | fullScope (enclosing : ActivationRef) (site : Link .point)
 
+-- A rebind writes the slot. A write through it changes the payload.
+inductive ScalarRole where
+  | payload | referenceSlot
+
+inductive ScalarTarget (role : ScalarRole) where
+  | lexical (owner : ActivationRef) (target : TargetRef)
+  | managed (owner : RegionRef) (target : TargetRef)
+
 -- Resolve the formal in the reading activation and the installation in
 -- its installer. Neither lookup requires the departing caller to be live.
 inductive ScalarRead where
+  | payload (reader : ActivationRef) (source : ScalarTarget .payload) (value : Scalar)
   | input (reader : ActivationRef) (slot : Link .input) (value : Scalar)
   | active (reader : ActivationRef) (binding : LiveInstallation) (value : Scalar)
   | field (reader : ActivationRef) (base : RecordSelection) (field : Link .field) (value : Scalar)
@@ -1017,14 +1029,6 @@ inductive HandoffExit where
   | breakTraversal
   | outward (departure : CallableExit)
 
--- A rebind writes the slot. A write through it changes the payload.
-inductive ScalarRole where
-  | payload | referenceSlot
-
-inductive ScalarTarget (role : ScalarRole) where
-  | lexical (owner : ActivationRef) (target : TargetRef)
-  | managed (owner : RegionRef) (target : TargetRef)
-
 -- Selected transfers. A borrowed payload read remains visible even
 -- when the destination is a fresh value. Binding alone reads no payload.
 inductive ScalarDelivery where
@@ -1036,11 +1040,14 @@ inductive ScalarDelivery where
   | materialize (slot : ScalarTarget .referenceSlot)
       (owner : ActivationRef) (target : TargetRef) (value : Scalar)
 
--- Existing destinations are fixed before the producer call. Follow its
--- receiveFields list, one entry per scalar receiver, including repeats.
--- This order associates selections with receivers, without ordering writes.
-structure ScalarReception where
+-- Result fields in the caller's contract, independent of receiver order
+-- and naming. Keep owning fields even when omitted from receiveFields.
+structure FieldReception where
   producer : Caller
+  owners : Std.HashMap (Link .field) RegionRef
+  recordLoans : Std.HashMap (Link .field) (RecordSelection × Access)
+  -- Existing destinations are fixed before the producer call. One entry
+  -- per scalar receiver in receipt order, without ordering the writes.
   deliveries : List ScalarDelivery
 
 -- The body's invoking Caller identifies the yield, possibly in a forwarding
