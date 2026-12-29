@@ -19,7 +19,11 @@ and open alternatives here. Maintain compiler representations, algorithms,
 implementation limits and replay evidence in
 [cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for the C++ seed and booter and
 [cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the new Lean seed and production compiler.
-Use `cod-seed/design/` only to check production coverage. Confirm production decisions independently.
+Use `cod-seed/design/` only to check production coverage. For generics and
+other substantial seed work, study the algorithms in both historical
+implementations directly. [Reimplement suitable algorithms](design/ProductionCompilerRoadmap.md#production-greenfield-development)
+in idiomatic Lean over the current types and invariants. Confirm
+production decisions independently.
 Before shortening an account here,
 check that its engineering decisions and evidence are available there.
 Link to the maintained topic and pin revision-specific claims at the source.
@@ -230,7 +234,11 @@ Targeted seed assessments are secondary to this work.
   [Statement boundaries](design/SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux)
 - In diagnostic designs, recover through the whole input with located error
   nodes in the expected roles by default. Report later independent errors and
-  treat a recovered file with errors as a compilation failure. For a resolved
+  treat a recovered file with errors as a compilation failure. Before
+  [self-hosting](design/ProductionCompilerRoadmap.md#the-production-parser),
+  keep syntax recovery simple with pcl and local grammar boundaries.
+  Prioritize valid source forms and the bootstrap. Revisit sophisticated
+  repairs and diagnostic polish after self-hosting succeeds. For a resolved
   name/identity alias, show both the spelling at the use and the canonical
   fully qualified name, including through renamed re-exports and runtime
   reports tied to a named source use. For [method errors](spec/Modules.md#method-identities-in-error-reports),
