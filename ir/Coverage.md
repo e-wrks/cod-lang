@@ -126,6 +126,10 @@ and violate [`first <= past`](https://github.com/e-wrks/cod/blob/de92e65de0707dc
 Checking only the first byte on the line would hide the reversal.
 [Distance.lean](Core.md#does-a-prepared-line-reach-its-receiver) follows
 the failed assertion through propagation with the line prepared.
+[Search.lean](Core.md#which-line-owns-an-exact-start) derives `low`
+and selects `lines[low]` using the supplied line table. At the first
+byte of a new line, a strict comparison gives the wrong line even
+though both assertions pass.
 
 ## Who owns the region before the body starts?
 

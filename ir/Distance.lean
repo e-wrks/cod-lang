@@ -142,14 +142,14 @@ theorem freshWrites (caller : Caller) (low first past : Int) (ok : first ≤ pas
     List.mapM_nil, Std.HashMap.get?_eq_getElem?, Std.HashMap.getElem?_insert, line, column]
   rfl
 
--- Supply the low and line-start observations of the existing sample.
--- Only the requested byte varies here, between bytes 7 and 9 of line 2.
-def afterSearch (site : Call) (atByte : Int) (entry := Destination.next saveLine) :
-    Option Observation := do
-  guard (7 <= atByte && atByte <= 9)
+-- The search supplies the index and the selected line start. The offset
+-- operand still reads the original input of locate_source_position.
+def afterSearch (site : Call) (index first atByte : Int)
+    (entry := Destination.next saveLine) : Option Observation := do
   let bound ← bind formals site
   let [some (.scalar (.integer (.nominal t) i)), some (.scalar (.integer (.nominal u) x)),
-       some (.scalar (.integer (.nominal v) y))] ← enter (prepare site (sampleAt atByte)) bound | none
+       some (.scalar (.integer (.nominal v) y))] ←
+    enter (prepare site (readInputs index first atByte)) bound | none
   guard (t == wordType && u == offset && v == offset)
   run points entry ⟨⟨1⟩, siteKey⟩ site.completion i x y
 
@@ -180,23 +180,27 @@ private def edit (f : List (Receiver .field) → List (Receiver .field)) : Call 
     { displaced with completion := .normal p (.receiveFields (f items)) next }
   | _ => displaced
 
+-- Isolate the callee with supplied search results on line 2.
+private def lineTwo (site : Call) (q : Int) (entry := Destination.next saveLine) :=
+  afterSearch site 1 7 q entry
+
 #guard [original, displaced, cycle].all fun site =>
-  inspect (afterSearch site 9) == some ([(31, 2), (32, 3)], none, some [(51, 2), (52, 3)])
-#guard inspect (afterSearch (edit List.reverse) 9) ==
+  inspect (lineTwo site 9) == some ([(31, 2), (32, 3)], none, some [(51, 2), (52, 3)])
+#guard inspect (lineTwo (edit List.reverse) 9) ==
   some ([(31, 2), (32, 3)], none, some [(52, 3), (51, 2)])
-#guard inspect (afterSearch (edit (·.take 1)) 9) ==
+#guard inspect (lineTwo (edit (·.take 1)) 9) ==
   some ([(31, 2), (32, 3)], none, some [(51, 2)])
-#guard inspect (afterSearch (edit (fun _ => [])) 9) ==
+#guard inspect (lineTwo (edit (fun _ => [])) 9) ==
   some ([(31, 2), (32, 3)], none, some [])
-#guard [displaced, swapSources].all fun site => inspect (afterSearch site 7) ==
+#guard [displaced, swapSources].all fun site => inspect (lineTwo site 7) ==
   some ([(31, 2), (32, 1)], none, some [(51, 2), (52, 1)])
-#guard inspect (afterSearch swapSources 9) == some ([(31, 2)], some "AssertionFailedError", none)
-#guard inspect (afterSearch swapSources 9 (.nextCall distance)) ==
+#guard inspect (lineTwo swapSources 9) == some ([(31, 2)], some "AssertionFailedError", none)
+#guard inspect (lineTwo swapSources 9 (.nextCall distance)) ==
   some ([], some "AssertionFailedError", none)
 #guard successor points 9 7 == some failed
 #guard successor bypass 9 7 == some lengthReturn
 
-#eval inspect (afterSearch displaced 9)
-#eval inspect (afterSearch swapSources 9)
+#eval inspect (lineTwo displaced 9)
+#eval inspect (lineTwo swapSources 9)
 
 end CoDIR.Core.Position.Distance

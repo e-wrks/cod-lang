@@ -257,17 +257,17 @@ def swapSources : Call :=
 #guard !accepts (.selectElement pick ⟨.input lines, .read (.localValue ⟨8⟩), .static, .readOnly⟩
   ⟨[], .nextCall siteKey⟩) displaced
 
--- Supply the search result low = 1 for a byte on the second line.
-def sampleAt (atByte : Int) : Operand → Option PreparedArgument
+-- The final selection supplies the live low and the element read there.
+def readInputs (i first atByte : Int) : Operand → Option PreparedArgument
   | .selected (.read (.localValue k)) _ =>
-    if k == low then some (.scalar (.integer (.nominal wordType) 1)) else none
+    if k == low then some (.scalar (.integer (.nominal wordType) i)) else none
   | .selected (.read (.element k)) _ =>
-    if k == pick then some (.scalar (.integer (.nominal offset) 7)) else none
+    if k == pick then some (.scalar (.integer (.nominal offset) first)) else none
   | .selected (.read (.input k)) _ =>
     if k == given then some (.scalar (.integer (.nominal offset) atByte)) else none
   | _ => none
 
-def sample := sampleAt 9
+def sample := readInputs 1 7 9
 
 def values (site : Call) : Option (List Int × List Int) := do
   let bound ← bind formals site
