@@ -84,7 +84,7 @@ def original (expected : Key .issue) : RecordLoan → Bool
   | .present (.managed p t) .readOnly => expected.owner == p && expected.target == t
   | _ => false
 
-private def initial (p : RegionRef) : Option Run := do
+def initial (p : RegionRef) : Option Run := do
   let work ← Working.initial (.present (.managed p ⟨9⟩) .writable) 10
   return ⟨work, {}, []⟩
 
@@ -137,12 +137,12 @@ private def review : Option (List (Nat × Nat) × List (Nat × Nat)) := do
 -- Two Private.cod failures. Supply the text and spans produced by
 -- Formation.report_member and missing_member. Both set the span
 -- after installing a custom message, then register the working issue.
-private def inaccessible (r : Run) (first : Nat) (message : String) : Run :=
+def inaccessible (r : Run) (first : Nat) (message : String) : Run :=
   let work := Working.customFailure r.work first message
   register { r with work := Working.unexpectedAt work 109 first 7 }
 
-private def firstMessage := "expected a public symbol of Grammar from bundled/pcl/Parsing.cod Parsing"
-private def secondMessage := "no visible member P::@active from bundled/pcl/Parsing.cod Parsing"
+def firstMessage := "expected a public symbol of Grammar from bundled/pcl/Parsing.cod Parsing"
+def secondMessage := "no visible member P::@active from bundled/pcl/Parsing.cod Parsing"
 
 -- Read through the saved link in the current run's payload tables.
 private def message (r : Run) (loan : RecordLoan) : Option (Key .custom × Key .bytes × Array UInt8) := do

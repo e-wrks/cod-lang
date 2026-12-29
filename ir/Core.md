@@ -57,7 +57,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/CustomOutput.olean" CustomOutput.lean
   lean -DwarningAsError=true -o "$out/Expected.olean" Expected.lean
   lean -DwarningAsError=true -o "$out/Working.olean" Working.lean
-  lean -DwarningAsError=true Saved.lean
+  lean -DwarningAsError=true -o "$out/Saved.olean" Saved.lean
+  lean -DwarningAsError=true Kept.lean
 )
 ```
 
@@ -974,6 +975,51 @@ well-formed histories. Lists represent the selected entries and
 their counts. It checks order without implementing the sort. It stops
 at readonly callback arguments, before note selection or any copy
 out of P.
+
+## Which owner supplies the retained finding?
+
+[Kept.lean](Kept.lean) follows the [callback](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L74-L91)
+into [`keep_finding`](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L254-L295).
+First retain the diagnostic in the read owner S. Then look for the
+note using the original loan in the still live run P. The local target
+number of the copy can even agree with that of the original. Only
+the original can belong to the [selected history](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/libraries/Parser.md#transactional-parsing-state).
+
+The [registration number](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L220-L242)
+counts from one at the oldest entry. The search starts at the newest.
+`olderPosition` shows that prepending a registration preserves
+earlier numbers. `pastCheckpoint` rules out a match beyond the
+restored count, even when the callback can still read the loan.
+In a control, two registrations and a terminal snapshot have identical
+headers at byte 37. Only the first registration matches access 1.
+
+For the two actual `@active` sites, the [retained links](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Revision.cod#L52-L61)
+keep the client and the selected access distinct. The primary
+[rendering](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L312-L324)
+uses the revision of `Private.cod`. Both notes use the bundled
+`pcl/Parsing.cod` revision at byte 1218. A project text added at
+the same path comes first in the [lookup](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/compiler/Project.cod#L160-L181)
+and has the wrong package.
+
+[Choose](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/workloads/failures/Choose.cod#L91-L138)
+exposes a mistake that sorted output can hide. The [two copy loops](https://github.com/e-wrks/cod/blob/18c10c6eec67966999c8b67dcfcdb9cf7df9c3bf/bundled/pcl/DiagnosticStorage.cod#L43-L109)
+append at the tail. Follow the stored links using only S.
+
+| Copied chain | First | Second |
+| --- | --- | --- |
+| Expected | Token `界` | EndOfInput with its own empty byte target |
+| Custom | `note` | `界` |
+
+The two spellings of `界` have distinct byte targets. Both tails and
+both absent heads carry S. Prepending in either loop reverses that
+chain even though a later rendering scan can restore the printed order.
+
+The checks supply the selected history, denial records, reached texts,
+revision identities, package mapping, successful fresh allocation
+and the merged custom input. Byte arrays stand for copied values under
+new links. The example omits physical storage, conflict recording,
+finding-list insertion, rendering and cleanup. It checks availability
+through S alone without simulating disposal of P.
 
 ## Which program needs the operation?
 
