@@ -22,6 +22,7 @@ to check the declarations with Lean 4.37.1.
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. Slot contents and lifetimes remain open. |
+| [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. Consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
 | [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Nested images, layout compatibility, publication, swarm ownership and channel transfers. |
 
 ## Two paths into one definition
@@ -182,3 +183,26 @@ Saving the outer session with the receiver could advance the
 wrong cursor. `Invocation.action` carries the active supplies separately.
 The graph assumes checked selections and live targets. It does not
 execute the calls or establish restoration at byte one.
+
+## Three live regions
+
+[`frames`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L102-L127)
+owns the grammar in `g`. Two nested [`apply` calls](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/workloads/actions/Frame.cod#L64-L83)
+borrow those readers and each receive a `ParseRun` in `run`. They share
+the local declaration but have distinct activations and `RegionRef` keys.
+Width alone cannot identify an instance. The grammar can use the same
+width as either run.
+
+Follow [`fresh_run`](https://github.com/e-wrks/cod/blob/2a9d3e742eac09b785b29d9315dd0146b4ca500f/bundled/pcl/Run.cod#L6-L26)
+through its [acquisition](../design/ConstructionAndAcquisition.md#region-construction-and-named-root-initializers).
+A rejected width leaves no new obligation. After acquisition, failure
+building `issue` releases the unfinished region including `session`.
+If cleanup cancels an [owning return](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state),
+the pending result must be released. Neither path initializes the caller's slot.
+The outer run and grammar still need their own cleanup on unwind.
+
+On [successful delivery](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists),
+`Receipt.initialize` takes the same region into that invocation's `run`.
+The inner 64-bit run can then retire while the outer 32-bit run and
+`g` remain live. The map records who owes release. It does not
+establish that cleanup runs exactly once.
