@@ -90,6 +90,11 @@ Targeted seed assessments are secondary to this work.
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
   of comparable cost, prefer the form that states the author's intent directly.
+- Design may settle similar contextual keyword choices without further
+  confirmation when one reading has a clear advantage. Show the competing
+  readings and the decisive example, as for [the slice step marker](spec/Iteration.md#choosing-the-step-marker).
+  Keep the decision local to that grammar rule. Bring unresolved tradeoffs
+  to the human user.
 - Treat [using tests to guard a mental model](design/README.md#when-tests-cannot-settle-a-design-question)
   as a serious engineering anti-pattern. Review the meaning of prose, examples,
   diagrams, diagnostics and implementation assumptions against the contract.
