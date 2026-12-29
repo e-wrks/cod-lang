@@ -22,10 +22,11 @@ to check the declarations with Lean 4.37.1.
 | [Module lifetime](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Modules.md#entry-and-lifetime) | Partial | `Startup` orders whole fragments before entry. `ModuleLifetime` separates readiness and registered cleanup from declarations. Proving a legal order, capturing defaults and handling deferred failures remain open. |
 | [Execution preparation](../design/CoDIR.md#from-module-worlds-to-execution) | Partial | `FamilyUse` keeps an interpretation with the family. `Resolution` records a method or type-based alternatives. Constant patterns, native specializations and local choices remain open. |
 | [Live calls](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#direct-lexical-access) | Partial | `LiveHere` and `LiveInstallation` identify the supplying activation and site. General slot contents and lifetimes remain open. |
-| [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. Consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
+| [Owned regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#region-construction-options) | Partial | Fresh structural regions through acquisition, owning return and local release. General consuming inputs, replacing an owner and settling competing cleanup failures remain open. |
 | [Nested regions](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#nested-regions) | Partial | [Embedding and borrowing](#two-children-and-one-shared-selection) distinguish child identity, immediate containment and outer release. See [mapping](#two-roots-one-correspondence) for the next embedding. |
 | [Graph transfer](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Transfer.md#root-directed-compaction) | Partial | One `LiveEmbedding` shares target and child correspondences across roots. Policy selection, traversal, joint readiness and failure handling remain open. |
-| [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) and [concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Layout compatibility, publication, swarm ownership and channel transfers. |
+| [Persistence](../design/CoDIR.md#what-can-survive-a-compilation) | Partial | [DBMR publication](#two-writers-one-filename) records the consuming call and which writer installed the image. Image validation, layout compatibility and reader acquisition remain open. |
+| [Concurrency](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Concurrency.md#ownership-and-transfer) | Outstanding | Swarm ownership and channel transfers. |
 
 ## Two paths into one definition
 
@@ -250,3 +251,30 @@ Clearing both roots leaves two absent edges and empty maps despite the cycle.
 The records describe observations during transfer. They do not compute
 reachability, check that distinct sources have distinct destinations,
 establish readiness or execute publication. Session evidence ends on exit.
+
+## Two writers, one filename
+
+In [`publish(draft, path, …)`](../design/ConstructionAndAcquisition.md#platform-options-for-publication),
+`PublishInputs` identifies the five formals. Follow `Call.explicitArguments`
+in [written order](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#argument-binding-and-defaults).
+An omitted option has no supplied value. Its default remains open.
+An explicit `false` supplies a value. Even on Linux, evaluating
+`choose_policy() -> windows_write_through` can fail. Follow that producer's
+failure edge. `PublishExit.argumentFailed` records the interrupted argument.
+The caller still owns `draft` absent an earlier transfer.
+
+On [entry](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Regions.md#publishing-a-private-graph),
+`RegionHolder.publishing` takes the same builder. Normal and
+exceptional exits both owe its release. In the [competing writers](../design/ConstructionAndAcquisition.md#when-synchronization-fails-after-publication)
+case, follow `PublishExit.consumed` by activation, call and builder.
+Finding `versions/v2.dbmr` alone cannot identify the winner. A quota
+refusal during the private flush gives `failedBeforeInstall` with
+[`DiskSpaceExhaustedError`](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/BuiltinModules.md#standard-exceptions-and-output).
+After installation, the same refusal during synchronization gives
+`syncFailed` with `PostPublishSyncException`. This writer installed the
+complete image. Synchronization remains unconfirmed.
+
+Keep the subtype catch before `IOException` in `Call.failures`.
+`Raised` refers to the original exception object. The data assumes the
+provider outcome and checked routes. It does not execute installation,
+inspect native errors, select a catch or establish exactly one release.

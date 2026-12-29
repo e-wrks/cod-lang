@@ -238,7 +238,17 @@ structure NameUse where
   written : Name
   binding : Link .binding
 
+-- Argument.formal identifies the parameter independently of written order.
+-- Every platform recognizes all three options. Default values remain open.
+structure PublishInputs where
+  builder : Link .input
+  filename : Link .input
+  linuxFsyncParent : Link .input
+  macosFullFsync : Link .input
+  windowsWriteThrough : Link .input
+
 inductive CallTarget where
+  | publish (inputs : PublishInputs)
   | lexical (family : Id .family)
   | qualified (start : TypeRef) (family : Id .family)
   | predecessor (family : Id .family) (method : Id .method)
@@ -344,12 +354,13 @@ inductive Deferred where
   | call (call : Link .call)
   | block (body : Link .body)
 
--- The unfinished graph, a pending return and a successfully initialized
--- local are distinct holders of the same release obligation.
+-- A single release obligation changes hands through construction,
+-- return, local receipt and entry to a consuming operation.
 inductive RegionHolder where
   | building (region : Link .regionBuild)
   | pendingResult (region : Link .regionBuild)
   | localValue (slot : Link .localValue)
+  | publishing (site : Link .call)
 
 inductive Cleanup where
   | releaseRegion (holder : RegionHolder)
@@ -409,7 +420,7 @@ structure Call where
   callerDefaults : List Argument
   effects : Effects
   completion : Completion
-  failures : List (TypeRef × ExitPath)
+  failures : List (TypeRef × ExitPath)  -- retain handler order
 
 structure Scope where
   extent : Span
@@ -574,6 +585,7 @@ inductive Resolution where
   | dispatch (first : DispatchCase) (others : List DispatchCase)
 
 inductive PreparedTarget where
+  | publish
   | family (use : FamilyUse) (resolution : Resolution)
   | activeHandler
   | suppliedBody
@@ -728,6 +740,25 @@ structure LiveCalls where
   regions : Std.HashMap RegionRef LiveRegion
   borrows : Std.HashMap BorrowedRegionSlot RegionRef
   embeddings : List LiveEmbedding
+
+-- The object identifies the original failure, including any provider
+-- details. The unwrapped publication examples use the caller's type links.
+structure Raised where
+  type : TypeRef
+  object : TargetRef
+
+inductive PublishResult where
+  | failedBeforeInstall (failure : Raised)
+  | installed
+  | syncFailed (failure : Raised)  -- this call installed the complete image
+
+-- Both cases name the publishing call in its caller's activation. Only
+-- entry transfers release responsibility. The consumed builder identifies
+-- this attempt after release without granting further access to the region.
+inductive PublishExit where
+  | argumentFailed (caller : Caller) (argument : Link .argument) (failure : Raised)
+  | consumed (caller : Caller) (builder : RegionRef) (filename : String)
+      (result : PublishResult)
 
 inductive ShutdownCause where
   | normal
