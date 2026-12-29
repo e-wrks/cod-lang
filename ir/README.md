@@ -13,6 +13,9 @@ translator's `word` caller, then changes one argument edge. Both graphs
 read `site.first` and `site.past`. Only one passes both results to
 `named`. The [walkthrough and run instructions](Core.md) explain the
 proof, including why an empty input can hide the error.
+[Named.lean](Named.lean) checks [where the comparison stops](Core.md#where-does-the-comparison-stop)
+when a byte differs. Redirecting that edge lets two different spellings
+of the same length compare equal.
 
 This slice works exclusively in Lean memory. It has no contact with a
 CoD process graph or DBMR and gives no permission to emit code.
