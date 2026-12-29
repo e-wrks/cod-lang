@@ -21,7 +21,7 @@ def result : Payload := .fields [
   ⟨⟨31⟩, ⟨"line", atBytes 427 431⟩, .writable, .value (.nominal wordType)⟩,
   ⟨⟨32⟩, ⟨"byte_column", atBytes 440 451⟩, .writable, .value (.nominal wordType)⟩]
 
-def signature : Signature := ⟨⟨[], []⟩, [index, start, byte], .payload result, ⟨[], []⟩⟩
+def signature : Signature := ⟨{}, ⟨[], []⟩, [index, start, byte], .payload result, ⟨[], []⟩⟩
 
 abbrev Formals := Std.HashMap (Link .input) Formal
 
