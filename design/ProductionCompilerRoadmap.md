@@ -65,6 +65,37 @@ The owner permits differences in the seed translator’s exception handling. Ful
 
 **Historical builds.** The [Lean seed](https://github.com/e-wrks/cod/blob/360ba09dcacc3d4c5a25a15f8ed6fb5a17af0ccb/design/LeanSeed.md) produced standalone C. Preserve its pinned inputs, commands and [production reader evidence](#the-production-parser) for comparison. The Haskell route supersedes the earlier requirement to maintain that translator. Keep one active bootstrap path. At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the C++ seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Keep those workloads and counterexamples for comparison.
 
+#### Review what the seed translator executes
+
+The seed translator can assume a correct source. A successful translation
+commits it to the behavior of the operations it accepts. Before merging,
+Design follows the affected caller through resolution, generation and
+execution. Check a contrast whose expected outcome follows independently
+from the released contract. Include ownership, cleanup or failure when
+observable. If the translator cannot preserve the operation, report the
+unsupported use at its source before producing a usable program. Keep
+implementing the operations needed for the compiler and bring genuine
+obstacles to the owner early.
+
+For example, a receiver invokes a [single-brace body](../spec/Calls.md#direct-lexical-access)
+and then exits with status 9. An empty body reaches 9. If the body
+executes `return`, its lexical supplier returns and the supplier's caller
+can exit with status 7. A C++ lambda returning locally reaches 9 in both
+cases. A C++ guard scoped to an ordinary `if` can likewise restore a
+[handle installation](../spec/Calls.md#symbolic-storage-categories)
+before the next read in the same full scope. Neither example requires
+exception aggregation.
+
+Resolve [infix grouping](../spec/Modules.md#selecting-user-defined-infix-operators)
+under the selected vocabulary and [numeric types](../spec/Source.md#numeric-inference-and-text-literals)
+at their written uses. Preserve explicit conversions in the stored result.
+Check the layout of a referenced object separately from the width of
+its regional link. Use C++ mechanisms only to implement established CoD
+choices, including constructor selection, evaluation order and control
+destinations. Keep these contrasts as potential CoD² proof obligations.
+The [engineering record](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#cases-that-passed-translation-with-the-wrong-meaning)
+distinguishes the observed failures from the expected behavior.
+
 #### Accounting for seed work and acceptance
 
 **Estimate from the idiomatic compiler and the libraries it uses.** Include the work to translate and run the intended operation even when a workaround lets every file in the current checkout build. Discovering an unsupported use reveals unfinished work within the bootstrap goal. Update the estimate in the [compiler project](https://github.com/e-wrks/cod/blob/main/design/Bootstrap.md#what-the-seed-needs) with the caller, the behavior already demonstrated and the implementation and verification still needed.

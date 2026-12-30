@@ -131,6 +131,17 @@ historical evidence.
   Require an explicit [Elaborated or Verbatim definition](design/CoDIR.md#one-identity-one-effective-definition)
   for types and families. Keep symbols separate. Review the producer of
   local facts even when the final call gives the right answer.
+- [Never accept silent mistranslation](design/ProductionCompilerRoadmap.md#review-what-the-seed-translator-executes).
+  Trusted input allows redundant checks to be omitted. Require CoD to
+  determine grouping, method and constructor selection, argument order,
+  inference, conversions, layout, return and exception destinations, and
+  the scope of installations and cleanup. C++ deduction, default
+  construction, lambdas and RAII may implement those choices only.
+  Require an explicit failure at an unsupported use before emitting
+  usable output. Before merging, Design reviews the actual path against
+  the released rule and checks a relevant counterexample with an
+  independent expected outcome. Block a wrong result even when the main
+  workload compiles. Raise genuine obstacles with the owner early.
 - When a real caller needs a settled CoD feature, [commit to implementing
   it immediately](design/ProductionCompilerRoadmap.md#building-from-haskell),
   including the necessary seed translator and pcl support. [Estimate remaining seed
