@@ -436,4 +436,15 @@ Evaluate the subject once. In `case subject of { (pattern) | guard -> { body } }
 | `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
 | `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
 
+At the boundary between a direct result using `..` or `..=` and the next arm, consider only readings that complete both arms. A written semicolon fixes their boundary. Apply the [step marker rule](Iteration.md#choosing-the-step-marker) first. If `val` or `ref` can still either start a short receiver after an omitted stop or name the stop before a bare pattern, **keep the receiver**. Decide before name resolution.
+
+| Adjacent arms | Stop in the first result | Step | Next head |
+| --- | --- | --- | --- |
+| `A -> lo .. val n -> y` | Omitted | Omitted | `val n` |
+| `A -> lo .. val; n -> y` | The name `val` | Omitted | `n` |
+| `A -> lo ..= ref count -> y` | Omitted | Omitted | `ref count` |
+| `A -> lo .. by val n -> y` | Omitted | The name `val` | `n` |
+| `A -> lo .. by; val n -> y` | The name `by` | Omitted | `val n` |
+| `A -> lo .. by by val n -> y` | Omitted | The name `by` | `val n` |
+
 An empty head `()` and wildcard `(_)` accept the subject without binding it. A mirrored slice pattern retains its parentheses. A single-brace arm groups statements in the enclosing callable. A `break` at that case boundary completes the case. A value-producing `break e` contributes its result to the join of the arms. A direct `continue` in an arm is invalid. A nested loop has its own control boundary. A double-braced arm establishes its own invocation. A permitted `fallthrough` resumes the arm scan. [Result contracts and joins](ResultsAndCleanup.md#establishing-a-callable-result)

@@ -34,6 +34,8 @@ Decide from syntax before resolving the operands. Spacing, comments and line bre
 
 In `lo .. by by 2`, treating the first `by` as the marker would leave `2` unconsumed. In `lo .. by - 1 by 2`, it would leave a second step. In `lo .. by(k,)`, the [argument list](Source.md#comma-separated-lists) cannot group a step. The same distinction applies to `by()` and `by(k, j)`.
 
+At a [short case head](Source.md#case-heads-and-control), the next arm can complete a reading. In `A -> lo .. by by val n -> y`, the first `by` marks the step, the second names its value and `val n` starts the next arm.
+
 ### Array indices in a range
 
 An inline `for` header, a parenthesized range and a range saved in a local binding use the same coordinate typing rules. Infer a bare integer bound from an established compatible coordinate type before applying [numeric defaults](Source.md#numeric-inference-and-text-literals). The loop variable has the resulting coordinate type.
