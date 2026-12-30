@@ -218,6 +218,18 @@ proc send_order() throws RetryableException {
 }
 ```
 
+**Which failure does the receiver see?** Let the first call of `@send` throw and the second succeed. Start with that same state in each row.
+
+| Supplied source | Attempts | Outcome |
+| --- | --- | --- |
+| `retry_once() {{{ behave @send(); }}}` | 2 | The full callback propagates the first failure to the receiver's catch. The second attempt succeeds. |
+| `retry_once() { {{ behave @send(); }} }` | 1 | The nested invocation fails. The exception escapes the supplied group to its author. |
+| `retry_once() { { behave @send(); } }` | 1 | The nested group shares the supplied group's destination. |
+
+The [adjacent opener](../spec/Source.md#adjacent-opening-braces) lets the author choose without consulting overloads, exception types or body success. Counting the final closing braces cannot decide which invocation owns the first two openings. Trying the other body after a syntax error could redirect a return or a failure. A global token for two braces would also swallow the outer delimiter in a [named return](../spec/ResultsAndCleanup.md#lexical-record-results). See the [decision](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8218132953).
+
+For CoD², establish the attempt count, catch destination and cleanup order through a forwarding receiver. Check a local return in the inner invocation separately from a return through a supplied group. Removing a line break or comment between two openers must preserve a separator when the author supplied a group.
+
 Each `here` formal accepts either brace form at its [inline argument site](SymbolicDynamicScope.md#inline-here-arguments). The first slot can also receive a trailing body. Forwarding either value preserves the supplied spelling’s control behavior. No overload or parameter modifier is needed to select it. A catch *inside* the supplied group gets its usual opportunity. An exception escaping the group reaches the lexical caller at the supplying call expression, after unwinding the receivers. Catches around `attempt()` in retry_once or in a forwarding helper cannot intercept it, even when the exception originated in a callee of the group. The receiver can still catch exceptions from its own work. For static checking, account for escaping group failures at the supplying call in addition to the receiver’s fixed throws obligations. A receiver catch cannot discharge the supplier’s obligation. The double-brace form still checks its body against the expected callback throws contract.
 
 ```cod

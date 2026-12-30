@@ -186,6 +186,23 @@ same text. Removing the first program's separator leaves a rejected boundary. Di
 let the author choose whether to end the method or enclose the entire callback-bearing body.
 [Method arm boundaries](../design/SymbolicDynamicScope.md#method-arm-boundaries)
 
+Keep both braces of a [full opener](../spec/Source.md#adjacent-opening-braces) together.
+In `visit() { {{ work() }} }`, keep a separator after the outer opener even when removing a
+comment or joining lines. Turning that sequence into `visit() {{{ work() }}}` changes which
+invocation receives a return or failure. Keep `defer {{ ... }}` adjacent for a delayed full scope.
+Preserve each structural delimiter in a receiving or named return list. Match closes by nesting.
+
+For the [caller default](https://github.com/e-wrks/cod/blob/9e7368136bca567dfa04097fd8f48c3afca79028/workloads/projects/types/Caller.cod#L7-L9),
+move the intervening comment after the second opener. The separated closing braces are fine.
+
+```cod
+func local(n:UInt64 {{ # caller 界
+    return { amount } } # close
+}) -> UInt64 { return n }
+
+func use(amount:UInt64) -> UInt64 { return local() }
+```
+
 A formatter may remove a trailing empty return when fallthrough completes the same invocation
 with the same result, scope exits, cleanup order and observable completion at every deferred
 entry. An `if returning ()` in that invocation’s defer observes both normal exits identically.

@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.12.1
+
+**Source-breaking patch.** [Adjacent opening braces](Source.md#adjacent-opening-braces) select a full scope at a body boundary. A space, newline or comment between them prevents that reading. Closing braces follow nesting. In [`retry_once() {{{ behave @send(); }}}`](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) the receiver catches the first failure. In `retry_once() { {{ behave @send(); }} }` that failure reaches the supplier. Check return destinations and cleanup even where both readings succeed. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8218132953)
+
+Keep [caller defaults](Calls.md#argument-binding-and-defaults) adjacent. Move an intervening comment inside `{{` to preserve caller lookup. [Delayed work](ResultsAndCleanup.md#deferred-registration-and-execution) supports both `defer {{ ... }}` and `defer { {{ ... }} }`. Retain structural braces in [receiving lists](ResultsAndCleanup.md#receiving-destinations-and-overlap) and named returns. Migrate these forms together with the [v0.12.0 reserved words](Source.md#reserved-words).
+
 ## Changes in v0.12.0
 
 **One source migration.** The [41 reserved words](Source.md#reserved-words) include the two already reserved words `while` and `knowhow`. Rename ordinary declarations, fields, labels, selections and aliases together. For instance, change a field named `action` to `operation` and update every `step.action` to `step.operation`. Check the [defining key](Modules.md#stable-uuid-derivation) when a definition changes. A new alias alone preserves identity. [Decision #32](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8217627467)

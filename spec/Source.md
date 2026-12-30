@@ -122,6 +122,28 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - **Owner set parameters.** Write `[owner set S] proc` or `∃[owner set S] proc`, and likewise for `func`. The [operation prefix](Calls.md#owner-set-parameters) contains a nonempty comma-separated list of `owner set` declarations. Read `set` contextually. Keep any publication prefix before this group. The group adds no call arguments. In an owner bound, `within S` uses a set and `within (S | U)` uses a union. The result prefix after `->` still binds actual owners.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
+### Adjacent opening braces
+
+At a site admitting both a group and a full scope, **two physically adjacent opening braces commit to the full scope**. The second `{` must immediately follow the first in the source. A space, tab, line break or comment between them leaves a single opener. Whitespace before the first brace or after the pair does not affect this choice. Once committed, diagnose any error in that form. Never retry it as a different body.
+
+| Body at this site | Outer form | First item |
+| --- | --- | --- |
+| `{{ work() }}` | Full scope | Call |
+| `{ { work() } }` | Group | Group |
+| `{{{ work() }}}` | Full scope | Group |
+| `{ {{ work() }} }` | Group | Full scope |
+
+Match each `}` to its opening brace in nesting order. The two closes of a full scope may have whitespace or comments between them. In `{{ work() } }` the invocation ends at the last brace. In `{ { work() }}` adjacent closes still end two groups. Ignore braces in comments and literal contents.
+
+**Respect the enclosing grammar.** Determine which braces belong to a structural form before applying the body rule. Keep each brace separately available to the grammar.
+
+* A fixed outer delimiter consumes its own brace. In `if (p) { { k } } else { u }` as a conditional expression the first branch contains a group. Removing the space between those two opens keeps the branch delimiter and its operand.
+* In [named returns](ResultsAndCleanup.md#lexical-record-results), `return {{ k } -> x }` delivers a group and `return { {{ k }} -> x }` delivers an immediate full scope. The first opener belongs to the result list. In `return {{ k }}` the entire full scope supplies the return operand.
+* Keep [receiving lists](ResultsAndCleanup.md#receiving-destinations-and-overlap) with their `:=`. In `visit() { { x <- value } := pair() }`, the supplied group begins with a receiving statement. In `{{ x <- value }} := pair()` the adjacent pair marks temporary reception.
+* At a [formal default](Calls.md#argument-binding-and-defaults), adjacency selects the caller-context form. After [`defer`](ResultsAndCleanup.md#deferred-registration-and-execution), the first brace selects delayed work.
+
+The outer form determines the [callback's return and failure destinations](Calls.md#direct-lexical-access). In particular, changing the gap between braces can change which handler runs even if both programs parse. [Decision and retry example](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8218132953)
+
 ### Reserved words
 
 These 41 spellings are reserved in **every ordinary identifier position**. [Decision and migration](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8217627467)
