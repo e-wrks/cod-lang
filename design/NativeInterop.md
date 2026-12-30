@@ -15,7 +15,7 @@ need binary compatibility across releases remains open.
 
 The CoD distribution needs a complete C++ toolchain because a package
 can supply a C++ implementation behind this C interface. The
-[Haskell seed](ProductionCompilerRoadmap.md#building-from-haskell)
+[seed translator](ProductionCompilerRoadmap.md#building-from-haskell)
 uses the same packaged Clang++ for generated C++. The package boundary
 still uses C linkage and declared C representations. Keep C++ objects,
 ownership conventions and exceptions inside the provider.

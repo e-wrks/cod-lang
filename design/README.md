@@ -21,7 +21,7 @@ implement a decision, what they cover and how to reproduce a result.
 The [production roadmap](ProductionCompilerRoadmap.md) describes future
 callers and milestones. Follow the [greenfield plan](ProductionCompilerRoadmap.md#production-greenfield-development)
 to the [production engineering decisions](https://github.com/e-wrks/cod/blob/main/design/README.md).
-The [Haskell seed](ProductionCompilerRoadmap.md#building-from-haskell) and the CoD production compiler share that collection.
+The [seed translator](ProductionCompilerRoadmap.md#building-from-haskell) and the CoD production compiler share that collection.
 For a small example of what a checked operation must preserve, follow the
 [CoD¹ IR reference](CoDIR.md#executable-semantic-reference) from a billing call to the selected tariff method.
 Use `cod-seed/design/` to check for omissions. Trace each production rule to its own authority.
