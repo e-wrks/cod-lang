@@ -56,7 +56,7 @@ The [workload index](https://github.com/e-wrks/cod-seed/blob/main/workloads/READ
 
 ### Planned production tools
 
-The [production compiler roadmap](design/ProductionCompilerRoadmap.md#building-from-lean-4) starts with a new Lean 4 seed in `e-wrks/cod`. It will build the CoD production compiler with both `cod` and `cfe`. The seed stays independently rebuildable after production can build itself. The earlier C++ seed and CoD booter remain available for comparison outside this build.
+The [current goal](design/ProductionCompilerRoadmap.md#independent-self-hosting) is for the production compiler to build its own successor. The [production lexer and parser](design/ProductionCompilerRoadmap.md#the-production-parser) come first, driven by the compiler's own sources and dependencies. The [Lean 4 seed](design/ProductionCompilerRoadmap.md#building-from-lean-4) builds the first production compiler and stays independently rebuildable. The earlier C++ seed and CoD booter remain available for comparison outside this build.
 
 The production commands share a [pcl-based CoD frontend](design/ProductionCompilerRoadmap.md#the-production-parser), [one initial backend](design/ProductionCompilerRoadmap.md#two-commands-from-the-first-milestone) and a [dependency cache](design/ProductionCompilerRoadmap.md#package-cache). Each invocation processes the package being edited from source. A scientific data explorer then drives `julia.cod`, `BUI.cod` and `Bokeh.cod`. The [multi-process REPL](design/ProductionCompilerRoadmap.md#interactive-cod) follows working linked plots.
 

@@ -6,7 +6,7 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 
 | Order | Driver | Result to demonstrate |
 | --- | --- | --- |
-| 1 | [Production compiler](#first-production-milestone) | The [Lean seed](#building-from-lean-4) builds one CoD compiler with both `cod` and `cfe` entries and an initial pcl-based CoD parser. |
+| 1 | [Production compiler](#first-production-milestone) | Start with the production lexer and parser using bundled pcl. The [Lean seed](#building-from-lean-4) builds one compiler with `cod` and `cfe` entries. Production then [builds its own successor](#independent-self-hosting). |
 | 2 | [Basic julia.cod](#basic-juliacod) | Run statistical and matrix computations from the command line. |
 | 3 | [BUI.cod](#buicod) | Inspect the results in a native window. |
 | 4 | [Bokeh.cod](#bokehcod) | Select one observation across two linked figures. |
@@ -18,6 +18,14 @@ This is the [agreed development order](https://github.com/e-wrks/cod-lang/issues
 The [production file and standard I/O plan](ProductionFileIO.md) follows one table from a CSV file or stdin to JSON on stdout, a separate progress log and a binary export. Use this caller to review the bundled libraries without changing the milestone order.
 
 ## First production milestone
+
+### Independent self-hosting
+
+**The [priority for this stage](https://github.com/e-wrks/cod-lang/issues/110#issuecomment-8212826020) is to reach independent self-hosting as soon as possible.** The [production lexer and parser](#the-production-parser) are the first milestone within that goal. Start with the source files the compiler actually selects for its own build, including the bundled libraries. A missing dependency or a wrong reading that changes the generated program blocks that build even if every file reaches the end of input.
+
+Follow the build through the [two commands](#two-commands-from-the-first-milestone). Use the seed-built compiler's `cfe` entry to check and compile the production sources and dependencies into a saved successor. Launch the successor and verify an observable result on an independent client, such as the billing program below. Record the inputs, commands and results for [each build](https://github.com/e-wrks/cod/blob/main/design/Bootstrap.md#what-each-build-establishes). A second translation by the seed would leave independent self-hosting unverified.
+
+Across all stages, fix the next gap that prevents this build or makes its result unreliable. For a peripheral case, briefly record the triggering input and what remains to be done. Revisit it after successful self-hosting, or sooner if the build depends on it. Keep the [wider delivery criteria](#what-the-first-compiler-must-demonstrate) visible without making every one a prerequisite for the first self-build.
 
 ### Production greenfield development
 
@@ -86,7 +94,7 @@ experience. See [how the compiler team evaluates a change](https://github.com/e-
 
 **Adopt pcl for the CoD lexer and parser in both commands.** Following the [grammar authoring review](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7892405231), we consider pcl ready for production use. The production compiler still has to demonstrate its own readiness on [real CoD programs](#what-the-first-compiler-must-demonstrate). Let those programs drive further improvements to pcl.
 
-**Complete the production lexer and parser first, whichever bootstrap route is chosen.** Build and exercise the idiomatic CoD implementation and its dependencies with the Lean seed. Extend the seed as actual callers require. Cover the released language and library forms without waiting for a general redesign of generics.
+**Work toward the complete production lexer and parser first.** Build and exercise the idiomatic CoD implementation and its dependencies with the Lean seed. Extend the seed and bundled pcl as actual callers require. Use the compiler's own project read to prioritize the grammar, module worlds and located syntax needed for [self-hosting](#independent-self-hosting). Track remaining released language and library forms through full coverage.
 
 Before successful self-hosting, [keep syntax recovery simple](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#recovery-before-self-hosting). Use pcl commitment and local grammar boundaries to preserve [located errors in the expected roles](ParserCombinatorLibSupport.md#recovering-two-missing-initializers). Continue through the whole input by default, report later independent errors and fail compilation on a damaged read. Revisit complex ambiguous repairs, speculative searches, cascade refinement and editor explanations after self-hosting succeeds.
 
@@ -210,7 +218,7 @@ For each stage, identify what the caller needs, who establishes it and the small
 | Implement the [first real use of a settled feature](#building-from-lean-4). | A statistical caller that needs a binary64 result from C must be able to receive it through a checked boundary. |
 | Measure alternatives for delivering the same operation. | Compare host edit-to-run time, peak memory, application results and the work a maintainer must repeat when a rule changes. |
 
-Only complex diagnostic analysis may be deferred temporarily. For example, a detailed explanation of a failed proof or an automatic repair suggestion may follow later. Record the remaining work and when to revisit it. Keep diagnostics actionable from the first milestone. Identify the failing use and the relevant declarations. Distinguish unavailable compiler support from an invalid program. Preserve required rejection, recovery and independent findings.
+Keep diagnostics actionable from the first milestone. Identify the failing use and the relevant declarations. Distinguish unavailable compiler support from an invalid program. Preserve required rejection, recovery and independent findings. Detailed explanations of a failed proof and automatic repair suggestions can follow [self-hosting](#independent-self-hosting).
 
 Develop the compiler, the application and the checks together. Keep positive results, rejected inputs and resource lifetimes reproducible in the [graded workload layout](../README.md#planned-production-tools). Carry a test forward while it distinguishes an observable failure that matters to the application.
 

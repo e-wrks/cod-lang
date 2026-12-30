@@ -86,6 +86,12 @@ Targeted seed assessments are secondary to this work.
 
 ## Design review and delivery
 
+- Prioritize [independent production self-hosting](design/ProductionCompilerRoadmap.md#independent-self-hosting)
+  throughout this stage. Completing the production lexer and parser with
+  bundled pcl is the first milestone. Focus on the compiler's actual
+  sources and dependencies. Address anything blocking the build or undermining
+  its correctness. Record a peripheral case briefly with its trigger and
+  revisit it after self-hosting, or sooner if the build needs it.
 - Start with the real caller, its operation and the expected result. For syntax
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
@@ -119,9 +125,9 @@ Targeted seed assessments are secondary to this work.
   work and report acceptance](design/ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance)
   against the idiomatic compiler and its dependencies. Choose the implementation
   for authoring ergonomics. Cost, current coverage and workarounds cannot
-  postpone that decision. Only complex diagnostic analysis may be deferred
-  temporarily. Bring alternatives to implementing the feature to the human
-  user only with concrete evidence of an engineering obstacle intrinsic to Lean.
+  postpone that decision. Bring alternatives to implementing the feature to
+  the human user only with concrete evidence of an engineering obstacle
+  intrinsic to Lean.
 - During design exploration, [distinguish optional analysis from a settled
   guarantee](design/README.md#when-to-defer-stronger-analysis).
   State who establishes the fact, when it must hold and what the public
