@@ -33,6 +33,33 @@ A symbolic procedure definition registers or extends module-world method informa
 
 Each module constructs its own interpretation of the definitions it selects. A type keeps its original identity across module worlds. Importing it gives the receiver permission to extend its own view. The source and every other importer keep their own views.
 
+### Local references during formation
+
+Take the [private parcel policy](#global-registration-anti-pattern).
+Inside the adapter, the minimum is 130. In the client it is 100. The
+[declaration UUID](../spec/Modules.md#declaration-identities) of `Parcel`
+survives publication. Its two records belong to different worlds.
+Accepting the adapter's reference in the client's lookup already breaks
+isolation, even if a particular lookup would give the expected price.
+
+Start each world with its own type-level objects and tables. Compare
+objects for identity and order them only inside that world. Never share
+a local reference or index, dereference it elsewhere or use it in another
+world's candidate set. This also applies while forming an import and
+when a signature refers to a type nested inside another definition.
+A module has no identity. Adding a module number to a global table
+would still allow the forbidden operation.
+
+At an authorized boundary carry a description with the original defining
+keys and UUIDs. Establish local references for the receiver before combining
+the contributions. Reconcile the defining identities there. Two local
+aliases of one declaration reach one record. Keep the permission of each
+spelling, the order of parent contributions and the interpretation of each
+contributed body. Exposing a field's layout need not expose a binding for
+its type. A [direct verbatim target](CoDIR.md#two-paths-to-keep) identifies
+the unchanged interpretation. Its path grants no right to follow a
+foreign graph edge.
+
 ### Extending a type in the receiving world
 
 The [existing parcel check](https://github.com/e-wrks/cod-seed/tree/48f70d4f9147eb5d25415a9f867e399f360322ec/workloads/level-2/type-qualified/public/parcel/local) quotes a minimum before any parcel exists. The shipment module publishes `Parcel` with a base minimum of 100 cents. An adapter imports that same type and adds a handling policy with a minimum of 130 cents. The adapter exports only its quote function.
@@ -270,7 +297,7 @@ Take other.cod to contain its own copy of the two declarations. The client can p
 
 Use the [defining UUID](../spec/Modules.md#declaration-identities) for each identity. Resolving the three selections above must produce two type identities and two symbol identities. A key made from public spellings splits Price from Offer and can merge the two original Price declarations. Assigning a fresh UUID on each import also splits one origin. Retain the identity with the definition and carry it through interface records. Preserve the spelling and origin for diagnostics alongside it.
 
-A compiler can intern UUIDs once and use compact references for local lookups. Both sides of an interface must agree on the origin independently of traversal order, aliases and checkout paths. Repeated bootstrap builds must reproduce their outputs. The bundled [UUID library](../spec/libraries/UUID.md) provides equality, hashing and text conversion for the builtin value. Calling `uuid4()` while reading every module would give successive builds unrelated IDs. The compiler must establish and reconcile the defining IDs independently of the public random generator. A program author need not write a UUID. Neither the UUID nor a table index needs to travel in every value, call or TLS slot. A [DBMR compatibility agreement](../spec/Regions.md#migrating-a-dbmr-between-stable-branches) has its own purpose.
+A compiler can intern UUIDs within each world and use compact references for that world's lookups. Both sides of an interface must agree on the origin independently of traversal order, aliases and checkout paths. Repeated bootstrap builds must reproduce their outputs. The bundled [UUID library](../spec/libraries/UUID.md) provides equality, hashing and text conversion for the builtin value. Calling `uuid4()` while reading every module would give successive builds unrelated IDs. The compiler must establish and reconcile the defining IDs independently of the public random generator. A program author need not write a UUID. Neither the UUID nor a table index needs to travel in every value, call or TLS slot. A [DBMR compatibility agreement](../spec/Regions.md#migrating-a-dbmr-between-stable-branches) has its own purpose.
 
 The compiler also needs an ordinary value for comparing and indexing these IDs. The [bundled `uuid` module](../spec/libraries/UUID.md) re-exports the builtin nominal bits product with two words. This works with ordinary bits transfer, [hash collections](../spec/libraries/Collections.md#selecting-key-operations) and the existing text writer. It needs no special literal or arithmetic conversion. Only public random generation needs a host source. A fresh request ID is a good use of `uuid4()`. Resolving a second path to a declared symbol must recover the existing ID instead.
 

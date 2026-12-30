@@ -131,6 +131,15 @@ type retain its family and ordered canonical arguments, including modes.
 | `ElaboratedType` | The complete definition under this interpretation, connected within this region. |
 | `VerbatimType` | The exact definition used unchanged, located by a checked package reference and module path. The enclosing identity already supplies the TypeId. |
 
+The [reference graph](../ir/Graph.lean#L63-L82) distinguishes definition
+forms and link roles. A role alone cannot establish which world owns an
+index. Enforce [confinement](ModuleWorlds.md#local-references-during-formation)
+at the operation that resolves a link. When importing a checked description,
+establish local links for every referenced type, family, method and nested
+field. A direct path may locate a checked interpretation. It never transports
+a local index. This requirement also applies to the seed translator's own
+representation, independently of the Lean reference.
+
 Both choices are resolved. A verbatim definition can be reached without
 a stored edge between regions. A reader can follow a validated path
 under the target region's own borrow. Neither access to that region nor
