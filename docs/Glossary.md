@@ -885,7 +885,7 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 
 | Tool | Responsibility |
 | --- | --- |
-| **Haskell seed** | The [planned trusted translator](../design/ProductionCompilerRoadmap.md#building-from-haskell) in `e-wrks/cod` parses CoD with Megaparsec and emits C++ for the packaged Clang++ to build the first production compiler. |
+| **CoD seed translator** (short **seed translator**) | The [planned bootstrap tool](../design/ProductionCompilerRoadmap.md#building-from-haskell) in `e-wrks/cod` uses Haskell and Megaparsec to translate trusted CoD to C++. The executable is `cod-seed-translator`. Packaged Clang++ builds the first production compiler from its output. |
 | **Lean seed** | The [earlier translator](https://github.com/e-wrks/cod/blob/360ba09dcacc3d4c5a25a15f8ed6fb5a17af0ccb/design/LeanSeed.md) emitted C. Its pinned builds provide historical evidence. |
 | **C++ seed** | The `cod-seed` translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
 | **Booter** | The CoD compiler in `cod-seed` checks source, including its own. It can build a successor compiler. |

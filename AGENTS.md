@@ -18,7 +18,7 @@ connected. Preserve the guarantee, motivating caller, counterexample, rationale
 and open alternatives here. Maintain compiler representations, algorithms,
 implementation limits and replay evidence in
 [cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for the C++ seed and booter and
-[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the Haskell seed and production compiler.
+[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the CoD seed translator and production compiler.
 Use `cod-seed/design/` only to check production coverage. For generics and
 other substantial seed work, study the algorithms in both historical
 implementations directly. [Reimplement suitable algorithms](design/ProductionCompilerRoadmap.md#production-greenfield-development)
@@ -123,7 +123,7 @@ historical evidence.
   alias can hide the mistake even when the checker sees no import path.
 - When a real caller needs a settled CoD feature, [commit to implementing
   it immediately](design/ProductionCompilerRoadmap.md#building-from-haskell),
-  including the necessary Haskell seed and pcl support. [Estimate remaining seed
+  including the necessary seed translator and pcl support. [Estimate remaining seed
   work and report acceptance](design/ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance)
   against the idiomatic compiler and its dependencies. Choose the implementation
   for authoring ergonomics. Cost, current coverage and workarounds cannot
@@ -210,6 +210,10 @@ historical evidence.
   invalid-input behavior, including the
   [default bounds exception](design/ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks).
 - Follow the [production bootstrap](design/ProductionCompilerRoadmap.md#building-from-haskell).
+  Use **CoD seed translator** or **seed translator** for the tool in
+  `e-wrks/cod` under `translator/`. Use `seed-translator` on the board
+  and `cod-seed-translator` for the executable. Preserve historical
+  commands and names with their original evidence.
   Use Haskell and Megaparsec to translate trusted, correct CoD through a
   source AST to C++. Prefer existing C++ mechanisms. Build with Clang++
   from the project's pinned LLVM distribution. Share that complete
@@ -217,7 +221,7 @@ historical evidence.
   behind C interfaces. Pin a Stackage snapshot,
   normally the latest LTS. Upgrades of Stackage or LLVM need human
   confirmation. Check native dependencies without system toolchain fallback.
-  Keep compilation single-threaded until self-hosting. The seed may omit
+  Keep compilation single-threaded until self-hosting. The seed translator may omit
   full exception handling and aggregation. Record differences affecting
   actual callers and retain required control flow and cleanup.
   Production owns soundness checks, pcl and final LLVM emission. The earlier
