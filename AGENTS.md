@@ -94,6 +94,15 @@ historical evidence.
   sources and dependencies. Address anything blocking the build or undermining
   its correctness. Record a peripheral case briefly with its trigger and
   revisit it after self-hosting, or sooner if the build needs it.
+- Minimize the time and engineering effort to reach that build. The
+  [seed translator and the first compiler it produces](design/ProductionCompilerRoadmap.md#keep-the-bootstrap-simple)
+  may both run much more slowly if that simplifies implementation.
+  Require a correct, practical build. Apply no speed threshold or
+  benchmark gate to either stage. Optimize only when a demonstrated
+  bottleneck obstructs the build. Keep the successor's targets intact.
+  Prefer simple copies, direct representations and extra passes when
+  useful. Share operations across callers as the need arises and avoid
+  a separate implementation for each combination of forms.
 - Start with the real caller, its operation and the expected result. For syntax
   and semantics, use an example from the motivating workload. Use a generic
   collection example when the workload itself calls for one. For syntax choices
@@ -148,7 +157,9 @@ historical evidence.
 - Never accept silent mistranslation. Require CoD to
   determine grouping, method and constructor selection, argument order,
   inference, conversions, layout, return and exception destinations, and
-  the scope of installations and cleanup. C++ deduction, default
+  the scope of installations and cleanup. Prepare explicit values once
+  in written order. Preserve the selected target of a loan and the
+  lifetime of a captured slot. C++ deduction, default
   construction, lambdas and RAII may implement those choices only.
   Require an explicit failure at an unsupported use before emitting
   usable output. Before merging, Design reviews the actual path against
