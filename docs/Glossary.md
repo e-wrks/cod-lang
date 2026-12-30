@@ -885,7 +885,8 @@ An absolute C pointer locates native storage. The lending resource and loan dete
 
 | Tool | Responsibility |
 | --- | --- |
-| **Lean seed** | The [planned Lean 4 translator](../design/ProductionCompilerRoadmap.md#building-from-lean-4) in `e-wrks/cod` builds the production compiler from trusted CoD source. It remains independently rebuildable after self-hosting. |
+| **Haskell seed** | The [planned trusted translator](../design/ProductionCompilerRoadmap.md#building-from-haskell) in `e-wrks/cod` parses CoD with Megaparsec and emits C++ for the packaged Clang++ to build the first production compiler. |
+| **Lean seed** | The [earlier translator](https://github.com/e-wrks/cod/blob/360ba09dcacc3d4c5a25a15f8ed6fb5a17af0ccb/design/LeanSeed.md) emitted C. Its pinned builds provide historical evidence. |
 | **C++ seed** | The `cod-seed` translator builds the first booter from trusted CoD source. It produces LLVM intermediate representation (IR), bitcode and interfaces needed for linking. |
 | **Booter** | The CoD compiler in `cod-seed` checks source, including its own. It can build a successor compiler. |
 | **Production compiler** | The planned CoD compiler in `e-wrks/cod` checks source, prepares execution and generates native code for [`cod` and `cfe`](#project-and-tools). Independent self-hosting means it can build itself without a seed or booter. |

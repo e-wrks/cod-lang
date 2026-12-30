@@ -13,11 +13,28 @@ A provider written in C++ must translate failures at the C boundary into
 the declared failure path. Whether independently distributed providers
 need binary compatibility across releases remains open.
 
+The CoD distribution needs a complete C++ toolchain because a package
+can supply a C++ implementation behind this C interface. The
+[Haskell seed](ProductionCompilerRoadmap.md#building-from-haskell)
+uses the same packaged Clang++ for generated C++. The package boundary
+still uses C linkage and declared C representations. Keep C++ objects,
+ownership conventions and exceptions inside the provider.
+
+For example, compile a C caller separately from a C++ provider whose
+`extern "C"` entry reads a vector. A valid index returns the selected
+value. A failing indexed read must translate the C++ exception into the
+declared failure channel before control crosses back into C. Check the
+compiler and linker paths, target headers, startup objects, C and C++
+libraries, unwinding support and runtime resolution with system
+development tools hidden. This demonstrates the host toolchain. Verify
+production package selection, launch and publication with their actual
+callers in [the compiler project](https://github.com/e-wrks/cod/blob/main/design/README.md).
+
 ### Native callable kind and C linkage
 
 See [Native callable declarations and ordinary results](../spec/NativeInterop.md#declarations-and-scalar-results).
 
-Use `func "C"` when the operation can honor the ordinary [CoD function contract](SymbolicDynamicScope.md#callable-context-and-memory-access) using its explicit inputs, the owner selected at construction, and local resources. Use `proc "C"` when the implementation requires procedure permissions, including a call to an ordinary CoD procedure. This classification follows transitive behavior. A function may mutate an explicitly writable target, acquire a resource, or report a declared failure. Invoking a supplied synchronous `here` body hands control back to its supplier under that body's own permissions. These operations alone do not require a procedure declaration. The compiler checks CoD bodies and calls. For a handwritten provider, the declaration is a promise its implementation must uphold. Optimizers need independent evidence for memory-effect attributes.
+Use `func "C"` when the operation can honor the ordinary [CoD function contract](SymbolicDynamicScope.md#callable-context-and-memory-access) using its explicit inputs, the owner selected at construction, and local resources. Use `proc "C"` when the implementation requires procedure permissions, including a call to an ordinary CoD procedure. This classification follows transitive behavior. A function may mutate an explicitly writable target, acquire a resource, or report a declared failure. A call to a supplied synchronous `here` body uses [its lexical permissions and the dynamic bindings active at invocation](../spec/Calls.md#direct-lexical-access). These operations alone do not require a procedure declaration. The compiler checks CoD bodies and calls. For a handwritten provider, the declaration is a promise its implementation must uphold. Optimizers need independent evidence for memory-effect attributes.
 
 Both callable kinds preserve the actual owner of a regional argument. The declaration’s callable permissions and C linkage alone specify no address or owner-word layout for that argument. [Regional loans across callbacks](#regional-loans-across-callbacks)
 

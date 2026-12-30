@@ -18,11 +18,11 @@ connected. Preserve the guarantee, motivating caller, counterexample, rationale
 and open alternatives here. Maintain compiler representations, algorithms,
 implementation limits and replay evidence in
 [cod-seed/design](https://github.com/e-wrks/cod-seed/blob/main/design/README.md) for the C++ seed and booter and
-[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the new Lean seed and production compiler.
+[cod/design](https://github.com/e-wrks/cod/blob/main/design/README.md) for the Haskell seed and production compiler.
 Use `cod-seed/design/` only to check production coverage. For generics and
 other substantial seed work, study the algorithms in both historical
 implementations directly. [Reimplement suitable algorithms](design/ProductionCompilerRoadmap.md#production-greenfield-development)
-in idiomatic Lean over the current types and invariants. Confirm
+in the owning component using current types and invariants. Confirm
 production decisions independently.
 Before shortening an account here,
 check that its engineering decisions and evidence are available there.
@@ -49,7 +49,9 @@ Design coordinates the work, reviews the architecture and accepts changes.
 Bring material choices to the human user. The released specification
 governs. Keep production algorithms and verification in `e-wrks/cod`.
 No mechanical correspondence with the compiler is required or implied.
-Targeted seed assessments are secondary to this work.
+Reserve Lean for CoD IR design and proofs. The bootstrap has no Lean,
+production IR or proof prerequisite. Keep previous seed assessments as
+historical evidence.
 
 ## Design issues, pull requests, and releases
 
@@ -120,14 +122,13 @@ Targeted seed assessments are secondary to this work.
   through the receiving world's definition. A preselected answer for each
   alias can hide the mistake even when the checker sees no import path.
 - When a real caller needs a settled CoD feature, [commit to implementing
-  it immediately](design/ProductionCompilerRoadmap.md#building-from-lean-4),
-  including the necessary Lean seed and pcl support. [Estimate remaining seed
+  it immediately](design/ProductionCompilerRoadmap.md#building-from-haskell),
+  including the necessary Haskell seed and pcl support. [Estimate remaining seed
   work and report acceptance](design/ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance)
   against the idiomatic compiler and its dependencies. Choose the implementation
   for authoring ergonomics. Cost, current coverage and workarounds cannot
-  postpone that decision. Bring alternatives to implementing the feature to
-  the human user only with concrete evidence of an engineering obstacle
-  intrinsic to Lean.
+  postpone that decision. Raise concrete engineering obstacles with the
+  owner early, including the caller, consequence, cost and alternatives.
 - During design exploration, [distinguish optional analysis from a settled
   guarantee](design/README.md#when-to-defer-stronger-analysis).
   State who establishes the fact, when it must hold and what the public
@@ -208,10 +209,19 @@ Targeted seed assessments are secondary to this work.
   of accepted programs and diagnoses unsupported forms. Preserve specified
   invalid-input behavior, including the
   [default bounds exception](design/ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks).
-- Follow the [production bootstrap](design/ProductionCompilerRoadmap.md#building-from-lean-4).
-  The Lean seed translates trusted CoD. Production owns full soundness checking.
-  Both follow the same engineering principles and prohibitions. The C++ seed
-  and checking booter in `cod-seed` remain outside this build.
+- Follow the [production bootstrap](design/ProductionCompilerRoadmap.md#building-from-haskell).
+  Use Haskell and Megaparsec to translate trusted, correct CoD through a
+  source AST to C++. Prefer existing C++ mechanisms. Build with Clang++
+  from the project's pinned LLVM distribution. Share that complete
+  toolchain with [C++ package providers](design/NativeInterop.md#native-package-providers-for-nominal-regions)
+  behind C interfaces. Pin a Stackage snapshot,
+  normally the latest LTS. Upgrades of Stackage or LLVM need human
+  confirmation. Check native dependencies without system toolchain fallback.
+  Keep compilation single-threaded until self-hosting. The seed may omit
+  full exception handling and aggregation. Record differences affecting
+  actual callers and retain required control flow and cleanup.
+  Production owns soundness checks, pcl and final LLVM emission. The earlier
+  Lean translator, C++ seed and CoD booter are historical references.
 - Before 2.0, check the family-wide incoming effect-symbol requirements after accounting
   for local installations.
   [Effect requirements](design/SymbolicDynamicScope.md#family-wide-effect-requirements-before-20)
