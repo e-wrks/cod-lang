@@ -420,6 +420,22 @@ Owner projection and an argument’s `value -> label` use their respective gramm
 
 The booter silently skips a custom fixity declaration and continues to the following module item. An unrelated family with a familiar spelling cannot acquire a standard interpretation. An unsupported infix use is diagnosed at its complete token, even when its declaration was skipped. [Independent vocabulary example](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
 
+### Recognizing an in-place construction
+
+In `return init candi(n, raw)`, the whole [in-place construction](Storage.md#nominal-declarations-and-construction) supplies the return value. A semicolon in `return init; candi(n, raw)` ends the return after the name `init`.
+
+At the start of a statement or an operand, `init` followed by a destination name and a parenthesized argument list can introduce construction. Apply the [step marker](Iteration.md#choosing-the-step-marker) and [case subject](#choosing-the-subject) rules first. If just one reading completes the enclosing syntax, use it. If both construction and a use of the name `init` fit, **prefer construction**. Decide before treating `init` as the left operand of a [word operator](#a-grouped-operand-or-a-separate-call). Spaces, comments and line breaks between tokens do not affect the choice.
+
+These readings establish syntax only. A missing name or an inapplicable operation cannot select another reading.
+
+| Source | Reading |
+| --- | --- |
+| `init is(cb -> state)` | Initialize the destination named `is`. Deliver `cb` to the parameter named `state`. |
+| `init is((cb -> state))` | Initialize the same destination. Supply the [projected owner](#grouping-an-owner-projection) positionally. |
+| `(init) is(cb -> state)` | Read an identity comparison with `init` on the left and the grouped projection on the right. |
+| `init(x)` | Call the name `init` with argument `x`. |
+| `lo .. init by(k)` | Use the name `init` as the stop and `k` as the step. |
+
 ### A grouped operand or a separate call
 
 In `val found <- 7:SheetRow in(seen)`, the initializer tests [membership](libraries/Collections.md#collection-operations). The parentheses group the collection. To initialize a row key and then call a function named `in`, write `val row <- 7:SheetRow; in(seen)`.
