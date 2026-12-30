@@ -766,13 +766,13 @@ Caller argument and caller-default failures precede entry; definition-default/bo
 
 H-319 distinguishes expression grouping from scope creation. A group `{ ... }` introduces no lexical or dynamic-effect scope. An explicit `{{ ... }}` immediately invokes its own niladic callable. It owns its local storage, restores its effects on exit and runs its deferred work. Calls and module top levels remain inherent full scopes. The [loop scoping rules](#loop-scoping-rules) specify loop-control bindings, the restriction on installing effects and enclosing-scope defer registration.
 
-For resource-management idioms, `defer` is the explicit counterpart to C++ destructor-based scope cleanup. The cleanup obligation belongs to a registered action in a CoD scope; it is not an implicitly selected method on every object's type. Acquisition can supply the action with `defer init(...)()`. This analogy does not add independent destruction lifetimes to regional objects, replace intrinsic whole-region release, or make copied handles/callables acquire independent release authority.
+For resource-management idioms, `defer` is the explicit counterpart to C++ destructor-based scope cleanup. The cleanup obligation belongs to a registered action in a CoD scope; it is not an implicitly selected method on every object's type. Acquisition can supply the action with `defer prepare_cleanup(...)()`. This analogy does not add independent destruction lifetimes to regional objects, replace intrinsic whole-region release, or make copied handles/callables acquire independent release authority.
 
 H-356 selects two forms. [Deferred forms, registration time and scope exit](../spec/ResultsAndCleanup.md#deferred-registration-and-execution).
 
 H-371 prohibits variable declarations and effect installation directly in a deferred block, including through ordinary grouping and control flow. Programs needing either operation must introduce an explicit nested `{{ ... }}` scope. The deferred action itself does not acquire an implicit invocation scope. Explicit nested scopes retain their own storage, effect restoration and deferred cleanup under; they do not register into the enclosing draining scope. A return in an ordinary deferred group targets its nearest enclosing callable under H-362. A nested explicit full scope introduces a callable boundary, so its returns are local to that implicit invocation.
 
-Outside the explicit block form, the deferred operand must be a function/procedure call. In `defer init(...)();`, the callable expression for the outer call is `init(...)`: it executes now, and its returned callable is retained for invocation at scope exit. In `defer factory(a())(b());`, factory acquisition and both argument computations run at registration in ordinary call order; only the final invocation waits. Parentheses have no special timing meaning. Arbitrary expressions require the explicit block form.
+Outside the explicit block form, the deferred operand must be a function/procedure call. In `defer prepare_cleanup(...)();`, the callable expression for the outer call is `prepare_cleanup(...)`: it executes now, and its returned callable is retained for invocation at scope exit. In `defer factory(a())(b());`, factory acquisition and both argument computations run at registration in ordinary call order; only the final invocation waits. Parentheses have no special timing meaning. Arbitrary expressions require the explicit block form.
 
 Saving an argument follows its declared passing mode. A bits value is prepared now; an externally borrowed argument retains its selected target and owner/access constraints, without copying the target's contents. A callable value retains its complete environment under D-18, so replacing its source holder later does not select different deferred code. Deferred direct procedure calls keep current-binding semantics when invoked; selecting their code at registration does not implicitly request `perform` or freeze unrelated TLS bindings. Deferred code retains the surrounding function/procedure permissions and explicit-only exception-chain rules.
 
@@ -1191,7 +1191,7 @@ Deferred calls retain the selected callable view and prepared operands; a family
 ### Immediate implementation and acceptance
 
 Distinguish an ordinary loop body from a full scope inside it.
-When `init(res_var)` returns a cleanup callable, a later
+When `prepare_cleanup(res_var)` returns a cleanup callable, a later
 replacement must leave that prepared call intact. A block that reads
 the variable at exit sees the later binding. Check both when an earlier
 return or failure is pending. H-370 still governs owning arguments.

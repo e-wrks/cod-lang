@@ -123,7 +123,7 @@ proc observe(ref a:u64 in O, ref b:u64 in O) -> u64 ∀[owner O] {
 ## Declared place aliases
 
 ```text
-[const] [val | ref | ptr] var name [: [const] Type] [in owner] -> lvalue
+[const] [val | ref | ptr] var name [: [const] Type] [in O] -> lvalue
 ```
 
 A declared place alias selects existing storage once. It creates no holder, allocation, payload copy or ownership transfer. Omitted kind is inferred; an explicit prefix must match exactly. A ptr field remains ptr even when currently non-null. An optional type annotation checks the selected view without numeric conversion. `:const` is also valid without an explicit type.

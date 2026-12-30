@@ -96,7 +96,7 @@ The [comma rule](Source.md#comma-separated-lists) applies independently to an en
 Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol`, `view symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and
-publish chosen names. An exported alias preserves the defining identity. When the selected entry names a type, its local and published spellings must be legal [type names](Source.md#type-names). For example, reject `using "ASCII" ASCII as val` at `val`. Selecting a routine as `val` remains subject to ordinary contextual rules.
+publish chosen names. An exported alias preserves the defining identity. Check every [ordinary name](Source.md#reserved-words) in a selector, including each member, local alias and published spelling. Reject `using "ASCII" ASCII as val` at `val` and `using "billing" price as by` at `by`. Renaming a reserved source name at the receiving end cannot repair its declaration. Quoted module paths, symbol tokens and explicit operator names keep their own syntax.
 
 ### Selecting method families
 

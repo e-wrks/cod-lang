@@ -202,8 +202,8 @@ Establish the result contract independently of its receiving list. Each normal c
 | `selected = node` | Apply ordinary `=` to the existing reference slot selected. |
 | `selected =` | Rebind existing selected from field selected. |
 | `selected <- count` | Write through existing selected to its scalar target using count. |
-| `func action = callback` | Initialize the lexical function holder from a compatible function-valued result field. |
-| `action <- callback` | Replace the value in an existing writable function holder under its function contract. |
+| `func handler = callback` | Initialize the lexical function holder from a compatible function-valued result field. |
+| `handler <- callback` | Replace the value in an existing writable function holder under its function contract. |
 
 ## Lexical record results
 

@@ -2349,7 +2349,7 @@ direct procedure call does not freeze unrelated dynamic bindings: its execution 
 ordinary current-binding rules.
 
 If an invoice writer owns a native output handle, register any CoD finalization after acquiring
-the handle in the same scope. For `defer init(output)()`, the application’s `init(output)`
+the handle in the same scope. For `defer prepare_cleanup(output)()`, the application’s `prepare_cleanup(output)`
 prepares and returns a callable **now**. The final `()` invokes it at scope exit, while the
 still-held handle is live. Native disposal follows exactly once. If preparation throws, the
 existing disposal still runs. If the saved action throws, the defer pass continues to disposal.
@@ -2954,7 +2954,9 @@ assert 金额 == 500
 ```
 
 The scanner reads the whole name before checking for a keyword. `while变量` is one name,
-and `@价格` names a symbol. The middle dot in `金额·税率` separates two names even without
+and `@价格` names a symbol. Use the same [reserved word list](../spec/Source.md#reserved-words)
+for field names, selectors, parameters and labels. For instance, select `step.operation`
+when the field holds an action. The symbol `@action` can keep its spelling. The middle dot in `金额·税率` separates two names even without
 spaces. Use the spaced form `金额 · 税率` when composing two policies.
 [Unicode names and operators](../spec/Source.md#unicode-names-and-operator-characters)
 

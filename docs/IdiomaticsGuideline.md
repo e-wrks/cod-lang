@@ -352,16 +352,16 @@ flow is an author edit.
 
 ### Formatting generic clauses
 
-Choose a [type name](../spec/Source.md#type-names) other than `val`, `ref`, `ptr`, `const` or `forall`, including for a type parameter or synonym. When updating older source, rename the affected type and its references. Keep unrelated field, routine and variable names intact.
+Choose ordinary names outside the [reserved list](../spec/Source.md#reserved-words). When migrating, follow a declaration through its callers, labels, field selections, imports and re-exports. For example, rename a field named `action` to `operation` and change `step.action` to `step.operation`. Keep `action` in a callable declaration. Inspect public label changes at callers. Whole names such as `actions`, symbol tokens such as `@action` and quoted paths need no edit.
 
 Use `∀[…]` for a [generic declaration clause](../spec/Source.md#generic-clause-introducers). The planned `ffe` formats both `forall [T]` and `∀[T]` as `∀[T]`. Keep a single space before the introducer when it follows the signature on the same line. Keep comments attached to their original occurrences. Preserve the order of all items.
 
 ```cod
-func forall(x:T) -> T ∀[T] { return x }
-val answer <- forall(42) where [UInt64]
+func identity(x:T) -> T ∀[T] { return x }
+val answer <- identity(42) where [UInt64]
 ```
 
-Only the declaration introducer normalizes. Preserve the identifier, call clause, type arguments and knowhow heads. Test a comment inside the declaration list and a nested callable signature. Check both input spellings for identical bindings on reparse and stable output on a second pass. A formatter cannot infer a missing introducer from a failed type application.
+Only the declaration introducer normalizes. Preserve the function name, call clause, type arguments and knowhow heads. Test a comment inside the declaration list and a nested callable signature. Check both input spellings for identical bindings on reparse and stable output on a second pass. A formatter cannot infer a missing introducer from a failed type application.
 
 ## Coverage review
 

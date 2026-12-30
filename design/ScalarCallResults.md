@@ -16,14 +16,14 @@ proc value(x:u64 in o) -> u64 ∀[owner o] {
 proc increment(x:u64 in o) -> u64 ∀[owner o] {
   return x + 1u64;
 }
-proc view(x:u64 in o) -> ref u64 in o ∀[owner o] {
+proc borrow(x:u64 in o) -> ref u64 in o ∀[owner o] {
   return x;
 }
 ```
 
 The first two calls return bits. Even `return x` reads a value rather than exporting x's storage. An ordinary default scalar parameter may therefore be returned by value safely. The last call returns x's target with its actual owner and access; a default callee-local parameter cannot supply that escaping view.
 
-The receiver does not change the callee's mode. A ref declaration receiving value(x) can create storage for the returned bits, but cannot turn that call into a borrow of x. A val declaration receiving view(x) reads and copies its referent after the call completes; it does not change view's borrowed-result contract.
+The receiver does not change the callee's mode. A ref declaration receiving value(x) can create storage for the returned bits, but cannot turn that call into a borrow of x. A val declaration receiving borrow(x) reads and copies its referent after the call completes; it does not change borrow's borrowed-result contract.
 
 Within a value-result callable, branches returning x and x + 1 both supply values, without a result-owner alternative. Within an explicit borrowed-result callable, each returning branch must supply admissible live storage; a bare fresh arithmetic value is not such a target. H-417 requires all admitted borrowed-result alternatives to have one statically provable owner. If owner inference is unknown or non-unique, reject; simultaneous liveness of different owners is insufficient. Callable selection must preserve each checked result mode; receiver syntax cannot silently adapt an arbitrary union of incompatible callable contracts.
 

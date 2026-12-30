@@ -22,25 +22,28 @@ func locate_report in desk = shelf_for_batch·filing_batch
 # 02 — Contextual Words Used as Ordinary Names
 
 func copy_value(extends:UInt64) -> UInt64 { extends }
-func step_size(by:Int64) -> Int64 { by }
+func step_size(stride:Int64) -> Int64 { stride }
 func keep_policy(reuse:bool, default:bool) -> bool { reuse or default }
-func retain_value(own:UInt64, from:UInt64) -> UInt64 { own + from }
+func retain_value(own:UInt64, offset:UInt64) -> UInt64 { own + offset }
 func ordinary_name(intrinsic:UInt64, raw:UInt64) -> UInt64 { intrinsic + raw }
-func transfer(cap:UInt64, arg:UInt64) -> UInt64 { cap + arg }
+func transfer(capacity:UInt64, arg:UInt64) -> UInt64 { capacity + arg }
 val functor <- transfer(1, 2)
 val within <- table[set]
-val selected <- T::action()
+val selected <- T::run()
 val other <- T::functor()
 
-## Only the second forall introduces binders. The formatter writes it as ∀.
-func forall(x:T) -> T forall # A comment is whitespace here.
+## The formatter writes the declaration introducer as ∀.
+func identity(x:T) -> T forall # A comment is whitespace here.
     [T] { return x }
-val answer <- forall(42) where [UInt64]
+val answer <- identity(42) where [UInt64]
 
-## In a separate client forall names a table. The result family has its own name.
-val entry <- forall[i]
+## Complete words only. The last name ends with a combining acute accent.
+val while界 <- table[i]
+val 界while <- while界
+val aś <- 界while
 func results() -> Result[UInt64] { return saved }
-data Flags { val:UInt64, ref:UInt64, ptr:UInt64, const:UInt64, forall:UInt64 }
+data Flags { value:UInt64, reference:UInt64, pointer:UInt64, fixed:UInt64, all:UInt64 }
+val inverted <- (not)(ready)
 
 
 # 03 — Comments and Line Breaks Inside Declaration Heads
