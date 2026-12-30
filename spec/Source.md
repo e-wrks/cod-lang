@@ -243,7 +243,7 @@ An empty parameter or argument list is `()`. A final comma adds no parameter or 
 
 Apply the rule only to positions that take a comma-separated list. The inputs in `[I, -> A]` end before the arrow. With no inputs write `[-> A]`. Reject `[, -> A]`. A grouped operand `(x)` takes one expression, so `(x,)` cannot group it. In `array Bytes[UInt64]:UInt8` the axis is a single type. In `array[UInt8,]` the brackets enclose a type argument list.
 
-Decide whether the parentheses enclose a list before disregarding a trailing comma. In `lo .. by(k,)` they enclose call arguments. Removing the comma gives `lo .. by(k)`, where [the step marker takes priority](Iteration.md#choosing-the-step-marker) and `(k)` groups the step. To keep a call as the stop with either spelling, write `lo .. (by(k,))` or `lo .. (by(k))`.
+Decide whether the parentheses enclose a list before disregarding a trailing comma. Both `lo .. by(k,)` and `lo .. by(k)` call `by` for the stop. In `lo .. /+ (k)`, the parentheses group the step operand and cannot contain a trailing comma.
 
 In a labeled receiving item the omitted source label selects its same-named field. Executable initialization blocks follow statement boundaries. A vertical bar separates sum alternatives.
 
@@ -300,6 +300,8 @@ Recognize `∃` (U+2203) as a separate token before the [argument contract binde
 
 A symbolic token is the longest contiguous run satisfying [Symbol](#unicode-names-and-operator-characters). Whitespace, identifiers, separate grammar tokens and structural delimiters end the run. [Dot tokens](#dot-tokens) have their own boundaries. Classify the whole spelling, keeping its source span for diagnostics. Exact `//` is reserved for fractions.
 
+Reserve exact `/+` and `/-` for [slice steps](Iteration.md#choosing-the-step-marker) and their [mirrored fields](Iteration.md#matching-a-stored-step). Neither spelling names an operator family or admits a fixity declaration. In `lo..hi/-2` the marker is one token. In `x / -y` the slash is division and the minus begins the next operand. `/--` is a single longer spelling. Write `/- -d` to put a prefix minus after the marker.
+
 In `甲⊗+乙`, the token `⊗+` is one candidate spelling. If only `⊗` and `+` are visible, report the unavailable whole spelling. Never split a token to match the current vocabulary. Character membership alone gives no fixity, operation or implementation. ASCII `#` still begins a comment outside literals, `@` introduces a symbol name and `()[]{};,` remain structural. The grammar still recognizes the result type `⊥` even in `->⊥`.
 
 Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type-qualified-methods) in a declaration or selection. It also selects a [knowhow operation](Calls.md#knowhow-operation-identity-and-calls), as in `Monad::(>>=)`. Read `K::m(a,b)` or `K::(op)(a,b)` as a qualified call, and `using K[T]::m` inside a head as a shared requirement. Resolve the qualifier by its declaration. Action contracts use `::` for [cap member symbols](#cap-declarations-and-binders) and [local action declarations](#cap-qualified-local-actions). Reject `::` as an infix declaration, module separator or value-receiver selector. Scan a longer symbolic run such as `::+` as a single token. The selected vocabulary establishes precedence and associativity before operand types participate in [overload resolution](Calls.md#overload-resolution).
@@ -317,7 +319,7 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `<=>`, `<->` | Swap reference bindings or bits payloads under the [swap contracts](Storage.md#reference-assignment-and-swap). |
 | `in`, `not in` | Prepare the key before the collection. Invoke the [membership member](libraries/Collections.md#collection-operations) once. |
 | `[]`, `[]<-`, `[]=` | Select an indexed read, value transfer or reference binding under the [bracket rules](libraries/Collections.md#indexed-storage-and-traversal). |
-| `..`, `..=`, contextual `by` | Construct a [range or slice](Iteration.md#range-and-slice-values). |
+| `..`, `..=`, `/+`, `/-` | Construct a [range or slice](Iteration.md#range-and-slice-values). The optional step supplies the written advance or its negation. |
 | `·`, `$`, `\`, `<$>`, `<&>` | Ordinary [monad library families](libraries/Monad.md#operation-families). |
 | `>>=`, `<\|>` | [Monad and Alternative operations](libraries/Monad.md#capabilities-for-composition) selected from `monad`. |
 
@@ -407,7 +409,7 @@ infix left 500 (>>=)
 | 900 | `·` | Right. Compose unary stages. |
 | 1000, 1100 | `\|\|`, `or` (1000), `&&`, `and` (1100) | Left within each level. Fixed short circuit. |
 | 1200, 1300 | `==`, `!=`, `is`, `is not`, `in`, `not in`, `isa` (1200), `<`, `<=`, `>`, `>=` (1300) | Compare left within each level, subject to the operand grammar of the operation, including the type operand for `isa`. A chain supplies no implicit pairwise tests. |
-| 1400 | `..`, `..=`, contextual `by` | A single range or slice with its optional step. When both readings fit, prefer [`by` as the step marker](Iteration.md#choosing-the-step-marker). |
+| 1400 | `..`, `..=`, `/+`, `/-` | One nonassociative interval with an optional [step](Iteration.md#choosing-the-step-marker). |
 | 1500, 1600 | `+`, `-`, `++` (1500), `*`, `/`, `%` (1600) | Left within each level. `string` owns concatenation. |
 | 1700 | `\` | Left. Tightest standard infix. A community family may declare a higher rank. |
 | 1800, 1900 | Prefix `+`, `-`, `!`, `not` (1800), postfix call, index, field selection and `:T` (1900) | Prefix nests inward. In `f \ rows[i]`, indexing groups first because 1900 exceeds 1700. See [ties with an infix](#user-defined-infix-fixity). |
@@ -424,7 +426,7 @@ The booter silently skips a custom fixity declaration and continues to the follo
 
 In `return init candi(n, raw)`, the whole [in-place construction](Storage.md#nominal-declarations-and-construction) supplies the return value. A semicolon in `return init; candi(n, raw)` ends the return after the name `init`.
 
-At the start of a statement or an operand, `init` followed by a destination name and a parenthesized argument list can introduce construction. Apply the [step marker](Iteration.md#choosing-the-step-marker) and [case subject](#choosing-the-subject) rules first. If just one reading completes the enclosing syntax, use it. If both construction and a use of the name `init` fit, **prefer construction**. Decide before treating `init` as the left operand of a [word operator](#a-grouped-operand-or-a-separate-call). Spaces, comments and line breaks between tokens do not affect the choice.
+At the start of a statement or an operand, `init` followed by a destination name and a parenthesized argument list can introduce construction. Respect the [case subject](#choosing-the-subject) rule. If just one reading completes the enclosing syntax, use it. If both construction and a use of the name `init` fit, **prefer construction**. Decide before treating `init` as the left operand of a [word operator](#a-grouped-operand-or-a-separate-call). Spaces, comments and line breaks between tokens do not affect the choice.
 
 These readings establish syntax only. A missing name or an inapplicable operation cannot select another reading.
 
@@ -434,7 +436,7 @@ These readings establish syntax only. A missing name or an inapplicable operatio
 | `init is((cb -> state))` | Initialize the same destination. Supply the [projected owner](#grouping-an-owner-projection) positionally. |
 | `(init) is(cb -> state)` | Read an identity comparison with `init` on the left and the grouped projection on the right. |
 | `init(x)` | Call the name `init` with argument `x`. |
-| `lo .. init by(k)` | Use the name `init` as the stop and `k` as the step. |
+| `lo .. init by(k)` | Use the construction `init by(k)` as the stop. For a stop named `init` and a step k, write `lo .. init /+ k`. |
 
 ### A grouped operand or a separate call
 
@@ -450,7 +452,7 @@ After a written left operand, the parentheses following `and`, `or`, `is`, `in` 
 | `val found <- key in(choose(a, b))` | The comma belongs to `choose`. Its result supplies the collection. |
 | `val keep <- enabled and(check())` | Evaluate `check()` only if `enabled` is true. |
 
-This rule decides only the statement boundary. It does not decide whether a word supplies a range stop or whether `not` after `is` begins the right operand. See [the step marker rule](Iteration.md#choosing-the-step-marker) and [the checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist).
+This rule decides only the statement boundary. It does not decide whether a word supplies a range stop or whether `not` after `is` begins the right operand. See [the checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist).
 
 ### Grouping an owner projection
 
@@ -502,15 +504,15 @@ Evaluate the subject once. In `case subject of { (pattern) | guard -> { body } }
 | `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
 | `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
 
-At the boundary between a direct result using `..` or `..=` and the next arm, consider only readings that complete both arms. A written semicolon fixes their boundary. Apply the [step marker rule](Iteration.md#choosing-the-step-marker) first. If `val` or `ref` can still either start a short receiver after an omitted stop or name the stop before a bare pattern, **keep the receiver**. Decide before name resolution.
+At the boundary between a direct result using `..` or `..=` and the next arm, consider only readings that complete both arms. A written semicolon fixes their boundary. A [step marker](Iteration.md#choosing-the-step-marker) requires its operand. If `val` or `ref` can either start a short receiver after an omitted stop or name the stop before a bare pattern, **keep the receiver**. Decide before name resolution.
 
 | Adjacent arms | Stop in the first result | Step | Next head |
 | --- | --- | --- | --- |
 | `A -> lo .. val n -> y` | Omitted | Omitted | `val n` |
 | `A -> lo .. val; n -> y` | The name `val` | Omitted | `n` |
 | `A -> lo ..= ref count -> y` | Omitted | Omitted | `ref count` |
-| `A -> lo .. by val n -> y` | Omitted | The name `val` | `n` |
-| `A -> lo .. by; val n -> y` | The name `by` | Omitted | `val n` |
-| `A -> lo .. by by val n -> y` | Omitted | The name `by` | `val n` |
+| `A -> lo .. /+ val n -> y` | Omitted | The name `val` | `n` |
+| `A -> lo .. by val n -> y` | The name `by` | Omitted | `val n` |
+| `A -> lo .. /+ by val n -> y` | Omitted | The name `by` | `val n` |
 
-An empty head `()` and wildcard `(_)` accept the subject without binding it. A mirrored slice pattern retains its parentheses. A single-brace arm groups statements in the enclosing callable. A `break` at that case boundary completes the case. A value-producing `break e` contributes its result to the join of the arms. A direct `continue` in an arm is invalid. A nested loop has its own control boundary. A double-braced arm establishes its own invocation. A permitted `fallthrough` resumes the arm scan. [Result contracts and joins](ResultsAndCleanup.md#establishing-a-callable-result)
+An empty head `()` and wildcard `(_)` accept the subject without binding it. A [mirrored slice pattern](Iteration.md#matching-a-stored-step) retains its parentheses. A single-brace arm groups statements in the enclosing callable. A `break` at that case boundary completes the case. A value-producing `break e` contributes its result to the join of the arms. A direct `continue` in an arm is invalid. A nested loop has its own control boundary. A double-braced arm establishes its own invocation. A permitted `fallthrough` resumes the arm scan. [Result contracts and joins](ResultsAndCleanup.md#establishing-a-callable-result)

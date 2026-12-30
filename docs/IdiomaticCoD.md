@@ -462,7 +462,9 @@ swapped coordinates at the call. The library defines axis origins, layout and wh
 returns independent items or borrows storage. Check that result contract before editing a slice.
 
 Suppose this grid accepts integer aisle numbers and offers the selected bins in range order.
-`grid[1 ..= 6 by 2, shelf]` supplies a bounded range and selects aisles 1, 3 and 5.
+`grid[1 ..= 6 /+ 2, shelf]` supplies a bounded slice and selects aisles 1, 3 and 5.
+Use `grid[5 ..= 1 /- 2, shelf]` to visit the same aisles in reverse order.
+For a signed step computed at runtime, `/+ stride` keeps its sign. [Slice steps](../spec/Iteration.md#choosing-the-step-marker)
 `grid[.., shelf]` instead supplies a slice with omitted bounds. The grid uses its own aisle
 axis to select every aisle at that shelf.
 

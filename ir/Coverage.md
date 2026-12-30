@@ -223,22 +223,23 @@ uses `TypeRef.member` with the builtin head and its canonical arguments.
 | Expression | Head | Type arguments in order |
 | --- | --- | --- |
 | `1 ..= 5` | RangeValue | Int64 |
-| `1 ..= 5 by 1` | SliceValue | Int64, Int64, Int64 |
-| `9:UInt64 .. 1:UInt64 by -2` | SliceValue | UInt64, UInt64, Int64 |
+| `1 ..= 5 /+ 1` | SliceValue | Int64, Int64, Int64 |
+| `9:UInt64 .. 1:UInt64 /- 2` | SliceValue | UInt64, UInt64, Int64 |
 | `..` | SliceValue | omittedBound, omittedBound, defaultAdvance |
 | `0 ..` | SliceValue | Int64, omittedBound, defaultAdvance |
-| `.. by -1` | SliceValue | omittedBound, omittedBound, Int64 |
+| `.. /- 1` | SliceValue | omittedBound, omittedBound, Int64 |
 
-In [`val odd <- 1 ..= 5 by 2`](../design/RangedForAndGenerators.md#intervals-and-stepped-selections)
+In [`val odd <- 1 ..= 5 /+ 2`](../design/RangedForAndGenerators.md#intervals-and-stepped-selections)
 one construction completes into `odd`. Each loop has a distinct traversal
 link. Its `RangeTraversal.selector` reads `odd` once. An inline range like
 the one in [`copy_bytes`](#copying-the-two-byte-arrays) can instead use
-`Source.constructed` directly. For a dynamic step, the
-[zero-step failure](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Iteration.md#range-and-slice-values)
+`Source.constructed` directly. The [step operand](../spec/Iteration.md#choosing-the-step-marker)
+contributes its effective value. For `/- d` this is the negation of d.
+For a dynamic step, the [zero-step failure](../spec/Iteration.md#range-and-slice-values)
 belongs to `Point.failures` on construction. That edge skips receipt into
 the local and both traversals.
 
-In [`m[.. by -1, 3]`](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
+In [`m[.. /- 1, 3]`](../design/CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 one selector argument reaches the first axis and a scalar reaches the second.
 The selected call connects each argument to its formal. The same open slice
 can serve another axis without acquiring its endpoints in the saved value.

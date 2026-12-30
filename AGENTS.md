@@ -92,7 +92,7 @@ Targeted seed assessments are secondary to this work.
   of comparable cost, prefer the form that states the author's intent directly.
 - Design may settle similar contextual keyword choices without further
   confirmation when one reading has a clear advantage. Show the competing
-  readings and the decisive example, as for [the slice step marker](spec/Iteration.md#choosing-the-step-marker).
+  readings and the decisive example, as for [the case subject](spec/Source.md#choosing-the-subject).
   Keep the decision local to that grammar rule. Bring unresolved tradeoffs
   to the human user.
 - Treat [using tests to guard a mental model](design/README.md#when-tests-cannot-settle-a-design-question)

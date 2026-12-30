@@ -332,12 +332,13 @@ func sum_indices(first:UInt64, past:UInt64) -> UInt64 {
     return total
 }
 
-val sample_points:Slice <- first + 1 ..= last - 1 by stride
+val sample_points:Slice <- first + 1 ..= last - 1 /+ stride
 val recent_values <- readings[.. last, column]
+val reversed_values <- readings[.. /- 1, column]
 
 func slice_step(selection:const Slice in O) -> Int64 ∀[const owner O] {
     case selection of {
-        (.. by val step:Int64) -> step;
+        (.. /+ val step:Int64) -> step;
         _                      -> 1
     }
 }
