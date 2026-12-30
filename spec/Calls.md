@@ -267,7 +267,7 @@ An invocation can supply generic arguments with one `where [actual, …]` immedi
 | `read(input) where [Expr]`, `source.read(input) where [Expr]`, `Reader::read(input) where [Expr]` | The invoked free, dotted, type-qualified or [knowhow-qualified](#knowhow-operation-identity-and-calls) operation. |
 | `rules[i](input) where [Expr]` | The invocation of the indexed result. |
 | `build() where [here -> there] (input) where [Expr]` | The first clause applies to the factory. The second applies to the returned callable. |
-| `visit(items) where [Item] (item) => { observe(item) }` | The call receiving the trailing supplier. |
+| `visit(items) where [Item] (item) => { observe(item) }` | The call to `visit`. The [trailing body](#argument-binding-and-defaults) supplies the first parameter and `items` supplies the second. |
 | `p <\|> q() where [T]` | Only the call to q. Write `(<\|>)(p, q) where [T]` to supply an argument to the operator. |
 
 The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid. Neither `where` nor `forall` can start an [indexed read](Source.md#a-call-clause-or-an-indexed-read) as a table name.
@@ -410,6 +410,8 @@ Construction captures a fresh trace. Direct propagation preserves it. When an ex
 Result delivery, scalar reception, deferred failures and catch ownership follow [results and scope exit](ResultsAndCleanup.md).
 
 ## Direct lexical access
+
+Use [argument binding](#argument-binding-and-defaults) to identify the `here` parameter supplied by an inline or trailing body.
 
 Establish the expected `here` signature independently of the supplied body’s results. A void formal gives an inline or trailing body of either brace form a [void context for normal tails](ResultsAndCleanup.md#normal-tails-in-a-void-context). A value formal still requires its result even if the receiving call is discarded. Check an existing callable against the formal with its established signature. Discard gives no implicit adapter and cannot resolve ambiguous candidates.
 
@@ -681,6 +683,14 @@ Every `effect` installation expression yields void. The [`effect return` stateme
 ## Argument binding and defaults
 
 Ordinary parameter and argument lists follow the [comma-separated list rule](Source.md#comma-separated-lists). An optional final comma leaves all binding and default decisions unchanged.
+
+**Trailing body.** A call may have one trailing body after its argument list and any [`where` clause](#declaration-and-call-clauses). Write `(parameters) => { ... }` or `(parameters) => {{ ... }}`. For a niladic body the trailing form may omit `() =>`. Bind the body to the first parameter of each candidate before mapping the parenthesized arguments. For a [generator](Iteration.md#generator-and-loop-body), that parameter is the implicit `yield`. Positional arguments then start at the second parameter.
+
+A trailing body requires the first parameter to be a `here` parameter. Reject a candidate if it lacks that parameter or if the argument list also supplies it or requests its default. Never search later parameters for a match.
+
+**Inline body.** Inside the argument list, use the same forms with an explicit header, including `() =>` for a niladic body. Ordinary positional or named binding must select a `here` parameter. A label follows the entire literal, as in `() => { send(bytes) } -> deliver`. Several parameters may each receive a body.
+
+In both forms, prepare the arguments in written order, associating each body with its supplying activation at its written position. Run the body only when invoked, with the [lexical access and control destinations](#direct-lexical-access) of its brace form.
 
 A positional argument fills the next declaration slot. An in-position `value -> name` does the same. After the first out-of-order label, every remaining argument must name its parameter. Reject unknown or duplicate names and missing required slots. Explicit null fills its slot. Omission or a written `-> name` requests its declared default. An implicit empty variadic pack uses no declared default.
 

@@ -1574,31 +1574,38 @@ Acceptance of incremental grammar/diagnostic work should show both the admitted 
 
 ### Trailing callback arguments
 
+The [diagnostic delivery](https://github.com/e-wrks/cod/blob/48490dafebab4b9246e9da39e70e21e38371a565/compiler/Command.cod#L20-L25) supplies `with_stderr() { send(bytes) }`. With only one parameter, appending the body or binding it first would give the same answer. The [counted variant](https://github.com/e-wrks/cod/blob/48490dafebab4b9246e9da39e70e21e38371a565/workloads/launch/commands.py#L104-L112) exposes the difference.
+
+For `proc counted(here deliver() -> void, count:UInt64) -> void throws IOException`, both `counted(7) { send(bytes) }` and `counted(() => { send(bytes) }, 7)` supply `deliver` and set `count` to 7. If the declaration puts `count` first, the trailing form fails. The author can write `counted(7, () => { send(bytes) })` for that declaration.
+
+For CoD², show that [argument binding](../spec/Calls.md#argument-binding-and-defaults) selects exactly these slots and preserves preparation order. In particular, preparing 7 and binding the body cannot send any bytes. Only an invocation of `deliver` can do that.
+
 A generator declaration with `yields` introduces a first here parameter named `yield`. A `for` body or a trailing single-brace group supplies it. Apply the slot-one rules below to that protocol, keeping the written ordinary parameters, names and defaults in their original positions. A callback-first generator-compatible declaration exposes the same body to a `for` header. [Generalized for-loops](RangedForAndGenerators.md#generalized-for-loops)
 
-
-A [single-brace here body](CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) sends an outward return or escaping exception to its lexical supplier. Write the trailing group directly after the call. Within the group, `continue expr;` supplies feedback to the current body invocation. A `break expr;` supplies the whole originating call’s result, even if another function invoked the forwarded formal.
+A [single-brace here body](CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) sends an outward return or escaping exception to its lexical supplier. Write the trailing group directly after the call. Within the group, `continue expr` supplies feedback to the current body invocation. A `break expr` supplies the whole originating call’s result, even if another function invoked the forwarded formal.
 
 A first parameter declared as a [here callable](CallableStorageAndHereAccess.md#an-effect-in-a-here-callback) accepts either brace form. Forwarding to another synchronous here formal preserves the supplied body, its authority and its control destinations.
 
-The parameter list precedes the arrow. In the double-brace body below, `return` supplies the callback result to `apply`. Header decision
+The parameter list precedes the arrow. In the double-brace body below, `return` supplies the callback result to `apply`.
 
 ```cod
-proc apply(here body(x:u64) -> u64, value:u64) -> u64 {
-    return body(value);
-}
-apply(7u64) (x) => {{
-    return x + 1u64;
-}};                                      # 8.
-apply(7u64 -> value) (x) => {{
-    return x + 1u64;
-}};                                      # Same binding.
+using "cod/operators" (+)
 
-proc invoke(here body() -> u64) -> u64 { return body(); }
-invoke() {{ return 9u64; }};               # Niladic shorthand, result 9.
+proc apply(here body(x:UInt64) -> UInt64, value:UInt64) -> UInt64 {
+    return body(value)
+}
+val answer <- apply(7) (x) => {{
+    return x + 1
+}}                                       # 8.
+val labelled <- apply(7 -> value) (x) => {{
+    return x + 1
+}}                                       # Same binding.
+
+proc invoke(here body() -> UInt64) -> UInt64 { return body() }
+val result <- invoke() {{ return 9 }}    # Niladic shorthand, result 9.
 ```
 
-The callback is the **first declared parameter**, as in [Julia's do-notation](https://docs.julialang.org/en/v1/manual/functions/#Do-Block-Syntax-for-Function-Arguments). CoD retains its own return, lexical access and lifetime rules. Bind the trailing callable to that first slot before binding the written argument list. Positional arguments then start at the second declared slot and follow the [ordinary argument rules](#named-arguments-defaults-and-complete-binding). The trailing body explicitly supplies that first here parameter. With a generator its declared name is `yield`. With `here pred(...)` it supplies `pred`. This identifies a parameter role during selection. A written label resolves against the actual declared name. The standalone argument `-> yield` requests a declared default for that name. A trailing body supplies a callback, even when that parameter has no default. The example's mapping is `apply(callback, 7u64)`; this describes parameter destinations, not a new evaluation order.
+The callback is the **first declared parameter**, as in [Julia's do-notation](https://docs.julialang.org/en/v1/manual/functions/#Do-Block-Syntax-for-Function-Arguments). CoD retains its own return, lexical access and lifetime rules. Bind the trailing callable to that first slot before binding the written argument list. Positional arguments then start at the second declared slot and follow the [ordinary argument rules](#named-arguments-defaults-and-complete-binding). The trailing body explicitly supplies that first here parameter. With a generator its declared name is `yield`. With `here pred(...)` it supplies `pred`. This identifies a parameter role during selection. A written label resolves against the actual declared name. The standalone argument `-> yield` requests a declared default for that name. A trailing body supplies a callback, even when that parameter has no default. The example binds the same parameters as `apply(callback, 7)`. The written order of evaluation stays the same.
 
 There is no search for a callback parameter later in the signature. A candidate without a first here parameter, with a duplicate value or default request for that parameter, or with another missing required argument is inapplicable. Multiple compatible here candidates still need a unique best match. A declared default on the first parameter is suppressed by this explicitly supplied callback. Defaults on remaining omitted slots retain their existing rules. Calls without a trailing block keep ordinary positional binding. A call may have one trailing body. Any `here` slot can also receive a forwarded callback or an inline literal in the written argument list.
 
