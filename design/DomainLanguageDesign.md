@@ -719,6 +719,29 @@ Grouped method arms use `=>` to introduce callable bodies. A `case` uses `->` to
 
 The full source form is `case subject of { (pattern) | guard -> { body }; ... }`. A guard is optional. In the full form, parentheses delimit the pattern and preserve the subject’s established result mode. Parentheses written around the subject itself follow ordinary expression rules. Every executable direct item in the case body must be an arm. An arm header and its `->` must be a direct item of the body of the case that owns it. An ordinary group, `if`, full scope or callback nested in that body cannot declare another arm of that case. A nested `case ... of` owns a new arm sequence. Arrows in other grammar productions, such as `value -> parameter` in a call, retain their ordinary interpretation. After `->`, single braces group statements in the enclosing callable and double braces invoke a full scope. An empty header `()` and a wildcard `(_)` accept any subject without binding it, including a null pointer. A written bare `|` before `->` supplies no predicate. Thus `() | -> {{ ... }}` is a catch-all with a local return. With `() | ready() -> {{ ... }}`, call ready once when reached and enter the body only if it returns true. A trailing here argument uses `=>` and has its own handoff contract. Haskell’s case expressions supply the precedent for constructor patterns, source order and guards over pattern-bound names. [Haskell 2010 `3.13](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html#x8-460003.13)
 
+<a id="which-case-owns-the-first-arm-list"></a>
+**Which `case` owns the first arm list?** The [production syntax client](https://github.com/e-wrks/cod/blob/2e5428a7214fc7388edecca1251cbab30f6b4a9b/workloads/syntax/__main__.cod#L434-L443) puts a call named `case` on one side of `and` and a nested match on the other. Give the call a Boolean identity function and the choice changes the result.
+
+```cod
+func case(b:bool) -> bool { return b }
+
+func choose(p:bool, q:bool) -> bool {
+    return case case(p) and case(q) of {
+        true -> false
+        _ -> true
+    } of {
+        true -> true
+        _ -> false
+    }
+}
+```
+
+The [first viable keyword](../spec/Source.md#choosing-the-subject) makes the inner match test `(p) and case(q)`. When `p` is false, [short circuiting](../spec/Source.md#standard-operator-vocabulary) skips the call. The inner match produces true and the outer one returns true.
+
+Write `case (case(p)) and case(q) of` on the return line to call `case(p)` first. Its false result skips the entire match on `(q)`, so the outer match returns false. A CoD² proof should distinguish the evaluated calls and the returned Boolean even when the identifier `case` is in scope in both versions.
+
+The [decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8208776400) keeps the same arm list with the inner match when a grouped operand becomes a signed expression or an array literal. With only one list, the enclosing match needs it. A name lookup that changed this grouping could change which branch runs after a rename.
+
 **Axis-relative slice patterns.** A [mirrored slice head](RangedForAndGenerators.md#matching-a-slice-in-a-case-arm) such as `(.. by val d)` selects the matching builtin slice shape and binds a supplied field. Its parentheses delimit the pattern. The optional guard and arm use the usual branch scope and control.
 
 <a id="short-case-heads-and-arm-separators"></a>

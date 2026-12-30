@@ -425,6 +425,25 @@ A member supplies its backing value in a by-value backing context. Integer-to-en
 
 ## Case heads and control
 
+### Choosing the subject
+
+In `case case(p) of { _ -> u }`, the subject is the call `case(p)`. The outer match needs the only arm list. Append `of { _ -> v }` and the subject becomes the entire inner match `case (p) of { _ -> u }`.
+
+When `case` can introduce a match or name an operand, consider only readings that complete the enclosing expression. Each match needs its own `of` and arm list. If only one reading fits, use it. If both roles fit, **prefer the keyword at the first `case` where the readings differ**. Decide from the syntax before name resolution and type checking. Whitespace between tokens cannot select a role.
+
+| Expression | Subject of the outer match |
+| --- | --- |
+| `case case - x of { _ -> u }` | The subtraction `case - x` |
+| `case case - x of { _ -> u } of { _ -> v }` | A match on `-x` |
+| `case case[i] of { _ -> u }` | The bracket expression `case[i]` |
+| `case case[i] of { _ -> u } of { _ -> v }` | A match on the array literal `[i]` |
+| `case case(p) and case(q) of { _ -> u } of { _ -> v }` | A match on `(p) and case(q)` |
+| `case (case(p)) and case(q) of { _ -> u } of { _ -> v }` | The call `case(p)` combined by `and` with a match on `(q)` |
+
+To use `case` as a name, group the whole expression that uses it, as in `(case - x)`, `(case[i])` or `(case(p))`. In the last row, replacing `(case(p))` with `case(p,)` also forces a call because a [grouped operand](#comma-separated-lists) cannot contain a trailing comma. A comma inside a nested call such as `(f(p, q))` belongs to that call. See [the effect on short-circuit evaluation](../design/DomainLanguageDesign.md#which-case-owns-the-first-arm-list).
+
+### Matching and control
+
 Evaluate the subject once. In `case subject of { (pattern) | guard -> { body } }` the guard is optional. Scan direct arms in order. A matching arm introduces its bindings for the guard and body. A false guard resumes the scan. These direct heads may omit the outer parentheses.
 
 | Short head | What it matches or receives |
