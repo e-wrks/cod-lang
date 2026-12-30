@@ -115,7 +115,7 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 ## Delimiters and literals
 
 - `#` begins a line comment outside a literal. `//` is reserved for the fixed-width fraction syntax. A line break between tokens has the same grammatical role as horizontal whitespace. Inside a multiline string the line break is content.
-- Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions. See [a grouped operand or a separate call](#a-grouped-operand-or-a-separate-call).
+- Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions. See [a grouped operand or a separate call](#a-grouped-operand-or-a-separate-call) and [a call clause or an indexed read](#a-call-clause-or-an-indexed-read).
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
 - Use `forall […]` or `∀[…]` for a declaration's binders and requirements. Use `where […]` for an invocation's explicit generic arguments. Each clause requires its own introducer and a nonempty bracketed list. [Declaration and call clauses](Calls.md#declaration-and-call-clauses)
 - **Result owner prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. It remains available as an identifier elsewhere.
@@ -141,6 +141,22 @@ Reject `func f(x:T) -> val forall[T] { return x }`. Neither `val` as the result 
 A bare bracket group never declares parameters in a generic clause position. Consume the result type with its own type arguments first. In `export const func dict[K,V].len() -> UInt64 [K,V]`, the result is written as `UInt64[K,V]`. Diagnose the invalid type application there. Replacing the space with a newline or comment preserves that parse. Never retry a failed type application as a declaration. Write `-> UInt64 ∀[K,V]` to declare the parameters. [Dictionary example](../design/DomainLanguageDesign.md#brackets-in-generic-type-heads)
 
 Reject `where` introducing a declaration and `forall` or `∀` introducing call arguments. Point to the misplaced introducer and suggest the correct form. Reject a missing introducer even where the brackets cannot extend a type. Retain later independent diagnostics. An empty, unbracketed or braced list is invalid. Braces around the body and default expressions retain their roles.
+
+### A call clause or an indexed read
+
+In `return build() where [N](x)`, supply N to the factory and invoke its result with x. The return includes both calls.
+
+Immediately after an invocation's parenthesized argument list, `where […]` can supply a [call clause](Calls.md#declaration-and-call-clauses) or start an indexed use of the name `where` in a separate statement or final expression. If both readings complete the enclosing syntax, **attach the clause to the invocation**. If only one completes it, use that reading. Apply the same rule to [in-place construction](#recognizing-an-in-place-construction). Decide before name resolution or type checking. A semicolon ends the statement. A line break does not.
+
+| Source | Reading |
+| --- | --- |
+| `init candi(x) where[i].next()` | Call `next()` on the result of constructing `candi` with generic argument i. |
+| `init candi(x); where[i].next()` | Call `next()` on the value selected by the indexed read. |
+| `build() where [N](x) where [T]` | Supply N to the first invocation and T to the second. |
+| `build() where [N] where[i] <- v` | The call already has its clause. The second `where` starts an indexed value transfer. |
+| `build() forall[i]` at a function's end | The indexed read supplies the final expression. Only `where` introduces a call clause. |
+
+Reject a second clause on the same invocation, as in `build() where [X -> A] where [Y -> B]`. A failed generic argument check cannot turn a clause into a separate indexed use.
 
 ## Borrowed nested regions
 
