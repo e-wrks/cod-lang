@@ -129,6 +129,6 @@ These cases also give potential CoD² proof obligations.
   the defining UUID matches.
 
 The cache is a production caller after independent self-hosting. Its use
-of nested regions adds no prerequisite to the [Lean seed build](ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance).
+of nested regions adds no prerequisite to the [Haskell seed build](ProductionCompilerRoadmap.md#accounting-for-seed-work-and-acceptance).
 Compiler coverage and implementation choices belong in the
 [compiler project](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md).
