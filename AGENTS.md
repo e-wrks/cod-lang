@@ -121,6 +121,16 @@ historical evidence.
   Ask where contributions to the same identity merge. Trace [both aliases](design/ModuleWorlds.md#combining-the-same-type-through-two-selections)
   through the receiving world's definition. A preselected answer for each
   alias can hide the mistake even when the checker sees no import path.
+- Enforce [module-world isolation](design/ModuleWorlds.md#local-references-during-formation)
+  in every compiler, including the seed translator, from the first
+  formation step through checking. Reject comparison, ordering, sharing,
+  lookup or dereference of another world's type-level objects and local
+  indices. A module has no identity. Carry defining keys and UUIDs through
+  authorized publication, then re-create the references in the receiver.
+  Preserve parent order, per-alias permissions and each body's interpretation.
+  Require an explicit [Elaborated or Verbatim definition](design/CoDIR.md#one-identity-one-effective-definition)
+  for types and families. Keep symbols separate. Review the producer of
+  local facts even when the final call gives the right answer.
 - When a real caller needs a settled CoD feature, [commit to implementing
   it immediately](design/ProductionCompilerRoadmap.md#building-from-haskell),
   including the necessary seed translator and pcl support. [Estimate remaining seed
@@ -215,7 +225,9 @@ historical evidence.
   and `cod-seed-translator` for the executable. Preserve historical
   commands and names with their original evidence.
   Use Haskell and Megaparsec to translate trusted, correct CoD through a
-  source AST to C++. Choose the simplest faithful implementation for
+  source AST to C++. Generate a [separate C++ source subdirectory for each module](design/ProductionCompilerRoadmap.md#one-type-two-module-worlds)
+  by package and logical path. Verify isolation and the multi-unit link
+  independently. Choose the simplest faithful implementation for
   each actual caller. Use C++ facilities where they simplify the work.
   For [region storage and access](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#region-storage-and-access),
   consult the former Lean seed's generated C algorithms first. Check
