@@ -261,6 +261,15 @@ and remaining runtime checks. The **TLS world** supplies the typed
 bindings active at a particular execution point. Neither the act of
 fusion nor reopening a package installs a handler.
 
+Trace the [imported helper](ModuleWorlds.md#importing-a-helper-can-change-its-calls)
+through both stages. Each module world establishes the required calls
+inside `direct`, including any changed dependencies. The builder of the
+fused world can explicitly read the two checked targets and connect them
+to their uses. It may share code where that preserves both outcomes.
+Looking up the source declaration alone would lose the receiving
+interpretation. Selecting the richer family globally would corrupt the
+source-preserving call.
+
 * **Startup.** [Mutually recursive declarations](ModuleWorlds.md#declaration-only-cycles)
   can succeed with no executable startup dependency. For executable
   code, establish the [entry defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults)

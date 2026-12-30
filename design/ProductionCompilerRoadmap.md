@@ -229,6 +229,11 @@ The seed translator must generate an independent C++ source subdirectory for **e
 
 * In [one client](ModuleWorlds.md#combining-the-same-type-through-two-selections), `Packed` and `Timed` both name `Parcel`. Both calls see the [merged definition](../spec/Modules.md#a-type-in-the-receiving-module-world). Following each alias back to its supplier would give different prices.
 * In the [separate adapter and client bodies](ModuleWorlds.md#global-registration-anti-pattern), `policy` sees the adapter's private conformance. The client's own call sees only the base rate. Global registration would collapse the two prices.
+* For the [imported helper](ModuleWorlds.md#importing-a-helper-can-change-its-calls),
+  check both paths in one linked program. Changing only the helper from
+  `import` to `using` changes the second answer from 29 to 11. Require
+  explicit cross-world access during assembly and verify that it connects
+  the targets already established by the respective module worlds.
 
 Trace each body's meaning through reuse. The [existing parcel examples](https://github.com/e-wrks/cod-seed/tree/c739758ab7a0d14824433220632aeaded57d3fdd/workloads/level-2/type-qualified/public/parcel) illustrate the consequences. They add no [production test requirement](README.md#when-tests-cannot-settle-a-design-question).
 

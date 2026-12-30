@@ -129,8 +129,17 @@ historical evidence.
   authorized publication, then re-create the references in the receiver.
   Preserve parent order, per-alias permissions and each body's interpretation.
   Require an explicit [Elaborated or Verbatim definition](design/CoDIR.md#one-identity-one-effective-definition)
-  for types and families. Keep symbols separate. Review the producer of
-  local facts even when the final call gives the right answer.
+  for types and families. Keep symbols separate.
+- [Review both interpretations of an imported helper](design/ModuleWorlds.md#importing-a-helper-can-change-its-calls).
+  Make information crossing a module boundary explicit. Follow authorized
+  descriptions into local facts and trace the affected calls, including
+  private and transitive dependencies. `using` preserves the source
+  interpretation. `import` adds a receiving interpretation. The fused
+  world may inspect and link several established targets through explicit
+  operations. It cannot choose the meaning of a call. Check what each
+  operation actually reads and decides. Keep useful local reference
+  protections without requiring the type system to prevent every
+  conceivable deliberate inspection.
 - [Never accept silent mistranslation](design/ProductionCompilerRoadmap.md#review-what-the-seed-translator-executes).
   Trusted input allows redundant checks to be omitted. Require CoD to
   determine grouping, method and constructor selection, argument order,
