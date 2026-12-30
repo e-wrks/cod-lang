@@ -796,7 +796,7 @@ An **iterator** is a cursor recording a traversal position. `Iterable[T]` requir
 
 #### Range and slice
 
-A **range** supplies two bounds and no explicit step. A **slice** omits a bound or specifies a step with `by`. Both are axis selectors. `..` excludes the stop and `..=` includes it.
+A **range** supplies two bounds and no explicit step. A **slice** omits a bound or specifies a step with `/+` (the operand) or `/-` (its negation). Both are axis selectors. `..` excludes the stop and `..=` includes it.
 
 [Range and slice values](../spec/Iteration.md#range-and-slice-values) · [Indexed traversal](../spec/libraries/Collections.md#indexed-storage-and-traversal)
 

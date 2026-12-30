@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.11.1
+
+**Slice syntax changes.** Write `lo .. hi /+ d` for a [step](Iteration.md#choosing-the-step-marker) of d and `hi ..= lo /- d` for its negation. Use `m[.. /- 1, j]` to reverse the first axis. In [patterns](Iteration.md#matching-a-stored-step), either marker binds the stored step unchanged. Replace `(.. by val d)` with `(.. /+ val d)`. [Decision #32](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8211941953)
+
+**Check old source even when it still parses.** `lo .. by(k)` now calls `by` for the stop. Write `lo .. /+ (k)` for a step of k or `lo .. /+ by(k)` for a step computed by the call. Keep unrelated uses of `by`. Rename any operator family using the newly [reserved spellings](Source.md#symbolic-tokens-and-operations) `/+` or `/-`. For division followed by negation write `x / -y`.
+
+**Other grouping decisions.** A short [case receiver](Source.md#case-heads-and-control) can follow an omitted stop. When two complete readings fit, keep the first viable [`case` keyword](Source.md#choosing-the-subject), recognize a [named in-place construction](Source.md#recognizing-an-in-place-construction) and keep a [grouped right operand](Source.md#a-grouped-operand-or-a-separate-call) with its word operator. The reference also distinguishes [owner projections from labels](Source.md#grouping-an-owner-projection) and [explicit unary calls from grouped names](Source.md#naming-unary-negation).
+
 ## Changes in v0.11.0
 
 **Replace a whole package.** [Billing and Reports](../design/CodProjectStructureAndPkgMgmt.md#one-dictionary-for-billing-and-reports) can use the same dictionary through `containers/dict` and `containers`. The provider declares its [replacement targets](Modules.md#package-replacement) in its own manifest. Only a direct dependency of the top-level project activates those declarations. The decision applies throughout the build, including aliases and re-exports. Two eligible providers of the same logical module conflict. A missing module in the replacement cannot fall back to the displaced package. [Decision #206](https://github.com/e-wrks/cod-lang/issues/206) · [PR #207](https://github.com/e-wrks/cod-lang/pull/207)

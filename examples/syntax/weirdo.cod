@@ -10,7 +10,8 @@ val template <- """# This is still text.
 An unmatched } and a // stay inside the string."""
 
 ## Keep adjacent tokens distinct: decimal points, ranges, and exponent signs.
-val samples <- 1.5..=2.5 by 5e-1
+val samples <- 1.5..=2.5 /+ 5e-1
+val descending <- 5..=1/-2
 val difference <- offset - -1
 val ratio:Int64 // Int32 <- (1:Int64) // (3:Int32)
 val quotient <- 6/3
@@ -87,10 +88,10 @@ val other_cell <- (source:VectorCells # Group the annotation before indexing.
 # 05 — Split Selector and Callback Heads
 
 val positions <- lo + 1 ..= hi - 1 # The step clause still belongs to the range.
-    by stride * 2
+    /+ stride * 2
 
 func stride_of((.. # The comment does not end the pattern.
-    by val step:Int64)) -> Int64 { step }
+    /- val step:Int64)) -> Int64 { step }
 
 val result <- use_second(
     first,

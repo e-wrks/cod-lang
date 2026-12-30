@@ -7,21 +7,21 @@ Design revision: 33 · Recorded: 2026-12-05 · Status: selected generator/feedba
 
 See [Range and slice values](../spec/Iteration.md#range-and-slice-values).
 
-`lo .. hi` describes a half-open interval and `lo ..= hi` a closed interval. Both are `Range` values. Writing `by step` or leaving out either endpoint makes the value a `Slice`. The written form determines its type before overload resolution. For example, two overloads taking `Range` and `Slice` respectively select the first for `1 ..= 5` and the second for `1 ..= 5 by 1`. A dynamic `by k` selects the same second overload for every valid value of `k`. Forwarding either value preserves its type.
+`lo .. hi` describes a half-open interval and `lo ..= hi` a closed interval. Both are `Range` values. Writing `/+ step` or `/- step` or leaving out either endpoint makes the value a `Slice`. The written form determines its type before overload resolution. For example, two overloads taking `Range` and `Slice` respectively select the first for `1 ..= 5` and the second for `1 ..= 5 /+ 1`. A dynamic `/+ k` selects the same second overload for every valid value of `k`. Forwarding either value preserves its type.
 
-Evaluate the supplied start, stop and step once in written order when constructing the value. Arithmetic within each field binds first. In `lo + 1 .. hi - 1 by k * 2`, the step is `k * 2`. A plain identifier named `by` keeps its ordinary uses. An interval can describe bounds on ordered coordinates even when there is no default operation for advancing one coordinate.
+Evaluate the supplied start, stop and step once in written order when constructing the value. Arithmetic within each field binds first. In `lo + 1 .. hi - 1 /+ k * 2`, the step is `k * 2`. A plain identifier named `by` keeps its ordinary uses. An interval can describe bounds on ordered coordinates even when there is no default operation for advancing one coordinate.
 
-If the supplied step evaluates to zero, constructing the slice raises the unchecked `InvalidSliceStepError` immediately. This applies to an empty interval such as `first .. first by step` and to an open selector such as `.. by step`, before any axis is supplied. The check applies under either bounds-check option. [Exception contract](ExceptionControl.md#logical-index-bounds)
+If the supplied step evaluates to zero, constructing the slice raises the unchecked `InvalidSliceStepError` immediately. This applies to an empty interval such as `first .. first /+ step` and to an open selector such as `.. /- step`, before any axis is supplied. The check applies under either bounds-check option. [Exception contract](ExceptionControl.md#logical-index-bounds)
 
 An integer loop over a `Range` advances by one. A loop over a fully bounded `Slice` uses its supplied step. A positive step visits coordinates below the stop (at or below it for `..=`), and a negative step visits coordinates above it (at or above it for `..=`). A step directed away from the stop gives an empty sequence. Traversal must terminate at representable extrema without overflowing a final increment. Unsigned coordinates can descend with a signed advance. The cardinality can exceed the coordinate type. Established loop body, early-exit and zero-iteration `else` rules apply.
 
 ```cod
-val odd <- 1 ..= 5 by 2
+val odd <- 1 ..= 5 /+ 2
 for (i in odd) { use(i) }
 samples[odd]
 ```
 
-Both uses visit 1, 3 and 5. Even an empty bounded slice retains its written endpoints, inclusion policy and step. For `samples[.. by -1]`, the receiving axis supplies both endpoints before the selection can be traversed. [Axis-relative selectors and units](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
+Both uses visit 1, 3 and 5. Even an empty bounded slice retains its written endpoints, inclusion policy and step. For `samples[.. /- 1]`, the receiving axis supplies both endpoints before the selection can be traversed. [Axis-relative selectors and units](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 
 ### A call named `by`
 
@@ -29,13 +29,13 @@ Suppose a sheet has rows 0 through 7, `lo` is 1, `k` is 2 and a routine named `b
 
 | Selection | Rows in column `j` | Calls to `by` |
 | --- | --- | --- |
-| `m[lo .. by(k), j]` | 1, 3, 5, 7 | None |
-| `m[lo .. (by(k)), j]` | 1, 2, 3 | Once for the stop |
-| `m[lo .. by by(k), j]` | 1, 5 | Once for the step |
+| `m[lo .. /+ (k), j]` | 1, 3, 5, 7 | None |
+| `m[lo .. by(k), j]` | 1, 2, 3 | Once for the stop |
+| `m[lo .. /+ by(k), j]` | 1, 5 | Once for the step |
 
-[Giving the marker priority](../spec/Iteration.md#choosing-the-step-marker) keeps a grouped advance and a negative advance as direct as `by k`. An author can group the whole stop expression to make the call explicit. Adding a declaration named `by` or moving the opening parenthesis to the next line cannot introduce a call.
+The [symbolic markers](../spec/Iteration.md#choosing-the-step-marker) make the call visible. The [former preference](https://github.com/e-wrks/cod-lang/pull/283) gave the second row the meaning of the first. A source migration must check the intended operand even when the new reading succeeds. Parentheses around the whole stop call remain harmless. The [decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8211941953) leaves `by` available to name a routine or value and preserves its [separate role in storage reuse](ConstructionAndAcquisition.md#managed-backing-construction).
 
-The [decision](https://github.com/e-wrks/cod-lang/issues/32) applies only when both readings fit. In `m[lo .. by by 2, j]`, the first `by` names the stop. Treating it as a marker would leave `2` outside the selector. A CoD² specification proof should distinguish the selected operands and establish the call counts above.
+A runtime step can change direction. With `d` equal to −2, `m[.. /- d, j]` traverses rows 0, 2, 4 and 6 on this axis. Neither bound changes. A CoD² proof should establish the three call counts, the once-only evaluation and negation of a computed step, and the failure before indexing if that step is zero.
 
 ### Concrete types of range and slice literals
 
@@ -44,15 +44,15 @@ The [decision](https://github.com/e-wrks/cod-lang/issues/32) applies only when b
 | Expression | Concrete selector type | Observable content |
 | --- | --- | --- |
 | `1 ..= 6` | `RangeValue[Int64]` | Start 1, stop 6 inclusive. |
-| `1 ..= 6 by 2` | `SliceValue[Int64, Int64, Int64]` | Start 1, stop 6 inclusive, step 2. Last visited row 5. |
-| `9:UInt64 .. 1:UInt64 by -2` | `SliceValue[UInt64, UInt64, Int64]` | Unsigned coordinates, exclusive stop, signed negative step. |
+| `1 ..= 6 /+ 2` | `SliceValue[Int64, Int64, Int64]` | Start 1, stop 6 inclusive, step 2. Last visited row 5. |
+| `9:UInt64 .. 1:UInt64 /- 2` | `SliceValue[UInt64, UInt64, Int64]` | Unsigned coordinates, exclusive stop, signed negative step. |
 | `m[.., j]` | `SliceValue[omitted, omitted, default]` on the first axis | The axis supplies both bounds and its default advance. |
-| `m[.. by -1, j]` | `SliceValue[omitted, omitted, Int64]` on the first axis | The axis supplies both bounds for reverse traversal. |
+| `m[.. /- 1, j]` | `SliceValue[omitted, omitted, Int64]` on the first axis | The axis supplies both bounds for reverse traversal. |
 | `m[lo .., j]` for `lo:UInt32(Row)` | `SliceValue[UInt32(Row), omitted, default]` on the first axis | The written start retains its row unit. |
 
 The fields of builtin `RangeValue` and `SliceValue` are readonly after construction. This includes each supplied endpoint, `stop_inclusive` and any supplied `step`. A loan of a field retains readonly access through forwarding. A value copy such as `val stride <- rows.step` has independent storage. Each library-defined conformer of `AxisSelector` retains its declared field-access rules.
 
-For a saved sheet selection, `rows.step <- 1:Int64` is a compile-time error even when `rows` is writable. To change the stride, use a whole-value transfer such as `rows <- first ..= last by next_step` with the same concrete slice type. The store takes place after construction succeeds. If `next_step` is zero, construction raises `InvalidSliceStepError` and the store is skipped. [Value storage](RegionalOwnership.md#val-locals-and-parameters) · [Zero-step rule](#intervals-and-stepped-selections)
+For a saved sheet selection, `rows.step <- 1:Int64` is a compile-time error even when `rows` is writable. To change the stride, use a whole-value transfer such as `rows <- first ..= last /+ next_step` with the same concrete slice type. The store takes place after construction succeeds. If `next_step` is zero, construction raises `InvalidSliceStepError` and the store is skipped. [Value storage](RegionalOwnership.md#val-locals-and-parameters) · [Zero-step rule](#intervals-and-stepped-selections)
 
 A `RangeValue` exposes `start`, `stop` and `stop_inclusive`. It has no step field or step type parameter. For either builtin value with both endpoints supplied, establish a common coordinate type using the existing identity and whole-type lossless rules. Preserve named units. If there is no unique coordinate type, the source must disambiguate it. For example, `1:SheetRow .. 4:SheetRow` supplies two branded coordinates. An annotated sibling or the receiving collection cannot brand a bare numeral. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
 
@@ -60,7 +60,7 @@ A `SliceValue` retains each supplied field and its endpoint policy. The explicit
 
 The selector’s type uses its builtin schema and canonical field types, including units and the markers for omitted fields. Endpoint values, the inclusion flag, module aliases, source site and receiving array do not enter that identity. Prepare a dynamic selector once and pass it as one argument. The compiler can elide temporary storage when it preserves the selected type, values and effects.
 
-Check direct and forwarded calls to the two overloads with and without a written `by 1`, signed descent, both endpoint conventions, a bounded slice reused in a loop and a subscript, and the same open slice resolved against different axes. Use a scalar subscript to retain the independent scalar overload. [Nominal conformance](DomainLanguageDesign.md#abstract-types-and-data-declarations) · [Typed case](DomainLanguageDesign.md#case-expressions-and-branch-local-variables) · [Per-axis arguments](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
+Check direct and forwarded calls to the two overloads with and without a written `/+ 1`, signed descent, both endpoint conventions, a bounded slice reused in a loop and a subscript, and the same open slice resolved against different axes. Use a scalar subscript to retain the independent scalar overload. [Nominal conformance](DomainLanguageDesign.md#abstract-types-and-data-declarations) · [Typed case](DomainLanguageDesign.md#case-expressions-and-branch-local-variables) · [Per-axis arguments](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads)
 
 ### Matching a slice in a case arm
 
@@ -69,8 +69,8 @@ An overload receiving an axis-relative selector can match it directly with a par
 ```cod
 return case some_slice of {
     (..)                           -> whole_axis(axis);
-    (.. by val d:Int64) | d == -1  -> reverse_axis(axis);
-    (.. by val d)                  -> stride_axis(axis, d);
+    (.. /+ val d:Int64) | d == -1  -> reverse_axis(axis);
+    (.. /+ val d)                  -> stride_axis(axis, d);
     (val lo ..)                    -> from_index(axis, lo);
     (.. val hi)                    -> before_index(axis, hi);
     (..= val hi)                   -> through_index(axis, hi);
@@ -78,13 +78,13 @@ return case some_slice of {
 }
 ```
 
-A blank endpoint matches the omitted bound in the concrete `SliceValue`. A written `val name` matches a present field and introduces a branch-local value of its actual type, including its unit. An annotation such as `val d:Int64` additionally tests type membership under ordinary typed-pattern rules. A type mismatch proceeds to the next arm. An underscore in a field position matches a supplied field of any admitted type without binding it. For example, `(val lo .. by _)` requires a written start and step. The whole-arm wildcard `_ ->` accepts any remaining subject. In the example, `a[0 ..]` reaches `from_index(axis, lo)` with `lo` equal to zero. A guard can test a particular coordinate or step value.
+A blank endpoint matches the omitted bound in the concrete `SliceValue`. A written `val name` matches a present field and introduces a branch-local value of its actual type, including its unit. An annotation such as `val d:Int64` additionally tests type membership under ordinary typed-pattern rules. A type mismatch proceeds to the next arm. An underscore in a field position matches a supplied field of any admitted type without binding it. For example, `(val lo .. /+ _)` requires a written start and step. The whole-arm wildcard `_ ->` accepts any remaining subject. In the example, `a[0 ..]` reaches `from_index(axis, lo)` with `lo` equal to zero. A guard can test a particular coordinate or step value.
 
-Leaving out `by` matches the stored axis-default request. Writing `by val d` or `by _` requires an explicit step, even when its value equals the axis default. The separator `..` or `..=` tests the stored endpoint policy. Keep at least one endpoint blank in an axis-relative pattern. A typed match can inspect the fields of either fully bounded form, including the written step of a bounded slice. [Literal types](#concrete-types-of-range-and-slice-literals)
+Leaving out the step field matches the stored axis-default request. Either [mirrored marker](../spec/Iteration.md#matching-a-stored-step) requires an explicit step, even when its value equals the default. For `a[.. /- 1]` and `a[.. /+ -1]`, the first guarded pattern binds d to −1. Replacing `/+` in the pattern with `/-` gives the same binding. The guard decides whether to reverse. The separator `..` or `..=` tests the stored endpoint policy. Keep at least one endpoint blank in an axis-relative pattern. A typed match can inspect the fields of either fully bounded form, including the written step of a bounded slice. [Literal types](#concrete-types-of-range-and-slice-literals)
 
 The test reads the already constructed selector. Forwarding it to another method preserves the match. Test the builtin schema, field presence, endpoint policy and any written type constraints before binding the fields and running the arm guard. A structural miss skips the guard. A false guard continues normal case scanning. A library-defined conformer of the open `Slice` abstraction can have its own typed arm or reach the fallback. Matching a builtin slice performs no user conversion, selector construction, axis lookup or indexing operation.
 
-Acceptance distinguishes `a[..]` from `a[.. by 1]`, `a[0 ..]` from `a[..]`, and `a[.. hi]` from `a[..= hi]`. A negative Int64 step can reach the guarded reverse arm. A positive step reaches the following stride arm with its original value. Bind `UInt32(Row)` from a start produced by a side-effecting function and check that constructing and forwarding the selector called that function once. Confirm ordinary fallback for a different admitted `Slice` conformer and whole-file recovery on a damaged field binder. [Case control and typed binding](DomainLanguageDesign.md#case-expressions-and-branch-local-variables)
+Acceptance distinguishes `a[..]` from `a[.. /+ 1]`, `a[0 ..]` from `a[..]`, and `a[.. hi]` from `a[..= hi]`. A negative Int64 step can reach the guarded reverse arm. A positive step reaches the following stride arm with its original value. Bind `UInt32(Row)` from a start produced by a side-effecting function and check that constructing and forwarding the selector called that function once. Confirm ordinary fallback for a different admitted `Slice` conformer and whole-file recovery on a damaged field binder. [Case control and typed binding](DomainLanguageDesign.md#case-expressions-and-branch-local-variables)
 
 The same pattern can occupy a fixed parameter in a direct or grouped method. A method family chooses the unique most-specific applicable method across all arguments. A case tests its arms in source order and may use a guard to inspect a bound step such as −1. [Slice patterns in method parameters](SymbolicDynamicScope.md#slice-patterns-in-method-parameters)
 

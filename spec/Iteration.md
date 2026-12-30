@@ -2,39 +2,36 @@
 
 ## Range and slice values
 
-`lo .. hi` has an exclusive stop and `lo ..= hi` an inclusive stop. Both markers follow the [dot token rule](Source.md#dot-tokens), including beside a decimal numeral or a prefix sign. Two supplied bounds without an explicit step construct a `RangeValue[T]`. An explicit `by step` or either omitted bound constructs a `SliceValue[L,H,S]`. `Range` and `Slice` are siblings under the open nominal `AxisSelector`. Match or dispatch on the value's actual type. A library may define other conformers.
+Use `lo .. hi` for an exclusive stop and `lo ..= hi` for an inclusive stop. The [dot token rule](Source.md#dot-tokens) applies beside a numeral or sign. Supplying both bounds without a step constructs a `RangeValue[T]`. Omitting either bound or supplying a step constructs a `SliceValue[L,H,S]`. `Range` and `Slice` are siblings under the open nominal `AxisSelector`. Match or dispatch on the value's actual type. A library may define other conformers.
 
-Evaluate supplied start, stop and step once in source order. Supplied bounds must have a unique compatible coordinate type, preserving any unit or strict brand. The step retains its advance type. A range exposes readonly `start`, `stop` and `stop_inclusive`. A slice preserves the supplied bounds, inclusion policy and step. Its fields are readonly. The concrete type records the canonical coordinate and advance types and the markers for omitted fields. Endpoint values and the inclusion flag do not participate in that type identity. An omitted endpoint records absence and an omitted step requests the axis default. The receiving axis resolves open bounds. A written zero step raises `InvalidSliceStepError` at construction, including for an empty or open interval and with bounds checks disabled.
+A range exposes readonly `start`, `stop` and `stop_inclusive`. A slice preserves each supplied bound, the inclusion policy and the effective step. Its fields are readonly. The supplied bounds must have a unique compatible coordinate type, preserving any unit or strict brand. The concrete type records the canonical coordinate and advance types and the markers for omitted fields. Endpoint values, the inclusion flag and the spelling of the step marker do not participate in type identity. An omitted endpoint records absence. The receiving axis resolves open bounds and supplies its default advance when a slice has no written step.
 
 Integer traversal of a range advances by one. Unsigned coordinates can descend using a signed step in a slice. A bounded slice follows its step. Positive steps advance towards an upper stop, negative steps towards a lower stop. A step pointing away from the stop yields no items. Inclusive traversal ends at a representable endpoint without overflowing a final increment. A multidimensional bracket operation receives each range or slice as one selector. [Indexed storage and traversal](libraries/Collections.md#indexed-storage-and-traversal)
 
 ### Choosing the step marker
 
-In `m[lo .. by(k), j]`, the first selector has an omitted stop and step `k`. To call `by(k)` for the stop, group the whole call as in `m[lo .. (by(k)), j]`.
+Write `lo .. hi /+ d` to step by d and `hi ..= lo /- d` to step by its negation. Either marker works with either separator and with either or both bounds omitted. For example, `m[.. /- 1, j]` selects the first axis in reverse. Both bounds come from that axis.
 
-Apply this rule to both `..` and `..=`, with or without a start, in any expression context. When `by` could mark a step or name an operand, consider which readings complete the expression in its enclosing grammar, respecting [operator precedence](Source.md#standard-operator-vocabulary).
+| Written form | Start | Stop | Stored step |
+| --- | --- | --- | --- |
+| `1 ..= 6 /+ 2` | 1 | 6 inclusive | 2 |
+| `6 .. 1 /- 2` | 6 | 1 exclusive | −2 |
+| `.. hi /+ d` | Omitted | hi exclusive | d |
+| `lo ..= /- d` | lo | Omitted | −d |
+| `.. /+ -1` | Omitted | Omitted | −1 |
+| `.. /- -1` | Omitted | Omitted | 1 |
 
-* If only one reading fits, use it.
-* If both fit, **prefer the step marker** at the first `by` where they differ.
-* If neither fits, report a syntax error. A written step marker requires an operand.
+**Grouping.** A [rank 1400](Source.md#standard-operator-vocabulary) range or slice has one separator and at most one step marker. The marker extends that same interval and requires an operand. Tighter operations group inside each field. In `a + 1 .. b - 1 /- k * 2` the step is the negation of `k * 2`. A weaker infix ends the interval. A marker cannot stand alone or reach inside a closed group. Reject `a /+ d`, `(a .. b) /- d`, `a .. /+` and `a .. b /+ d /- e`. Require parentheses to separate another interval or an unrelated infix tied at 1400.
 
-Decide from syntax before resolving the operands. Spacing, comments and line breaks between tokens do not choose a reading. A missing declaration or a type error in the chosen reading cannot switch it to the other one.
+**Construction.** Evaluate the supplied start, stop and step operand once each in source order. Neither marker writes to a bound. `/+` uses the operand directly. `/-` applies ordinary unary negation once to the value of the entire step operand, with its usual applicability and failure rules. Preserve the resulting advance type and units. The advance must be admissible for the coordinate domain when established. Propagate failure without producing a slice. The sign of the stored advance determines direction, including for a runtime operand. A zero step raises unchecked `InvalidSliceStepError` at construction, even for empty or open intervals and with bounds checks disabled.
 
-| Expression | Stop | Step |
-| --- | --- | --- |
-| `.. by -1` | Omitted | `-1` |
-| `lo .. by -1` | Omitted | `-1` |
-| `lo ..= by` | The name `by` | Omitted |
-| `lo .. by(k)` | Omitted | Grouped `k` |
-| `lo .. (by(k))` | Call `by(k)` | Omitted |
-| `lo .. by by(k)` | Omitted | Call `by(k)` |
-| `lo .. by by 2` | The name `by` | `2` |
-| `lo .. by - 1 by 2` | `by - 1` | `2` |
-| `lo .. by(k,)` | Call `by(k,)` | Omitted |
+**Names.** `by` has no step role. In `lo .. by(k)`, call `by` once for the stop. In `lo .. /+ by(k)`, omit the stop and call `by` once for the step. In `lo .. /+ (k)` the step is simply k. [Indexed read example](../design/RangedForAndGenerators.md#a-call-named-by)
 
-In `lo .. by by 2`, treating the first `by` as the marker would leave `2` unconsumed. In `lo .. by - 1 by 2`, it would leave a second step. In `lo .. by(k,)`, the [argument list](Source.md#comma-separated-lists) cannot group a step. The same distinction applies to `by()` and `by(k, j)`.
+### Matching a stored step
 
-At a [short case head](Source.md#case-heads-and-control), the next arm can complete a reading. In `A -> lo .. by by val n -> y`, the first `by` marks the step, the second names its value and `val n` starts the next arm.
+A mirrored slice pattern in a [case arm](Source.md#case-heads-and-control) or [fixed positional parameter](../design/SymbolicDynamicScope.md#slice-patterns-in-method-parameters) has outer parentheses, a `..` or `..=` separator, at least one omitted endpoint and an optional step field. The separator matches the stored inclusion policy. A blank endpoint requires absence. Each written endpoint and each written step uses `val name`, `val name:T` or `_` for a present field. Apply the ordinary type test when annotated. Bind a named field with its actual type and units. The wildcard binds nothing.
+
+Omitting the marker matches only an axis-default request. Either `/+` or `/-` followed by a field matches an explicit step, including one equal to the default. Match the stored step unchanged. Neither marker tests direction or performs another negation. For `.. /- 1` and `.. /+ -1`, both `(.. /+ val d)` and `(.. /- val d)` bind d to −1. Use a guard such as `d < 0` in a case arm to test direction. Exchanging the two markers alone gives equivalent method requirements. [Matching and forwarding examples](../design/RangedForAndGenerators.md#matching-a-slice-in-a-case-arm)
 
 ### Array indices in a range
 
