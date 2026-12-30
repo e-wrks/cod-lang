@@ -215,7 +215,13 @@ historical evidence.
   and `cod-seed-translator` for the executable. Preserve historical
   commands and names with their original evidence.
   Use Haskell and Megaparsec to translate trusted, correct CoD through a
-  source AST to C++. Prefer existing C++ mechanisms. Build with Clang++
+  source AST to C++. Choose the simplest faithful implementation for
+  each actual caller. Use C++ facilities where they simplify the work.
+  For [region storage and access](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#region-storage-and-access),
+  consult the former Lean seed's generated C algorithms first. Check
+  them against the released contract and the caller. Keep the actual
+  owner and selected offset across growth. Keep nontrivial C++ objects
+  outside movable payloads. Build with Clang++
   from the project's pinned LLVM distribution. Share that complete
   toolchain with [C++ package providers](design/NativeInterop.md#native-package-providers-for-nominal-regions)
   behind C interfaces. Pin a Stackage snapshot,
