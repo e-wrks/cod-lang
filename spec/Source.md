@@ -115,7 +115,7 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 ## Delimiters and literals
 
 - `#` begins a line comment outside a literal. `//` is reserved for the fixed-width fraction syntax. A line break between tokens has the same grammatical role as horizontal whitespace. Inside a multiline string the line break is content.
-- Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions.
+- Use commas in field, enum member and receiving lists. In executable blocks, statement boundaries may be inferred where the grammar admits a single grouping. A written semicolon can disambiguate adjacent expressions. See [a grouped operand or a separate call](#a-grouped-operand-or-a-separate-call).
 - Brackets in a type apply its ordered arguments, as in `array[Int64, SheetRow]`. In `x:T[i]` the bracket group belongs to the type annotation. Write `(x:T)[i]` to index the annotated value. For an operand, resolve the head as described under [type literals](#type-literals).
 - Use `forall […]` or `∀[…]` for a declaration's binders and requirements. Use `where […]` for an invocation's explicit generic arguments. Each clause requires its own introducer and a nonempty bracketed list. [Declaration and call clauses](Calls.md#declaration-and-call-clauses)
 - **Result owner prefix.** Immediately after a result arrow, `[const owner N within (X,Y)]` binds a [bounded existential owner](ResultsAndCleanup.md#bounded-existential-owners) for the following result. Read `within` contextually here. It remains available as an identifier elsewhere.
@@ -410,6 +410,22 @@ Owner projection and an argument’s `value -> label` use their respective gramm
 **Compiler scope.** Production interprets the effective declarations in the selected module world. A client selecting only `cod/operators` cannot use a `monad` infix through that selection. A client also selecting `using "monad" { ($) }` obtains loose binding. The booter uses a fixed *standard subset*. For each family in that subset, check the canonical identity, rank and associativity against the effective declaration in its owning module. For example, if the subset includes `monad`’s `($)`, an owning declaration of `infix left 800 ($)` fails there. Diagnose a missing declaration in the defining module. The seed must read the bundled source reached during bootstrap. These are delivery requirements for the new declarations.
 
 The booter silently skips a custom fixity declaration and continues to the following module item. An unrelated family with a familiar spelling cannot acquire a standard interpretation. An unsupported infix use is diagnosed at its complete token, even when its declaration was skipped. [Independent vocabulary example](../docs/DesignTopics.md#4-用户定义中缀操作符的优先级与结合性)
+
+### A grouped operand or a separate call
+
+In `val found <- 7:SheetRow in(seen)`, the initializer tests [membership](libraries/Collections.md#collection-operations). The parentheses group the collection. To initialize a row key and then call a function named `in`, write `val row <- 7:SheetRow; in(seen)`.
+
+After a written left operand, the parentheses following `and`, `or`, `is`, `in` or `not in` can group a right operand. The same parentheses might supply arguments to a call in a separate statement or final expression. If both readings complete the enclosing syntax, **continue the expression with the operator**. If only one completes it, use that reading. Decide before name resolution and type checking. Spaces, comments and line breaks between tokens have no effect on the choice.
+
+| Source | Reading |
+| --- | --- |
+| `val missing <- key not in(tally)` | Initialize with the negated membership result. |
+| `val row <- key; not in(tally)` | Initialize with the key. The final expression negates the result of calling `in`. |
+| `val row <- key in(seen,)` | The [trailing comma](#comma-separated-lists) requires an argument list. Call `in` after the initialization. |
+| `val found <- key in(choose(a, b))` | The comma belongs to `choose`. Its result supplies the collection. |
+| `val keep <- enabled and(check())` | Evaluate `check()` only if `enabled` is true. |
+
+This rule decides only the statement boundary. It does not decide whether a word supplies a range stop or whether `not` after `is` begins the right operand. See [the step marker rule](Iteration.md#choosing-the-step-marker) and [the checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist).
 
 ## Static Rune arrays
 
