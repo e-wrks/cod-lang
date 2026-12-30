@@ -67,10 +67,24 @@ The owner permits differences in the seed translator’s exception handling. Ful
 
 #### Review what the seed translator executes
 
-The seed translator can assume a correct source. A successful translation
-commits it to the behavior of the operations it accepts. Before merging,
-Design follows the affected caller through resolution, generation and
-execution. Check a contrast whose expected outcome follows independently
+The seed translator assumes correct CoD. Resolve only the type facts
+needed to translate the real caller faithfully. Production owns source
+validation and diagnostics. Never make rejection of invalid translator
+inputs a condition of delivery, merge or progress toward self-hosting.
+An incidental refusal can stay.
+
+For example, the [axis of an array](../spec/libraries/Collections.md#array-size-and-index-type)
+determines the type of `r.source.size`. For a source indexed by
+`ByteOffset`, give a function distinct methods
+for `ByteOffset`, `ByteLength` and `UInt64`. A four-byte source must select
+the `ByteOffset` method even though all three can represent four. A
+comparison with no applicable method cannot show which one would run.
+Feeding malformed text to a translated production parser is a different
+operation. The compiler source is valid and its recovery is observable.
+
+A successful translation commits the translator to the behavior of
+the operations it accepts. Before merging, Design follows the affected caller through resolution, generation and
+execution. Check a valid contrast whose expected outcome follows independently
 from the released contract. Include ownership, cleanup or failure when
 observable. If the translator cannot preserve the operation, report the
 unsupported use at its source before producing a usable program. Keep
@@ -97,6 +111,14 @@ The [engineering record](https://github.com/e-wrks/cod/blob/main/design/HaskellS
 distinguishes the observed failures from the expected behavior.
 
 #### Accounting for seed work and acceptance
+
+**Question proposed requirements.** Development independently reviews
+Design's acceptance criteria and requested changes. If a request exceeds
+the translator's role or diverts effort from independent self-hosting,
+object before adopting it. Identify the consequence for the actual caller,
+the cost and a simpler faithful approach or a point to revisit the work.
+Design rechecks the requirement. Escalate unresolved material disagreements
+to the owner early.
 
 **Estimate from the idiomatic compiler and the libraries it uses.** Include the work to translate and run the intended operation even when a workaround lets every file in the current checkout build. Discovering an unsupported use reveals unfinished work within the bootstrap goal. Update the estimate in the [compiler project](https://github.com/e-wrks/cod/blob/main/design/Bootstrap.md#what-the-seed-needs) with the caller, the behavior already demonstrated and the implementation and verification still needed.
 

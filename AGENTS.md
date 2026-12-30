@@ -140,15 +140,19 @@ historical evidence.
   operation actually reads and decides. Keep useful local reference
   protections without requiring the type system to prevent every
   conceivable deliberate inspection.
-- [Never accept silent mistranslation](design/ProductionCompilerRoadmap.md#review-what-the-seed-translator-executes).
-  Trusted input allows redundant checks to be omitted. Require CoD to
+- [Review the seed translator on correct CoD](design/ProductionCompilerRoadmap.md#review-what-the-seed-translator-executes).
+  Limit type analysis to the facts needed to translate actual callers
+  faithfully. Production owns invalid-source rejection and diagnostics.
+  Never require the seed translator to reject invalid sources for delivery,
+  merge or further self-hosting work. Incidental refusals may remain.
+- Never accept silent mistranslation. Require CoD to
   determine grouping, method and constructor selection, argument order,
   inference, conversions, layout, return and exception destinations, and
   the scope of installations and cleanup. C++ deduction, default
   construction, lambdas and RAII may implement those choices only.
   Require an explicit failure at an unsupported use before emitting
   usable output. Before merging, Design reviews the actual path against
-  the released rule and checks a relevant counterexample with an
+  the released rule and checks a contrast on valid CoD with an
   independent expected outcome. Block a wrong result even when the main
   workload compiles. Raise genuine obstacles with the owner early.
 - When a real caller needs a settled CoD feature, [commit to implementing
@@ -183,6 +187,13 @@ historical evidence.
   agreed guarantee, add the failing input, affected outcome and cost to the
   issue. Link delivery evidence from the implementing repository and continue
   independent work while the question is discussed.
+- Development independently assesses Design's acceptance criteria and
+  requested changes. Before adopting a request that exceeds the trusted
+  translator's role or delays independent self-hosting without serving it,
+  raise the objection with Design. Explain the effect on the caller, the
+  cost and a simpler faithful alternative or a reason to defer. Design
+  must reconsider the requirement against the caller and the agreed goal.
+  Bring unresolved material disagreements to the owner early.
 - At handoff or a change of scope, the design mainline checks the goal in
   the development mainline's thread. Keep a matching active goal across
   routine steps and leave queued work separate. If the objective must
@@ -235,9 +246,10 @@ historical evidence.
   [Bundled module scope](design/ModuleWorlds.md#scope-of-the-bundled-codlang-module)
 - Mark proposals and open questions explicitly. Describe compiler coverage
   separately from the language contract and link to the implementation
-  evidence in its owning repository. A supported subset preserves the meaning
-  of accepted programs and diagnoses unsupported forms. Preserve specified
-  invalid-input behavior, including the
+  evidence in its owning repository. A production compiler supporting a
+  subset preserves the meaning of accepted programs and diagnoses unsupported
+  forms. Preserve production diagnostics for invalid source and specified
+  runtime behavior on invalid data, including the
   [default bounds exception](design/ExceptionControl.md#unchecked-bounds-exceptions-and-optional-checks).
 - Follow the [production bootstrap](design/ProductionCompilerRoadmap.md#building-from-haskell).
   Use **CoD seed translator** or **seed translator** for the tool in
