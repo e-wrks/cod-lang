@@ -307,6 +307,7 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | Operation | Selection and evaluation |
 | --- | --- |
 | `+`, `-`, `*`, `/`, `%` | Each has an ordinary overload family. Prefix, infix and explicitly named calls prepare reached operands once in written order. |
+| `not`, `!` | Two spellings of [unary logical negation](#naming-unary-negation). Evaluate the operand once. |
 | `&&` or `and`, `\|\|` or `or` | Fixed short-circuit Boolean control. The left operand determines whether the right runs and the branch facts there. |
 | `==` | Ordinary equality family in `cod/operators`. The [Eq requirement](libraries/Ordering.md#same-type-equality) uses this family. A same-type comparison can supply equality when no applicable equality is available. |
 | `!=` | Negate the result of the corresponding `==` call. Evaluate each operand once and propagate a departure unchanged. |
@@ -321,6 +322,14 @@ Exact `::` is the grammatical marker for a [type-qualified method](Calls.md#type
 | `>>=`, `<\|>` | [Monad and Alternative operations](libraries/Monad.md#capabilities-for-composition) selected from `monad`. |
 
 Outside literals, `x\y` reads as identifier x, the one-character operator `\`, and identifier y. In `x\+y` the middle token is the single spelling `\+`. Diagnose that complete span when unavailable. The exact tokens `$>`, `<$` and `<$>` keep their separate meanings. Inside a string, `"a\\b"` contains one literal backslash and `"\n"` contains LF. The ordinary operator scanner starts again after the closing quote. A `#` comment consumes the rest of its line. In type-level expressions the existing right-associative `$` applies the type-level function. It selects no value-level family. [Type-level selection](Modules.md#compile-time-selection-of-ordinary-statements)
+
+### Naming unary negation
+
+`not flag` and `!flag` apply the same prefix operation. The builtin takes a `bool` and returns its complement as an independent `val bool`. Neither spelling converts a pointer to a presence test. Both use the same operand conversions and propagate the same failures.
+
+In operand position, `(not)(flag)` and `(!)(flag)` explicitly name and call that operation. The argument list has [postfix call precedence](#standard-operator-vocabulary). Treat `(not)` and `(!)` as the same operator name in definitions, explicit calls, aliases and predecessor selection. Defining the same signature under both spellings is a duplicate definition.
+
+An ordinary group can contain a name. In `f((not))` the inner pair groups the name `not`, which has no prefix operand. In `f(not)(flag)` the first argument list delivers the name to `f` and the second invokes the result. See [unary logical negation](../design/SymbolicDynamicScope.md#unary-logical-negation).
 
 ### Reference identity
 
@@ -426,6 +435,12 @@ After a written left operand, the parentheses following `and`, `or`, `is`, `in` 
 | `val keep <- enabled and(check())` | Evaluate `check()` only if `enabled` is true. |
 
 This rule decides only the statement boundary. It does not decide whether a word supplies a range stop or whether `not` after `is` begins the right operand. See [the step marker rule](Iteration.md#choosing-the-step-marker) and [the checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist).
+
+### Grouping an owner projection
+
+In an expression group, `(cb -> O)` projects the [associated owner](../design/CallableViewsAndCaptures.md#owner-projection) of `cb`. The result borrows the same owner with the same permissions and lifetime. Further grouping preserves that result. In a call's argument list `use(cb -> O)` instead delivers `cb` to the parameter named `O`. Write `use((cb -> O))` for a positional projection or `use((cb -> O) -> arena)` to deliver the projection to `arena`. A missing parameter cannot turn a label into a projection.
+
+Apply the [statement boundary rule](#a-grouped-operand-or-a-separate-call) before checking whether the operands admit the operation. Both `val found <- key in(cb -> O)` and `val found <- key in((cb -> O))` group the projection on the right of `in`. In `val row <- key; in(cb -> O)` the separate call has a labelled argument. The comma in `val row <- key in(cb -> O,)` also forces that call. See [the delivery examples](../design/SymbolicDynamicScope.md#named-arguments-defaults-and-complete-binding).
 
 ## Static Rune arrays
 
