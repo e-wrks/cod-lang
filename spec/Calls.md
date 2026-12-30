@@ -270,7 +270,7 @@ An invocation can supply generic arguments with one `where [actual, …]` immedi
 | `visit(items) where [Item] (item) => { observe(item) }` | The call receiving the trailing supplier. |
 | `p <\|> q() where [T]` | Only the call to q. Write `(<\|>)(p, q) where [T]` to supply an argument to the operator. |
 
-The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid.
+The suffix requires an invocation with parentheses. It cannot specialize a bare name, a bracket operation or an entire infix expression. Keep the same grouping across line breaks. A second clause on the same invocation is invalid. When `where` can also name an indexed value, apply the [statement boundary rule](Source.md#a-call-clause-or-an-indexed-read).
 
 **Binder positions.** Read the invoked signature's `∀` list in written order. Each declaration of a binder contributes one slot. Include type, mode-constrained, owner, region and [pack](#formal-parameter-packs) binders. Count each other declared parameter, such as an action's checked set, once as well. A use within a bound or a separate requirement contributes none. In `∀[Ta <: Iterable[A], Tb <: Iterable[B], A, B, const owner Oa, const owner Ob]` the order is Ta, Tb, A, B, Oa, Ob. In `∀[A, B, CrossComparable[A,B]]` there are two slots. The order and names are part of the public source contract. Reordering can break positional calls and renaming can break labeled calls. An import alias for the callable changes neither.
 

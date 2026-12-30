@@ -423,6 +423,10 @@ Brackets are delimiters. A value expression such as `q[i]` uses indexing. A fami
 
 Consider a rule table that can also parse input directly. `rules[Identifier](input)` selects a rule by its type literal and invokes that result. `rules(input) where [Identifier]` invokes the table's generic call operator. Both calls can be meaningful on the same instance. Attaching the clause to the invocation also works for an expression that first constructs a receiver. A syntax restricted to free names would leave the generic operator inaccessible.
 
+The [factory returning an action](../spec/Calls.md#explicit-arguments-of-an-action-invocation) needs the same grouping in a return as in an argument. In `return pick(useA, left, right) where [g] (two) where [n2, s2]`, splitting before the first `where` would return the action and leave its invocation unreachable. The [call clause rule](../spec/Source.md#a-call-clause-or-an-indexed-read) keeps both calls together. A caller intending a separate indexed use can end the first statement explicitly.
+
+The [placement example](https://github.com/e-wrks/cod/blob/17c5dd7f101e99a4c0ee363569454f01166bf737/workloads/projects/types/Placements.cod#L13-L15) shows the cost of that choice. To keep the indexed value transfer, write `where(next); where[i] <- first`. Without the separator, the call named `where` takes i as a generic argument and its result supplies the destination. A CoD² specification proof should distinguish the two destinations and preserve them across changes of whitespace and comments.
+
 The [dictionary length method](../spec/libraries/Collections.md) shows why the declaration needs an introducer. Compare these signatures independently.
 
 ```cod
