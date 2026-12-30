@@ -829,7 +829,9 @@ structure ActivationRef where
   index : Nat
   deriving BEq, Hashable
 
--- Resolve site in the supplier's world. Forwarding keeps both parts.
+-- Resolve site in the supplier's world. Forwarding keeps both parts for
+-- lexical access and control destinations. Invoking the body leaves the
+-- current dynamic bindings in place. Never restore TLS from the supplier.
 structure LiveHere where
   supplier : ActivationRef
   site : Link .hereBody

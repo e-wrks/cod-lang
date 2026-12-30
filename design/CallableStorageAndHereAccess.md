@@ -109,7 +109,7 @@ that boundary. [Call preparation and storage](https://github.com/e-wrks/cod-seed
 
 A `here` **parameter** bounds the receiver's use. The procedural actual is a literal written in procedural lexical code. A named proc or an installed handler cannot supply this argument directly. A function-valued parameter remains available for APIs accepting ordinary function values. Borrowing a callable *holder* with `in O` and constraining a supplied body's use with `here` are independent contracts. The former refers to a storage place. Hidden lexical access in a here body supplies no new projectable owner or allocation permission. [Callable owner projection](CallableViewsAndCaptures.md#owner-projection)
 
-The number of borrowed owners is fixed at each source call site. Different sites can supply different bodies to one receiving method. Their entries interpret their own slot layouts. The receiver checks the promised call signature and use boundary once. Each body still resolves every dereference using the current base of the correct actual owner. Recursive and reentrant executions of the same source block can have different live activations. A native slot address cached across lexical backing growth, or a lookup of the most recent activation of a method, can access the wrong storage. [Shared owner information](RegionalAndLexicalStorageRefactor.md#shared-owner-information-from-checked-declarations)
+The number of borrowed owners is fixed at each source call site. Different sites can supply different bodies to one receiving method. Their entries interpret their own slot layouts. The receiver checks the promised call signature and use boundary once. Each body still resolves every dereference using the current base of the correct actual owner. A recursive call creates a distinct activation while the earlier call is still live. A native slot address cached across lexical backing growth, or a lookup of the most recent activation of a method, can access the wrong storage. [Shared owner information](RegionalAndLexicalStorageRefactor.md#shared-owner-information-from-checked-declarations)
 
 **Where the selection lives matters.** A lexical variable in a register or stack slot outside the graph may hold a compiled entry address. This includes a stack descriptor for a synchronous `here` callback, even when the callback borrows a regional object. A [lexical or regional DCG node](../spec/Regions.md#executable-identity-in-graph-nodes) can identify executable behavior only by tag.
 
@@ -117,14 +117,16 @@ A family can use a dispatch entry and a compatible view can use a typed adapter.
 
 An outlined here body can take an entry and a borrowed activation context. At a given site the compiler knows which declarations are used. At runtime it must identify the instance supplying each slot, including through recursion and synchronous forwarding. A stable lexical owner plus slot offsets can suffice across backing growth. Inlined code or explicit access arguments can suffice elsewhere. The receiver does not require an owner count in its signature, an array of slot addresses or a heap allocation. Passing an escaping frame or caching an address across possible relocation would violate the source rule.
 
-The call at depth zero below invokes a body supplied by the invocation where n is one. Its code location is shared by both recursive calls. Looking up the most recent activation of down would read zero.
+When `n` reaches zero, `previous()` invokes the body supplied by the call with `n` equal to one. Both recursive calls use the same source site. Looking up the newest activation of `down` would read zero.
 
 ```cod
-func down(here previous() -> u64, n:u64) -> u64 {
-    if n == 0u64 { return previous(); }
-    return down(n - 1u64) {{ return n; }};
+using "cod/operators" { (==), (-) }
+
+func down(here previous() -> UInt64, n:UInt64) -> UInt64 {
+    if (n == 0:UInt64) { return previous() }
+    return down(n - 1:UInt64) {{ return n }}
 }
-val result <- down(2u64) {{ return 99u64; }};  # 1
+val result <- down(2:UInt64) {{ return 99:UInt64 }}  # 1
 ```
 
 ## Scoped replay without a first-class handler
@@ -142,20 +144,32 @@ val observed <- perform @job();    # 12: the selected quote reads the live fee.
 
 A library can define @job to invoke @quote by symbol or call a lexical helper by its definition. In contrast, calling a saved proc whose body invokes @quote rejects even within the installing scope. Returning the installed @job itself would already be forbidden extraction. These checks address separate operations.
 
-An activated @job may internally retain the binding selected for @quote. Its lexical slot stays in the activation that owns fee. Scoping establishes a useful ordering: an outer binding which is already active can be used during an inner installation, then restored when the inner scope exits. Re-entry creates distinct installation records even at the same definition site. A copied native frame pointer cannot establish owner liveness. An independently released regional target, a prepared deferred call in a longer-lived scope, or a module handler referring to an ended inner frame still needs a proof or rejection. A deferred block containing `behave @job()` needs a valid current binding when it runs. None of this requires exporting runtime installations as CoD callable values.
+An activated `@job` may internally retain the binding selected for `@quote`. The lexical slot for `fee` stays in its owning activation. If a recursive call executes the same installation, it saves its own predecessor. Leaving the inner scope restores the outer binding. A copied native frame pointer cannot establish owner liveness. An independently released regional target, a prepared deferred call in a longer-lived scope, or a module handler referring to an ended inner frame still needs a proof or rejection. A deferred block containing `behave @job()` needs a valid current binding when it runs. None of this requires exporting runtime installations as CoD callable values.
 
 Mainline's native probe returns a lexical bridge containing a saved procedure-valued symbol and prints 1 under the implemented snapshot semantics. Its eventual invocation through the returned proc must reject under the source rule. This probe identifies a compiler migration case. Mainline's evidence about selected-value dependencies, TLS restoration and delayed use still applies to internal handler records. [Current runtime implementation boundary](CallableViewsAndCaptures.md#runtime-callable-contract)
 
 ### An effect in a here callback
 
-**Control returns to the originating lexical scope.** The same source rule explains a generator reaching `yield` and a function reaching `body()` on a here formal. Each hands execution to caller-authored code with the live slots, owners and permissions of the particular activation that supplied it. Forwarding preserves that destination even through recursive calls. Forwarding itself executes no body. An ordinary call keeps intervening invocations and their pending cleanup active. With [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer), the transferring invocation finishes cleanup before entry. The particular supplying activation and every needed control destination must still be live.
+**Which writer receives the byte?** In [Relay.cod](https://github.com/e-wrks/cod/blob/d7dae14a6906561f25e44834675c656100ee644e/workloads/output/Relay.cod#L10-L30), `forwarded` supplies `() => { emit("b") }` with no writer installed. The procedure `during` installs `@sout` and passes the body through two functions. The byte goes to that writer. Normal completion continues through the calls and `during` restores its predecessor on exit. Calling the body again outside that scope would need another supply.
+
+**CoD has no operation that re-enters the supplier.** At `body()` or `yield`, ask three separate questions.
+
+| Question | Rule |
+| --- | --- |
+| Which lexical slots can the body use? | Follow the site and particular supplying activation through every forwarder. In [`down`](#what-an-invocation-needs), the live slot holds 1 even though the invoking call has 0. |
+| Which dynamic bindings apply? | Use the bindings active at invocation. Restoring the supplier’s bindings would lose the only writer in `forwarded`. |
+| Where does control go? | Normal completion continues at the invocation site. A [single-brace outward return](#single-brace-bodies-for-a-here-callable) completes the supplying callable if it survives intervening cleanup. |
+
+Forwarding itself executes no body. An ordinary call keeps intervening invocations and their pending cleanup active. With [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer), the transferring invocation finishes cleanup before entry. The particular supplying activation and every needed control destination must still be live.
 
 | At the handoff | Here callable supplied by `{{ ... }}` | Lexical `for` body supplied to a generator |
 | --- | --- | --- |
 | Normal completion | Each invocation opens a block-local scope. Its `return` and cleanup finish that invocation; the result goes to the site that invoked the formal. | Normal completion or `continue` supplies the declared feedback to the suspended yield. |
 | Abrupt completion | The body’s declared failures propagate to the invocation site, where a surrounding catch may handle them. | A loop-body exception or enclosing return passes through the generator with its cleanup. |
 
-The shared rule concerns who owns the executing code. Handoff alone does not rewind dynamic bindings to the time the literal was supplied. A permitted `behave` uses the currently installed binding; `perform` applies the selected handler’s own replay rule. [Generator effect boundary](RangedForAndGenerators.md#callable-kind-and-supplied-body-effects) · [Full scopes](ExceptionControl.md#full-scopes-as-immediate-ordinary-calls)
+A permitted `behave` uses the current bindings. [`perform`](../spec/Calls.md#procedure-call-forms) temporarily installs the selected procedure handler’s saved bindings. This replay belongs to the explicit operation. [Generator effect boundary](RangedForAndGenerators.md#callable-kind-and-supplied-body-effects) · [Full scopes](ExceptionControl.md#full-scopes-as-immediate-ordinary-calls)
+
+**CoD² proof case.** Show that forwarding preserves the particular lexical slot in `down` while allowing the writer installed inside `during` to reach the body in `Relay.cod`. Looking up all state at the invocation site would read 0. Taking all state from the supplier would lose `b`. See [CoD v0.12.1 § Effect installations in here callbacks](https://github.com/e-wrks/cod-lang/blob/v0.12.1/spec/Calls.md#effect-installations-in-here-callbacks).
 
 A single **here callable** formal describes the parameter modes, result and checked failures of a synchronous call. The receiver can invoke the body locally or pass it directly to a compatible here parameter of another func in a nested synchronous call. The parameter binds a scoped `here` value. Declare `here body(...) -> T`. A caller can write the body inline in the matching argument slot or attach a trailing body for slot one. No second keyword is needed. Both lexical kinds use the same formal and the usual trailing-block syntax.
 
