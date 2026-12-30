@@ -60,6 +60,13 @@ its type. A [direct verbatim target](CoDIR.md#two-paths-to-keep) identifies
 the unchanged interpretation. Its path grants no right to follow a
 foreign graph edge.
 
+Make deliberate access to several worlds explicit. For example, the
+builder of the fused world can request each checked target in its own
+context. A review must trace how that information is used. An inspector
+able to describe a target's origin does not by itself demonstrate that
+origin influenced local selection. Keep ordinary operations confined
+without requiring extra machinery solely to prevent deliberate inspection.
+
 ### Extending a type in the receiving world
 
 The [existing parcel check](https://github.com/e-wrks/cod-seed/tree/48f70d4f9147eb5d25415a9f867e399f360322ec/workloads/level-2/type-qualified/public/parcel/local) quotes a minimum before any parcel exists. The shipment module publishes `Parcel` with a base minimum of 100 cents. An adapter imports that same type and adds a handling policy with a minimum of 130 cents. The adapter exports only its quote function.
@@ -145,6 +152,57 @@ The adapters need permission to declare new conformances. The client only combin
 
 A representation that sorts handles for lookup can lose the written
 order of the contributing selections. [Bootstrap module selection](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md#what-a-shared-lookup-can-lose)
+
+## Importing a helper can change its calls
+
+[Public selectors](../spec/Modules.md#public-selectors) distinguish
+`using` from `import`. Consider two paths through the same helper in
+one executable.
+
+```cod
+# Base.cod
+export func price(x:const String in X, y:const String in Y) -> Int32
+    ∀[const owner X, const owner Y] { return 11 }
+
+export func direct(s:const String in T) -> Int32
+    ∀[const owner T] { return price(s, s) }
+
+# Adapter.cod
+import "./Base.cod" { price as quote, direct }
+export func quote(x:const String in S, y:const String in S) -> Int32
+    ∀[const owner S] { return 29 }
+export func policy() -> Int32 { return direct("z") }
+
+# __main__.cod
+using "./Base.cod" direct as original
+using "./Adapter.cod" policy
+using "os" { argv, exit }
+using "cod/operators" (==)
+
+if (argv.size == 1) { exit(original("z")) }
+exit(policy())
+```
+
+With no extra argument, `original` retains Base's interpretation and
+returns 11. With an argument, `policy` calls the imported `direct` in
+Adapter's interpretation. The call inside it still names the family
+selected as `quote`. Both arguments come from `s`. The new overload's
+[owner equality](../spec/Calls.md#specificity-of-input-owner-equalities)
+holds and is strictly stronger, so this path returns 29.
+
+Change just Adapter's selection to `import "./Base.cod" price as quote`
+and `using "./Base.cod" direct`. Both paths now return 11. A fresh
+call to `quote` in Adapter would still return 29 and would miss this
+distinction. A same-spelled local family with a different identity
+cannot redirect the call. Nor can a new overload on `direct` alone
+establish which `price` its existing body calls.
+
+Carry this distinction through intermediate helpers and re-publication.
+Preserve private bindings and the earlier interpretation wherever the
+selection retains it. The [fused world](CoDIR.md#from-module-worlds-to-execution)
+can contain both checked executions of the same declaration. The module
+worlds must already have decided their meanings. Keep the two outcomes
+and the change of verb as a candidate CoD² proof obligation.
 
 ## Identity records, aliases and publication
 
