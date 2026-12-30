@@ -426,7 +426,7 @@ The declaration shape covers locals, explicit parameters, results and symbolic p
 | --- | --- | --- |
 | Inferred owner and actual region reference | `∀[region r:NodeStore]` | Confirmed by H-275; infer r from arguments marked `in r`, check its root constraint and provide borrowed access. |
 | Explicit borrowed region parameter | `function edit(region r:NodeStore, node:Node in r) -> void` | The caller supplies r explicitly; the node must belong to that same instance. This also serves calls with no interior argument from which to infer a region. |
-| Borrowed local region binding | `region view:Pool = existing_region;` | No ownership acquisition; retain the actual region and its lifetime dependency. |
+| Borrowed local region binding | `region borrowed:Pool = existing_region;` | No ownership acquisition; retain the actual region and its lifetime dependency. |
 | Owning local region binding | `own region packet:Packet <- make region(bytes -> capacity_hint) { sequence <- initial };` | The holder has the single transfer or release obligation under E4/E5. |
 | Consuming region parameter | `function process(own region packet:Packet) -> void` | Preserve consumption at callee entry after arguments/conversions succeed. |
 | Borrowed or owning region result | `-> region :Pool` / `-> own region :Pool` | Unnamed result declaration; avoids adding a named-result scope solely to remove the type-constructor spelling. Borrowed provenance and owning-result transfer remain distinct. |
@@ -445,7 +445,7 @@ For explicit parameters, `region` identifies a whole-region reference rather tha
 
 A user-data field can select an [embedded region](../spec/Storage.md#borrowed-region-fields) by borrow. The immediate container holds the extent and the outermost region supplies the lifetime. An independently owned resource cannot supply that field. [Owner-bearing types remain intrinsic](#owner-bearing-types-are-intrinsic).
 
-A borrowed result uses `-> region :Pool in r`; an owning result uses `-> own region :Pool`. A symbolic procedure signature uses forms such as `proc(own region :Pool) -> own region :Pool`. Locals use `region view = existing` or `own region value <- fresh`; omitting the root annotation infers it without omitting the declaration keyword. Region declarations yield void. Whole-region values cannot be held by ordinary ref/ptr/val declarations or expressed by the former angle-bracket type constructor. There is no compatibility parser path. Resource installation, captured shadows, no-extraction, single cleanup responsibility and zero-cost relocation retain their established contracts. General owner-bearing optional/results remain separate design work.
+A borrowed result uses `-> region :Pool in r`; an owning result uses `-> own region :Pool`. A symbolic procedure signature uses forms such as `proc(own region :Pool) -> own region :Pool`. Locals use `region borrowed = existing` or `own region value <- fresh`; omitting the root annotation infers it without omitting the declaration keyword. Region declarations yield void. Whole-region values cannot be held by ordinary ref/ptr/val declarations or expressed by the former angle-bracket type constructor. There is no compatibility parser path. Resource installation, captured shadows, no-extraction, single cleanup responsibility and zero-cost relocation retain their established contracts. General owner-bearing optional/results remain separate design work.
 
 ### Integration and acceptance boundaries
 
@@ -578,9 +578,9 @@ Direct `p <- p` on the same writable holder requires a live RHS on every reachin
 The source name and the storage reached by an existing view have different validity rules:
 
 ```text
-ref view = packet.sequence;
+ref sequence = packet.sequence;
 effect @state <- packet;
-view <- 9u64; # Valid while @state's owner remains alive and accessible.
+sequence <- 9u64; # Valid while @state's owner remains alive and accessible.
 # packet.sequence is invalid: the original owning declaration was consumed.
 ```
 
@@ -1027,9 +1027,9 @@ A cross-pool composition example places Pool and Single layouts in separate effe
 
 ```text
 function copy_into(destination:SlotStore, to:Slot,
-                   source:SlotStore, from:Slot) -> i64 {
+                   source:SlotStore, origin:Slot) -> i64 {
   ref target = cell(destination, to);
-  target <- read(source, from);
+  target <- read(source, origin);
   target
 }
 ```
@@ -1096,8 +1096,8 @@ region Packet { sequence:u64 }
 {
   own region packet:Packet <-
     make region(65536u64 -> capacity_hint) { sequence <- 7u64 };
-  ref view = packet.sequence;
-  view <- 8u64;
+  ref sequence = packet.sequence;
+  sequence <- 8u64;
   # Ordinary scope exit releases the still-held region.
 };
 ```

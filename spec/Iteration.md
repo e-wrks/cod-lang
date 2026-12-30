@@ -25,7 +25,7 @@ Write `lo .. hi /+ d` to step by d and `hi ..= lo /- d` to step by its negation.
 
 **Construction.** Evaluate the supplied start, stop and step operand once each in source order. Neither marker writes to a bound. `/+` uses the operand directly. `/-` applies ordinary unary negation once to the value of the entire step operand, with its usual applicability and failure rules. Preserve the resulting advance type and units. The advance must be admissible for the coordinate domain when established. Propagate failure without producing a slice. The sign of the stored advance determines direction, including for a runtime operand. A zero step raises unchecked `InvalidSliceStepError` at construction, even for empty or open intervals and with bounds checks disabled.
 
-**Names.** `by` has no step role. In `lo .. by(k)`, call `by` once for the stop. In `lo .. /+ by(k)`, omit the stop and call `by` once for the step. In `lo .. /+ (k)` the step is simply k. [Indexed read example](../design/RangedForAndGenerators.md#a-call-named-by)
+**Names.** The [reserved word](Source.md#reserved-words) `by` neither supplies a step nor names a routine. In `lo .. limit(k)`, call `limit` once for the stop. In `lo .. /+ limit(k)`, omit the stop and call `limit` once for the step. In `lo .. /+ (k)` the step is k. Before a [word infix](Source.md#a-grouped-operand-or-a-separate-call) such as `and`, an absent stop stays omitted. [Indexed read example](../design/RangedForAndGenerators.md#a-call-named-by)
 
 ### Matching a stored step
 

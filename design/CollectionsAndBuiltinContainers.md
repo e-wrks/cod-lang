@@ -270,11 +270,9 @@ For `type SheetRow =: UInt32` with inherited `Hashable` and `Eq[SheetRow]`, writ
 
 ### Parentheses around the checklist
 
-Suppose the checklist contains row 7. In `val found <- 7:SheetRow in(seen)`, adding parentheses around `seen` preserves the question the caller asked. The [word operator rule](../spec/Source.md#a-grouped-operand-or-a-separate-call) gives `found` the Boolean value true. If the author instead writes `val row <- 7:SheetRow; in(seen)`, the binding holds the row key and the next statement invokes a routine named `in`.
+Suppose the checklist contains row 7. In `val found <- 7:SheetRow in(seen)`, adding parentheses around `seen` preserves the membership test. The [word operator rule](../spec/Source.md#a-grouped-operand-or-a-separate-call) gives `found` the Boolean value true. For a second operation write `val row <- 7:SheetRow; visit(seen)`.
 
-Inferring a statement break before `in` could silently run that routine just because the author grouped the collection. Requiring parentheses around the entire test would burden the ordinary membership check. A semicolon states the separate call directly. The same distinction protects short-circuiting in `val keep <- enabled and(check())`.
-
-For CoD², establish both the value bound and which calls run. With a routine named `in` that records visits, the membership test must leave the visit count unchanged. The separated call must add one visit. Replacing the space before the word with a line break must preserve each reading. [Decision and compiler evidence](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8210327151)
+The [older rule](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8210327151) had to distinguish a grouped collection from a call to a routine named `in`. With [reserved words](../spec/Source.md#reserved-words), `key in(seen,)` has a misplaced comma. A parser cannot silently start an independent call there. For CoD², check that `visit` runs once in the two-statement form, and that `val keep <- enabled and(check())` skips `check()` when disabled. A line break before the word must preserve each reading.
 
 ### One spelling, two key types
 

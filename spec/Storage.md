@@ -4,7 +4,7 @@
 
 A bits value can supply an independent value by bits transfer. A nominal type can distinguish values with the same underlying representation. A family such as `deque[T]` has concrete member types such as `deque[UInt64]`. Each object constructed with that type is an instance. For a mode-aware family the element mode also contributes to member identity. The declared parameter order and defaults determine the member reached through a type application. [Type families and member types](#type-family-specializations-and-callable-kind) · [Numeric domains](#units-and-nominal-scalar-domains)
 
-The [type name rule](Source.md#type-names) applies equally to a nominal declaration, a transparent synonym and the parameters that name types in a family. For example, reject `data ref { n:UInt64 }`, `type const = UInt64` and `data Box[ptr] { value:ptr }`. A field named `ref` remains valid in `data Box[T] { ref:T }`.
+The [type name rule](Source.md#type-names) applies equally to a nominal declaration, a transparent synonym and the parameters that name types in a family. For example, reject `data ref { n:UInt64 }`, `type const = UInt64` and `data Box[ptr] { value:ptr }`. The same [reservation](Source.md#reserved-words) excludes a field named `ref`. Write `data Box[T] { value:T }`.
 
 A nominal type carries its [defining UUID](Modules.md#declaration-identities). A transparent synonym and a renamed selection retain it. A [brand](#nominal-and-opaque-brands) introduces its own identity. For a member type, the family UUID and the ordered canonical arguments, including any element modes, determine which member identity to use. Repeated applications through different aliases agree.
 
@@ -74,7 +74,7 @@ When receiving a [bounded existential result](ResultsAndCleanup.md#bounded-exist
 ### Declared place aliases
 
 ```text
-[const] [val | ref | ptr] var name [: [const] Type] [in owner] -> place
+[const] [val | ref | ptr] var name [: [const] Type] [in O] -> place
 ```
 
 Select an existing variable, field or addressable array element once. The alias denotes that slot for its permitted lifetime, including through relocation. Infer the kind from the final place. An explicit kind must agree, even for a currently non-null `ptr`. An optional type checks the view without conversion. Write `:const` to restrict target access without spelling the type. A leading `const` restricts writes to the slot. An owner annotation checks the slot's actual owner. No alias grants stronger access, allocation authority or a longer lifetime.

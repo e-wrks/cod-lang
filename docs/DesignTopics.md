@@ -43,7 +43,7 @@
 ### 命名的类型签名就绪后再讨论
 
 1. 用命名签名分别表达 producer 提供的数据、consumer 的反馈，以及 transformer 的上下游要求。用带借用的输入检验签名如何表达实际 owner 和访问权限。
-2. 比较 `invoice_ids(select_day()) !> cap` 与候选写法 `cap(invoice_ids(select_day()))`。当处理器 `cap` 配置为取零项时，显式管道只求值一次 `select_day()`，不会打开游标。普通调用能否根据参数签名获得同样的行为，届时再定。
+2. 比较 `invoice_ids(select_day()) !> limiter` 与候选写法 `limiter(invoice_ids(select_day()))`。当处理器 `limiter` 配置为取零项时，显式管道只求值一次 `select_day()`，不会打开游标。普通调用能否根据参数签名获得同样的行为，届时再定。
 3. 检查命名实参、默认参数和 overload 对绑定的影响，以及何时需要调用者显式消歧义。
 
 ### 相关的独立问题：可变 here 绑定

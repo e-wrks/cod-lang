@@ -108,7 +108,7 @@ bit across a module boundary. A failure cannot publish a tentative result.
 
 Every native handle disposal hook must keep control in native code until it returns. The provider must uphold this rule through the functions it calls, including a library close routine that invokes user callbacks. Invoking a CoD entry or a lent CoD callback during disposal violates the provider contract. Ordinary native operations retain the callback permissions of their declared interface.
 
-Use `defer init(res_var)()` for cleanup written in CoD. At registration, `init(res_var)` runs and returns the callable to save. At scope exit, the final `()` invokes that callable. If the owning handle was acquired earlier in the same scope and is still held there, reverse registration order runs the CoD action while the handle is live, then runs native disposal. If initialization fails, that call registers no action. If the registered CoD cleanup throws, D-17 processes the failure and continues draining earlier releases. [Deferred work and explicit scopes](ExceptionControl.md#deferred-work-and-explicit-scopes)
+Use `defer prepare_cleanup(res_var)()` for cleanup written in CoD. At registration, `prepare_cleanup(res_var)` runs and returns the callable to save. At scope exit, the final `()` invokes that callable. If the owning handle was acquired earlier in the same scope and is still held there, reverse registration order runs the CoD action while the handle is live, then runs native disposal. If initialization fails, that call registers no action. If the registered CoD cleanup throws, D-17 processes the failure and continues draining earlier releases. [Deferred work and explicit scopes](ExceptionControl.md#deferred-work-and-explicit-scopes)
 
 ### Declaring and borrowing native handles
 
@@ -122,7 +122,7 @@ The [production GUI plan](ProductionWidgetOwnership.md#which-widget-can-move) ex
 handle type LLVMSession;
 handle type ModuleView in LLVMSession;
 func "C" ModuleView(val index:u64);
-func "C" inspect_module(handle view:ModuleView in O) ∀[const owner O];
+func "C" inspect_module(handle module_view:ModuleView in O) ∀[const owner O];
 
 # Inside a caller with a live binding declared as own handle session:LLVMSession:
 inspect_module(make handle ModuleView(0u64) in session);
@@ -171,7 +171,7 @@ provider may borrow a `Path` just to open the file. Every
 construction path for a dependent transaction must keep its particular
 database alive through transaction destruction.
 
-**Who releases a swarm-independent handle.** Only a successful `make own handle` establishes a CoD handle cleanup. Each cleanup scope runs its live owning handle destructors exactly once in reverse order of successful acquisition. Each enclosing owner survives the complete destruction of its dependent resources. New bindings of existing borrows, ordinary handle arguments, native entry loans and `make handle ... in owner` establish no CoD destructor. A generated owning destructor can call the C provider, which releases its own attached resources. A constructor that returns a view of existing storage may have nothing new to dispose.
+**Who releases a swarm-independent handle.** Only a successful `make own handle` establishes a CoD handle cleanup. Each cleanup scope runs its live owning handle destructors exactly once in reverse order of successful acquisition. Each enclosing owner survives the complete destruction of its dependent resources. New bindings of existing borrows, ordinary handle arguments, native entry loans and `make handle ... in O` establish no CoD destructor. A generated owning destructor can call the C provider, which releases its own attached resources. A constructor that returns a view of existing storage may have nothing new to dispose.
 
 ```cod
 own handle db:Database <- make own handle Database();
@@ -189,8 +189,8 @@ For two owning transactions acquired against the same database and drained toget
 ```cod
 proc forward(handle input:ModuleView in O) -> handle ModuleView in O
     ∀[const owner O] {
-    handle view:ModuleView in O = input;
-    return view;
+    handle module_view:ModuleView in O = input;
+    return module_view;
 }
 
 # Inside a caller with a live session:
@@ -202,19 +202,19 @@ In a lexical declaration, `=` binds the borrow produced by the initializer. Omit
 
 For an ordinary CoD callable, `-> handle T in O` ties the result to an actual owner established by an input. Each returning path must establish T and O and respect all access and loan-duration restrictions through cleanup and delivery to the caller. Returning an input through a lexical local is valid. Returning a child of a session acquired by the callee rejects when that session ends at return. A callback-confined borrow cannot escape its loan merely because its resource owner survives. Forwarding a readonly capability cannot authorize a writable native operation. Check both native words when a consumer passes the result on to C.
 
-A mutable borrowed-handle local may be rebound after initialization. In `view = other`, both borrows must have the same nominal handle type and the compiler must prove the same live **owner instance** established for `view` at initialization. This also applies when the initializer inferred the owner. The assignment selects the new payload for subsequent reads of `view`. Every successful `make handle T(...) in session` remains valid under that live session, including after its original local is rebound.
+A mutable borrowed-handle local may be rebound after initialization. In `module_view = other`, both borrows must have the same nominal handle type and the compiler must prove the same live **owner instance** established for `module_view` at initialization. This also applies when the initializer inferred the owner. The assignment selects the new payload for subsequent reads of `module_view`. Every successful `make handle T(...) in session` remains valid under that live session, including after its original local is rebound.
 
 ```cod
 # Inside a caller with a live owning LLVMSession named session
-handle view:ModuleView in session = make handle ModuleView(0u64) in session
-handle saved:ModuleView = view
+handle module_view:ModuleView in session = make handle ModuleView(0u64) in session
+handle saved:ModuleView = module_view
 handle other:ModuleView = make handle ModuleView(1u64) in session
-view = other
-inspect_module(view)   # Module 1
+module_view = other
+inspect_module(module_view)   # Module 1
 inspect_module(saved)  # Module 0
 ```
 
-The provider retains responsibility for any child resources attached to the session. Rebinding registers no destructor and releases neither child. If the RHS fails before assignment, the local retains its previous selection. A borrow from a second live `LLVMSession` cannot replace `view`. The local’s binding mutability, the selected handle’s access and any shorter loan duration are checked independently. In particular, assigning a callback-confined borrow cannot make it usable after the callback returns.
+The provider retains responsibility for any child resources attached to the session. Rebinding registers no destructor and releases neither child. If the RHS fails before assignment, the local retains its previous selection. A borrow from a second live `LLVMSession` cannot replace `module_view`. The local’s binding mutability, the selected handle’s access and any shorter loan duration are checked independently. In particular, assigning a callback-confined borrow cannot make it usable after the callback returns.
 
 ### Owning native handle effects
 

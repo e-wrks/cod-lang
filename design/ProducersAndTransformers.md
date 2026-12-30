@@ -367,21 +367,21 @@ func (const InvoiceRule in R).(())(here rows() yields u64)
     }
 }
 
-func (|>)(floor:InvoiceFloor in O, cap:const FirstN in C)
+func (|>)(floor:InvoiceFloor in O, limiter:const FirstN in C)
     -> ref InvoiceRule in O ∀[owner O, const owner C] {
-    return make InvoiceRule(floor.cents, cap.limit) in O;
+    return make InvoiceRule(floor.cents, limiter.limit) in O;
 }
 
-# floor belongs to the writable catalog region; cap may be lexical.
+# floor belongs to the writable catalog region; limiter may be lexical.
 # active_rule is a writable ref root of type InvoiceRule in catalog.
-ref saved:InvoiceRule in catalog = floor |> cap;
+ref saved:InvoiceRule in catalog = floor |> limiter;
 catalog.active_rule = saved;
 invoices(day) !> catalog.active_rule $> report;
 ```
 
-The first parameter supplies allocation authority in O. The constructor stores scalar values, so cap's owner may end before the catalog is used. The reader calls the `(())` method of InvoiceRule in its selected module world; the catalog contains policy data and a regional root binding. A different domain might deliberately keep live references to regional stages instead. Each stored edge then has to satisfy its ADT's same-owner, access and relocation constraints. Construct in the intended destination, use bits transfer for eligible data, or use an explicit domain graph transfer across owners. Wrapping a function pointer, a here value or a lexical borrow in a functor field cannot make it regional.
+The first parameter supplies allocation authority in O. The constructor stores scalar values, so limiter's owner may end before the catalog is used. The reader calls the `(())` method of InvoiceRule in its selected module world; the catalog contains policy data and a regional root binding. A different domain might deliberately keep live references to regional stages instead. Each stored edge then has to satisfy its ADT's same-owner, access and relocation constraints. Construct in the intended destination, use bits transfer for eligible data, or use an explicit domain graph transfer across owners. Wrapping a function pointer, a here value or a lexical borrow in a functor field cannot make it regional.
 
-Resolve the operator normally before applying the destination's binding or placement rules. An overload that returns a ref in catalog can be received as that ref and later supplied as a processor. Writing `ref saved` or assigning a root cannot turn a builtin here connection into a data functor. Test the regional form after the original lexical cap has expired and after remapping the catalog; compare it with the rejected stale-owner use of the builtin lexical form. [Regional field placement](RegionalAndLexicalStorageRefactor.md#consequences-of-one-nominal-adt) · [Functor lookup](DomainLanguageDesign.md#type-level-call-operator-lookup)
+Resolve the operator normally before applying the destination's binding or placement rules. An overload that returns a ref in catalog can be received as that ref and later supplied as a processor. Writing `ref saved` or assigning a root cannot turn a builtin here connection into a data functor. Test the regional form after the original lexical limiter has expired and after remapping the catalog; compare it with the rejected stale-owner use of the builtin lexical form. [Regional field placement](RegionalAndLexicalStorageRefactor.md#consequences-of-one-nominal-adt) · [Functor lookup](DomainLanguageDesign.md#type-level-call-operator-lookup)
 
 ## Open decisions and acceptance
 

@@ -423,9 +423,9 @@ Brackets are delimiters. A value expression such as `q[i]` uses indexing. A fami
 
 Consider a rule table that can also parse input directly. `rules[Identifier](input)` selects a rule by its type literal and invokes that result. `rules(input) where [Identifier]` invokes the table's generic call operator. Both calls can be meaningful on the same instance. Attaching the clause to the invocation also works for an expression that first constructs a receiver. A syntax restricted to free names would leave the generic operator inaccessible.
 
-The [factory returning an action](../spec/Calls.md#explicit-arguments-of-an-action-invocation) needs the same grouping in a return as in an argument. In `return pick(useA, left, right) where [g] (two) where [n2, s2]`, splitting before the first `where` would return the action and leave its invocation unreachable. The [call clause rule](../spec/Source.md#a-call-clause-or-an-indexed-read) keeps both calls together. A caller intending a separate indexed use can end the first statement explicitly.
+The [factory returning an action](../spec/Calls.md#explicit-arguments-of-an-action-invocation) needs the same grouping in a return as in an argument. In `return pick(useA, left, right) where [g] (two) where [n2, s2]`, splitting before the first `where` would return the action and leave its invocation unreachable. The [call clause rule](../spec/Source.md#a-call-clause-or-an-indexed-read) keeps both calls together. For an independent indexed read, use an ordinary table name.
 
-The [placement example](https://github.com/e-wrks/cod/blob/17c5dd7f101e99a4c0ee363569454f01166bf737/workloads/projects/types/Placements.cod#L13-L15) shows the cost of that choice. To keep the indexed value transfer, write `where(next); where[i] <- first`. Without the separator, the call named `where` takes i as a generic argument and its result supplies the destination. A CoD² specification proof should distinguish the two destinations and preserve them across changes of whitespace and comments.
+The [old placement example](https://github.com/e-wrks/cod/blob/17c5dd7f101e99a4c0ee363569454f01166bf737/workloads/projects/types/Placements.cod#L13-L15) used `where` as a name. To retain the separate indexed value transfer after renaming, write `place(next); table[i] <- first`. In `place(next) where[i]`, i supplies an argument to the invocation. CoD² should distinguish the destinations and preserve them across whitespace and comments.
 
 The [dictionary length method](../spec/libraries/Collections.md) shows why the declaration needs an introducer. Compare these signatures independently.
 
@@ -724,13 +724,13 @@ Grouped method arms use `=>` to introduce callable bodies. A `case` uses `->` to
 The full source form is `case subject of { (pattern) | guard -> { body }; ... }`. A guard is optional. In the full form, parentheses delimit the pattern and preserve the subject’s established result mode. Parentheses written around the subject itself follow ordinary expression rules. Every executable direct item in the case body must be an arm. An arm header and its `->` must be a direct item of the body of the case that owns it. An ordinary group, `if`, full scope or callback nested in that body cannot declare another arm of that case. A nested `case ... of` owns a new arm sequence. Arrows in other grammar productions, such as `value -> parameter` in a call, retain their ordinary interpretation. After `->`, single braces group statements in the enclosing callable and double braces invoke a full scope. An empty header `()` and a wildcard `(_)` accept any subject without binding it, including a null pointer. A written bare `|` before `->` supplies no predicate. Thus `() | -> {{ ... }}` is a catch-all with a local return. With `() | ready() -> {{ ... }}`, call ready once when reached and enter the body only if it returns true. A trailing here argument uses `=>` and has its own handoff contract. Haskell’s case expressions supply the precedent for constructor patterns, source order and guards over pattern-bound names. [Haskell 2010 `3.13](https://www.haskell.org/onlinereport/haskell2010/haskellch3.html#x8-460003.13)
 
 <a id="which-case-owns-the-first-arm-list"></a>
-**Which `case` owns the first arm list?** The [production syntax client](https://github.com/e-wrks/cod/blob/2e5428a7214fc7388edecca1251cbab30f6b4a9b/workloads/syntax/__main__.cod#L434-L443) puts a call named `case` on one side of `and` and a nested match on the other. Give the call a Boolean identity function and the choice changes the result.
+**Which `case` owns the first arm list?** The [earlier ambiguity](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8208776400) depended on calling a function named `case`. Give it an ordinary name so that each [match](../spec/Source.md#choosing-the-subject) has its own subject and arm list.
 
 ```cod
-func case(b:bool) -> bool { return b }
+func classify(b:bool) -> bool { return b }
 
 func choose(p:bool, q:bool) -> bool {
-    return case case(p) and case(q) of {
+    return case case (p) and classify(q) of {
         true -> false
         _ -> true
     } of {
@@ -740,11 +740,7 @@ func choose(p:bool, q:bool) -> bool {
 }
 ```
 
-The [first viable keyword](../spec/Source.md#choosing-the-subject) makes the inner match test `(p) and case(q)`. When `p` is false, [short circuiting](../spec/Source.md#standard-operator-vocabulary) skips the call. The inner match produces true and the outer one returns true.
-
-Write `case (case(p)) and case(q) of` on the return line to call `case(p)` first. Its false result skips the entire match on `(q)`, so the outer match returns false. A CoD² proof should distinguish the evaluated calls and the returned Boolean even when the identifier `case` is in scope in both versions.
-
-The [decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8208776400) keeps the same arm list with the inner match when a grouped operand becomes a signed expression or an array literal. With only one list, the enclosing match needs it. A name lookup that changed this grouping could change which branch runs after a rename.
+When p is false, the inner match tests false without calling `classify`. It returns true and the outer match returns true. Replace the first line of the return with `return case classify(p) and case (q) of {` and false p skips the inner match. The outer match now returns false. For CoD² check which call and which arm run. The old one-list `case case(p) of { _ -> u }` is now missing an arm list.
 
 **Axis-relative slice patterns.** A [mirrored slice head](RangedForAndGenerators.md#matching-a-slice-in-a-case-arm) such as `(.. /+ val d)` selects the matching builtin slice shape and binds a supplied field. Its parentheses delimit the pattern. The optional guard and arm use the usual branch scope and control.
 
@@ -755,7 +751,7 @@ Recognize a complete pattern followed at case-item depth by the arm arrow or a s
 
 After a short head a single result expression has the result and effects of the sole expression in a single-brace arm. Braced and double-brace bodies retain their respective control destinations. Multiple operations and explicit control transfers use the existing braced forms. The special unguarded `_ -> throw;` fallback retains its unbraced spelling and its fresh-error behavior. Full forms such as `(null) -> { … }` remain valid.
 
-In `0 -> lo .. val n | ready(n) -> n ..`, the guard and the second result use the received `n`. Reading `val` as the stop would turn `n` into a bare pattern and lose that binding. [Keeping the receiver](../spec/Source.md#case-heads-and-control) preserves the scope when the author omits an explicit type from `val n:UInt8`. Write `0 -> lo .. val; n -> y` to select the other boundary. A CoD² proof should check that the receiver and its scope survive, including when names `val` and `n` are already visible, and that a [written step](../spec/Iteration.md#choosing-the-step-marker) takes its required operand. In `0 -> lo .. /+ val n -> y`, the name `val` supplies the step and `n` starts the next arm.
+In `0 -> lo .. val n | ready(n) -> n ..`, the guard and the second result use the received `n`. The [reserved word](../spec/Source.md#reserved-words) introduces a receiver even without a type annotation. To use a named stop and a bare next pattern, write `0 -> lo .. limit; n -> y`. For CoD², check the receiver and its scope, including when n is already visible. A [written step](../spec/Iteration.md#choosing-the-step-marker) requires its own operand. Reject `0 -> lo .. /+ val n -> y` and accept `0 -> lo .. /+ stride; val n -> y`.
 
 An author may place a semicolon immediately before any direct arm, including the first arm after `of {`. Between items, a single semicolon can both terminate the preceding item and introduce the next arm. A preceding item with its own written terminator may also be followed by a prefixed arm. The separator contributes no case item, result or control transfer. The [production formatter](../docs/IdiomaticsGuideline.md#formatting-case-arm-separators) takes the separator style for this case from its first direct arm. The [usual semicolon guidance](SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux) still applies. A space, newline or comment between tokens has the same effect here.
 
@@ -959,14 +955,14 @@ The receiver expression is evaluated once before the explicit arguments. With `l
 
 Use `const func` or `const proc` for a short readonly call operator. Omitting the prefix requires writable access, including in a promise such as `proc Counter.(())(step:u64) -> void;`. A readonly target cannot call that procedure. A fixed reference slot can still select a writable target. For a writable target an exact writable match wins over an otherwise identical readonly overload. The `∀[const owner O]` constraint independently withholds allocation authority through O. Ordinary overload, result and checked-failure rules apply.
 
-For example, this procedure updates the selected Counter. After `count(3u64)` its initial value of 2 has become 5. Calling through `view` would require writable access to the same target.
+For example, this procedure updates the selected Counter. After `count(3u64)` its initial value of 2 has become 5. Calling through `readonly_count` would require writable access to the same target.
 
 ```cod
 data Counter { n:u64 }
 proc Counter.(())(step:u64) { self.n <- self.n + step }
 
 ref count = make Counter { n <- 2u64 }
-ref view:const Counter = count
+ref readonly_count:const Counter = count
 count(3u64)
 ```
 
@@ -1665,7 +1661,7 @@ H-133–H-138, H-148–H-150 and H-153–H-155/H-158/H-159 resolve the following
 | LI-04 | Conversion route selection | H-136: discover routes at compile time, choose a unique route automatically, warn about unresolved alternatives and allow warnings-as-errors. H-137/H-138: a direct conversion wins; otherwise use the declared indirect route, illustrated by `m* <- cm <- mm`. |
 | LI-05 | Argument/conversion order | H-148: evaluate each argument once and finish its selected conversions before evaluating the next argument. An earlier failure prevents later argument effects. |
 | LI-06 | Local value names | H-149: nested scopes may shadow outer locals; declarations within one scope must be unique. The initializer sees the outer value, and scope exit restores its visibility. Function parameters and loop bindings share their body’s declaration scope. |
-| LI-07 | Reserved expression names | Reserve literal and control spellings that preclude lookup. The ten [ordinary names](SymbolicDynamicScope.md#ordinary-names-for-traversal-and-storage) use ordinary binding and dispatch. `touch @symbol` declares a symbolic dependency. |
+| LI-07 | Reserved expression names | Exclude the [41 reserved words](../spec/Source.md#reserved-words) from every ordinary identifier position. The ten [ordinary names](SymbolicDynamicScope.md#ordinary-names-for-traversal-and-storage) use ordinary binding and dispatch. `touch @symbol` declares a symbolic dependency. |
 | LI-08 | Intrinsic/operator overloads | H-153–H-155: reserve ordinary keyword names and allow parenthesized operation methods of either callable kind. H-158: intrinsics use compiler-internal representation, separate from CoD symbols. H-159: a selected procedural operation uses current bindings, like `behave`. UoM conversions remain pure. |
 
 The run develops structured product values, named UoMs with these selection/conversion rules, Julia-style argument-type methods and parenthesized operator names, bounded numerical iteration, static SoA regional arrays and owner-tracked explicit-memory traversal. Regional references preserve lifetime and relocation. A first-field self-reference stores the enclosing object’s positive offset. [Local value shadowing](SymbolicDynamicScope.md#local-value-shadowing) follows H-149; symbolic writes still require `effect`. Compound-unit algebra, general GADT machinery, custom operator precedence and cross-region representation remain separate increments. H-161 reserves primary module-form words against ordinary declarations and aliases. H-162 selects the distinct `(=)` family; the [current indexed assignment signature](CollectionsAndBuiltinContainers.md#multidimensional-subscript-overloads) is `([]=)(array, value, index)` while preserving nominal container/index types. Field writes use `record.field <- value` or `record.field = target` according to the destination. General computed field selectors remain open. The completed H-147 work period and H-160 review retain their historical scopes. No new SNN dynamics or learning rule enters this work.

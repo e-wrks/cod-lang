@@ -30,17 +30,17 @@ Monitor can include `Service::@sequence` because both declarations are in the sa
 
 In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
 
-Read `cap` contextually. Keep [`val cap <- limit`](https://github.com/e-wrks/cod-seed/blob/165f6e988cf269a24db6fc7865476200ab5cb7b2/workloads/level-3/transfer-manifest/authoring/reject/Lexical.cod#L26) and other ordinary identifier uses valid. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
+Use `cap` for the grammatical kind. Rename an ordinary binding such as `val cap <- limit` to `val capacity <- limit`. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
 
 ## Direct initialization of a bits symbol
 
 Write `effect init @s { ... }` for an executable initializer or `effect init @s(args)` for a constructor. In either form the target can be a qualified symbol such as `Grammar::@diag_progress_state`. The declaration supplies the type. There is no placement clause.
 
-Recognize `init` contextually before the symbol. In `effect init::@s <- value`, `init` remains the cap name. A block follows [statement boundaries](#delimiters-and-literals). Parentheses take the ordinary [argument list](#comma-separated-lists), including `()` for a zero-argument constructor. [Installation and field writes](Calls.md#initializing-a-bits-symbol)
+After `effect init`, require a symbol target. For installation under a cap name use an ordinary name such as `effect Setup::@s <- value`. A block follows [statement boundaries](#delimiters-and-literals). Parentheses take the ordinary [argument list](#comma-separated-lists), including `()` for a zero-argument constructor. [Installation and field writes](Calls.md#initializing-a-bits-symbol)
 
 ## Cap-qualified local actions
 
-At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` is contextual and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.
+At a local declaration, read the complete head `M::action x =` followed by an initializer. M names a cap or a cap parameter, `action` introduces the callable kind and x is the new local name. Resolve M under the [cap assertion rules](Calls.md#asserting-and-forwarding-a-cap). Determine the form from the tokens, independently of capitalization or line breaks.
 
 ```cod
 Parsing::action frameLength = make InlineFrame(limit) in g
@@ -48,7 +48,7 @@ Parsing::action payload = make Body(false) in g
 action countedFrame = frameLength >>= payload
 ```
 
-Keep `::` together as [one token](#symbolic-tokens-and-operations). Ordinary whitespace and comments may separate the tokens. The name and `=` distinguish the declaration from a [qualified call](Calls.md#type-qualified-methods) such as `T::action()`. In `Parsing::@reject` the right side names a member symbol. In `M::action x = …` there is no member lookup for `action`.
+Keep `::` together as [one token](#symbolic-tokens-and-operations). Ordinary whitespace and comments may separate the tokens. A [qualified call](Calls.md#type-qualified-methods) can name a method such as `T::run()`. Reject `T::action()` because `action` cannot be a method name. In `Parsing::@reject` the right side names a member symbol. In `M::action x = …` there is no member lookup for `action`.
 
 ## Owned callable declarations
 
@@ -122,19 +122,36 @@ A missing expected type leaves an unbound expression name unresolved. Expected-m
 - **Owner set parameters.** Write `[owner set S] proc` or `∃[owner set S] proc`, and likewise for `func`. The [operation prefix](Calls.md#owner-set-parameters) contains a nonempty comma-separated list of `owner set` declarations. Read `set` contextually. Keep any publication prefix before this group. The group adds no call arguments. In an owner bound, `within S` uses a set and `within (S | U)` uses a union. The result prefix after `->` still binds actual owners.
 - A numeric literal uses its established numeric context. Writing `1:SheetRow` supplies the explicit strict brand for an index. A bare numeral cannot acquire that brand implicitly. Runtime double-quoted strings are UTF-8 and can contain escapes. In a module selection, the quoted operand follows the separate module-path grammar.
 
-The exact words `while` and `knowhow` are reserved outside literals and comments. Former identifier uses of either word must be renamed. `while_more` remains an ordinary identifier. See [conditional loops](Iteration.md#conditional-loops) and [knowhow declarations](Calls.md#knowhow-constraints-and-free-operations).
+### Reserved words
+
+These 41 spellings are reserved in **every ordinary identifier position**. [Decision and migration](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8217627467)
+
+```text
+while knowhow
+make init
+and or not is in isa
+if else for case of return assert
+try catch finally throw rethrow defer
+where forall
+true false null
+val ref ptr const owner view action func proc cap by as from
+```
+
+First scan the complete [Unicode name](#unicode-names-and-operator-characters). Compare the exact, case-sensitive sequence of scalars. `while_more`, `while界`, `界while`, `aś` (ending in U+0301) and `Ref` remain identifiers. A separating comment or a line break ends a token. Quoted text, module path strings and comments keep their contents.
+
+Reject a reserved spelling at the written token before name lookup. This applies to declarations and uses, including local and loop bindings, types, formals, owner roles, pattern bindings, labels, fields, enum members, methods, qualified names, selectors, aliases and published names. For example, reject `val from <- start`, `data Step { action:UInt64 }`, `step.action`, `send(x -> to, y -> from)` and `using "billing" price as by`. Neither grouping nor a statement separator makes a word available as an ordinary name. Report the whole offending token.
+
+Keep each word's grammatical uses, including [conditional loops](Iteration.md#conditional-loops), [knowhow heads](Calls.md#knowhow-constraints-and-free-operations), `M::action`, `by noreuse`, `effect init @s`, `make (·)(g, f) in O` and [in-place construction](#recognizing-an-in-place-construction). A symbol token such as `@return` or `@not` is distinct from an ordinary identifier. An explicit operator name such as [`(not)`](#naming-unary-negation) keeps its operator role. Parentheses do not escape identifiers. Words outside this list retain their existing grammatical restrictions.
 
 After the closing bracket of a knowhow head, `reduces to` and `defaults via` introduce [knowhow relations](Calls.md#knowhow-relations). Each phrase consists of two separate words. This use reserves no additional identifiers elsewhere.
 
 ### Type names
 
-The five exact words `val`, `ref`, `ptr`, `const` and `forall` cannot name a type. Reject them as names of type declarations, type families, type parameters and type aliases, including local names introduced by [selection or re-export](Modules.md#public-selectors). A reference to a type must obey the same rule. The restriction applies to each name in its grammatical role. In `ref const T in O`, `ref` and `const` still specify the result mode and access. T names the type.
-
-In other positions these words remain contextual. For example, `data Flags { val:UInt64, ref:UInt64, ptr:UInt64, const:UInt64, forall:UInt64 }` declares five fields. `Ref` and `value` are unaffected. The separate reservation of `while` and `knowhow` still applies.
+Apply the [reserved word list](#reserved-words) to type declarations, families, parameters, aliases and type references. In `ref const T in O`, the words `ref`, `const` and `in` specify the result mode, access and owner relation. T and O are names. The same list applies when a type or another declaration is [selected or re-exported](Modules.md#public-selectors).
 
 ### Generic clause introducers
 
-Read the complete word `forall` before `[` in a declaration clause as the introducer. The token `∀` (U+2200) introduces the same clause and has no operator family or precedence. In `func forall(x:T) -> T forall [T] { return x }` the first `forall` names the function and the second introduces the declaration of T. Call it with `forall(42) where [UInt64]`. In a scope with a value table named `forall`, `forall[i]` is an indexed read. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
+Read the complete word `forall` before `[` in a declaration clause as the introducer. The token `∀` (U+2200) introduces the same clause and has no operator family or precedence. Write `func identity(x:T) -> T forall [T] { return x }` and call it with `identity(42) where [UInt64]`. Reject a declaration of a routine or value named `forall`. [Canonical formatting](../docs/IdiomaticsGuideline.md#formatting-generic-clauses)
 
 Reject `func f(x:T) -> val forall[T] { return x }`. Neither `val` as the result type nor `forall` as the result type family is a legal [type name](#type-names). A value result can be written `-> val T forall[T]`. A result with a type application can be written `-> Box[T] forall[T]`. Comments and line breaks between tokens leave these readings unchanged.
 
@@ -146,17 +163,9 @@ Reject `where` introducing a declaration and `forall` or `∀` introducing call 
 
 In `return build() where [N](x)`, supply N to the factory and invoke its result with x. The return includes both calls.
 
-Immediately after an invocation's parenthesized argument list, `where […]` can supply a [call clause](Calls.md#declaration-and-call-clauses) or start an indexed use of the name `where` in a separate statement or final expression. If both readings complete the enclosing syntax, **attach the clause to the invocation**. If only one completes it, use that reading. Apply the same rule to [in-place construction](#recognizing-an-in-place-construction). Decide before name resolution or type checking. A semicolon ends the statement. A line break does not.
+Immediately after an invocation's parenthesized argument list, `where […]` introduces a [call clause](Calls.md#declaration-and-call-clauses). Apply the same rule to [in-place construction](#recognizing-an-in-place-construction). Each invocation admits at most one clause. In `build() where [N](x) where [T]`, N belongs to the first invocation and T to the second. In `init candi(x) where[i].next()`, the result of constructing `candi` with generic argument i supplies the receiver.
 
-| Source | Reading |
-| --- | --- |
-| `init candi(x) where[i].next()` | Call `next()` on the result of constructing `candi` with generic argument i. |
-| `init candi(x); where[i].next()` | Call `next()` on the value selected by the indexed read. |
-| `build() where [N](x) where [T]` | Supply N to the first invocation and T to the second. |
-| `build() where [N] where[i] <- v` | The call already has its clause. The second `where` starts an indexed value transfer. |
-| `build() forall[i]` at a function's end | The indexed read supplies the final expression. Only `where` introduces a call clause. |
-
-Reject a second clause on the same invocation, as in `build() where [X -> A] where [Y -> B]`. A failed generic argument check cannot turn a clause into a separate indexed use.
+Reject `build() where [N] where[i]` at the second introducer and `build() forall[i]` at the declaration introducer, even at the end of a function. Neither word can name a table. For a separate indexed read give the table an ordinary name, as in `build(); table[i]`. A line break alone behaves like a space. A failed generic argument check cannot turn a clause into an indexed read.
 
 ## Borrowed nested regions
 
@@ -167,7 +176,7 @@ data Entry { region tree:const Module, ptr next:Entry }
 transfer Entry { tree, next }
 ```
 
-In a borrowed region declaration, `=` introduces the selected region. Infer the schema and access when omitted. An optional `in owner` after the schema can check the immediate container of an embedded region. A [stored child](Storage.md#borrowed-region-fields) uses `[const] region name:const Schema [in owner]`. Keep `region` contextual. A field named `region` followed by `:` still has its ordinary field reading.
+In a borrowed region declaration, `=` introduces the selected region. Infer the schema and access when omitted. An optional `in O` after the schema can check the immediate container of an embedded region. A [stored child](Storage.md#borrowed-region-fields) uses `[const] region name:const Schema [in O]`. Keep `region` contextual. A field named `region` followed by `:` still has its ordinary field reading.
 
 The [region transfer](Transfer.md#transfer-into-a-borrowed-region) uses the existing `<-` token and [right grouping](#standard-operator-vocabulary). For a borrowed destination, `entry.tree = pkg <- source` binds the child returned by `pkg <- source`. The binding contributes no additional copy. Retain the source sites of the region declaration, target access, container if written, binding and transfer separately.
 
@@ -259,7 +268,7 @@ An empty parameter or argument list is `()`. A final comma adds no parameter or 
 
 Apply the rule only to positions that take a comma-separated list. The inputs in `[I, -> A]` end before the arrow. With no inputs write `[-> A]`. Reject `[, -> A]`. A grouped operand `(x)` takes one expression, so `(x,)` cannot group it. In `array Bytes[UInt64]:UInt8` the axis is a single type. In `array[UInt8,]` the brackets enclose a type argument list.
 
-Decide whether the parentheses enclose a list before disregarding a trailing comma. Both `lo .. by(k,)` and `lo .. by(k)` call `by` for the stop. In `lo .. /+ (k)`, the parentheses group the step operand and cannot contain a trailing comma.
+Decide whether the parentheses enclose a list before disregarding a trailing comma. Both `lo .. limit(k,)` and `lo .. limit(k)` call `limit` for the stop. In `lo .. /+ (k)`, the parentheses group the step operand and cannot contain a trailing comma.
 
 In a labeled receiving item the omitted source label selects its same-named field. Executable initialization blocks follow statement boundaries. A vertical bar separates sum alternatives.
 
@@ -347,7 +356,9 @@ Outside literals, `x\y` reads as identifier x, the one-character operator `\`, a
 
 In operand position, `(not)(flag)` and `(!)(flag)` explicitly name and call that operation. The argument list has [postfix call precedence](#standard-operator-vocabulary). Treat `(not)` and `(!)` as the same operator name in definitions, explicit calls, aliases and predecessor selection. Defining the same signature under both spellings is a duplicate definition.
 
-An ordinary group can contain a name. In `f((not))` the inner pair groups the name `not`, which has no prefix operand. In `f(not)(flag)` the first argument list delivers the name to `f` and the second invokes the result. See [unary logical negation](../design/SymbolicDynamicScope.md#unary-logical-negation).
+A prefix `not` needs its operand. Reject `f(not)` and `f(not)(flag)`. In `f((not))`, the inner pair cannot group an ordinary name. Only a context admitting an explicit operator name can use that spelling. See [unary logical negation](../design/SymbolicDynamicScope.md#unary-logical-negation).
+
+After the left operand of an identity comparison, `is not` is one operation written with two tokens. Preserve both sites. In `x is not other`, compare x and other for distinct identity. In `f(x is not)`, report a missing right operand at the close. In `x is not [i]`, the right operand starts with the bracket, with no indexed read on a name `not`. Apply the ordinary type and owner checks after grouping.
 
 ### Reference identity
 
@@ -440,41 +451,21 @@ The booter silently skips a custom fixity declaration and continues to the follo
 
 ### Recognizing an in-place construction
 
-In `return init candi(n, raw)`, the whole [in-place construction](Storage.md#nominal-declarations-and-construction) supplies the return value. A semicolon in `return init; candi(n, raw)` ends the return after the name `init`.
+In `return init candi(n, raw)`, the whole [in-place construction](Storage.md#nominal-declarations-and-construction) supplies the return value. At the start of a statement or an operand, `init` introduces construction with a destination and a parenthesized input list. In `init target(cb -> state)` deliver cb to the parameter named state. In `init target((cb -> state))` supply the [projected owner](#grouping-an-owner-projection) positionally.
 
-At the start of a statement or an operand, `init` followed by a destination name and a parenthesized argument list can introduce construction. Respect the [case subject](#choosing-the-subject) rule. If just one reading completes the enclosing syntax, use it. If both construction and a use of the name `init` fit, **prefer construction**. Decide before treating `init` as the left operand of a [word operator](#a-grouped-operand-or-a-separate-call). Spaces, comments and line breaks between tokens do not affect the choice.
-
-These readings establish syntax only. A missing name or an inapplicable operation cannot select another reading.
-
-| Source | Reading |
-| --- | --- |
-| `init is(cb -> state)` | Initialize the destination named `is`. Deliver `cb` to the parameter named `state`. |
-| `init is((cb -> state))` | Initialize the same destination. Supply the [projected owner](#grouping-an-owner-projection) positionally. |
-| `(init) is(cb -> state)` | Read an identity comparison with `init` on the left and the grouped projection on the right. |
-| `init(x)` | Call the name `init` with argument `x`. |
-| `lo .. init by(k)` | Use the construction `init by(k)` as the stop. For a stop named `init` and a step k, write `lo .. init /+ k`. |
+Reject `return init; candi(n, raw)`. Neither a routine named `init` nor a destination named `is` is valid. A failed lookup cannot split a construction into two statements. The [effect initializer](#direct-initialization-of-a-bits-symbol) keeps its own target syntax.
 
 ### A grouped operand or a separate call
 
-In `val found <- 7:SheetRow in(seen)`, the initializer tests [membership](libraries/Collections.md#collection-operations). The parentheses group the collection. To initialize a row key and then call a function named `in`, write `val row <- 7:SheetRow; in(seen)`.
+In `val found <- 7:SheetRow in(seen)`, the initializer tests [membership](libraries/Collections.md#collection-operations). The parentheses group the collection. The same rule applies to the right operand after `not in`, `and`, `or`, `is` and `is not`. A comma in `key in(choose(a, b))` belongs to the nested call. Reject `key in(seen,)` because an operand group cannot have a trailing comma. For an independent call write an ordinary callee, as in `val row <- key; visit(seen)`.
 
-After a written left operand, the parentheses following `and`, `or`, `is`, `in` or `not in` can group a right operand. The same parentheses might supply arguments to a call in a separate statement or final expression. If both readings complete the enclosing syntax, **continue the expression with the operator**. If only one completes it, use that reading. Decide before name resolution and type checking. Spaces, comments and line breaks between tokens have no effect on the choice.
-
-| Source | Reading |
-| --- | --- |
-| `val missing <- key not in(tally)` | Initialize with the negated membership result. |
-| `val row <- key; not in(tally)` | Initialize with the key. The final expression negates the result of calling `in`. |
-| `val row <- key in(seen,)` | The [trailing comma](#comma-separated-lists) requires an argument list. Call `in` after the initialization. |
-| `val found <- key in(choose(a, b))` | The comma belongs to `choose`. Its result supplies the collection. |
-| `val keep <- enabled and(check())` | Evaluate `check()` only if `enabled` is true. |
-
-This rule decides only the statement boundary. It does not decide whether a word supplies a range stop or whether `not` after `is` begins the right operand. See [the checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist).
+A range may omit its stop before a word infix. Group by the [standard ranks](#standard-operator-vocabulary). In `val ok <- x == lo .. and q()`, the initializer is `(x == (lo ..)) and q()`. A false comparison skips q. In `x == lo .. or q()` a true comparison skips q. In `f(lo .. not in xs)` the open range supplies the key. Where a stop is present, `lo .. not flag` uses prefix negation in the stop. A required step after `/+` or `/-` cannot be omitted. Whitespace and comments between tokens do not select a different reading. [Checklist example](../design/CollectionsAndBuiltinContainers.md#parentheses-around-the-checklist)
 
 ### Grouping an owner projection
 
 In an expression group, `(cb -> O)` projects the [associated owner](../design/CallableViewsAndCaptures.md#owner-projection) of `cb`. The result borrows the same owner with the same permissions and lifetime. Further grouping preserves that result. In a call's argument list `use(cb -> O)` instead delivers `cb` to the parameter named `O`. Write `use((cb -> O))` for a positional projection or `use((cb -> O) -> arena)` to deliver the projection to `arena`. A missing parameter cannot turn a label into a projection.
 
-Apply the [statement boundary rule](#a-grouped-operand-or-a-separate-call) before checking whether the operands admit the operation. Both `val found <- key in(cb -> O)` and `val found <- key in((cb -> O))` group the projection on the right of `in`. In `val row <- key; in(cb -> O)` the separate call has a labelled argument. The comma in `val row <- key in(cb -> O,)` also forces that call. See [the delivery examples](../design/SymbolicDynamicScope.md#named-arguments-defaults-and-complete-binding).
+In `key in(cb -> O)` and `key in((cb -> O))` the [word operator](#a-grouped-operand-or-a-separate-call) takes a grouped projection. Reject `key in(cb -> O,)`. To call a routine with a labelled argument write, for example, `visit(cb -> O)`. See [the delivery examples](../design/SymbolicDynamicScope.md#named-arguments-defaults-and-complete-binding).
 
 ## Static Rune arrays
 
@@ -492,20 +483,7 @@ A member supplies its backing value in a by-value backing context. Integer-to-en
 
 ### Choosing the subject
 
-In `case case(p) of { _ -> u }`, the subject is the call `case(p)`. The outer match needs the only arm list. Append `of { _ -> v }` and the subject becomes the entire inner match `case (p) of { _ -> u }`.
-
-When `case` can introduce a match or name an operand, consider only readings that complete the enclosing expression. Each match needs its own `of` and arm list. If only one reading fits, use it. If both roles fit, **prefer the keyword at the first `case` where the readings differ**. Decide from the syntax before name resolution and type checking. Whitespace between tokens cannot select a role.
-
-| Expression | Subject of the outer match |
-| --- | --- |
-| `case case - x of { _ -> u }` | The subtraction `case - x` |
-| `case case - x of { _ -> u } of { _ -> v }` | A match on `-x` |
-| `case case[i] of { _ -> u }` | The bracket expression `case[i]` |
-| `case case[i] of { _ -> u } of { _ -> v }` | A match on the array literal `[i]` |
-| `case case(p) and case(q) of { _ -> u } of { _ -> v }` | A match on `(p) and case(q)` |
-| `case (case(p)) and case(q) of { _ -> u } of { _ -> v }` | The call `case(p)` combined by `and` with a match on `(q)` |
-
-To use `case` as a name, group the whole expression that uses it, as in `(case - x)`, `(case[i])` or `(case(p))`. In the last row, replacing `(case(p))` with `case(p,)` also forces a call because a [grouped operand](#comma-separated-lists) cannot contain a trailing comma. A comma inside a nested call such as `(f(p, q))` belongs to that call. See [the effect on short-circuit evaluation](../design/DomainLanguageDesign.md#which-case-owns-the-first-arm-list).
+Each `case` that introduces a match requires its own subject, `of` and arm list. In `case (p) of { _ -> u }`, the pair groups p. In `case [i] of { _ -> u }`, the subject is the array literal. In `case case (p) of { _ -> u } of { _ -> v }`, the complete inner match supplies the outer subject. Reject `case case(p) of { _ -> u }` because the outer match lacks its arm list. For a call subject use a distinct name such as `case classify(p) of { _ -> u }`. See [nested matches and short-circuit evaluation](../design/DomainLanguageDesign.md#which-case-owns-the-first-arm-list).
 
 ### Matching and control
 
@@ -520,15 +498,6 @@ Evaluate the subject once. In `case subject of { (pattern) | guard -> { body } }
 | `_` | Any remaining subject, including null. The author takes responsibility for future alternatives covered by the wildcard. Using a wildcard alone calls for no diagnostic. `()` and `(_)` remain available. |
 | `ref count`, `val n:UInt8`, `ref node:Node in O`, `raw ptr candi` | One explicit receiver, with the mode, owner, access, readiness and any type test of the equivalent parenthesized head. Its name is in scope for this guard and body. |
 
-At the boundary between a direct result using `..` or `..=` and the next arm, consider only readings that complete both arms. A written semicolon fixes their boundary. A [step marker](Iteration.md#choosing-the-step-marker) requires its operand. If `val` or `ref` can either start a short receiver after an omitted stop or name the stop before a bare pattern, **keep the receiver**. Decide before name resolution.
-
-| Adjacent arms | Stop in the first result | Step | Next head |
-| --- | --- | --- | --- |
-| `A -> lo .. val n -> y` | Omitted | Omitted | `val n` |
-| `A -> lo .. val; n -> y` | The name `val` | Omitted | `n` |
-| `A -> lo ..= ref count -> y` | Omitted | Omitted | `ref count` |
-| `A -> lo .. /+ val n -> y` | Omitted | The name `val` | `n` |
-| `A -> lo .. by val n -> y` | The name `by` | Omitted | `val n` |
-| `A -> lo .. /+ by val n -> y` | Omitted | The name `by` | `val n` |
+At the boundary after `..` or `..=`, `val` and `ref` can introduce a short receiver. In `A -> lo .. val n -> y` and `A -> lo ..= ref count -> y`, the stop is omitted and the receiver belongs to the next arm. In `A -> lo .. limit; n -> y`, the stop is `limit` and `n` is a bare pattern. A [step marker](Iteration.md#choosing-the-step-marker) requires its operand. Reject `A -> lo .. /+ val n -> y`. Write `A -> lo .. /+ stride; val n -> y` for a supplied step followed by a receiver.
 
 An empty head `()` and wildcard `(_)` accept the subject without binding it. A [mirrored slice pattern](Iteration.md#matching-a-stored-step) retains its parentheses. A single-brace arm groups statements in the enclosing callable. A `break` at that case boundary completes the case. A value-producing `break e` contributes its result to the join of the arms. A direct `continue` in an arm is invalid. A nested loop has its own control boundary. A double-braced arm establishes its own invocation. A permitted `fallthrough` resumes the arm scan. [Result contracts and joins](ResultsAndCleanup.md#establishing-a-callable-result)

@@ -9,7 +9,7 @@ See [Range and slice values](../spec/Iteration.md#range-and-slice-values).
 
 `lo .. hi` describes a half-open interval and `lo ..= hi` a closed interval. Both are `Range` values. Writing `/+ step` or `/- step` or leaving out either endpoint makes the value a `Slice`. The written form determines its type before overload resolution. For example, two overloads taking `Range` and `Slice` respectively select the first for `1 ..= 5` and the second for `1 ..= 5 /+ 1`. A dynamic `/+ k` selects the same second overload for every valid value of `k`. Forwarding either value preserves its type.
 
-Evaluate the supplied start, stop and step once in written order when constructing the value. Arithmetic within each field binds first. In `lo + 1 .. hi - 1 /+ k * 2`, the step is `k * 2`. A plain identifier named `by` keeps its ordinary uses. An interval can describe bounds on ordered coordinates even when there is no default operation for advancing one coordinate.
+Evaluate the supplied start, stop and step once in written order when constructing the value. Arithmetic within each field binds first. In `lo + 1 .. hi - 1 /+ k * 2`, the step is `k * 2`. The [reservation](../spec/Source.md#reserved-words) requires renaming any ordinary identifier formerly spelled `by`. An interval can describe bounds on ordered coordinates even when there is no default operation for advancing one coordinate.
 
 If the supplied step evaluates to zero, constructing the slice raises the unchecked `InvalidSliceStepError` immediately. This applies to an empty interval such as `first .. first /+ step` and to an open selector such as `.. /- step`, before any axis is supplied. The check applies under either bounds-check option. [Exception contract](ExceptionControl.md#logical-index-bounds)
 
@@ -25,15 +25,15 @@ Both uses visit 1, 3 and 5. Even an empty bounded slice retains its written endp
 
 ### A call named `by`
 
-Suppose a sheet has rows 0 through 7, `lo` is 1, `k` is 2 and a routine named `by` records each call and returns 4. The axis supplies an exclusive stop of 8 for forward traversal.
+In [v0.11.1](https://github.com/e-wrks/cod-lang/blob/v0.11.1/spec/Iteration.md#choosing-the-step-marker) a routine could be called `by`. Rename it to `limit` at its declaration and every call. Suppose a sheet has rows 0 through 7, `lo` is 1, `k` is 2 and `limit` records each call and returns 4. The axis supplies an exclusive stop of 8 for forward traversal.
 
-| Selection | Rows in column `j` | Calls to `by` |
+| Selection | Rows in column `j` | Calls to `limit` |
 | --- | --- | --- |
 | `m[lo .. /+ (k), j]` | 1, 3, 5, 7 | None |
-| `m[lo .. by(k), j]` | 1, 2, 3 | Once for the stop |
-| `m[lo .. /+ by(k), j]` | 1, 5 | Once for the step |
+| `m[lo .. limit(k), j]` | 1, 2, 3 | Once for the stop |
+| `m[lo .. /+ limit(k), j]` | 1, 5 | Once for the step |
 
-The [symbolic markers](../spec/Iteration.md#choosing-the-step-marker) make the call visible. The [former preference](https://github.com/e-wrks/cod-lang/pull/283) gave the second row the meaning of the first. A source migration must check the intended operand even when the new reading succeeds. Parentheses around the whole stop call remain harmless. The [decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8211941953) leaves `by` available to name a routine or value and preserves its [separate role in storage reuse](ConstructionAndAcquisition.md#managed-backing-construction).
+Under the [former preference](https://github.com/e-wrks/cod-lang/pull/283), `lo .. by(k)` took k as the step and made no call. The [symbolic step decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8211941953) changed that source to a stop call in v0.11.1. The [reserved word rule](../spec/Source.md#reserved-words) now rejects both `lo .. by(k)` and `lo .. /+ by(k)`. Choose the row above that preserves the intended calls. The grammar still uses `by` for [storage reuse](ConstructionAndAcquisition.md#managed-backing-construction).
 
 A runtime step can change direction. With `d` equal to −2, `m[.. /- d, j]` traverses rows 0, 2, 4 and 6 on this axis. Neither bound changes. A CoD² proof should establish the three call counts, the once-only evaluation and negation of a computed step, and the failure before indexing if that step is zero.
 
