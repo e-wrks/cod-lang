@@ -65,6 +65,23 @@ The owner permits differences in the seed translator’s exception handling. Ful
 
 **Historical builds.** The [Lean seed](https://github.com/e-wrks/cod/blob/360ba09dcacc3d4c5a25a15f8ed6fb5a17af0ccb/design/LeanSeed.md) produced standalone C. Preserve its pinned inputs, commands and [production reader evidence](#the-production-parser) for comparison. The Haskell route supersedes the earlier requirement to maintain that translator. Keep one active bootstrap path. At [cod-seed 34726db](https://github.com/e-wrks/cod-seed/blob/34726dbf8e810cca4fa4061b77fb146054331e06/Makefile#L63-L88), the C++ seed built the first booter. That booter checked its own source and built a successor. The [paired workload results](https://github.com/e-wrks/cod-lang/issues/105#issuecomment-7890188144) establish support for the tested programs. Keep those workloads and counterexamples for comparison.
 
+#### Keep the bootstrap simple
+
+Prioritize time to independent self-hosting. Both the Haskell translator
+and the first production compiler built from its C++ can be much slower
+if that saves engineering work. The build must remain practical and
+correct. Neither stage has a speed threshold or a benchmark requirement.
+Address a performance problem when it obstructs the actual build.
+Preserve the successor's compilation and execution targets.
+
+Use direct representations, copies and additional passes over established
+facts where they simplify the work. Keep each module world's decisions
+local. When a new caller combines familiar operations, reuse the parts it
+needs. For example, a call can produce a nullable pointer or a copied
+sum. Read the subject once and use the resolved result to interpret the
+arms. Avoid a new path for each combination of syntax and result. Let
+real callers drive this work without requiring a general rewrite.
+
 #### Review what the seed translator executes
 
 The seed translator assumes correct CoD. Resolve only the type facts
@@ -72,6 +89,14 @@ needed to translate the real caller faithfully. Production owns source
 validation and diagnostics. Never make rejection of invalid translator
 inputs a condition of delivery, merge or progress toward self-hosting.
 An incidental refusal can stay.
+
+Consider `before(current, try_decode_utf8(current, first, limit, source))`.
+The helper returns its first Rune value. With `current` initially `A`,
+decoding the single byte 66 changes it to `B` and supplies width 1.
+The helper must still return `A` under [argument binding and defaults](../spec/Calls.md#argument-binding-and-defaults).
+Saving a reference to the variable for the first input would give
+`B`. A loan must preserve the selected target so the
+callee observes writes to it. Preserve this case for CoD².
 
 For example, the [axis of an array](../spec/libraries/Collections.md#array-size-and-index-type)
 determines the type of `r.source.size`. For a source indexed by
@@ -141,7 +166,8 @@ the separator loop in every grammar rule makes a later recovery change
 easy to miss. A shared operation earns its place when it makes the rule
 clearer and the change easier to review across callers.
 
-Machine performance in the same order of magnitude as hand-optimized code
+For ordinary production work after the [bootstrap](#keep-the-bootstrap-simple),
+machine performance in the same order of magnitude as hand-optimized code
 doing equivalent work is acceptable. Among correct designs in that range,
 choose by the effort to understand, implement and review a real change.
 Keep [fast feedback after an edit](Manifesto.md#核心原则) part of that
