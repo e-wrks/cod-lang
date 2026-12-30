@@ -15,7 +15,7 @@ implement a decision, what they cover and how to reproduce a result.
 | Question about a program | Engineering account |
 | --- | --- |
 | Which definition, method and active bindings does the call use? | [Module worlds](https://github.com/e-wrks/cod-seed/blob/main/design/ModuleWorlds.md), [selection](https://github.com/e-wrks/cod-seed/blob/main/design/Selection.md), [call entry](https://github.com/e-wrks/cod-seed/blob/main/design/CallEntry.md) |
-| Which owner and target survive growth or reentry? | [Owner-relative references](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md), [backing growth](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md), [native providers](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md) |
+| Which owner and target survive growth or a nested callback? | [Owner-relative references](https://github.com/e-wrks/cod-seed/blob/main/design/OwnerRelativeReferences.md), [backing growth](https://github.com/e-wrks/cod-seed/blob/main/design/BackingGrowth.md), [native providers](https://github.com/e-wrks/cod-seed/blob/main/design/NativeBoundary.md) |
 | What crosses a deferred call or a parser continuation? | [Cleanup](https://github.com/e-wrks/cod-seed/blob/main/design/Cleanup.md), [composed actions](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md), [results](https://github.com/e-wrks/cod-seed/blob/main/design/Results.md) |
 
 The [production roadmap](ProductionCompilerRoadmap.md) describes future
@@ -43,6 +43,8 @@ See [independent quoted guards](TypeLevelProgramming.md#type-evaluation-engine),
 **Using tests to guard a mental model is a serious engineering anti-pattern.** Consider the [two parcel quotes](ModuleWorlds.md#global-registration-anti-pattern). A compiler can print 130 and 100 while still consulting the wrong module world on other calls. An author can also describe the two outcomes correctly while teaching that every known declaration is visible everywhere.
 
 **Watch for the opposite mistake.** “Each use gets its own interpretation” can explain 130 and 100 while incorrectly predicting 130 and 200 for [two aliases in one world](ModuleWorlds.md#combining-the-same-type-through-two-selections). Ask the author to derive both calls from the merged parents. Handing the checker two chosen methods assumes the answer.
+
+For a [supplied body](CallableStorageAndHereAccess.md#an-effect-in-a-here-callback), ask which activation supplies a lexical slot, which bindings are active at invocation, and where a return goes. Treating a callback as a switch back to its supplier conflates all three. It would lose the writer installed between supply and invocation.
 
 The wording matters. “Every visible method family has a UUID” follows from [declaration identity](../spec/Modules.md#declaration-identities). “Every method family with a UUID is visible” reverses the implication. Both sentences contain the same key terms. Ask the reviewer what the client may call when it selects only the adapter's policy. That question exposes the difference.
 

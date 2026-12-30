@@ -61,7 +61,7 @@ view first := parse(one)
 view second := parse(two) where [s2 -> S, p2 -> P, n2 -> N]
 ```
 
-Construct the action before either session exists. Bind the second context to s2, p2 and n2, distinct from the first run. Exchange the two sessions and reenter the action while the outer call is pending. A mismatch between n2 and the nodes in two must reject. With S and P sharing an actual, allocation through S still fails. Move backing while a result is pending. After P closes, read both the source interval in S and the selected tree in N. Neither the record passed as ctx nor its slots may escape.
+Construct the action before either session exists. Bind the second context to s2, p2 and n2, distinct from the first run. While the first call is pending, invoke the same action with the other session. A mismatch between n2 and the nodes in two must reject. With S and P sharing an actual, allocation through S still fails. Move backing while a result is pending. After P closes, read both the source interval in S and the selected tree in N. Neither the record passed as ctx nor its slots may escape.
 
 | Comparison with the ordinary callable | Evidence to collect |
 | --- | --- |
@@ -653,7 +653,7 @@ Use an item rate of 7 and a parcel rate of 11. Bind item under Items and box und
 
 The first two rows use the same caps and the same local installations. Pooling either set before matching the individual calls loses the difference. In the third row both calls use Items. The installation in the first full scope has expired by the second call. The customer still owes units there.
 
-A composite can [reenter the same helper](https://github.com/e-wrks/cod-seed/tree/c1e6ed7fc4eeea19fb7e708268f7e448a9dc2a99/workloads/level-3/cap-reentry). Using one saved selection in both slots causes two visits. Sharing the receiver does not authorize sharing the answers.
+A composite can [call `charge` again](https://github.com/e-wrks/cod-seed/tree/c1e6ed7fc4eeea19fb7e708268f7e448a9dc2a99/workloads/level-3/cap-reentry) while its outer call is pending. Each call has its own activation and uses the bindings then in force. In the [invoice comparison](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7836576373) two calls on the same saved selection give 128 and 162. Reusing the first answer would give 256 instead of 290.
 
 #### Does handler order matter?
 

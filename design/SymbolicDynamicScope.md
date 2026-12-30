@@ -319,7 +319,7 @@ proc note_size(limit:ByteLength) -> ByteLength {
 }
 ```
 
-Select [`ByteLength`](../spec/libraries/Parser.md#byte-positions-in-a-revision) from `pcl` and `read_byte_count` from `pcl/ByteStream.cod`. Here `named`, `expect` and `payload` use the same projections as `note_size` to call the explicit primitives. The caller keeps the draft in N and publishes it only on success. A child that must observe a rejection can shadow [`@reject`](../spec/Calls.md#bottom-returning-here-symbols) alone while sharing the session. A reentrant reader installs its own parser. If the inner reader fails on `4x`, it reports the failure against its own bytes and diagnostic. On return the outer reader of `2` resumes with its original session and hints. Restoration also runs during exception unwinding. Any edits made through an independent path to the outer slots remain visible.
+Select [`ByteLength`](../spec/libraries/Parser.md#byte-positions-in-a-revision) from `pcl` and `read_byte_count` from `pcl/ByteStream.cod`. Here `named`, `expect` and `payload` use the same projections as `note_size` to call the explicit primitives. The caller keeps the draft in N and publishes it only on success. A child that must observe a rejection can shadow [`@reject`](../spec/Calls.md#bottom-returning-here-symbols) alone while sharing the session. A nested reader can install a different parser for its own invocation. If the inner reader fails on `4x`, it reports the failure against its own bytes and diagnostic. On return the outer reader of `2` resumes with its original session and hints. Restoration also runs during exception unwinding. Any edits made through an independent path to the outer slots remain visible.
 
 ### Owner-parameter reference symbols and implementation cost
 
@@ -1174,7 +1174,9 @@ both helpers would take the two callbacks as arguments. With
 [here symbols](../spec/Calls.md#bottom-returning-here-symbols), the current bindings supply
 them implicitly. In both versions `return score` completes the particular invocation of
 `runGame` that supplied the body. The bare `return` completes the supplying `runApp`.
-A nested game shadows `@endGame` while continuing to use the same `@quitApp`.
+A [nested game](https://github.com/e-wrks/cod-lang/issues/35) shadows `@endGame` while continuing to use the same `@quitApp`.
+The helper invokes the selected body under the current bindings. Invoking it
+and delivering its outward return are [separate steps](CallableStorageAndHereAccess.md#an-effect-in-a-here-callback).
 
 The [incoming effect check](#family-wide-effect-requirements-before-20) accounts for both
 symbols at `handleInput` and through `updateWorld`. The game supplies `@endGame` locally and
@@ -1191,7 +1193,7 @@ procedure itself must recognize that destination even when its local installatio
 the incoming requirement. This also applies when the helper is compiled separately.
 
 Check both routes with the same events and cleanup trace. An inner win delivers 42, the
-restored outer game can deliver 43, and quitting from the nested game skips both pending
+outer game can deliver 43 after its binding is restored, and quitting from the nested game skips both pending
 score updates. A successful return passes ordinary catches. A failure preparing the score
 belongs to the invoking helper, while a failure escaping the body follows the installation's
 lexical failure boundary. Use the same [cleanup rules](../spec/Iteration.md#effects-failures-and-cleanup)
