@@ -652,7 +652,7 @@ As a parameter modifier, **`here`** declares a **non-escaping callable**. A call
 
 A **supplied body** is code passed at a call site. **Direct lexical access** lets it use the live slots of the particular activation that supplied it. Synchronous forwarding preserves the activation and control destinations.
 
-CoD has no “re-enter the caller” operation. The receiver calls the supplied body. Its lexical accesses identify the supplier’s slots. Its dynamic accesses use the [TLS world](#module-world-and-tls-world) active when it runs. Normal completion continues at the invocation site. An outward transfer follows its own destination. [Which writer receives the byte?](../design/CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
+The receiver calls the supplied body under the [dynamic bindings](#module-world-and-tls-world) active when it runs. The body inherits no snapshot of the supplier’s dynamic bindings. Normal completion continues at the invocation site. An outward transfer follows its own destination. [Which writer receives the byte?](../design/CallableStorageAndHereAccess.md#an-effect-in-a-here-callback)
 
 | Transfer in a single-brace body | Destination |
 | --- | --- |

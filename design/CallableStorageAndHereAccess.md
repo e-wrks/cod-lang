@@ -152,7 +152,7 @@ Mainline's native probe returns a lexical bridge containing a saved procedure-va
 
 **Which writer receives the byte?** In [Relay.cod](https://github.com/e-wrks/cod/blob/d7dae14a6906561f25e44834675c656100ee644e/workloads/output/Relay.cod#L10-L30), `forwarded` supplies `() => { emit("b") }` with no writer installed. The procedure `during` installs `@sout` and passes the body through two functions. The byte goes to that writer. Normal completion continues through the calls and `during` restores its predecessor on exit. Calling the body again outside that scope would need another supply.
 
-**CoD has no operation that re-enters the supplier.** At `body()` or `yield`, ask three separate questions.
+**Calling the body leaves the intervening calls active.** At `body()` or `yield`, ask three separate questions.
 
 | Question | Rule |
 | --- | --- |
