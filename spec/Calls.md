@@ -424,6 +424,10 @@ Synchronous direct access designates the live lexical slots of the particular su
 | Module top level | Each incorporated module, including the selected `__main__`, executes its top-level code with direct access to its own initialized lexical slots. Its prefix and `postpon` fragments share that module activation. A callable declared there keeps its own access rules. [Module scope and example](Modules.md#entry-and-lifetime) |
 | Functor used as a here callable | A data receiver with a compatible `()` overload can supply a synchronous here argument. Invocation uses the receiver under its actual owner and access permissions. The bounded callable may be forwarded to another compatible here formal while the receiver remains live. The receiver itself keeps its ordinary data type and storage eligibility. |
 
+Apply the [opening brace rule](Source.md#adjacent-opening-braces) at each inline or trailing body, including after `=>`. A group adds no callable or cleanup boundary. A full callback has its own invocation, local return and cleanup each time it is called. An exception escaping that invocation follows the callback's declared departure contract. An exception escaping a supplied group propagates to the supplying activation at its call site, bypassing handlers around invocation of the group in the receiver or a forwarder.
+
+For [`retry_once`](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable), `retry_once() {{{ behave @send(); }}}` supplies a full callback whose inner group shares that invocation. The receiver can catch the first failure. In `retry_once() { {{ behave @send(); }} }` the nested invocation is immediate when the group runs. Its local return ends that invocation. An unhandled failure leaving the group reaches the supplier. Preserve these destinations through synchronous forwarding.
+
 ### Effect installations in here callbacks
 
 Statically reject a direct [symbol installation](#installing-a-declared-symbol) in **every single-brace `here` body**. This covers inline and trailing arguments, including non-traversal calls, and the body supplied to a [here symbol](#bottom-returning-here-symbols). Check the installation of the symbol itself in its surrounding context. Forwarding, the receiver’s result type, the callback’s result type and the number of invocations do not change the rule.
@@ -684,6 +688,8 @@ Resolve overloads using the declared signatures, supplied operands, constraints 
 | --- | --- |
 | `{ expression }` | Use the callee's definition environment. It is not an extra full lexical scope merely because it is grouped. |
 | `{{ return expression; }}` | Immediately invoke an ordinary niladic callable in the caller context. Its explicit return supplies the default value. An ordinary free local name resolves in that caller context, with direct access to the caller’s live slots. |
+
+Only [adjacent opening braces](Source.md#adjacent-opening-braces) select the caller context. In `n:UInt64 {{ return { amount } } }`, resolve the free name `amount` in the caller. A separated pair starts a definition-context default whose expression begins with the second brace. Check that expression in the definition environment even if the caller has a suitable local. An invalid caller default such as `n:UInt64 {{ amount }}` lacks its required explicit return. Do not retry it as a definition-context expression.
 
 Prepare explicit value arguments once in written order, then evaluate requested or omitted caller-context defaults in parameter order. At callee entry initialize the parameters in declaration order, evaluating any definition-context defaults there. A failure skips the remaining work in its phase and propagates with the applicable ownership and cleanup obligations. The symbolic names in a caller-context default retain their defining identities and read their current bindings at use. An explicitly supplied argument skips its default and its effects.
 

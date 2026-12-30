@@ -104,6 +104,14 @@ val result <- use_second(
 )
 
 
+## Adjacent openers select a full callback. Closing braces follow nesting.
+retry_once() {{{ behave @send(); }}}
+retry_once() { # The group supplies a nested invocation.
+    {{ behave @send(); } }
+}
+defer {{ finish() } }
+
+
 # 06 — Leading Case-Arm Separators
 
 func status_priority(code:Int32) -> Int32 {

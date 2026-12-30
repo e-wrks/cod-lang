@@ -837,7 +837,7 @@ proc cleanup_return() -> u64 {
 
 Caller-context defaults use the same local-return rule and D-10 lookup. A temporary receiving scope keeps its newly declared locals and exposes permitted updates to existing destinations. A full scope inside a generator loop body still has its own return.
 
-A delayed block controls when its contained full-scope expression is reached. Thus `defer { {{ ... }} }` constructs/invokes that full scope during cleanup; it does not capture those inputs at registration. The direct full-scope block spelling `defer {{ ... }}` has that same delayed-body boundary. Plain deferred-call syntax still prepares its actual callable/arguments eagerly. Grouping alone introduces neither boundary.
+A delayed block controls when its contained full-scope expression is reached. Thus `defer { {{ ... }} }` constructs/invokes that full scope during cleanup; it does not capture those inputs at registration. The [direct full-scope block](../spec/ResultsAndCleanup.md#deferred-registration-and-execution) spelling `defer {{ ... }}` has that same delayed-body boundary. Keep its two opening braces adjacent. In `defer { { ... } }` the inner group creates no invocation to own a local return or nested cleanup. Plain deferred-call syntax still prepares its actual callable/arguments eagerly. Grouping alone introduces neither boundary.
 
 **Acceptance.** Check the four outcomes above, nested cleanup, independent result inference, writes and rebinding, actual owner release and exceptional control.
 

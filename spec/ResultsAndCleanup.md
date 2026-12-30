@@ -126,6 +126,9 @@ For a deferred invocation, fix its generic arguments and placement at registrati
 | --- | --- | --- |
 | `defer f(args...);` | Evaluate the callable and prepare its arguments once using normal call evaluation/conversion order. | Invoke the saved callable with the prepared arguments. |
 | `defer { expressions... }` | Register the block without evaluating its body. | Evaluate the block. |
+| `defer {{ expressions... }}` | Register a delayed full scope. | Invoke the full scope, drain its cleanup and discard its normal result. |
+
+The first `{` after `defer` commits to a delayed block. Apply the [adjacency rule](Source.md#adjacent-opening-braces) there. In both `defer {{ work() }}` and `defer { {{ work() }} }`, the full invocation begins during cleanup. In the second form it is an item of the delayed group. A return from the full invocation is local to it. The enclosing callable retains its pending result subject to the [ordinary failure rules](#deferred-failures-and-return-state). In `defer { { work() } }` the nested group adds no independent registration context.
 
 A full scope owns its registrations. Drain in reverse registration order while the scope’s resources are live. Delayed code that uses lexical slots must prove access and lifetime at its actual execution. For a prepared call, preserve the callee, the results of eager argument preparation and all required loans until invocation. A registration-time departure prevents that registration.
 
@@ -253,7 +256,7 @@ Write `{ receiving_list } := producer` or `{{ receiving_list }} := producer`. A 
 | One ordinary transfer reads and writes its own target within a single entry | This cross-entry rule adds no prohibition; retain that operation’s established semantics. |
 | Multiple entries write overlapping destinations, including independent val outputs | Undefined. Source order supplies no result guarantee. |
 
-A partial list may omit or repeat source fields. An empty list discards all components with their ordinary effects and cleanup. Single braces introduce no full scope. Double braces cover the producer and reception in an explicit temporary full scope, with its usual capture, cleanup and lifetime rules. An existing structural region can supply its addressable roots. Its omitted roots remain untouched. [Region root access](Regions.md#root-access-and-owner-roles)
+A partial list may omit or repeat source fields. An empty list discards all components with their ordinary effects and cleanup. Single braces introduce no full scope. [Adjacent opening braces](Source.md#adjacent-opening-braces) in `{{ receiving_list }} := producer` cover the producer and reception in an explicit temporary full scope, with its usual capture, cleanup and lifetime rules. An existing structural region can supply its addressable roots. Its omitted roots remain untouched. [Region root access](Regions.md#root-access-and-owner-roles)
 
 ## Contexts for deferred declarations
 
