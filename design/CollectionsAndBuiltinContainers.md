@@ -2,7 +2,7 @@
 
 <a id="collections-and-builtin-containers"></a>
 
-Design revision 69 · 2026-12-15 · Source design draft
+Design revision 70 · 2026-12-30 · Source design draft
 
 
 ## First edition scope
@@ -267,6 +267,14 @@ For the packing slip, let sheet keys compare by spelling. Both occurrences of `"
 The [bin-code example](#one-spelling-two-key-types) shows how to keep the original spelling even when the collection treats two spellings as equal.
 
 For `type SheetRow =: UInt32` with inherited `Hashable` and `Eq[SheetRow]`, write `7:SheetRow in seen` to find a checklist member and `7:SheetRow not in tally` to test for a missing tally key. Use `tally.lookup(7:SheetRow)` when the caller needs the value slot. A bare `7` cannot supply either branded key. A tally declared with `UInt32` keys can accept the same bare numeral. Both key types retain the public `UInt64` hash result. [Numeric brands](ScalarUnitsAndIndexTypes.md#numeric-and-opaque-brands)
+
+### Parentheses around the checklist
+
+Suppose the checklist contains row 7. In `val found <- 7:SheetRow in(seen)`, adding parentheses around `seen` preserves the question the caller asked. The [word operator rule](../spec/Source.md#a-grouped-operand-or-a-separate-call) gives `found` the Boolean value true. If the author instead writes `val row <- 7:SheetRow; in(seen)`, the binding holds the row key and the next statement invokes a routine named `in`.
+
+Inferring a statement break before `in` could silently run that routine just because the author grouped the collection. Requiring parentheses around the entire test would burden the ordinary membership check. A semicolon states the separate call directly. The same distinction protects short-circuiting in `val keep <- enabled and(check())`.
+
+For CoD², establish both the value bound and which calls run. With a routine named `in` that records visits, the membership test must leave the visit count unchanged. The separated call must add one visit. Replacing the space before the word with a line break must preserve each reading. [Decision and compiler evidence](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8210327151)
 
 ### One spelling, two key types
 
