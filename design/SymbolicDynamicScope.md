@@ -1,6 +1,6 @@
 # CoD symbols, dynamic scope and callable kinds
 
-Design revision: 322 · Recorded: 2026-12-24 · Phase: language/application co-design.
+Design revision: 323 · Recorded: 2026-12-30 · Phase: language/application co-design.
 
 
 ## Ordinary storage and checked nullable access
@@ -1767,7 +1767,7 @@ choose(7u64, -> z);   # Select second; analyze its false default, result 2.
 
 The ambiguous call does not analyze either default. The explicit z call does not inspect the excluded y default. A declared default's invalid contents are distinct from the absence of a default for a required slot, which declaration-directed binding can diagnose before selection. No silent fallback, default execution during checking or new diagnostic-severity option is introduced.
 
-**Captured-owner projection.** [D-18](CallableViewsAndCaptures.md#owner-projection) uses `cb -> state` to borrow an associated owner. H-457 supplies the explicit grouped form when this is an argument value:
+**Captured-owner projection.** [D-18](CallableViewsAndCaptures.md#owner-projection) uses `cb -> state` to borrow an associated owner. H-457 supplies the [explicit grouped form](../spec/Source.md#grouping-an-owner-projection) when this is an argument value.
 
 ```text
 use((cb -> state));          # positional borrowed region
@@ -1775,7 +1775,11 @@ use((cb -> state) -> arena); # same borrowed region, named parameter arena
 use(cb -> state);            # named parameter state receives cb
 ```
 
-The final line cannot fall back to owner projection when no parameter named state matches; it is a failed named binding. This is a deliberate call-argument grammar distinction, not a change to owner projection outside that position. Parentheses around the borrowed region do not apply the scalar grouping-to-val proposal: region identity, permissions, owner and lifetime remain intact; no owning result or retention is created. Scalar grouping elsewhere keeps its own category consequences. An explicit `values... -> rest` names the one variadic pack; it does not flatten elements into fixed slots or make runtime count a criterion for overload resolution. Broader pack composition stays under its existing review boundary.
+In the last example, a missing parameter named `state` makes the call invalid. The first two examples borrow the same owner without changing its identity, permissions or lifetime. Grouping the projection creates no owning result or retention. Scalar grouping keeps its own [value semantics](#parenthesized-value-expressions-and-operator-idioms).
+
+The same projection can occur in an ordinary expression group. Treating every arrow in parentheses as a label could split `val found <- key in(cb -> state)` into a key binding and an extra call before checking membership. For CoD², establish which expression reaches the parameter and that grouping the projection preserves its actual owner. [Boundary decision](https://github.com/e-wrks/cod-lang/issues/32#issuecomment-8210490238)
+
+An explicit `values... -> rest` names the one variadic pack. It keeps the pack together, and the runtime count plays no role in overload resolution. Broader pack composition stays under its existing review boundary.
 
 **Named declaration origin.** H-459 permits parameter-default expressions only on named callable declarations with an identifiable declaration origin. Merely binding an anonymous callable value to a variable does not authorize a new default declaration. Inline callable types used as parameter annotations cannot introduce default expressions; neither can anonymous callable expressions introduce them independently. A type-position `typeof named_callable` may retain that named declaration's parameter names/default contract. It does not evaluate the callable, its body or a default, nor does it create a new default-definition site.
 
@@ -2386,6 +2390,8 @@ not not flag;          # Same as ! !flag.
 not (p is null);       # Same as !(p is null), and p is not null.
 not flag && ready;     # Same grouping as (!flag) && ready.
 ```
+
+In `(!)(ready())` the first pair [names the operation](../spec/Source.md#naming-unary-negation). Looking for an operand inside it would incorrectly diagnose a missing value. For CoD², match the selected operation with `(not)(ready())` and establish that each expression calls `ready` once, including when it fails.
 
 The call argument `not null p` uses the [owner-qualified reference arguments](RegionalOwnership.md#owner-qualified-reference-arguments) grammar. It produces the argument reference or raises checked NPE. Boolean negation continues to use its ordinary operand grammar.
 
