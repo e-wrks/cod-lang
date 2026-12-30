@@ -270,6 +270,12 @@ Choose further ports by the new requirement each exposes. Candidates include dis
 
 <a id="language-level-proofs"></a>
 
+## GPU application backlog
+
+Defer exploration and implementation until [independent production self-hosting](#independent-self-hosting) succeeds. The first CoD application to compile for GPU execution is [steady-snn](https://github.com/complyue/cod-project/tree/main/applications/steady-snn). Prioritize Apple Silicon for its unified memory capacity and the ease of sharing data between the CPU and GPU.
+
+The GPU target applies only to the compiled application. Compiler execution and the existing milestone order stay unchanged. Backend and language choices remain open.
+
 ## Early CoD² research on language-level proofs
 
 A [warehouse planner](https://github.com/e-wrks/cod-effects/blob/a49bd5a055c7b2e19e1092bf4f4f0c1bc4e001aa/papers/AlgebraicEffectsIsAllYouNeed.md#what-the-planner-can-check) wants retail orders to stop requesting stock from B. Urgent orders should still try B if C declines. After A declines a retail order, a faulty implementation could ask B, discard the reply and return the expected backorder decision. **How could an independent checker establish that no retail order ever requests B?**
