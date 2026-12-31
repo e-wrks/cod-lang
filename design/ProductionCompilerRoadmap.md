@@ -74,18 +74,19 @@ correct. Neither stage has a speed threshold or a benchmark requirement.
 Address a performance problem when it obstructs the actual build.
 Preserve the successor's compilation and execution targets.
 
-**Minimize surprise in the seed translator.** A reader who understands
-the CoD operation should be able to predict the emitted C++ and follow
-its dependencies. Prefer familiar Haskell and C++ idioms when they preserve
-CoD meaning. If a direct translation would change the result, show the
-specific difference beside the less obvious choice. For example, a later
-argument may overwrite an earlier one’s source. A copy keeps the earlier
-value intact. A C++ reference could silently observe the later write.
+**Minimize surprise in the seed translator.** Start with the design a
+reader was told to expect. Follow it unless a specific constraint warrants
+a departure. Document the affected caller or platform, why the agreed
+approach falls short, and the scope of the exception. Review the same
+question when an existing implementation differs from the design.
 
-Apply the same principle in review. A possible saving in registers,
-loads or copies carries less weight than making the implementation easy
-to understand and change. Keep the existing build criterion for speed.
-Apply this guidance as work touches the translator.
+For example, use thread-local storage (TLS) for active effect bindings.
+The seed translator should follow that design even for a single-threaded
+build. A previous implementation passing context through every helper
+explains the history. It supplies no independent reason to keep doing so.
+A speculative speed advantage cannot justify the deviation. This is a
+bootstrap engineering principle. The language contract still governs
+observable behavior independently of native representation.
 
 Use direct representations, copies and additional passes over established
 facts where they simplify the work. Keep each module world's decisions
