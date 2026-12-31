@@ -416,6 +416,8 @@ Discourage routine `using proc` and `import proc` in application examples. Show 
 a fixed calculation. A billing helper that follows the active tariff needs only the vocabulary
 identity (`symbol from`) and a dynamic call (`behave` or `perform`).
 
+Publish just the typed symbol with `export symbol @quote` when that is all clients need. Use `export proc @quote` when clients need the [lexical family](../spec/Modules.md#publishing-a-symbol-and-its-family), including an empty family awaiting its first method.
+
 A family selector needs a concrete reason. An application entry may use `using proc` to select a
 carrier's complete tariff and install it for a billing run. A package adding a refrigerated-shipment
 method to that operation can select its identity and gain extension permission in one

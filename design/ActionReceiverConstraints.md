@@ -488,7 +488,7 @@ In [filing for a quote](https://github.com/e-wrks/cod-seed/blob/d62c26390523230d
 
 ```cod
 using "monad" { Ordinary, Monad, (>>=) }
-val symbol @factor:UInt64;
+val @factor:UInt64;
 cap Pricing { using @factor }
 
 action pick:[-> action[-> UInt64] with Pricing in g] with Ordinary in g = picker
@@ -511,8 +511,8 @@ An effectful factory still has immediate obligations. If it reads `@setup` to se
 A customer selects an offer before the quantity is known. Replacing the catalog entry changes a fresh selection. Editing the original price changes the answer of a saved selection.
 ```cod
 using symbol "std:io" @print
-val symbol @tier:UInt64;
-val symbol @units:UInt64;
+val @tier:UInt64;
+val @units:UInt64;
 region Shop {}
 cap SelectRate { using @tier }
 cap Price { using @units }
@@ -614,8 +614,8 @@ An order has two charges. The first call installs the item quantity. The second 
 
 ```cod
 using symbol "std:io" @print
-val symbol @units:UInt64;
-val symbol @boxes:UInt64;
+val @units:UInt64;
+val @boxes:UInt64;
 region Shop {}
 cap Items { using @units }
 cap Freight { using @boxes }
@@ -665,8 +665,8 @@ Let the failed probe report the offending token. A replacement action reads the 
 
 ```cod
 using symbol "std:io" @print
-here symbol @reject(site:UInt64) -> ⊥;
-val symbol @token:UInt64;
+here @reject(site:UInt64) -> ⊥;
+val @token:UInt64;
 region Grammar {}
 cap Reader { using @token, using @reject }
 cap NeedsToken { using @token }
@@ -780,7 +780,7 @@ Two customers use the same state, abort destination, tracing procedure and reque
 ```cod
 default { BaseCap { @state }, Service {..} }
 
-export val symbol @requestId:UInt64;
+export val @requestId:UInt64;
 export cap BaseCap {
     export val @state:Int64,
     export here @abort() -> ⊥,

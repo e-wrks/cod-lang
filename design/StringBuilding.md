@@ -57,7 +57,7 @@ The public output protocol is `Utf8StreamOut`. The module exports one borrowed s
 ```cod
 # string/__modu__.cod
 export type Utf8StreamOut;
-export ref symbol @sout:Utf8StreamOut in O ∀[owner O];
+export ref @sout:Utf8StreamOut in O ∀[owner O];
 ```
 
 A caller can select `var @sout` alongside `emit` in a single `using` list and install a destination with `effect @sout = writer`. Direct procedural helpers can call `emit(piece)` at any depth. Every reachable lookup requires a live installation. Each binding borrows its own actual owner. A nested installation restores the preceding target and owner on normal and exceptional exit. The stream owner retains responsibility for flush and close.

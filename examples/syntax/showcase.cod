@@ -300,8 +300,8 @@ func handling_fee(priority:Priority) -> UInt64 of {
     (Standard) => 5
 }
 
-val symbol @rate:UInt64
-proc symbol @quote() -> UInt64
+val @rate:UInt64
+proc @quote() -> UInt64
 proc @quote() -> UInt64 { return @rate }
 
 effect @rate <- 100
@@ -388,7 +388,7 @@ proc process_orders() {
 
 
 ## A temporary installation needs a full scope, even inside a loop or a here callback.
-val symbol @units:UInt64
+val @units:UInt64
 
 proc demo() -> void {
     effect @units <- 73
@@ -412,7 +412,7 @@ val billed <- invoice() {
 }
 
 ## In a separate billing module, audit calls record the path and complete normally.
-val symbol @rate:UInt64
+val @rate:UInt64
 
 proc offer(here compare(quoted:UInt64) -> UInt64) -> UInt64 {
     effect @rate <- 80
@@ -604,8 +604,8 @@ action rule = frame <|> readCopy
 type GameResult =: UInt64
 enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
 
-here symbol @quitApp() -> ⊥
-here symbol @endGame(score:GameResult) -> ⊥
+here @quitApp() -> ⊥
+here @endGame(score:GameResult) -> ⊥
 
 proc handleInput(event:GameEvent) -> void {
     case event of {
@@ -736,7 +736,7 @@ view Cursor[owner S] {
     const ref source:const array[UInt8] in S,
     val offset:UInt32,
 }
-view symbol @cursor:Cursor[S] ∀[const owner S]
+view @cursor:Cursor[S] ∀[const owner S]
 
 proc skip_byte() -> void {
     if (@cursor.offset < @cursor.source.size) { @cursor.offset <-:+ 1 }

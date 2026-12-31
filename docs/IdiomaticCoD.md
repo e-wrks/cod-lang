@@ -1401,7 +1401,7 @@ This module-scope example distinguishes those values from a live lexical fee:
 
 ```cod
 symbol @rate:UInt64
-proc symbol @quote() -> UInt64
+proc @quote() -> UInt64
 
 val fee:UInt64 <- 1
 effect @rate <- 10
@@ -1432,7 +1432,7 @@ See [call forms](../design/SymbolicDynamicScope.md#functions-and-procedures),
 [capture and restoration](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior) and
 [symbolic snapshots](../design/CallableViewsAndCaptures.md#symbolic-snapshots-at-definition-activation).
 
-For a function-valued symbol declared as `func symbol @score()->UInt64`, prefer
+For a function-valued symbol declared as `func @score()->UInt64`, prefer
 `return @score()` inside a procedure. This reads the installed function and calls it.
 With a procedure symbol, the same spelling calls the lexically selected family.
 Use `perform` or `behave` when the caller wants the installed procedure handler.
@@ -1448,13 +1448,18 @@ its binding. An independent extension in a different module view adds no require
 
 ### Keep symbolic procedure families at integration boundaries
 
-A billing vocabulary can publish its policy with `export proc symbol @quote() -> UInt64`.
-A vocabulary organized as a list of typed contracts can write `export symbol @quote:proc() -> UInt64`.
-Either publishes a family to which a tariff module can contribute methods.
+Decide what a billing client needs to select. A client that installs its own tariff needs the
+typed symbol. Write `export symbol @quote:proc() -> UInt64` or, for an existing declaration,
+`export symbol @quote`. The vocabulary can keep its own implementation private.
+[See the two tariffs](../design/ModuleWorlds.md#selecting-a-symbolic-procedure-family).
 
-For a rate supplied as data, use `val symbol @rate:UInt64` to save its value at installation.
-Use `ref symbol @rate:UInt64 in O ∀[owner O]` when billing should observe later edits
-to the selected cell. A nullable `ptr symbol` suits a spending cap: an absent cap permits
+A provider contributing the first method needs the empty family too. Write
+`export proc @quote() -> UInt64` or add `export proc @quote` after the typed declaration.
+Both choices [publish the family](../spec/Modules.md#publishing-a-symbol-and-its-family).
+
+For a rate supplied as data, use `val @rate:UInt64` to save its value at installation.
+Use `ref @rate:UInt64 in O ∀[owner O]` when billing should observe later edits
+to the selected cell. With `ptr @limit:const UInt64 in O ∀[owner O]`, an absent cap permits
 spending, while a cap of zero permits none. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type)
 
 Prefer an ordinary named function or procedure when the program wants one implementation. A caller
@@ -1701,7 +1706,7 @@ view Cursor[owner S] {
     const ref source:const SourceBytes in S,
     val offset:ByteOffset,
 }
-view symbol @cursor:Cursor[S] ∀[const owner S]
+view @cursor:Cursor[S] ∀[const owner S]
 
 proc skip_byte() -> void {
     if (@cursor.offset < @cursor.source.size) {
@@ -2145,7 +2150,7 @@ quote at 80 cents, then let the comparison read the regular rate. The two audit 
 record which path ran and complete normally without changing the rate.
 
 ```cod
-val symbol @rate:UInt64
+val @rate:UInt64
 
 proc offer(here compare(quoted:UInt64) -> UInt64) -> UInt64 {
     effect @rate <- 80
@@ -2189,8 +2194,8 @@ on the same synchronous call chain. If the event stream ends naturally, the game
 type GameResult =: UInt64
 enum GameEvent:UInt8 { Won, WindowClosed, OtherInput }
 
-here symbol @quitApp() -> ⊥
-here symbol @endGame(score:GameResult) -> ⊥
+here @quitApp() -> ⊥
+here @endGame(score:GameResult) -> ⊥
 
 proc handleInput(event:GameEvent) -> void {
     case event of {
@@ -2275,7 +2280,7 @@ The last report must use the original setting.
 ```cod
 default UInt64
 using symbol "std:io" @print
-val symbol @units:UInt64;
+val @units:UInt64;
 
 proc demo() -> void {
     effect @units <- 73:UInt64
@@ -2305,7 +2310,7 @@ Keep the deferred record with the caller and give only the report a new scope.
 ```cod
 default UInt64
 using symbol "std:io" @print
-val symbol @units:UInt64;
+val @units:UInt64;
 
 proc record(n:UInt64) -> void { behave @print(n) }
 

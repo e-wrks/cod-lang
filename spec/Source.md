@@ -5,7 +5,7 @@
 To declare a [cap](Calls.md#cap-declarations-and-parameters), write an optional publication prefix, `cap Name` and a braced member list. Before the braces, `extends` can introduce a nonempty comma-separated list of super-caps. Separate entries with commas and allow a trailing comma. Retain `export cap Ordinary;` as the short empty declaration. This replaces the [earlier list spelling](https://github.com/e-wrks/cod-lang/blob/dc86a2ea51a29f21f511ec8969068680b7b6f226/spec/Calls.md#cap-declarations-and-parameters).
 
 ```cod
-export val symbol @requestId:UInt64;
+export val @requestId:UInt64;
 export cap Clock { export val @now:UInt64 }
 export cap Logging { export proc @log(message:String) }
 export cap Service extends Clock, Logging {
@@ -22,7 +22,7 @@ export cap Monitor {
 }
 ```
 
-**[Member visibility decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874481085).** Inside a cap, a direct [symbol declaration by kind](Calls.md#declaring-a-symbol-by-kind-or-by-type) omits `symbol`. Keep the kind and the complete contract. The declaration is private to the defining module by default. To make a member public through the cap, prefix its kind with `export`. This applies independently to each declaration. In Service, clients can name `Service::@abort` but cannot name `Service::@sequence`. Both belong to the capability.
+**[Member visibility decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7874481085).** A direct cap member uses the same [kind and contract](Calls.md#declaring-a-symbol-by-kind-or-by-type) as a free symbol. The member is private to the defining module by default. To make a member public through the cap, prefix its kind with `export`. This applies independently to each declaration. In Service, clients can name `Service::@abort` but cannot name `Service::@sequence`. Both belong to the capability.
 
 An entry `using @s` includes a visible free symbol and `using C::@s` includes an existing member. These entries preserve the original identity and visibility. In a symbol position read `C::@s` as one qualified reference. In a module selector read `C { @s, @t }` or `C {..}` as a [cap member selection](Modules.md#selecting-cap-members). A selection introduces names. It installs no binding.
 
@@ -31,6 +31,22 @@ Monitor can include `Service::@sequence` because both declarations are in the sa
 In a knowhow head parameter list or a generic declaration clause, `cap M` binds one cap parameter. Use `∀[cap M]` or `forall [cap M]` on the generic declaration. Applications use the established name without a kind introducer, as in `Parser[TextParser]` or `where [TextParser -> M]`.
 
 Use `cap` for the grammatical kind. Rename an ordinary binding such as `val cap <- limit` to `val capacity <- limit`. An action's `with M` or `with Parser[M]` is an assertion. Neither form declares M. The earlier symbol list after a knowhow implementation head is outside this grammar.
+
+## Reading a symbol declaration
+
+In a declaration by kind, read `val`, `ref`, `ptr`, `view`, `func`, `proc`, `here` or `region` followed by the symbol token and the [contract for that kind](Calls.md#declaring-a-symbol-by-kind-or-by-type). Reject an intervening `symbol`. The marker in `@found` distinguishes `here @found(cert:Certificate) -> ⊥` from a lexical `here` parameter. Neither `here proc` nor `here func` is a symbol kind. A type-led head retains `symbol`, as in `symbol @found:here (cert:Certificate) -> ⊥`. Keep comma-separated declarations such as `symbol @low:UInt64, @high:UInt64`. Publish their names individually.
+
+At module level distinguish the following forms by the tokens after the name. Line breaks have no effect.
+
+| Source | Reading |
+| --- | --- |
+| `export symbol @quote` | Publish an existing typed symbol. |
+| `export symbol @quote:proc(n:UInt64) -> UInt64` | The colon introduces the type. Declare the symbol and family, and publish the typed symbol alone. |
+| `export proc @quote` | Publish an existing procedure symbol and its lexical family. |
+| `export proc @quote(n:UInt64) -> UInt64` | The parameter list begins a signature. Declare and publish both entities. |
+| `export proc @quote(n:UInt64) -> UInt64 { return n * 2 }` | The body also defines a method in the family. |
+
+Even `()` starts a signature. Use a semicolon to end a selector before an otherwise ambiguous continuation. A [publication](Modules.md#publishing-a-symbol-and-its-family) creates no installation. In a procedure, `effect @quote(n:UInt64) -> UInt64 { return n + 1 }` installs a handler for the scope.
 
 ## Direct initialization of a bits symbol
 

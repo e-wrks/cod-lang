@@ -135,5 +135,5 @@ func 定价 in desk = 金额·税率
 val result <- 甲⊗+乙
 
 ## Separate grammar tokens stay distinct even without spaces.
-here symbol @停止() ->⊥
+here @停止() ->⊥
 const ref selected = make ℩readCopy in g

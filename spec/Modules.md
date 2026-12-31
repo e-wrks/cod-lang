@@ -93,10 +93,30 @@ The [comma rule](Source.md#comma-separated-lists) applies independently to an en
 
 `using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
-Use `var @name` to select a published `val symbol`, `ref symbol`, `ptr symbol`, `view symbol` or function-valued symbol. Use `proc @name` to select a procedure family declared with either procedure symbol head. A single-name declaration can carry `export` directly. A standalone `export var @name` or `export proc @name` selects the corresponding existing declaration for publication. This also lets a module publish individual names from a grouped declaration. Renaming or re-exporting an entry preserves its declared storage mode or callable contract. [Declaration forms](Calls.md#declaring-a-symbol-by-kind-or-by-type)
+Use `var @name` to select a published symbolic variable, including a bits value, a reference, a pointer, a lexical record or a function-valued symbol. A standalone `export var @name` publishes that existing variable. Preserve its storage mode, access and owner requirements. Use `proc @name` to select a published procedure family together with its typed symbol. These selectors can name individual entries from a grouped declaration.
 
 A parent’s `__modu__.cod` can select private definitions through explicit relative paths and
 publish chosen names. An exported alias preserves the defining identity. Check every [ordinary name](Source.md#reserved-words) in a selector, including each member, local alias and published spelling. Reject `using "ASCII" ASCII as val` at `val` and `using "billing" price as by` at `by`. Renaming a reserved source name at the receiving end cannot repair its declaration. Quoted module paths, symbol tokens and explicit operator names keep their own syntax.
+
+### Publishing a symbol and its family
+
+A [procedure declaration under a symbol name](Calls.md#declaring-a-symbol-by-kind-or-by-type) establishes two identities. S is the UUID of the typed symbol with its full handler contract. F is the [UUID derived from S](#stable-uuid-derivation) for its named lexical procedure family. Both exist even when F has no methods. Publication controls which entries clients may select.
+
+| Publication of a free name | Public entries |
+| --- | --- |
+| `export symbol @quote` | The existing S alone. |
+| `export proc @quote` | The existing S and F. Require access to the family. |
+| `export symbol @quote:proc(n:UInt64) -> UInt64` | S alone. F remains local unless published separately. |
+| `export proc @quote(n:UInt64) -> UInt64` | S and F, including an empty F. |
+| `export proc @quote(n:UInt64) -> UInt64 { return n * 2 }` | S and F with the contributed method. |
+
+The two [bodyless signatures](Source.md#reading-a-symbol-declaration) produce the same defining keys at the same site. Publishing S more than once adds no identity. A symbol-only publication never removes a separate publication of F. For a symbol without a named lexical family, `export symbol @name` publishes its identity and contract. An attached export on a single variable declaration publishes that variable. In a cap, an attached member export follows the [cap member rules](#selecting-cap-members).
+
+* `symbol from "./tariff.cod" @quote` selects S under either public interface. The client may install a compatible local handler with a body. With a suitable binding, it may [invoke the handler](Calls.md#procedure-call-forms) through `behave` or `perform`. It confers no lexical access to F. In particular it cannot supply a direct `@quote(7)` call, the family for `effect proc @quote`, permission to add methods, or an [entry default](#entry-and-lifetime).
+* `using "./tariff.cod" proc @quote` requires public F and selects S and F in the source interpretation. `import "./tariff.cod" proc @quote` also requires public F and admits the family to the receiving interpretation with extension permission. An empty published family admits its first method through that import. An existing selection of the same S is compatible. Reject a conflicting identity under the selected spelling.
+* Apply the same limits to default selections and `{..}`. Expand only the entries actually published. A default requesting an unpublished family fails. An alias or re-export preserves the selected identity, contract and access. A module with both entries may re-export S alone. An identity-only alias such as `symbol from "./tariff.cod" @quote as @price` can be published with `export symbol @price`. One with only S cannot re-export F. Inclusion by `using` in a cap preserves the original symbol's identity and visibility and grants no additional family access.
+
+See [the private tariff and the empty vocabulary](../design/ModuleWorlds.md#selecting-a-symbolic-procedure-family).
 
 ### Selecting method families
 
@@ -120,8 +140,7 @@ Preserve [family identity](#visibility-and-family-identity) and the verb's ordin
 
 ### Publication prefixes and module defaults
 
-On a definition with one publishable name, `export` has the same effect as a separate
-`export name`. The combined prefix `default export` also selects that entry by default.
+On a definition with one publishable name, `export` has the effect of the corresponding standalone publication. For a [symbol](#publishing-a-symbol-and-its-family), match the written head. The combined prefix `default export` also selects exactly those entries by default. For example, `default export symbol @quote:proc(n:UInt64) -> UInt64` adds S alone to the defaults, even if a separate `export proc @quote` publishes F. A client of the default selection still needs a family selection for a lexical call.
 Both prefixes precede the complete `functor` or `M::functor` head and the leading `const` of a
 [short readonly instance head](Calls.md#short-and-explicit-instance-receivers).
 A mark on a method applies to its published family.
@@ -163,7 +182,7 @@ The project directory and each immediate dependency directory under `.cod/packag
 The selected entry and its incorporated dependencies start in this order.
 
 1. Populate the static namespaces of each module world with identities, types, signatures, methods and public-name relationships. A global’s name is available wherever the ordinary visibility rules admit it, even before its value is ready. Check readiness separately before reading the value.
-2. Make host facilities available before any CoD initializer. Against fresh default TLS, install eligible symbolic procedure families selected by the entry’s `using` or `import`. A family must implement the symbol’s contract and be able to capture all outstanding incoming bindings. An empty family or unavailable capture leaves the existing binding in place. A later installation of a missing input does not retry startup selection.
+2. Make host facilities available before any CoD initializer. Against fresh default TLS, install eligible symbolic procedure families selected by the entry’s `using` or `import`. Selecting only the typed symbol, even through a default or wildcard, supplies no family for this step. A family must implement the symbol’s contract and be able to capture all outstanding incoming bindings. An empty family or unavailable capture leaves the existing binding in place. A later installation of a missing input does not retry startup selection.
 3. Execute a ready ordering of the dependency prefixes and all explicit `postpon` blocks, including the entry’s. Each dependency’s ordinary prefix precedes its own blocks, which keep their written order. A ready block of another module may run between them.
 4. Execute the selected entry’s ordinary top-level body after successful initialization. A procedure named `main` runs when called.
 

@@ -49,7 +49,7 @@ export const func Logger.enabled(site:const SourceLocation in static, level:LogL
 export proc (Logger in L).log(entry:const LogRecord in E) -> void
     ∀[owner L, const owner E];
 
-export ref symbol @logger:Logger in O ∀[owner O];
+export ref @logger:Logger in O ∀[owner O];
 export cap Logging { using @logger }
 ```
 
