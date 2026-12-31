@@ -29,10 +29,10 @@ Bounded acceptance must demonstrate independent TLS bits payloads, bits/referenc
 
 ### Calling a function-valued symbol
 
-`func symbol @score()->u64` and `symbol @score:func()->u64` declare the same kind of symbol. The bare name `score` denotes its nominal identity. In procedural code, `effect @score <- chosen` evaluates the right-hand side under the declared function contract and installs the selected function for this dynamic scope. Reassigning the source holder leaves the installed selection intact. A failed preparation preserves the previous binding. Normal exit and unwinding both restore it. Function selection uses the ordinary capture-free callable contract and retains its typed interface. [Function-value preparation](CallableViewsAndCaptures.md#definition-mentions-and-runtime-view-construction)
+`func @score()->u64` and `symbol @score:func()->u64` declare the same kind of symbol. The bare name `score` denotes its nominal identity. In procedural code, `effect @score <- chosen` evaluates the right-hand side under the declared function contract and installs the selected function for this dynamic scope. Reassigning the source holder leaves the installed selection intact. A failed preparation preserves the previous binding. Normal exit and unwinding both restore it. Function selection uses the ordinary capture-free callable contract and retains its typed interface. [Function-value preparation](CallableViewsAndCaptures.md#definition-mentions-and-runtime-view-construction)
 
 ```cod
-func symbol @score()->u64;
+func @score()->u64;
 func seven()->u64 { 7u64 }
 func nine()->u64 { 9u64 }
 
@@ -57,7 +57,7 @@ Resolve the symbol’s declared kind before choosing the meaning of `@score(args
 The declaration determines which value an installation must supply. In the following examples `rule` designates a stored receiver with a compatible `func` call operator and a live owner with allocation permission. Each commented line is a separate rejected installation.
 
 ```cod
-func symbol @plain(x:u64)->u64;
+func @plain(x:u64)->u64;
 symbol @adjust:func(u64)->u64 in O ∀[owner O];
 
 func identity(x:u64)->u64 { x }
@@ -74,19 +74,19 @@ The unqualified symbol accepts a **function value**. The owner-qualified symbol 
 
 ### Declaring a bits value symbol
 
-`val` is an explicit prefix on a `symbol` declaration. When `T` resolves to a bits type, `symbol @x:T` abbreviates `val symbol @x:T`. Replacing the declaration in place preserves the typed symbol identity, value category and every use of its binding. A declaration supplies the identity and type. Transfer an existing value with `effect @x <- rhs` or initialize the payload with [`effect init`](../spec/Calls.md#initializing-a-bits-symbol). An ordinary procedural read observes the current scoped binding. For an installed handler that reads it, `perform` replays the captured bits and `behave` observes the bits current at invocation.
+Write the [kind before the symbol name](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) in a free declaration or a direct cap member. When `T` resolves to a bits type, `symbol @x:T` abbreviates `val @x:T`. Replacing the declaration in place preserves the typed symbol identity, value category and every use of its binding. A declaration supplies the identity and type. Transfer an existing value with `effect @x <- rhs` or initialize the payload with [`effect init`](../spec/Calls.md#initializing-a-bits-symbol). An ordinary procedural read observes the current scoped binding. For an installed handler that reads it, `perform` replays the captured bits and `behave` observes the bits current at invocation.
 
 See [Explicit and shorthand symbol declarations](../spec/Calls.md#symbol-declarations-and-installations).
 
 Suppose `PublishedBits.cod` declares `export enum Verdict:UInt8 { Pending = 0, Approved = 1 }`.
 The alias `Approval` retains the enum's defining identity and bits classification.
-With either `val symbol @verdict:Approval` or `symbol @verdict:Approval`, the
+With either `val @verdict:Approval` or `symbol @verdict:Approval`, the
 expected output is 0, 1, then 0. [Standard output](../spec/BuiltinModules.md#standard-exceptions-and-output)
 
 ```cod
 using "./PublishedBits.cod" { Verdict as Approval {..} }
 symbol from "std:io" { @print }
-val symbol @verdict:Approval;
+val @verdict:Approval;
 symbol @read:proc() -> UInt64;
 proc @read() -> UInt64 {
     return if (@verdict == (Approved:Approval)) { 1:UInt64 } else { 0:UInt64 }
@@ -101,12 +101,12 @@ effect proc @read;
 behave @print(behave @read());
 ```
 
-For a non-bits `T`, the abbreviation rule does not apply. The explicit `ref symbol`, `ptr symbol` and `region symbol` categories in the storage table retain their target, owner, nullability and lifetime rules.
+For a non-bits `T`, the abbreviation rule does not apply. The explicit `ref`, `ptr` and `region` categories in the storage table retain their target, owner, nullability and lifetime rules.
 
 Run the following program twice, changing only the first declaration to the other spelling in the table. The same handler remains installed across the inner value binding. The catch is outside the scope that installed 30.
 
 ```cod
-val symbol @level:u64;
+val @level:u64;
 using "std:exceptions" Exception;
 data ProbeExit <: Exception { code:u64 }
 symbol @read:proc() -> u64;
@@ -143,7 +143,7 @@ check();
 The reference control binds two writable `u64` cells. The inner write survives scope exit in `second`. The next write reaches the restored target, `first`.
 
 ```cod
-ref symbol @cell:u64 in O ∀[owner O];
+ref @cell:u64 in O ∀[owner O];
 proc check_reference() -> void {
     val first <- 10u64;
     val second <- 20u64;
@@ -167,12 +167,12 @@ check_reference();
 H-482 selects these declaration forms.
 
 ```cod
-region symbol @arena:State;
-ref symbol @bias:u64 in @arena;
-ptr symbol @optional:u64 in @arena;
+region @arena:State;
+ref @bias:u64 in @arena;
+ptr @optional:u64 in @arena;
 ```
 
-The owner-symbol identity is resolved in the declaration's lexical context. Its currently installed region supplies the actual owner for a new reference effect. A declaration supplies no effect value, implicit region installation or default null. For the same payload type, `val symbol @bias:u64` and its shorthand `symbol @bias:u64` both declare an independent bits value. The explicit `ref` above selects the borrowed target category.
+The owner-symbol identity is resolved in the declaration's lexical context. Its currently installed region supplies the actual owner for a new reference effect. A declaration supplies no effect value, implicit region installation or default null. For the same payload type, `val @bias:u64` and its shorthand `symbol @bias:u64` both declare an independent bits value. The explicit `ref` above selects the borrowed target category.
 
 `effect @bias = rhs` requires an initialized non-null target with compatible type/access and the actual owner selected through @arena for that installation. `effect @optional = rhs` additionally admits null. `effect @optional = null` obtains owner context from the declaration and the installed region; a qualified null must agree with it. Null remains associated with that owner and does not waive resource availability/lifetime requirements. A non-null proof can admit a ptr source for ref under ordinary rules; nullable dereference and proof invalidation retain their existing behavior.
 
@@ -278,8 +278,8 @@ view Parser[owner S, owner P] {
     const ref issue:Diagnostic in P,
 }
 
-view symbol @parser:Parser[S,P] ∀[const owner S, owner P]
-here symbol @reject() -> ⊥
+view @parser:Parser[S,P] ∀[const owner S, owner P]
+here @reject() -> ⊥
 
 func parser(source:const SourceBytes in S, lines:const SourceLines in S,
     ref run:ParseSession in P, issue:Diagnostic in P)
@@ -326,7 +326,7 @@ Select [`ByteLength`](../spec/libraries/Parser.md#byte-positions-in-a-revision) 
 H-561 confirms the owner-parameter source form and staged sound acceptance after H-560's cost review. A first implementation may accept common proved cases and reject unproved ones explicitly. The comparison below identifies shared work and incremental cost; it is not a claim that either reference-symbol form is implemented or that its complete proof/physical value path is qualified.
 
 ```cod
-ref symbol @current:u64 in S ∀[owner S];
+ref @current:u64 in S ∀[owner S];
 
 proc bump() {
     @current <- @current + 1u64
@@ -355,7 +355,7 @@ The required invariants are the existing ones, applied to the selected actual ow
 - Each installation has one statically established owner association. Different calls or nested shadows may instantiate S differently; that does not authorize a single reference with an unresolved set of possible owners. Separate declarations spelling S do not acquire an owner-equality constraint. Recursive activations remain distinct unless their actual owners are proved equal; sharing resolution information by the spelling S would be incorrect.
 - Active bindings, hidden saved bindings, captured views and deferred uses must all stay within that owner's logical lifetime. Scope restoration restores the original target/owner association. Neither temporary shadowing nor copying a view erases the dependency.
 - Dereference uses the selected actual owner and locator, including the current lexical backing base when that backing can grow. Stack/register allocation, stable-address optimization and shared owner-resolution information remain available under D-28; no pointer ABI or mandatory per-reference owner allocation is selected.
-- Ref/ptr nullability, initialized-target requirements and access permissions remain unchanged. The corresponding `ptr symbol @optional:u64 in S ∀[owner S];` can receive `null in here` or a suitably named owner. Bare null supplies no evidence for a fresh unconstrained S; it must not acquire an owner from a previous installation or a later first non-null assignment. An independently established contextual owner may still supply ordinary null typing.
+- Ref/ptr nullability, initialized-target requirements and access permissions remain unchanged. The corresponding `ptr @optional:u64 in S ∀[owner S];` can receive `null in here` or a suitably named owner. Bare null supplies no evidence for a fresh unconstrained S; it must not acquire an owner from a previous installation or a later first non-null assignment. An independently established contextual owner may still supply ordinary null typing.
 - Type-only inspection may use the declared reference/owner contract without reading a TLS binding; declaration alone supplies no installed actual owner. An owner binder does not grant owning access, a region root or lifetime extension. Ordinary owner-parameter permission inference still applies when a selected reference is passed to another callable. Functions remain unable to access dynamic bindings.
 - RHS preparation, failure, publication and restoration follow H-482. Saved owner information is restored on every completion path, before its own dependencies end; proof cannot repair an invalid program by reordering observable user cleanup. Target mutations and allocations performed by an RHS are not rolled back.
 
@@ -462,8 +462,8 @@ Acceptance for the shared-region reference group distinguishes two objects in on
 One `effect` directive can combine a bits value installation using `<-` with a borrowed reference installation using `=`. Evaluate each RHS once in written order. A bits entry saves its computed payload during preparation. A reference entry retains the selected target and its actual owner. Check each entry against its declared type and storage mode, including access, initialization, nullability and lifetime as applicable. Publish all prepared bindings together after the last RHS succeeds. The expression yields `void`.
 
 ```cod
-val symbol @level:u64;
-ref symbol @cell:u64 in S ∀[owner S];
+val @level:u64;
+ref @cell:u64 in S ∀[owner S];
 
 proc compare_installations() {
     val old <- 10u64;
@@ -1243,7 +1243,7 @@ Declaring a procedure symbol such as `symbol @p : proc() -> i64;` establishes it
 
 The explicit header also establishes the [family-wide checked-exception ceiling](ExceptionControl.md#checked-exception-ceiling-of-a-method-family), including an empty checked set when it omits `throws`. A method contributed through an import must satisfy that published bound even when it is the family’s first implementation.
 
-An empty family participates in `export`, `import` and `using` under the ordinary rules for that kind of callable. A permitted receiver may contribute the first method. A direct call in an interpretation with zero applicable methods fails, as does a name-only installation whose family cannot satisfy the symbol’s declared procedure type. Dynamic invocation can still select a compatible handler installed by another scope for the same symbol. [Publication and extension example](ModuleWorlds.md#selecting-a-symbolic-procedure-family)
+To share that empty family, write `export proc @p`. With `export symbol @p`, only the typed symbol is public. A [published family](../spec/Modules.md#publishing-a-symbol-and-its-family) participates in `import` and `using` under the ordinary rules for that kind of callable. A permitted receiver may contribute the first method. A direct call in an interpretation with zero applicable methods fails, as does a name-only installation whose family cannot satisfy the symbol’s declared procedure type. Dynamic invocation can still select a compatible handler installed by another scope for the same symbol. [Publication and extension example](ModuleWorlds.md#selecting-a-symbolic-procedure-family)
 
 ### Runtime-array expansion and one variadic parameter
 

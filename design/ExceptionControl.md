@@ -1084,7 +1084,7 @@ For a non-void control, return `7u64` with two deferred entries, one testing `if
 The [explicit tail transfer](../spec/ResultsAndCleanup.md#explicit-tail-transfer) separates preparing a call from entering it. A parser can prepare its terminal callback while local inputs and effect installations are live, then let the next production run under the restored bindings. An ordinary call followed by return would keep the current bindings active throughout that call.
 
 ```cod
-val symbol @mode:UInt64;
+val @mode:UInt64;
 
 proc relay(here k(snapshot:UInt64) -> UInt64, bypass:bool) -> UInt64 {
     effect @mode <- 2:UInt64

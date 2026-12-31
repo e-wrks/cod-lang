@@ -2,6 +2,12 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.13.0
+
+**Migrate free symbol declarations.** Put the [kind directly before the symbol](Source.md#reading-a-symbol-declaration), just as in a cap. Replace `ref symbol @cell:UInt64 in O ∀[owner O]` with `ref @cell:UInt64 in O ∀[owner O]`. Keep type-led and grouped `symbol` declarations, `symbol from`, and the `var @name` selector. A [synchronous exit](Calls.md#bottom-returning-here-symbols) now reads `here @found(cert:Certificate) -> ⊥`. Lexical callbacks and dynamic calls keep their existing rules.
+
+**Check exports even when the source still parses.** Under [v0.12.2](https://github.com/e-wrks/cod-lang/blob/v0.12.2/spec/Calls.md#declaring-a-symbol-by-kind-or-by-type), `export symbol @quote:proc(n:UInt64) -> UInt64` published the family too. It now publishes [only the typed symbol](Modules.md#publishing-a-symbol-and-its-family). Use `export proc @quote(n:UInt64) -> UInt64` or add `export proc @quote` to keep the family public. Check clients that call it lexically, import it to supply the first method or rely on entry default installation. The [reuse vocabulary](BuiltinModules.md#intrinsic-storage-reuse) needs the empty family. [Decision #39](https://github.com/e-wrks/cod-lang/issues/39#issuecomment-8263858713)
+
 ## Changes in v0.12.2
 
 **Deferred work.** [`defer` supplies a void context](ResultsAndCleanup.md#deferred-registration-and-execution) for normal completion. Write [`defer { run.cuts <- previous }`](../docs/IdiomaticCoD.md#restore-a-saved-value-on-exit). The transfer runs during cleanup and its result is discarded. The explicit `(run.cuts <- previous):void` spelling remains valid. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8255460292)

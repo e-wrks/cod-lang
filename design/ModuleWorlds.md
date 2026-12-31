@@ -316,7 +316,7 @@ A client selects the same type and rate directly and through a façade. A second
 ```cod
 # prices.cod
 export type Price =: UInt64;
-export val symbol @rate:UInt64;
+export val @rate:UInt64;
 ```
 
 ```cod
@@ -800,8 +800,8 @@ For example, a module can publish a symbolic variable and a symbolic procedure f
 default { var @sout, proc @flush }
 
 using "string" Utf8StreamOut
-default export ref symbol @sout:Utf8StreamOut in O ∀[owner O]
-default export proc symbol @flush() -> void
+default export ref @sout:Utf8StreamOut in O ∀[owner O]
+default export proc @flush() -> void
 ```
 
 For each of `using`, `import` and `mixin`, writing only `"./hooks.cod"` has exactly the meaning of writing `"./hooks.cod" { var @sout, proc @flush }` after that verb. Substitution is a source-level equivalence. The compiler can retain checked selectors with their published spellings, kinds, origins and order. Apply ordinary privacy, renaming, destination, access, extension and body-availability rules at the receiving directive. If the explicitly written list would fail for one item, the omitted form fails there too. Items are never silently dropped to make a verb applicable. This also governs generated entries from the complete public table where module `{..}` is admitted. The public table excludes private entries and implicit fallback names. Type-owned methods and nested type-member selectors retain their existing rules.
@@ -810,7 +810,7 @@ Use `var @name` for a symbolic variable resource and `proc @name` for a symbolic
 
 For `var` under `using`, apply the [same identity selection as `symbol from`](#selecting-a-symbolic-variable). A missing dynamic installation cannot make either declaration fail.
 
-A complete definition with an attached `export` already states the kind. For example, `export ref symbol @sout:Utf8StreamOut in O ∀[owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
+A complete definition with an attached `export` already states the kind. For example, `export ref @sout:Utf8StreamOut in O ∀[owner O]` publishes the same variable resource as the corresponding declaration followed by `export var @sout`. Likewise an already declared procedure symbol can be published by `export proc @flush`. A default mark on a definition contributes the same kind-qualified selector. Publication alone reads no active binding. Preserve explicit symbol identity selection for a caller that only wants to install a writer. Verify that omitted and explicit lists give the same result for a free procedure-import name, a conflicting symbol, a wrong kind, and a missing destination for a verb that requires one. A complete or default selection grants exactly what its expanded entries under that verb would grant.
 
 A newline between a module path and an explicit selection is ordinary whitespace. Recognize a path-only directive at an unambiguous grammar boundary, with an explicit semicolon available for disambiguation. Preserve multiline named selectors and an ordinary identifier named `default` wherever the contextual declaration does not apply.
 
@@ -821,11 +821,35 @@ selection, receiver-world extensions and re-exports when formatting.
 
 ### Selecting a symbolic procedure family
 
-A vocabulary can publish a procedure symbol before any module implements it:
+A tariff author wants applications to supply their own quotation policy while keeping a local doubling rule private. These two files illustrate the [publication choice](../spec/Modules.md#publishing-a-symbol-and-its-family).
+
+```cod
+# tariff.cod
+using "cod/operators" (*)
+proc @quote(n:UInt64) -> UInt64 { return n * 2 }
+export symbol @quote
+```
+
+```cod
+# __main__.cod
+using "cod/operators" (+)
+symbol from "./tariff.cod" @quote
+effect @quote(n:UInt64) -> UInt64 { return n + 1 }
+val current <- behave @quote(7)
+val saved <- perform @quote(7)
+```
+
+Both calls return 8. The local handler needs no dynamic inputs. Its installation ends with the scope. The client cannot call `@quote(7)` to get 14. It cannot extend the private family or use it as a startup default. Computing the family UUID from the symbol UUID gives none of those permissions.
+
+Change only the publication to `export proc @quote`. A client selecting `using "./tariff.cod" proc @quote` can now call the doubling method directly for 14. Its lexical call still returns 14 inside the replacement handler's scope. To contribute another admissible method in the receiving interpretation, select the family with `import`. An identity-only client retains the original behavior under either publication.
+
+The same distinction applies when a publisher changes the spelling. A façade can select `symbol from "./tariff.cod" @quote as @price` and publish `export symbol @price`. Clients of that façade still need a handler in their dynamic scope. Expanding its public table with `{..}` cannot recover the private family. Including the symbol with `using @price` in a cap also preserves its original identity and visibility.
+
+The distinction matters even before a module implements a vocabulary. Its first contributor needs access to the empty family.
 
 ```cod
 # vocabulary.cod
-export proc symbol @p() -> Int64
+export proc @p() -> Int64
 ```
 
 ```cod
@@ -842,9 +866,9 @@ The declaration publishes the symbol and the empty family it names. With [the st
 | Family F | `D(S, "family")` | `55e6e898-6c04-8248-8ee9-52a7dccd2997` |
 | Provider's method | `D(P, "method", "provider.cod", F, K("free"), K())` | `8d56f4ea-122f-8065-bf8e-05288b8f7f03` |
 
-Move only the method into a different contributing file and only the last key changes. Rename a selection or replace the declaration with the equivalent typed head and all three stay the same. Recreate the defining keys after deletion and obtain the same UUIDs. Moving the symbol declaration changes S and both dependent keys. An ordinary free procedure `p` in place of the symbolic declaration would use `D(P, "family", "vocabulary.cod", "p")`.
+Move only the method into a different contributing file and only the last key changes. Rename a selection or change the declaration spelling while preserving family publication and all three stay the same. Recreate the defining keys after deletion and obtain the same UUIDs. Moving the symbol declaration changes S and both dependent keys. An ordinary free procedure `p` in place of the symbolic declaration would use `D(P, "family", "vocabulary.cod", "p")`.
 
-An author listing typed contracts can write `export symbol @p:proc() -> Int64` for the same interface. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
+An author listing typed contracts can write `symbol @p:proc() -> Int64` followed by `export proc @p` for the same interface. With just `export symbol @p:proc() -> Int64`, the provider's import would fail before it could contribute the first method. [Symbol declarations](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) In the provider, the single `import` both binds the vocabulary’s `@p` identity and grants permission to contribute the first method in the provider’s interpretation. Writing `symbol from "./vocabulary.cod" @p;` as well is valid. Both directives refer to the same symbol, and the import supplies the family and extension permission. Identity selection alone grants no extension. The vocabulary and an independent source-preserving `using` still see zero methods. Either can install a local body for that symbol without publishing a method. A `using` can select the empty family into a free name but grants no extension permission. A different preselected identity still conflicts under its verb’s rules. Export, import and using can all occur before a handler is installed. Written, default-expanded and complete selections apply the same per-item checks. A body mixin still requires a body. [Procedure declarations](SymbolicDynamicScope.md#procedure-families-before-the-first-method)
 
 These excerpts belong to three separate modules. The tariff package publishes methods in the family named by the billing vocabulary's `@quote` symbol.
 

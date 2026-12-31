@@ -195,7 +195,7 @@ A **specialization** supplies fields, constructors or methods for a narrower pat
 
 A **method family** groups callable methods under one [declaration identity](#declaration-identity). The family UUID identifies the family as a whole. Each method definition has its own identity. Its visible methods are the candidates for [overload resolution](#from-a-name-to-a-call). An **overload** contributes a distinct signature.
 
-A [procedure symbol](#effect-symbol) names a lexical family. The symbol UUID identifies the typed binding. The [derived family UUID](../spec/Modules.md#stable-uuid-derivation) identifies the family even before a method exists.
+A [procedure symbol](#effect-symbol) names a lexical family. The symbol UUID identifies the typed binding. The [derived family UUID](../spec/Modules.md#stable-uuid-derivation) identifies the family even before a method exists. The [selector](../spec/Modules.md#publishing-a-symbol-and-its-family) `export symbol @quote` exposes the typed symbol alone. `export proc @quote` also exposes the family.
 
 In a [method error](../spec/Modules.md#method-identities-in-error-reports), the two module-qualified names locate the use and the original declaration. The UUID identifies the family or the particular method definition that the error concerns.
 
@@ -636,7 +636,7 @@ As a parameter modifier, `here` restricts callable use to the active call. In an
 | --- | --- |
 | `here f() -> void` | [Non-escaping callable parameter](#here-parameter) |
 | `apply() { … }`, `apply() {{ … }}` | [Supplied body and control destinations](#calling-a-supplied-body) |
-| `here symbol @s() -> ⊥`, `symbol @s:here () -> ⊥` | [Dynamically supplied far exit](#dynamically-supplied-far-exit) |
+| `here @s() -> ⊥`, `symbol @s:here () -> ⊥` | [Dynamically supplied far exit](#dynamically-supplied-far-exit) |
 | `make T in here { … }`, `ptr p:T in here`, `null in here` | [Current lexical owner](#in-here) |
 | `owner here(64 -> ptr_bits)` | [Graph pointer width for this scope](#graph-pointer-width) |
 | `yields ref T in here` | [Generator invocation owner](#generator-invocation-owner) |

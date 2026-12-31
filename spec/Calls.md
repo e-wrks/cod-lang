@@ -386,9 +386,9 @@ For [`effect return`](ResultsAndCleanup.md#explicit-tail-transfer), preparation 
 | `behave @p(...)`, procedure symbol | Invoke the active procedure handler with current dynamic values. |
 | `behave @s(...)`, bottom-returning here symbol | Invoke the active synchronous body under current dynamic bindings. [Here symbols](#bottom-returning-here-symbols) |
 
-For a procedure symbol, `@p(...)` uses the lexical family. For `perform` and `behave` the active handler supplies the family. In either case apply [overload resolution](#overload-resolution) within that family. Even when the method is known at compile time, invocation can still need the active handler’s bindings.
+For a procedure symbol, `@p(...)` requires access to the named lexical family. For `perform` and `behave` the active handler supplies the family. These two forms require the typed symbol and an effective installation. They can operate with [only the symbol published](Modules.md#publishing-a-symbol-and-its-family). In either case apply [overload resolution](#overload-resolution) within the selected family. Even when the method is known at compile time, invocation can still need the active handler’s bindings.
 
-A function cannot read a dynamic binding or invoke a procedure. A synchronous `here` callback can use the actual live slots of its defining activation. Forwarding it preserves that activation and its access permissions.
+A function cannot read a dynamic binding or invoke a procedure. Neither `behave` nor `perform` is available there. A synchronous `here` callback can use the actual live slots of its defining activation. Forwarding it preserves that activation and its access permissions.
 
 ## Exception construction and propagation
 
@@ -450,30 +450,34 @@ The [transfer session](Transfer.md#transfer-session) is a compiler-supplied dyna
 
 ### Declaring a symbol by kind or by type
 
-A module-level declaration defines a free symbol. Under the [cap rules](#cap-declarations-and-parameters), a member declaration defines a symbol in its cap. Both supply an identity and a contract. The table gives alternative declarations at a single definition site. Replacing one spelling with its equivalent preserves identity through aliases and re-exports. Identically spelled declarations in independent modules still have distinct identities.
+Write the kind directly before the symbol name in both a free declaration and a direct [cap member](#cap-declarations-and-parameters). The enclosing declaration determines the defining key. A free `val @level:UInt64` and the same text in a cap define distinct symbols. An inclusion with `using` retains the original identity, contract and visibility.
+
+At module level a type-led declaration starts with `symbol`. The table gives complete examples. Alternatives in a row have the same meaning at a single definition site before publication. Preserve every declared label, mode, owner relationship, constraint and result.
 
 | Declaration | What it establishes |
 | --- | --- |
-| `val symbol @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
-| `ref symbol @cell:UInt64 in O ∀[owner O]` | A required borrowed target. A writable installation permits updates to that target. |
-| `ptr symbol @limit:const UInt64 in O ∀[owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
-| `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
-| `func symbol @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
+| `val @level:UInt64` or `symbol @level:UInt64` | An independent bits value. The same rule applies to a resolved bits type such as an imported enum or its alias. |
+| `ref @cell:UInt64 in O ∀[owner O]` | A required borrowed target. A writable installation permits updates to that target. |
+| `ptr @limit:const UInt64 in O ∀[owner O]` | A nullable borrowed target with readonly access. A present zero and an absent target are distinct. |
+| `view @parser:Parser[S,P] ∀[const owner S, owner P]` | A [borrowed lexical record](#borrowing-a-lexical-record) with its component slots and actual owners. |
+| `func @score() -> UInt64` or `symbol @score:func() -> UInt64` | A variable holding an installed function value. |
 | `symbol @adjust:func(UInt64) -> UInt64 in O ∀[owner O]` | A variable holding a functor value. An installation retains the selected receiver in its actual owner. |
-| `proc symbol @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
-| `here symbol @quitApp() -> ⊥` or `symbol @quitApp:here () -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
-| `region symbol @arena:State` | A scoped whole-region resource. |
+| `proc @quote(n:UInt64) -> UInt64` or `symbol @quote:proc(n:UInt64) -> UInt64` | A symbolic procedure family and its handler contract. The family starts with zero methods. |
+| `here @found(cert:Certificate) -> ⊥` or `symbol @found:here (cert:Certificate) -> ⊥` | A [synchronous exit](#bottom-returning-here-symbols) supplied by an inline installation. |
+| `region @arena:State` | A scoped whole-region resource. |
 | `symbol @session:own handle Session` | A scoped owning native handle with its disposal obligation. |
 
-For a procedure, both heads carry the same formal labels, types, modes, result, generic and owner constraints, checked exception ceiling and incoming effect requirements. Either head is a declaration without a body. A subsequent `proc @quote(...) { ... }` contributes a method under ordinary family rules. A lexically selected family and a dynamically installed handler have distinct call forms. [Procedure call forms](#procedure-call-forms)
+For a procedure, both heads carry the same formal labels, types, modes, result, generic and owner constraints, checked exception ceiling and incoming effect requirements. Each bodyless declaration establishes the contract and the named lexical family even before its first method. A definition such as `proc @quote(n:UInt64) -> UInt64 { return n * 2 }` also contributes a method. On a fresh name it establishes the symbol and family. For an existing symbol require the corresponding family and permission to contribute under the ordinary [family rules](Modules.md#publishing-a-symbol-and-its-family). An identity selection alone cannot authorize that definition.
 
 The symbol identifies the typed TLS binding. Its named lexical family has a [separate UUID derived from the symbol](Modules.md#stable-uuid-derivation). Extending that family changes the available methods in the receiving interpretation. It preserves the symbol and its declared contract. A body-bearing installation supplies its own anonymous family for that binding and contributes no lexical method.
 
-On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref symbol @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
+On a `ref` or `ptr` declaration, the owner can also be supplied by a region symbol, as in `ref @cell:UInt64 in @arena`. An installation binds the selected target and actual owner together. For a free owner parameter, `effect @limit = null in here` supplies both absence and its actual owner. For a declared `in @arena`, the installed region supplies the owner even for a bare `null`. When the installed target is borrowed readonly, that access applies through capture and restoration. With the same scalar type, `symbol @cell:UInt64` selects bits storage, so writing the reference mode matters.
+
+In `region @state:Pool, @scratch:Scratch` the kind applies to each name. Each symbol has its own root type and can bind an independent region. Grouping alone implies no shared actual owner and performs no installation.
 
 The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r ∀[region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
 
-Prefix a single-name declaration with `export` to publish it. Both `export proc symbol @quote(n:UInt64) -> UInt64` and `export symbol @quote:proc(n:UInt64) -> UInt64` publish the same family as declaring it and subsequently writing `export proc @quote`. Variable declarations use the corresponding `var @name` selector. Publication supplies an interface before any dynamic installation. [Publication and selection](Modules.md#public-selectors)
+An attached `export` on a single-name declaration chooses what to publish. `export proc @quote(n:UInt64) -> UInt64` publishes the symbol and its family. `export symbol @quote:proc(n:UInt64) -> UInt64` publishes only the symbol with its full contract. A later `export proc @quote` also makes the family public. Variable selection keeps `var @name`. See [the publication table](Modules.md#publishing-a-symbol-and-its-family) for existing-name selectors, defaults and re-exports.
 
 ### Installing a declared symbol
 
@@ -494,7 +498,7 @@ For a procedure family, a local body installs a compatible local method. `effect
 
 ### Initializing a bits symbol
 
-[Both forms](Source.md#direct-initialization-of-a-bits-symbol) install a fresh payload for one bits value symbol. Resolve the symbol and its declared type first. The same rules apply to `val symbol @s:T`, its shorthand `symbol @s:T` when T is bits, and a visible `val` cap member. Reject a reference or pointer symbol even if its target is bits. Other [storage categories](#symbolic-storage-categories) keep their own installation forms.
+[Both forms](Source.md#direct-initialization-of-a-bits-symbol) install a fresh payload for one bits value symbol. Resolve the symbol and its declared type first. The same rules apply to `val @s:T`, its shorthand `symbol @s:T` when T is bits, and a visible `val` cap member. Reject a reference or pointer symbol even if its target is bits. Other [storage categories](#symbolic-storage-categories) keep their own installation forms.
 
 The destination is the new TLS payload. Apply the [ordinary initialization rules](Storage.md#nominal-declarations-and-construction) for that type. A block must complete initialization on every normal exit, including when the block is empty. Parentheses require a unique applicable constructor, as for `init a(args)` on a reserved destination. Prepare arguments once in written order. If preparation fails, skip later arguments and constructor entry. Neither form requires a separate `make` or a copy from an existing value. Keep `effect @s <- value` for bits transfer.
 
@@ -508,7 +512,7 @@ A field write installs nothing. It can occur in an ordinary loop body or a singl
 
 ### Borrowing a lexical record
 
-Declare `view symbol @s:V` for writable access or `view symbol @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has its own [declaration UUID](Modules.md#declaration-identities). Bind any free owner roles in the declaration's `∀` clause. For example, `view symbol @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
+Declare `view @s:V` for writable access or `view @s:const V` for readonly access to a [lexical record](Storage.md#lexical-records). The symbol has its own [declaration UUID](Modules.md#declaration-identities). Bind any free owner roles in the declaration's `∀` clause. For example, `view @parser:Parser[S,P] ∀[const owner S, owner P]` requires a single S for all source components and a single P for all session components of that `Parser`.
 
 **Installation.** In `effect @s = p`, evaluate the operand once under the previous bindings. It must designate a live lexical record acceptable to the corresponding `view` formal. Check nominal type, component access, actual owner relationships and [allocation authority](Storage.md#owner-qualified-construction). Establish the borrow of all slots and their owner associations together on success. A failed preparation leaves the previous binding in place. Neither bits transfer with `<-` nor fresh reception with `:=` installs a view symbol.
 
@@ -524,7 +528,7 @@ A procedure can install a synchronous exit for use by its callees. `behave` sele
 
 | Source form | Contract |
 | --- | --- |
-| `here symbol @s(x:T) -> ⊥` or `symbol @s:here (x:T) -> ⊥` | Declare the same synchronous callback contract at a definition site. Either spelling admits an empty parameter list. Preserve the written labels, order, types, modes, access and owner relationships. The type-oriented form also admits the positional signature `symbol @s:here (T1, T2) -> ⊥`. An attached `export` publishes the identity for selection with `symbol from`. |
+| `here @s(x:T) -> ⊥` or `symbol @s:here (x:T) -> ⊥` | Declare the same synchronous callback contract at a definition site. Either spelling admits an empty parameter list. Preserve the written labels, order, types, modes, access and owner relationships. The type-oriented form also admits the positional signature `symbol @s:here (T1, T2) -> ⊥`. An attached `export` publishes the identity for selection with `symbol from`. |
 | `effect @s = (x, y) => { … }` | Check the inline literal against the declared formals and the [single-brace installation restriction](#effect-installations-in-here-callbacks). On reaching the installation, make the body available until scope exit. Installation yields void. The body runs only on invocation. |
 | `behave @s(a, b)` | In a procedural context, invoke the effective installation once with the ordinary argument preparation and current dynamic bindings. An argument departure skips the body. Every reachable use requires an active installation, including through a helper. The call has no normal successor. |
 
@@ -666,12 +670,12 @@ For the selected signature, take the first implementation in the linearization. 
 
 | Binding category | Storage and writes |
 | --- | --- |
-| Bits value symbol, `val symbol @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. [`effect init`](#initializing-a-bits-symbol) initializes that payload directly. [Field writes](#writing-a-field-of-an-installed-bits-value) update it while installed. |
-| Function-valued symbol, `func symbol @f()->T` or `symbol @f:func()->T` | `effect @f <- chosen` prepares the ordinary function value and installs that selection for the scope. `@f()` calls the selected function. |
+| Bits value symbol, `val @x:T` or `symbol @x:T` when resolved `T` is bits | `effect @x <- rhs` evaluates the RHS and transfers its bits into an independent TLS payload. Later writes to the source leave the installed value intact. [`effect init`](#initializing-a-bits-symbol) initializes that payload directly. [Field writes](#writing-a-field-of-an-installed-bits-value) update it while installed. |
+| Function-valued symbol, `func @f()->T` or `symbol @f:func()->T` | `effect @f <- chosen` prepares the ordinary function value and installs that selection for the scope. `@f()` calls the selected function. |
 | Functor-valued symbol, with `in O` on the callable | Install a functor value with a receiver in the actual owner. A read preserves the selected receiver and its owner. |
 | Existing non-bits object-reference symbol | It references an object inside a region supplied by a region symbol. `effect @x = rhs` may select another such region, subject to the declared type and actual region lifetime. No object is copied into TLS. |
-| Explicit `ref/ptr symbol @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
-| Explicit `ref/ptr symbol @x:T in S ∀[owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
+| `ref @x:T in @arena` or `ptr @x:T in @arena` | A borrowed target in the region selected through @arena at installation; T may be scalar/bits or an admissible object type. `effect @x = rhs` installs the reference and actual-owner association. |
+| `ref @x:T in S ∀[owner S]` or `ptr @x:T in S ∀[owner S]` | A borrowed target whose one actual owner is established from the RHS; lexical and ordinary regional owners are admitted without installing a region symbol. |
 | View symbol | [Borrow the lexical record's slots](#borrowing-a-lexical-record) with their declared access and owner relationships. Component writes follow ordinary lexical rules. |
 | Region symbol | It provides the whole-region resource under the existing ownership contract. Shadowing preserves hidden owners; extraction remains forbidden. |
 | `symbol @s :own handle S` | `effect @s <- make own handle S(...)` installs one scoped owner. A handle argument borrows the active instance. Shadowing preserves the hidden instance, and leaving the installing scope restores the preceding binding. The [native effect contract](NativeInterop.md#native-handles) specifies cleanup and call-path acceptance. |

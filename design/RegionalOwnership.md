@@ -236,9 +236,9 @@ The two regions may both have the same root type. Type identity does not establi
 
 ### Dynamic symbols have a separate owner rule
 
-H-482 adds `ref/ptr symbol @name:T in @region_symbol`, including scalar T. Its effect installs a borrowed target with one actual owner selected from that region symbol at installation. This association survives later owner-symbol shadows and reference capture/restoration while the original owning region effect lives. Each new installation may select a different actual owner; any ordinary reference derived from an installed reference retains its selected owner rather than following future TLS rebinding. Null ptr effects retain owner context, and ref requires established non-nullness. Reads/writes retain target access and initialization obligations. Shared-owner symbol groups impose their separate equality constraint; naming one owner selector does not silently create such a group. Owner-resolution metadata and captures grant neither cleanup authority nor extra lifetime. D-10 specifies publication order, accepted consequences and rejection cases.
+H-482 adds `ref/ptr @name:T in @region_symbol`, including scalar T. Its effect installs a borrowed target with one actual owner selected from that region symbol at installation. This association survives later owner-symbol shadows and reference capture/restoration while the original owning region effect lives. Each new installation may select a different actual owner; any ordinary reference derived from an installed reference retains its selected owner rather than following future TLS rebinding. Null ptr effects retain owner context, and ref requires established non-nullness. Reads/writes retain target access and initialization obligations. Shared-owner symbol groups impose their separate equality constraint; naming one owner selector does not silently create such a group. Owner-resolution metadata and captures grant neither cleanup authority nor extra lifetime. D-10 specifies publication order, accepted consequences and rejection cases.
 
-H-277–H-281 distinguishes ordinary initialization-fixed `ptr` owners from symbolic bindings. Independent bits payloads reside directly in TLS and require `effect @bits <- rhs`. Explicit ref/ptr symbolic bindings borrow bits or object targets. H-561 adds `ref/ptr symbol @name:T in S ∀[owner S]`: each installation establishes S from the RHS's one proved actual owner, including lexical and ordinary regional owners without a prior owning-region symbol. Existing region-selector/group forms keep their additional constraints. Rebinding changes the selected TLS reference, not a stored graph edge or ownership responsibility. Active, hidden saved and captured references must all remain within their actual owner lifetimes. [Symbolic storage](SymbolicDynamicScope.md#owner-parameter-reference-symbols-and-implementation-cost) owns acceptance; unproved relationships reject, and exact proof/native mechanisms remain separate.
+H-277–H-281 distinguishes ordinary initialization-fixed `ptr` owners from symbolic bindings. Independent bits payloads reside directly in TLS and require `effect @bits <- rhs`. Explicit ref/ptr symbolic bindings borrow bits or object targets. H-561 adds `ref/ptr @name:T in S ∀[owner S]`: each installation establishes S from the RHS's one proved actual owner, including lexical and ordinary regional owners without a prior owning-region symbol. Existing region-selector/group forms keep their additional constraints. Rebinding changes the selected TLS reference, not a stored graph edge or ownership responsibility. Active, hidden saved and captured references must all remain within their actual owner lifetimes. [Symbolic storage](SymbolicDynamicScope.md#owner-parameter-reference-symbols-and-implementation-cost) owns acceptance; unproved relationships reject, and exact proof/native mechanisms remain separate.
 
 ### Default parameters target callee-local storage
 
@@ -430,12 +430,12 @@ The declaration shape covers locals, explicit parameters, results and symbolic p
 | Owning local region binding | `own region packet:Packet <- make region(bytes -> capacity_hint) { sequence <- initial };` | The holder has the single transfer or release obligation under E4/E5. |
 | Consuming region parameter | `function process(own region packet:Packet) -> void` | Preserve consumption at callee entry after arguments/conversions succeed. |
 | Borrowed or owning region result | `-> region :Pool` / `-> own region :Pool` | Unnamed result declaration; avoids adding a named-result scope solely to remove the type-constructor spelling. Borrowed provenance and owning-result transfer remain distinct. |
-| Typed symbolic region resource | `region symbol @state:Pool;` | Preferred symbol declaration form under H-276. It does not install a value; installation still uses `effect @state <- rhs`, and lookup cannot extract ownership. |
+| Typed symbolic region resource | `region @state:Pool;` | Preferred symbol declaration form under H-276. It does not install a value; installation still uses `effect @state <- rhs`, and lookup cannot extract ownership. |
 
-The prefix `region symbol` applies to the entire comma-separated declaration. Every item declares a region-reference symbol, with its own identity and root annotation; different root types are allowed. Non-region symbols use a separate declaration:
+The [kind `region`](../spec/Calls.md#declaring-a-symbol-by-kind-or-by-type) applies to the entire comma-separated declaration. Every item declares a region-reference symbol, with its own identity and root annotation; different root types are allowed. Non-region symbols use a separate declaration:
 
 ```text
-region symbol @state:Pool, @scratch:Scratch;
+region @state:Pool, @scratch:Scratch;
 symbol @step:u64;
 ```
 
@@ -600,7 +600,7 @@ The H-264 construction contract, expressed with the H-307 declaration surface, i
 
 ```text
 region Packet { sequence:u64 }
-region symbol state:Packet;
+region @state:Packet;
 
 function make_packet(bytes:const u64, initial:const u64)
     -> own region :Packet {
@@ -797,7 +797,7 @@ The public declarations in `"cod/lang"` give the policy both borrowed arguments 
 
 ```cod
 export type Reuse
-export proc symbol @reuse(pool:Reuse in O, item:T in O) -> void ∀[T, owner O]
+export proc @reuse(pool:Reuse in O, item:T in O) -> void ∀[T, owner O]
 ```
 
 The manager and item must belong to the same actual owner. The item’s defining module specializes `T` on its nominal type. The header omits `throws`, giving it the empty [checked-exception ceiling](ExceptionControl.md#checked-exception-ceiling-of-a-method-family). A policy may call a helper that declares a checked failure if it handles that failure within the method. An overload declaring `throws` or letting a checked exception escape rejects. An unchecked failure such as `OutOfMemoryError` can escape after a child offer.
@@ -1069,7 +1069,7 @@ A `region packet:Packet` declaration denotes an intrinsic resource with the D-17
 
 H-200 selects the short unqualified spelling for borrowed access. An owning declaration uses `own region packet:Packet`; the declaration always states region and ownership, while the root may be inferred. A single scope manages the region's lifetime at a time. If an authorized operation transfers ownership, its destination becomes responsible and the source cannot also release it. Returning ownership from a factory therefore cannot leave cleanup attached to the factory's expired scope.
 
-In particular, `region symbol @state:Packet` can remain a direct resource type under H-181. Reading `@state` supplies access under its dynamic owner; it does not authorize removal. Named root access such as `@state.sequence` supplies the selected field view, while installation into a second owning binding or sending the resource remains invalid. This requires checking the expression's source permission as well as its declared type. A matching `region :Packet` annotation alone cannot convert a dynamic resource read into a transferable result. Making every named whole-region value have identical extraction permissions would contradict the confirmed dynamic-resource rule.
+In particular, `region @state:Packet` can remain a direct resource type under H-181. Reading `@state` supplies access under its dynamic owner; it does not authorize removal. Named root access such as `@state.sequence` supplies the selected field view, while installation into a second owning binding or sending the resource remains invalid. This requires checking the expression's source permission as well as its declared type. A matching `region :Packet` annotation alone cannot convert a dynamic resource read into a transferable result. Making every named whole-region value have identical extraction permissions would contradict the confirmed dynamic-resource rule.
 
 Functions operate on explicitly supplied regional data and may read or modify it without accessing dynamic context. Returned object references retain their region provenance; function return does not itself end a caller-owned region. H-197/H-198 supplies the mutable baseline, with the implementation boundary recorded below.
 
@@ -1610,7 +1610,7 @@ Acceptance must distinguish source consumption, outbound access revocation, a se
 The following proposed forms avoid a named transfer source; the resource shadow/capture behavior itself is already confirmed:
 
 ```text
-region symbol state:Packet;
+region @state:Packet;
 effect @state <- make_packet(1u64, 65536u64);
 proc read_state() -> u64 { return @state.sequence; }
 symbol probe : proc() -> u64;

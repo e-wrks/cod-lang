@@ -204,7 +204,7 @@ ForInvoice<Consumer> ≡ Consumer<Invoice>
 
 [《The Cost of Composition — When M × N becomes M + N》](https://github.com/e-wrks/cod-effects/blob/main/papers/CostOfComposition.md)以质检请求为例，证明请求穿过透明作用域时可保持其可观察行为，无需逐对编写转发代码。对 M 个操作接口和 N 种作用域，若 K 条显式规则覆盖所有非透明交互，且每个接口、作用域和规则的描述规模有统一的常数上界，作者只需编写 O(M + N + K) 规模的路由代码。普通动态绑定、`perform` 与 `behave` 的选择以及实际 owner 的存活条件沿用[已有契约](../design/SymbolicDynamicScope.md#captured-values-and-call-behavior)。下列问题留给语言与库的后续设计。
 
-下列示例中的标量阈值和坐标遵循已确认的[值符号声明规则](../design/SymbolicDynamicScope.md#declaring-a-bits-value-symbol)。当 `T` 解析为 bits 类型时，`symbol @x:T` 是 `val symbol @x:T` 的简写。两种写法使用同一套安装、读取和作用域恢复语义。
+下列示例中的标量阈值和坐标遵循已确认的[值符号声明规则](../design/SymbolicDynamicScope.md#declaring-a-bits-value-symbol)。当 `T` 解析为 bits 类型时，`symbol @x:T` 是 `val @x:T` 的简写。两种写法使用同一套安装、读取和作用域恢复语义。
 
 | 待讨论问题 | 用什么程序区分候选设计 |
 | --- | --- |
