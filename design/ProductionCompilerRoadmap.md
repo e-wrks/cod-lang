@@ -74,6 +74,20 @@ correct. Neither stage has a speed threshold or a benchmark requirement.
 Address a performance problem when it obstructs the actual build.
 Preserve the successor's compilation and execution targets.
 
+**Minimize surprise in the seed translator.** Start with the design a
+reader was told to expect. Follow it unless a specific constraint warrants
+a departure. Document the affected caller or platform, why the agreed
+approach falls short, and the scope of the exception. Review the same
+question when an existing implementation differs from the design.
+
+For example, use thread-local storage (TLS) for active effect bindings.
+The seed translator should follow that design even for a single-threaded
+build. A previous implementation passing context through every helper
+explains the history. It supplies no independent reason to keep doing so.
+A speculative speed advantage cannot justify the deviation. This is a
+bootstrap engineering principle. The language contract still governs
+observable behavior independently of native representation.
+
 Use direct representations, copies and additional passes over established
 facts where they simplify the work. Keep each module world's decisions
 local. When a new caller combines familiar operations, reuse the parts it
