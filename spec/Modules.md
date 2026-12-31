@@ -91,7 +91,7 @@ In a module or member wildcard, require the complete [dot token](Source.md#dot-t
 
 The [comma rule](Source.md#comma-separated-lists) applies independently to an enumerated group and each member list. For example, `using "ASCII" { ASCII { LF, HASH, }, }` selects the type and two members.
 
-`using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs each entry. In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
+`using` retains the source interpretation. `import` selects the receiving interpretation with extension permission for the explicitly selected family. A body `mixin` requires a body and obeys its destination rules. After default or complete expansion the written verb still governs the interpretation of each entry. Preserve which families the client named explicitly for [symbolic procedure extension](#publishing-a-symbol-and-its-family). In a selector, `var @name` requests a symbolic variable and `proc @name` a symbolic procedure family. A kind or identity conflict is an error. `symbol from` selects the symbol identity.
 
 Use `var @name` to select a published symbolic variable, including a bits value, a reference, a pointer, a lexical record or a function-valued symbol. A standalone `export var @name` publishes that existing variable. Preserve its storage mode, access and owner requirements. Use `proc @name` to select a published procedure family together with its typed symbol. These selectors can name individual entries from a grouped declaration.
 
@@ -110,11 +110,13 @@ A [procedure declaration under a symbol name](Calls.md#declaring-a-symbol-by-kin
 | `export proc @quote(n:UInt64) -> UInt64` | S and F, including an empty F. |
 | `export proc @quote(n:UInt64) -> UInt64 { return n * 2 }` | S and F with the contributed method. |
 
-The two [bodyless signatures](Source.md#reading-a-symbol-declaration) produce the same defining keys at the same site. Publishing S more than once adds no identity. A symbol-only publication never removes a separate publication of F. For a symbol without a named lexical family, `export symbol @name` publishes its identity and contract. An attached export on a single variable declaration publishes that variable. In a cap, an attached member export follows the [cap member rules](#selecting-cap-members).
+The two [bodyless signatures](Source.md#reading-a-symbol-declaration) produce the same defining keys at the same site. Publishing S more than once adds no identity. A symbol-only publication never removes a separate publication of F. For a symbol without a named lexical family, `export symbol @name` publishes its identity and contract. An attached export on a single variable declaration publishes that variable. In a [declaring cap](#selecting-cap-members), the type-led signature likewise publishes S alone and the kind-led signature publishes S and F.
 
 * `symbol from "./tariff.cod" @quote` selects S under either public interface. The client may install a compatible local handler with a body. With a suitable binding, it may [invoke the handler](Calls.md#procedure-call-forms) through `behave` or `perform`. It confers no lexical access to F. In particular it cannot supply a direct `@quote(7)` call, the family for `effect proc @quote`, permission to add methods, or an [entry default](#entry-and-lifetime).
 * `using "./tariff.cod" proc @quote` requires public F and selects S and F in the source interpretation. `import "./tariff.cod" proc @quote` also requires public F and admits the family to the receiving interpretation with extension permission. An empty published family admits its first method through that import. An existing selection of the same S is compatible. Reject a conflicting identity under the selected spelling.
 * Apply the same limits to default selections and `{..}`. Expand only the entries actually published. A default requesting an unpublished family fails. An alias or re-export preserves the selected identity, contract and access. A module with both entries may re-export S alone. An identity-only alias such as `symbol from "./tariff.cod" @quote as @price` can be published with `export symbol @price`. One with only S cannot re-export F. Inclusion by `using` in a cap preserves the original symbol's identity and visibility and grants no additional family access.
+
+To extend a symbolic procedure family from another module, require an `import` that explicitly names the published family. A named item in a group qualifies, including a renamed item. For a free name write `import "./tariff.cod" proc @quote`. For a cap member use the [named member selector](#selecting-cap-members). A wildcard or default can bring F into scope for use, but expansion alone never grants this permission. Check it at the spelling used for the contribution. A separate explicit import can supply it.
 
 See [the private tariff and the empty vocabulary](../design/ModuleWorlds.md#selecting-a-symbolic-procedure-family).
 
@@ -365,9 +367,36 @@ A cap can participate in several knowhow applications. Select the evidence for e
 | Incoming environment ceiling | Every required symbol's defining identity and contract, including private requirements. Preserve them through admission, invocation, forwarding and inheritance. A checked call can discharge a private requirement through the defining module's supplier. |
 | Public member table | [Direct members marked `export`](Source.md#cap-declarations-and-binders) and public members contributed by `using` and `extends`. Only these names are available to a client through the cap. |
 
-The defining module can qualify its private members. The outer `export cap` publishes the cap. Each inner `export` puts one direct member in its public table. It introduces no free symbol and grants no access to the cap itself. An inclusion or inheritance path preserves the original visibility. A client cannot gain access to a private name by extending, renaming or re-exporting the cap.
+The defining module can qualify its private members. The outer `export cap` publishes the cap. Each inner `export` publishes through that cap without introducing a free name or publishing the cap itself. Apply the [symbol and family distinction](#publishing-a-symbol-and-its-family) to each direct procedure member.
 
-Select the cap alone for qualified use. Select `BaseCap { @state }` to bind the cap and that public member under its short spelling. Select `SubCap {..}` for the cap and all its public members. A wildcard skips private entries. An explicit request for an inaccessible member fails at that use, including a qualified read, installation, inclusion or named selector. Apply the same visibility checks in `default`, `using`, `import` and re-export selections. Module `{..}` and cap `{..}` operate on their respective public tables. Preserve the verb's ordinary permissions for each selected entry. A default group grants no visibility by itself.
+| Declaration in `Billing` | Public through `Billing` |
+| --- | --- |
+| `proc @quote(n:UInt64) -> UInt64` | Neither entry. The symbol still belongs to the incoming ceiling. |
+| `export symbol @quote:proc(n:UInt64) -> UInt64` | The typed symbol S with its full contract. |
+| `export proc @quote(n:UInt64) -> UInt64` | S and the whole named lexical family F, including an empty family. |
+
+All three alternatives at the same site have the same defining cap, S and [derived F](#stable-uuid-derivation). The incoming ceiling requires S in every case. It gives no permission to name S, select F or contribute a method.
+
+```cod
+# billing.cod
+export cap Billing {
+    export proc @quote(n:UInt64) -> UInt64,
+}
+```
+
+| Client directive for this declaration | Access | May contribute the first method? |
+| --- | --- | --- |
+| `import "./billing.cod" Billing` | Qualified use through `Billing::@quote`. No short name. | No. |
+| `using "./billing.cod" Billing { @quote }` | Also binds `@quote` with S and F in the source interpretation. | No. |
+| `import "./billing.cod" Billing { @quote }` | Also binds `@quote` with S and F in the receiving interpretation. | Yes. The import explicitly selects F. |
+
+Change only the inner declaration to the symbol-only form. Both named member selections still bind S. A client can install a local handler and invoke it with the required bindings. Neither selection supplies F for a lexical call, an [entry default](#entry-and-lifetime) or a method contribution. Reject a contribution at its definition even when F has no methods.
+
+An inclusion with `using`, inheritance through `extends`, an alias and a re-export each preserve the defining identities and the publication limits of their path. A path carrying only S cannot expose F. A re-export of F carries the whole selected family. Each downstream contributor needs its own explicit import of F. A client cannot gain access to a private name by extending, renaming or re-exporting the cap.
+
+Select the cap alone for qualified use. Select `BaseCap { @state }` to bind the cap and that public member under its short spelling. Select `SubCap {..}` for the cap and all its public members. A wildcard skips private entries. An explicit request for an inaccessible member fails at that use, including a qualified read, installation, inclusion or named selector. Apply the same visibility checks in `default`, `using`, `import` and re-export selections. A default group grants no visibility by itself.
+
+Module `{..}` and cap `{..}` expand different public tables. With the example above, `import "./billing.cod" {..}` selects the public cap and `import "./billing.cod" Billing {..}` also binds its public members by their short names. Neither wildcard explicitly names a family. If the publisher writes `default { Billing { @quote } }`, omitting the selector brings in the published entries for use. In all three cases require a separate named family import before accepting a contribution. [First provider example](../design/ModuleWorlds.md#selecting-a-symbolic-procedure-family)
 
 For member lookup, filter by visibility before comparing inherited, included and direct names. Preserve the original symbol kind, contract and identity through qualification, selection, aliasing and re-export. A private declaration cannot be exposed by naming it in a public selection. Two paths to the same entry are idempotent. Distinct identities under one requested spelling conflict. Diagnose the competing origins, and use an unambiguous qualification or rename at the selection boundary. Reject conflicting direct declarations. Preserve the written spelling and fully qualified defining identity in diagnostics.
 

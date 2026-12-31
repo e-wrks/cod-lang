@@ -939,7 +939,7 @@ Two names for one symbol identity address the same TLS slot. Static name/identit
 <a id="combined-using-and-identity-checked-abbreviation"></a>
 ### Source selection and explicit installation
 
-Using/import/mixin composes module information according to existing permissions and selected contexts. Exporting a symbol-identified callable publishes its entire method set. Selecting a bodyless contract does not fabricate an implementation. The selected command entry determines the candidates for [entry procedure family defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults). A dependency can still execute explicit effects in its once-only initialization.
+Module selections preserve the chosen interpretation and permissions. For both [free symbols](../spec/Modules.md#publishing-a-symbol-and-its-family) and [cap members](../spec/Modules.md#selecting-cap-members), publishing the lexical family F exposes its entire method set, possibly empty. Publishing S alone exposes the typed symbol and its contract. It supplies no lexical methods and no candidate for an entry default. The selected command entry determines the candidates for [entry procedure family defaults](AheadOfTimeExecutionPreparation.md#entry-procedure-family-defaults). A dependency can still execute explicit effects in its once-only initialization.
 
 A kind-qualified procedure selector introduces the published symbol at a free name. A repeated selection must agree on identity and satisfy the verb’s family rules. An explicit installation acts on the selected identity when its effect executes. [Procedure family selection](ModuleWorlds.md#selecting-a-symbolic-procedure-family)
 

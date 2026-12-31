@@ -79,7 +79,7 @@ export cap Ordinary;
 
 A cap declaration introduces one canonical static identity. In this example the visible free symbol `@input_rule` already exists. Each direct member declaration introduces a fresh symbol identity in its defining cap. A `using` entry includes an existing free or member symbol with its original contract and identity. It creates no super-cap relationship. A cap can extend several distinct super-caps. Reject cycles.
 
-Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set. Include private symbols in this calculation. Adding or removing [`export` on a member](Source.md#cap-declarations-and-binders) changes the client's access to the name. It leaves admission and invocation requirements unchanged.
+Form the capability by taking the union of directly declared symbols, included symbols and the capabilities of all super-caps. Count each canonical symbol identity once. No entries and no parents give the empty set. Include private symbols in this calculation. The [member publication](Source.md#cap-declarations-and-binders) determines whether clients can name the symbol and whether they can select its lexical family. Neither choice changes the incoming ceiling, admission or invocation requirements.
 
 Two cap declarations with identical sets remain distinct. An alias preserves the original cap and symbol identities. Follow [member publication and lookup](Modules.md#selecting-cap-members). A cap has no instances, values, storage or runtime payload. It installs no handler and grants no checked exception permission, target access or allocation authority.
 
@@ -477,7 +477,7 @@ In `region @state:Pool, @scratch:Scratch` the kind applies to each name. Each sy
 
 The [storage and installation rules](#symbolic-storage-categories) also cover non-bits object references. A grouped declaration such as `symbol @a:A in r, @b:B in r ∀[region r:Root]` constrains both objects to one actual region. Independent symbols of the same type impose no such relationship.
 
-An attached `export` on a single-name declaration chooses what to publish. `export proc @quote(n:UInt64) -> UInt64` publishes the symbol and its family. `export symbol @quote:proc(n:UInt64) -> UInt64` publishes only the symbol with its full contract. A later `export proc @quote` also makes the family public. Variable selection keeps `var @name`. See [the publication table](Modules.md#publishing-a-symbol-and-its-family) for existing-name selectors, defaults and re-exports.
+An attached `export` on a single-name declaration chooses what to publish, at module level or through the [declaring cap](Modules.md#selecting-cap-members). `export proc @quote(n:UInt64) -> UInt64` publishes the symbol and its family. `export symbol @quote:proc(n:UInt64) -> UInt64` publishes only the symbol with its full contract. At module level a later `export proc @quote` also makes the family public. Variable selection keeps `var @name`. See [the publication table](Modules.md#publishing-a-symbol-and-its-family) for existing-name selectors, defaults and re-exports.
 
 ### Installing a declared symbol
 

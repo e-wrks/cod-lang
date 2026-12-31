@@ -260,8 +260,8 @@ For an overload family, put the prefix on its first declaration. It marks the wh
 Retain standalone publication for re-exports and for names that cannot carry individual
 prefixes, such as one name in a grouped declaration.
 
-In a [cap body](../spec/Source.md#cap-declarations-and-binders), put `export` before the
-kind of each directly declared symbol that clients need to name. For example, write
+In a [cap body](../spec/Source.md#cap-declarations-and-binders), put `export` before each
+direct declaration that clients need to name. For example, write
 `export here @reject() -> ⊥` for a public rejection destination. Keep a context supplied
 only by the library private. Include an existing symbol with `using` to retain its identity
 and visibility. [Parser example](../design/ParserCombinatorLibSupport.md#keeping-the-current-session-private)
@@ -417,6 +417,8 @@ a fixed calculation. A billing helper that follows the active tariff needs only 
 identity (`symbol from`) and a dynamic call (`behave` or `perform`).
 
 Publish just the typed symbol with `export symbol @quote` when that is all clients need. Use `export proc @quote` when clients need the [lexical family](../spec/Modules.md#publishing-a-symbol-and-its-family), including an empty family awaiting its first method.
+
+For a [cap member](../spec/Modules.md#selecting-cap-members), publish the contract alone with `export symbol @quote:proc(n:UInt64) -> UInt64`. Write `export proc @quote(n:UInt64) -> UInt64` when a provider needs the family. A provider contributing its first method should name it in `import "./billing.cod" Billing { @quote }`. A wildcard or default selection leaves the provider without permission to extend it.
 
 A family selector needs a concrete reason. An application entry may use `using proc` to select a
 carrier's complete tariff and install it for a billing run. A package adding a refrigerated-shipment
