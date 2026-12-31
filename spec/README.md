@@ -2,6 +2,14 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.12.2
+
+**Deferred work.** [`defer` supplies a void context](ResultsAndCleanup.md#deferred-registration-and-execution) for normal completion. Write [`defer { run.cuts <- previous }`](../docs/IdiomaticCoD.md#restore-a-saved-value-on-exit). The transfer runs during cleanup and its result is discarded. The explicit `(run.cuts <- previous):void` spelling remains valid. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8255460292)
+
+**Check explicit returns.** A group keeps its enclosing return destination. A delayed full scope has its own void result. In `defer {{ return sample() }}`, a value-producing `sample()` requires explicit discard for that local exit. Write `return sample():void` or leave `sample()` as the normal tail. Review [nested full scopes](../design/ExceptionControl.md#full-scopes-as-immediate-ordinary-calls) in the same position.
+
+**Callback clarifications.** [Trailing bodies](Calls.md#argument-binding-and-defaults) supply the first parameter. [Forwarding](Calls.md#direct-lexical-access) preserves the supplying activation and control destinations. Dynamic bindings come from the invocation. [PR #294](https://github.com/e-wrks/cod-lang/pull/294) · [PR #295](https://github.com/e-wrks/cod-lang/pull/295)
+
 ## Changes in v0.12.1
 
 **Source-breaking patch.** [Adjacent opening braces](Source.md#adjacent-opening-braces) select a full scope at a body boundary. A space, newline or comment between them prevents that reading. Closing braces follow nesting. In [`retry_once() {{{ behave @send(); }}}`](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable) the receiver catches the first failure. In `retry_once() { {{ behave @send(); }} }` that failure reaches the supplier. Check return destinations and cleanup even where both readings succeed. [Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8218132953)
