@@ -2,6 +2,10 @@
 
 Use the specification to look up a source form, public name, signature, result or failure. Read the version tag for the contract delivered by a release. [Release history](https://github.com/e-wrks/cod-lang/releases)
 
+## Changes in v0.13.1
+
+**Check the family import at the first method.** A [cap member](Modules.md#selecting-cap-members) declared with `export proc @quote(n:UInt64) -> UInt64` publishes the typed symbol and its whole lexical family, even while empty. Use `export symbol @quote:proc(n:UInt64) -> UInt64` for the symbol alone. To contribute a method through the cap, write `import "./billing.cod" Billing { @quote }` and require the published family. A cap import alone, a `using` selection, defaults and wildcards grant no extension permission for a symbolic procedure. [Decision #39](https://github.com/e-wrks/cod-lang/issues/39#issuecomment-8264187197)
+
 ## Changes in v0.13.0
 
 **Migrate free symbol declarations.** Put the [kind directly before the symbol](Source.md#reading-a-symbol-declaration), just as in a cap. Replace `ref symbol @cell:UInt64 in O ∀[owner O]` with `ref @cell:UInt64 in O ∀[owner O]`. Keep type-led and grouped `symbol` declarations, `symbol from`, and the `var @name` selector. A [synchronous exit](Calls.md#bottom-returning-here-symbols) now reads `here @found(cert:Certificate) -> ⊥`. Lexical callbacks and dynamic calls keep their existing rules.
