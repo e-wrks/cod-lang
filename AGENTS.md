@@ -222,6 +222,11 @@ historical evidence.
   or verify and finish changes that would materially affect its result. Reuse
   existing evidence and gather fresh measurements for a concrete decision,
   an acceptance requirement or a user request.
+- [Minimize surprise](design/ProductionCompilerRoadmap.md#keep-the-bootstrap-simple)
+  when designing and reviewing the seed translator. Among faithful, practical
+  choices, prefer the one a maintainer can predict from the CoD operation
+  and ordinary Haskell or C++ idioms. Favor that clarity over speculative
+  machine performance. Explain any surprising choice where it is made.
 - Use the default pointer width for routine checks. Request or run a check
   at another width only when pointer representation can affect the result,
   such as through layout, relocation or persisted offsets. Reuse coverage
