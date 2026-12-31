@@ -2101,7 +2101,7 @@ The `here next() -> void` parameter discards the matcher’s Boolean on normal c
 The procedure discards the separate Boolean from `continue_with`. You can test the outer call
 in an `if` without changing the callback. A suffix after its closing braces applies to that call.
 
-Omit `:void` on a normal tail when a declaration or the selected parameter already requires
+Omit `:void` on a normal tail when a declaration, the selected parameter or `defer` already requires
 void. If an otherwise inferred body needs an explicit discard, put it on the whole independent
 group, as in `{ count <-:+ 1 }:void`. Use double braces when the work needs its own locals.
 
@@ -2121,6 +2121,22 @@ you want an early void exit, write `return sample():void`.
 
 [Normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) ·
 [Parser example and compiler coverage](../design/CallableResultInference.md#why-the-callback-and-the-call-can-both-omit-a-suffix)
+
+### Restore a saved value on exit
+
+The parser saves a counter before giving control to a grammar rule.
+
+```cod
+val previous <- run.cuts
+defer { run.cuts <- previous }
+```
+
+If the counter starts at 7 and the rule raises it to 8, cleanup writes 7 back.
+The first line saves the number. The delayed group reads `previous` when it runs,
+so assigning 3 to `previous` after registration would restore 3 instead.
+The transfer produces a readonly view that cleanup discards automatically.
+Use a plain [deferred call](../spec/ResultsAndCleanup.md#deferred-registration-and-execution)
+when you need its arguments prepared at registration.
 
 ### Choose whether cleanup precedes the next call
 

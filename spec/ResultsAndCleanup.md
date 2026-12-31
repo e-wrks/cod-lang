@@ -18,6 +18,7 @@ In a void context, a path that completes normally supplies no payload. Evaluate 
 | `func` with an independently established `void` result | Its normal tail, including when a separate declaration gives the result. |
 | Inline or trailing body supplied to `here … -> void` | Each invocation’s normal tail, for both `{ ... }` and `{{ ... }}`. Use the [selected parameter](Calls.md#direct-lexical-access). |
 | Loop with no result receiver | The normal exits of the body and any applicable empty alternative. Preserve [explicit feedback](Iteration.md#completion-and-feedback). |
+| [Deferred work](#deferred-registration-and-execution) | `defer` supplies a void context for the deferred call or the normal tails of the delayed body and its attached handlers. A delayed full scope has its own void result. |
 | `E:void` | The immediate operand E under the [postfix grouping rules](Source.md#standard-operator-vocabulary). On success the expression has type `void`. |
 
 **Normal paths.** Pass this requirement to the last item of a group and to each normal result path of a terminal `if`, `case` or `try`, including its handlers. A missing payload is allowed. Check each path independently without joining discarded payloads. Evaluate each reached alternative according to its control construct. Keep ordinary control and cleanup rules for guards, fallthrough and `finally`. Check conditions, arguments, initializers, assignment operands and other consumed results under their own contracts. For example, a discarded choice between `true` and `7:UInt64` needs no common type. Passing that choice as one argument still requires a compatible result.
@@ -124,11 +125,15 @@ For a deferred invocation, fix its generic arguments and placement at registrati
 
 | Form | Registration | Scope exit |
 | --- | --- | --- |
-| `defer f(args...);` | Evaluate the callable and prepare its arguments once using normal call evaluation/conversion order. | Invoke the saved callable with the prepared arguments. |
-| `defer { expressions... }` | Register the block without evaluating its body. | Evaluate the block. |
-| `defer {{ expressions... }}` | Register a delayed full scope. | Invoke the full scope, drain its cleanup and discard its normal result. |
+| `defer f(args...);` | Evaluate the callable and prepare its arguments once using normal call evaluation/conversion order. | Invoke the saved callable with the prepared arguments. Discard its delivered result under the callable's established contract. |
+| `defer { expressions... }` | Register the group without evaluating its body. | Evaluate the group in a void context. An explicit return keeps its enclosing destination. |
+| `defer {{ expressions... }}` | Register a delayed full scope with a void result. | Invoke the full scope and drain its cleanup. An explicit return belongs to this invocation. |
+
+Check [normal tails in a void context](#normal-tails-in-a-void-context) without requiring a common payload. This applies separately to the delayed body and each deferred `catch` or `finally`, including handlers registered without a body. In `defer { run.cuts <- previous }` the [bits transfer](Transfer.md#selecting-the-operation) reads the live slots at cleanup. The group discards the resulting readonly view. Normal completion leaves the enclosing invocation's pending result intact.
 
 The first `{` after `defer` commits to a delayed block. Apply the [adjacency rule](Source.md#adjacent-opening-braces) there. In both `defer {{ work() }}` and `defer { {{ work() }} }`, the full invocation begins during cleanup. In the second form it is an item of the delayed group. A return from the full invocation is local to it. The enclosing callable retains its pending result subject to the [ordinary failure rules](#deferred-failures-and-return-state). In `defer { { work() } }` the nested group adds no independent registration context.
+
+**Explicit returns.** Check the operand against the actual return destination. In a procedure returning `UInt64`, `defer { return 9:UInt64 }` can replace a pending result. In `defer {{ return 9:UInt64 }}` and `defer { {{ return 9:UInt64 }} }`, reject the value returned to the local void invocation. A bare local `return` is valid. For a value-producing `sample()`, use `return sample():void` to evaluate it and exit that invocation early.
 
 A full scope owns its registrations. Drain in reverse registration order while the scope’s resources are live. Delayed code that uses lexical slots must prove access and lifetime at its actual execution. For a prepared call, preserve the callee, the results of eager argument preparation and all required loans until invocation. A registration-time departure prevents that registration.
 

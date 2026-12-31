@@ -1,6 +1,6 @@
 # CoD exception control and regional cleanup
 
-Design revision 170 · [Loop installation scope](../spec/Iteration.md#loop-body-scope) · [Decision #147](https://github.com/e-wrks/cod-lang/issues/147)
+Design revision 171 · [Deferred work](../spec/ResultsAndCleanup.md#deferred-registration-and-execution) · [Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8255460292)
 
 
 ## Built-in failure names and assertion responsibility
@@ -829,11 +829,16 @@ proc borrowed_target() -> u64 {
     {{ n <- 2u64; }}
     return n;                         # 2: write through the enclosing reference.
 }
-proc cleanup_return() -> u64 {
-    defer { {{ return 9u64; }} }      # Local result discarded.
-    return 2u64;                      # Still 2 if cleanup succeeds.
+proc cleanup_return() -> UInt64 {
+    defer { {{ return }} }
+    return 2:UInt64
 }
 ```
+
+In `cleanup_return` the inner invocation completes locally, so the procedure delivers 2.
+The [void context of deferred work](../spec/ResultsAndCleanup.md#deferred-registration-and-execution)
+reaches this final full scope. Writing `return 9:UInt64` inside it is a result error.
+With `defer { return 9:UInt64 }` the procedure itself receives the return and delivers 9.
 
 Caller-context defaults use the same local-return rule and D-10 lookup. A temporary receiving scope keeps its newly declared locals and exposes permitted updates to existing destinations. A full scope inside a generator loop body still has its own return.
 

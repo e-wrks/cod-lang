@@ -1,6 +1,6 @@
 # Callable result-type inference
 
-Design revision 20 · [Normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) · [Decision #145](https://github.com/e-wrks/cod-lang/issues/145)
+Design revision 21 · [Normal tails in a void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) · [Decision #145](https://github.com/e-wrks/cod-lang/issues/145)
 
 
 ## Establishing a result contract
@@ -137,6 +137,7 @@ Use the body form to determine which exits provide a result. Apply the same call
 | Ordinary named or anonymous func | A known void contract discards the normal tail. Otherwise a reached final value expression supplies the function result. Early explicit returns remain available. | This function. |
 | Full-scope here, including standalone `{{ ... }}` | A void context gives this invocation a void tail. Otherwise a reached final expression supplies its own result, whether written in a proc or func. Locals, effect permissions and cleanup follow the existing full-scope rules. | This here invocation. |
 | Single-brace supplied here group or generator loop body | Its normal tail supplies feedback according to the here/yield signature. The existing void feedback rule can discard it. | The lexical supplying callable under D-18/D-29. `continue value;` explicitly delivers feedback to the invocation. |
+| [Deferred group or full scope](../spec/ResultsAndCleanup.md#deferred-registration-and-execution) | Each normal path completes with void. The enclosing invocation keeps its pending result. | A group retains the enclosing destination. A full scope has its own void destination. |
 
 ```cod
 func sum_to(n:u64) {
@@ -194,6 +195,22 @@ The [v0.8.0 design](https://github.com/e-wrks/cod-lang/blob/v0.8.0/design/Symbol
 - A terminal choice between a Boolean and a count can discard either outcome. Use the same choice as a required argument and the missing common type matters again.
 - End the scope with a loan into a local object. Discard needs no read or outward delivery. Saving the same loan beyond the owner must fail. For a fresh owning result, observe one disposal before the enclosing deferred marker. If acquisition throws, observe the failure and the marker without disposing of an unacquired resource.
 - A deferred `if returning ()` observes either normal void exit. A payload pattern in that void invocation must fail statically. In a separate value-producing function, the same typed pattern can observe its result even when the caller discards the call.
+
+### Why deferred work supplies a void context
+
+When the parser [restores its cut count](../docs/IdiomaticCoD.md#restore-a-saved-value-on-exit),
+the final transfer has a result even though the cleanup only needs the write.
+Requiring a suffix on each such operation makes the author repeat a fact the consumer already supplies.
+Inferring a value and discarding it afterward would still require a common type for
+`defer { if (flag) { true } else { 7:UInt64 } }`. Checking each normal path in a
+[void context](../spec/ResultsAndCleanup.md#normal-tails-in-a-void-context) admits the choice
+while preserving all checks on a choice used as a required argument.
+
+For CoD², compare [a local return with a replacement of the pending result](ExceptionControl.md#full-scopes-as-immediate-ordinary-calls).
+Changing `previous` after registration should change the restored count.
+A bare return from a delayed full scope should leave the pending result intact.
+A value return to that void scope must fail even when the enclosing procedure could receive the value.
+[Decision #145](https://github.com/e-wrks/cod-lang/issues/145#issuecomment-8255460292)
 
 ## Acceptance
 
