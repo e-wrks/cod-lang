@@ -14,8 +14,10 @@ A value-producing join uses the unique least common admissible result under the 
 `-> view E` on a bodyless declaration to require a result of type
 `E` with the delivery mode fixed by the selected implementation.
 Here `E` names a type, including an ordinary type parameter. The
-requirement introduces no binder. A [generic function or procedure with a body](#forwarding-a-view-result)
-can also use this form.
+requirement introduces no binder. The same form is available on
+[generic functions and procedures with bodies](#forwarding-a-view-result),
+[synchronous `here` formals](Calls.md#view-results-of-here-producers)
+and [action invocation signatures](Calls.md#view-results-of-action-invocations).
 
 After substitution, each concrete implementation must independently
 establish one definite result contract. It must deliver either
@@ -112,6 +114,33 @@ no right to borrow the local slot itself or implicitly duplicate a
 [named lexical record](#lexical-record-results).
 
 See [taking one element](libraries/Parser.md#taking-one-element).
+
+### Joining results of here producers
+
+**Unreleased.** Each specialization of an enclosing `-> view E`
+callable must still have one definite delivery mode. It may forward
+the results of two [`here` producers](Calls.md#view-results-of-here-producers)
+directly when their contracts join under the following rules.
+
+* Compatible independent values remain independent.
+* For compatible required readonly loans, [collect the union](Calls.md#collecting-producer-bounds)
+  of their entire published owner bounds. Two exact X results
+  preserve X. Exact X and exact Y give the equivalent of
+  `[const owner N within (X,Y)] ref const E in N`. A producer
+  promising X or Y still contributes both when paired with one
+  promising only X, even if the first currently delivers X.
+* A value and a loan cannot join directly. Require explicit
+  reconciliation to one admissible contract before returning.
+  A borrowed scalar stays a loan unless the author explicitly
+  reads its bits. A join cannot insert a copy, invent an address
+  or select the delivery mode at runtime.
+
+Each successful loan delivery retains one actual owner and its
+selected target. Apply the usual [membership and lifetime checks](#declaring-the-result)
+to every path. The union confers no allocation authority, extends
+no lifetime and proves no equality between separate receipts.
+It gives no preference to either producer. A cancelled result
+publishes neither an owner nor a target.
 
 ## Normal tails in a void context
 
@@ -335,6 +364,12 @@ const func RuneIter[O].fork() -> RuneIter[O] ∀[const owner O] {
 After `view other := it.fork()`, both records read the originally selected text. Advancing either updates only its own offset. A bare `return it` or `view other := it` cannot silently fork the named record. No component can acquire stronger access during delivery. [Lexical record declaration and reception](Storage.md#lexical-records)
 
 ## Reception under a view binder
+
+For a [`here` producer](Calls.md#view-results-of-here-producers) or
+[action invocation](Calls.md#view-results-of-action-invocations)
+with result `-> view E`, receive the established contract of that
+invocation. A fresh binding of a loan preserves the actual target
+and owner selected on that success, including for scalar `E`.
 
 The [unreleased named forwarding rule](#returning-a-freshly-received-element)
 preserves a freshly received value or required readonly reference

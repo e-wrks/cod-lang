@@ -437,6 +437,21 @@ Compare retry and cut, and check that exceptional cleanup publishes
 no element. Check the procedure's explicit return independently of
 the function's eligible tail.
 
+For [synchronous choice](ParserCombinatorLibSupport.md#when-an-arm-returns-a-span-and-fails)
+start with the failed left arm that returns a span. Compare ordinary
+retry, cut and cancelled delivery. Check the supplied producer's own
+mode and owner through forwarding, the whole static bound and the
+one actual owner selected on success. Contrast two loans of a scalar
+with a value and a loan of that same type. The existing common-owner
+reader alone cannot establish the new join or `here` syntax.
+
+For a [stored reader](ParserCombinatorLibSupport.md#replace-a-stored-reader),
+compare a prepared selection with a fresh field read after rebinding.
+Vary the invocation owner independently of the receiver. Check bind
+with the actual continuation formal and choice with the common result.
+Keep the released operator declarations. These comparisons belong to
+the callers that need the extensions and add no bootstrap prerequisite.
+
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
 In the [concrete EOF comparison](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#map-the-end-of-an-indexed-input)

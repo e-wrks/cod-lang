@@ -108,6 +108,31 @@ In pcl, use [ordinary result forwarding](../ResultsAndCleanup.md#lexical-record-
 
 <a id="choice-and-sequencing-in-the-trial"></a>
 
+#### Composing actions with view results
+
+The unreleased [invocation result form](../Calls.md#view-results-of-action-invocations)
+uses the [existing operation declarations](#capabilities-for-composition)
+unchanged. It adds no binder, candidate or overload preference.
+
+* For `read >>= k`, use the complete established result of `read` as
+  A. Check the existing [directional requirement `A -> P`](../Calls.md#passability-at-an-action-parameter)
+  against the actual formal P of `k` for every permitted delivery.
+  A scalar loan can supply an ordinary bits formal by a read during
+  argument preparation after successful producer cleanup. That use
+  leaves the producer's loan contract intact. An independent value
+  supplies no guarantee of an existing target.
+* For `left <|> right`, require a common result A. For compatible
+  required readonly loans collect both entire published owner bounds.
+  Each successful invocation delivers one actual loan. A value and
+  a loan of the same element type need explicit reconciliation before
+  choice. The element type alone cannot establish A.
+
+Retain the common cap, implementation evidence, receiver placement,
+invocation owner relationships and checked departure union. Apply
+the selected implementation's rejection and cleanup rules. A rejected
+or cancelled intermediate cannot reach the continuation or be
+published as the result of choice.
+
 ### Parser choice and sequencing
 
 Judge each parser child by its own invocation. A child that returns normally without performing a parser operation contributes an empty success, including when it returns false or zero. A preceding child's outcome cannot decide whether this one succeeded or consumed input. The enclosing operation remains responsible for earlier consumption, eligible hints and any permitted restoration. [A pure reader after a miss](../../design/ActionReceiverConstraints.md#what-did-this-reader-do)

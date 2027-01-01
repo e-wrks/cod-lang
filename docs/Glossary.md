@@ -564,7 +564,14 @@ the specialized body establishes an independent value or a required
 readonly loan and its owner relationship. A fresh binding such as
 `view element := input[i]` receives that result once. Under this
 result form [`return element`](../spec/ResultsAndCleanup.md#returning-a-freshly-received-element)
-preserves the received value or loan.
+preserves the received value or loan. For a synchronous
+[`here` formal](../spec/Calls.md#view-results-of-here-producers),
+each supplied producer establishes its own contract. Joining
+compatible loans preserves the [union of the published bounds](../spec/ResultsAndCleanup.md#joining-results-of-here-producers).
+In an [action invocation signature](../spec/Calls.md#view-results-of-action-invocations)
+such as `action read:[-> view E] with Parsing in G`, the established
+invocation contract fixes the mode. G identifies the receiver owner.
+A delivered loan retains its own owner relationship.
 
 In the [bind contract](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
 
