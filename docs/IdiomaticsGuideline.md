@@ -174,12 +174,6 @@ Semantic refinements and navigation come from the module containing the occurren
 a different method. If a dependency changes, the editor can keep the unchanged tree while it
 refreshes the affected analysis. Apply a semantic result only if both versions still match.
 
-For acceptance, parse a call with two `7` arguments, uneven spacing and a `# 界` comment after the
-comma. Replace the file at the same path before formatting the original tree. Check that the
-result identifies the original revision, uses canonical spacing and keeps the comment after the
-comma and before the second `7`. Reparse the output and verify the same argument order, literal
-values and call structure. Formatting the reparsed tree must give the same text.
-
 Preserve meaning while formatting. In particular, retain necessary separators and callback
 attachment, and preserve the distinction between grouping and a full scope. Follow the confirmed
 [semicolon and whitespace rules](../design/SymbolicDynamicScope.md#semicolon-omission-and-syntax-ux).
@@ -263,6 +257,28 @@ Formatting alone must preserve the original binding and control destinations.
 Use all other confirmed style rules consistently. Bring unconfirmed formatting details to design
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This
 decision concerns CoD source and does not impose a line-width gate on Markdown prose or links.
+
+### Following a comment between arguments
+
+```cod
+pair( 7, # 界
+ 7 ) # end
+```
+
+The comment follows the comma and precedes the second argument.
+The two digits have the same spelling but different positions.
+With CRLF after `界`, they start at byte offsets 6 and 17. The
+[lexical pieces](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/workloads/ffe/Lexical.cod#L105-L109)
+preserve the comment and the intervening whitespace even though the
+grammar skips straight to the second digit. An editor and `ffe`
+should read [the same written occurrences](../design/ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
+that the parser used. Exact replay preserves the line endings.
+
+To check a formatter, replace the file at the same path after parsing.
+Format the original tree and check its revision. Expect `pair(7,` followed
+by a space and `# 界`. The second `7` stays on the next line. Reparse the
+output and verify the argument order, literal values and call structure.
+Formatting the result again must give identical text.
 
 ### Formatting a whole document
 

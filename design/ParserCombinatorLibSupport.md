@@ -281,6 +281,30 @@ Publish the expression only after it closes and the end of the statement succeed
 
 Put the decision in the argument list. It knows that `f()` is empty, whether a trailing comma is legal and which call owns a comma. A missing node can have zero width because the list consumes a separator or the closer. An ordinary argument must still advance. Keep strict parsing available. If an enclosing alternative retries, discard the tentative nodes and diagnostics under the [usual checkpoint rules](../spec/libraries/Parser.md#backtracking-at-choice).
 
+### Reuse the pieces with independent cursors
+
+The production CoD grammar shares [one lexical sequence](ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
+within a revision. Each parse session keeps its own
+[byte position](../spec/libraries/Parser.md#byte-positions-in-a-revision).
+The pcl rules for parsing other byte streams still apply.
+
+In `pair( 7, # 界` followed by CRLF and ` 7 )`, the comma occupies
+`[7,8)`. [The list rule](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/bundled/pcl/Parsing.cod#L379-L399)
+advances the byte cursor to 8. [The reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/grammar/reader/Reader.cod#L148-L167)
+must synchronize with that position before it tests for the close.
+Skip the retained whitespace and comment to reach the second `7` at
+byte 17. If the next significant piece is `)` instead, the comma is
+final and the caller still consumes the close. Reusing the old current
+token after pcl consumes the separator would test the wrong spelling.
+
+On retry, follow the [checkpoint rules](../spec/libraries/Parser.md#transactional-parsing-state)
+for the byte cursor and visible grammar state. Synchronize any cached
+piece position with the restored cursor. Give recovery the original
+failure and its recovery position. A piece index cannot replace a
+byte offset or a checkpoint. In particular, [probing an exception factory](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Parser.cod#L2042-L2068)
+can inspect the same pieces with a private cursor. Only its answer
+escapes. The live reader keeps its token, position and state.
+
 ### Comparing control flow
 
 **Megaparsec comparison.** Its ordinary choice retries on `eerr` alone. On two empty trivial failures 9.8.3 can prefer an error at choice entry to a deeper one. Compare those outcomes explicitly with pcl's farthest failure. [Choice](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L351-L385) · [Error merge](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Error.hs#L213-L242) · [Hint conversion](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/Internal.hs#L648-L687)

@@ -898,6 +898,9 @@ A **compiler profile** is the set of forms and operations supported by a given c
 The production **concrete syntax tree (CST)** preserves the structure and exact bytes of one
 source revision, including comments and [damaged syntax](../design/ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree).
 Following children in source order visits each written occurrence once.
+In the shared tree design a [`Piece`](../design/ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
+is a written leaf supplied by the production lexer. It retains a nonempty
+span of the revision, including whitespace or damaged bytes where present.
 [Typed grammatical roles](../design/ProductionCompilerRoadmap.md#one-tree-with-two-ways-to-read-it)
 can refer to the same occurrence, as two case arms can share one semicolon.
 The [grammatical parent](../design/ProductionCompilerRoadmap.md#attach-each-error-to-its-grammatical-parent)

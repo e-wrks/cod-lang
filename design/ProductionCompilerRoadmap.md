@@ -274,8 +274,8 @@ The production CST has four invariants.
    file, an unfinished edit and a file with lexical or syntax errors.
 2. **Containment gives source order.** Recursively visit all children,
    including comments, separators, missing children and rejected syntax.
-   Each written occurrence appears exactly once. Preserve all gaps and
-   trailing bytes so exact replay reproduces the entire input. Formatting
+   Each [written leaf](#use-each-piece-as-a-written-leaf) appears exactly once.
+   Preserve all gaps and trailing bytes for exact replay. Formatting
    can change the spacing of a replacement while replay stays exact.
 3. **Typed access reaches those same nodes.** A caller can ask directly
    for a particular grammatical role. In [`read_arm`](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Parser.cod#L2645-L2657),
@@ -299,6 +299,50 @@ together incrementally and keep grouping out of the shared syntax.
 Physical storage and useful derived indexes remain open. An index must
 agree with the selected tree. The [trusted seed translator](#building-from-haskell)
 keeps its separate representation.
+
+#### Use each Piece as a written leaf
+
+Consider the [two arguments in `pair`](../docs/IdiomaticsGuideline.md#following-a-comment-between-arguments).
+After the comma come a space, a comment, a line ending and another
+space. The next argument starts at the second `7`. A reader that skips
+trivia to reach that digit must leave the intervening bytes available to
+the formatter and editor.
+
+**Lex once per acquired revision.** The production lexer creates one
+ordered sequence of `Piece` nodes through EOF. Cover every token,
+comment, whitespace span and damaged byte, including any unclassified
+tail. An empty revision needs no written leaf. Each piece is itself a
+leaf of the lossless CST. Build grammatical parents directly over these
+nodes. Retire duplicate `Occurrence` leaves as consumers move. The parser
+adds zero-width children for missing syntax. Rejected syntax retains
+the pieces that were actually written.
+
+**Keep the orders distinct.** In `outer(pair(7, 7), 8)`, the next piece
+after the second `7` is `)`. The next sibling of the first argument in
+the outer argument list is the argument `8`. Lexical order and grammatical
+sibling order are different relationships over the same tree. Their
+links, storage and indexes are implementation choices.
+
+The grammar reuses this sequence during lookahead, retry and recovery.
+So do `ffe` and editor services. Never scan the source again to find token
+or trivia boundaries. Consumers may read a retained spelling to compare
+it, decode its value, render a diagnostic or replay the bytes. Keep a damaged
+spelling's entire extent separate from the location of its first bad
+byte. In [the malformed quoted token](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/workloads/ffe/Lexical.cod#L122-L125),
+byte 4 is invalid inside `[0,9)`. Both `#` characters still belong to
+the quote. Starting a new scan at the bad byte could turn the second
+one into a comment.
+
+**Current coverage.** The [concrete reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Concrete.cod#L1007-L1023)
+already retains [pieces through EOF](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/ConcreteLexical.cod#L64-L100).
+It can repeat the trivia scan to recover a malformed spelling's start.
+The [grammar reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/TokenReader.cod#L28-L47)
+still scans from the byte cursor, [lookahead](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Parser.cod#L2042-L2068)
+scans again and the [layout adapter](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Concrete.cod#L387-L444)
+builds separate occurrences. Migrate these callers incrementally while
+preserving [pcl cursor and checkpoint behavior](ParserCombinatorLibSupport.md#reuse-the-pieces-with-independent-cursors).
+Keep [independent self-hosting](#independent-self-hosting) moving with
+the existing readers and trusted seed translator.
 
 #### Keep damage in the shared tree
 
