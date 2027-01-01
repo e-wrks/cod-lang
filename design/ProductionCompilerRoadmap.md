@@ -377,17 +377,30 @@ as above changed a successful replacement into a refusal for both file
 and stdin. The statement still occupied bytes `[37,55)` with LF endings,
 and its initializer was still missing at byte 54.
 
-At [#1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#derive-protection-from-committed-syntax)
-both labels give the same successful output. In a private build that
-skipped registration for that same missing child, the reader still
-retained the child but the command changed `val count   <-   ;` to
-`val count <-;`. The [layout view still depends on which findings reach the reader](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/compiler/Concrete.cod#L757-L781).
+Both labels gave the same successful output in [#1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#derive-protection-from-committed-syntax).
+Yet [looking up statements through reports](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/compiler/Concrete.cod#L757-L781)
+missed the binding when a private build suppressed its report.
+The command changed `val count   <-   ;` to `val count <-;`.
 
-Move those remaining decisions to committed structure. Retain
-conservative boundaries until the tree can account for the
-affected bytes. Verify independence by varying the reports for the same
-tree, including producing none, and comparing both the formatting decision
-and the complete output.
+In [#1361](https://github.com/e-wrks/cod/blob/3ddf04817d5c0152a61724ef607f67dd6d228cec/design/Parsing.md#derive-protection-from-committed-syntax)
+the reader finds that binding through the committed statements. Both
+[guide examples](../docs/IdiomaticsGuideline.md#formatting-and-diagnostic-messages)
+keep their complete output even when the initializer report is absent.
+The missing child still determines which statement needs protection.
+
+**The enclosing syntax matters.** The same unfinished binding inside
+an `if` group keeps its bytes in both builds of #1361. Move it into the
+body of a trailing callback and the statement walk no longer reaches it.
+The ordinary command refuses the document. Suppressing the report in
+a private build lets the command change the binding. The reader still
+[consults reports, placement and parse completion](https://github.com/e-wrks/cod/blob/3ddf04817d5c0152a61724ef607f67dd6d228cec/compiler/Concrete.cod#L924-L946).
+Retain the missing child with its committed statement across these
+contexts. A discarded parse must contribute no such site.
+
+Until the tree accounts for the affected bytes, keep uncertain boundaries
+conservative. Verify independence by varying the reports for the same tree,
+including producing none, and comparing both the formatting decision and
+the complete output.
 
 #### Deliver a whole document with `ffe`
 
