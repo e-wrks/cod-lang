@@ -226,8 +226,9 @@ The following six decisions guide production development under [#110](https://gi
    Complete required relationships with local `ref` edges, including explicit alternatives
    for generic operations and dynamic dispatch. Keep a single definition graph per world.
 3. **Let the containing module supply the display.** Its analysis can fill fields on CST
-   nodes for semantic highlighting and navigation. While that answer is pending, leave
-   the display pending. Importers keep their interpretations in their own IR. They cannot
+   nodes for semantic highlighting and navigation. While that answer is pending, keep
+   the [syntax highlighting](#highlight-a-revision-in-two-stages) and leave the semantic
+   link pending. Importers keep their interpretations in their own IR. They cannot
    fill a gap or add alternatives to that display. No checker may use a display field to
    select a target.
 4. **Group once under the defining vocabulary.** An operator family's [rank and associativity](../spec/Source.md#user-defined-infix-fixity)
@@ -257,6 +258,61 @@ The [Haskell seed translator](#building-from-haskell) keeps its own representati
 Follow [the current adapter](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-one-revision)
 and [planned display updates](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md#display-the-source-modules-answer)
 in the compiler repository.
+
+#### Highlight a revision in two stages
+
+**Use one service for Zed and VS Code.** Stop typing immediately after the dot in this file.
+
+```cod
+proc f() -> T {
+    # inspect
+    return item.
+```
+
+The comment, keyword, name and dot should still have their syntax colors. A service that
+waits for the body to close or for imports to load loses highlighting during ordinary edits.
+Use the [shared production CST](#from-concrete-syntax-to-cod-ir) as soon as it is available.
+
+1. **Classify written syntax.** Keep recognizable tokens and comments on both sides of
+   damage, including later code reached by recovery. A missing part has a diagnostic
+   position and no characters to highlight. Interpret every written range in the
+   [revision that supplied it](../spec/libraries/Parser.md#byte-positions-in-a-revision).
+2. **Refine those occurrences from the source module's CoD IR.** Apply each available
+   display fact to its occurrence. Preserve the syntax classification everywhere else,
+   including after a refresh. In [Base](ModuleWorlds.md#what-the-editor-shows-in-base),
+   `price` still refers to the method returning 11. Adapter's imported call can select
+   the method returning 29. Adapter cannot supply Base's display, even temporarily.
+   Checking never selects a target from highlighting or navigation data.
+
+Consider a second edit that leaves the initializer missing.
+
+```cod
+val missing <- ; # keep
+proc later() -> UInt64 { return 7 }
+```
+
+Keep the written `<-`, separator and [comment](../spec/Source.md#delimiters-and-literals).
+Highlight the recovered declaration of `later`. Preserve the diagnostic at the gap.
+Syntax coverage gives no permission to accept the file or offer a formatter replacement.
+Treat a refresh that erases the comment or the later declaration as a counterexample
+for [CoD²](#counterexamples-for-proof-research).
+
+If a dependency changes with Base's text unchanged, withdraw affected semantic refinements
+and keep the syntax. Check the document revision and the relevant analysis version both
+when publishing and when applying a refinement. An older analysis finishing last cannot
+restore stale colors or links. Keep storage alive for readers of the earlier result.
+
+The [current production reader](https://github.com/e-wrks/cod/blob/5e32af2f2c887680f2e9b9ed1e9ee76ed95b216e/design/Parsing.md#highlight-a-damaged-revision)
+retains `later` but cannot yet enumerate all written occurrences on a damaged read.
+The unfinished routine illustrates why walking only committed declarations would miss
+the very text being edited.
+
+The [editor adapters](https://github.com/e-wrks/cod-mate#editor-integrations) can expose
+both stages through one semantic token provider. Full CoD coverage belongs to the shared
+production grammar. Keep the existing Zed preview while testing what each editor needs
+locally. This is the agreed direction under [#110](https://github.com/e-wrks/cod-lang/issues/110).
+Develop it through actual editor uses alongside [independent self-hosting](#independent-self-hosting).
+Neither editor support nor a new recovery algorithm is a bootstrap prerequisite.
 
 #### Preserving diagnostic hints after failed recovery
 

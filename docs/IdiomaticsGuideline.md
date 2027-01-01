@@ -156,8 +156,10 @@ The in-memory formatting operation takes only the tree and returns replacement t
 its revision. An editor can then apply the replacement only to that revision. Editor integration
 can follow the [one-file command](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
 
-Formatting needs only the written syntax. For semantic highlighting or navigation, an editor
-also needs the current analysis of the module containing the occurrence. In the
+Formatting needs only the written syntax. [Highlighting starts with that same syntax](../design/ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages),
+even on a damaged revision. At the end of `return item.`, highlight the written dot and
+leave the missing member to diagnostics. Keep syntax colors where semantic facts are missing.
+Semantic refinements and navigation come from the module containing the occurrence. In the
 [Base and Adapter example](../design/ModuleWorlds.md#what-the-editor-shows-in-base), following
 `price` in Base always leads to Base's chosen declaration, even when Adapter's import invokes
 a different method. If a dependency changes, the editor can keep the unchanged tree while it

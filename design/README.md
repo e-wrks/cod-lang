@@ -102,6 +102,7 @@ For the binding and execution rules, see [modules, entry files and startup](../s
 
 - [Production compiler roadmap](ProductionCompilerRoadmap.md) — the first pcl-based frontend, [which analysis a workload needs](ProductionCompilerRoadmap.md#deciding-how-much-analysis-to-implement), the scientific data explorer and the multi-process REPL.
 - [From concrete syntax to CoD IR](ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir) — how the formatter, editor and compiler share a revision, and [which declaration an editor shows](ModuleWorlds.md#what-the-editor-shows-in-base) when importing a body changes its calls.
+- [Highlight a revision in two stages](ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages) — what stays visible while typing, during recovery and when a dependency changes.
 - [Domain language design: discussion and decision tracker](DomainLanguageDesign.md)
 - [Module worlds and flat TLS bindings](ModuleWorlds.md)
 - [Namespace modules with `__modu__.cod`](NamespaceModules.md)
