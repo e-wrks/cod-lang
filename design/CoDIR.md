@@ -75,10 +75,17 @@ the data and establishing what happens on failure are separate results.
 
 ## From a spelling to a checked operation
 
-Located syntax records what the author wrote. While reading a damaged
-declaration, the parser may still lack a target. A `ptr` can represent
-an optional link. Preserve the finding and continue where the grammar
-allows. Never publish an erroneous tree as a completed definition.
+Build production CoD IR from the [shared concrete syntax tree](ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir).
+The tree records what the author wrote in one revision. Preserve the
+grouping established in the body's defining vocabulary. When an
+[import adds an interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls),
+keep the receiving world's resolutions on its own semantic graph.
+
+While reading a damaged declaration, the parser may still lack a target.
+A `ptr` can represent an optional link. Preserve the finding and its
+source location as the compiler constructs a partial graph. Continue
+where the grammar allows. Never publish an erroneous tree as a completed
+definition.
 
 In a completed [module world](ModuleWorlds.md#module-world-inventory),
 resolve required relationships to required local `ref` edges. The target
@@ -331,7 +338,7 @@ self-hosting. A [nested image](NestedRegions.md) can hold an immutable
 module region. Retain the evidence for its inputs, publications, paths,
 compatibility and source locations. Keep syntax that is itself a semantic
 input, such as a quoted [`CodeBlock`](../spec/Modules.md#compile-time-selection-of-ordinary-statements).
-An ordinary syntax tree can outlive parsing while a consumer needs it.
+The concrete syntax tree can outlive parsing while a consumer needs it.
 The proposal requires no second complete cached tree for every module.
 
 Preserve a reader's source revisions through its last use. Keep live TLS,
