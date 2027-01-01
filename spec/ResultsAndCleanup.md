@@ -2,7 +2,7 @@
 
 ## Establishing a callable result
 
-An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. The unreleased `-> view E` form names the result type and leaves the definite delivery contract to the [selected implementation](#bodyless-view-result-requirements) or [specialized function body](#forwarding-a-view-result). All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
+An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. The unreleased `-> view E` form names the result type and leaves the definite delivery contract to the [selected implementation](#bodyless-view-result-requirements) or [specialized body](#forwarding-a-view-result). All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return unless an independent contract requires [void completion](#normal-tails-in-a-void-context). A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
@@ -14,7 +14,7 @@ A value-producing join uses the unique least common admissible result under the 
 `-> view E` on a bodyless declaration to require a result of type
 `E` with the delivery mode fixed by the selected implementation.
 Here `E` names a type, including an ordinary type parameter. The
-requirement introduces no binder. A [generic function with a body](#forwarding-a-view-result)
+requirement introduces no binder. A [generic function or procedure with a body](#forwarding-a-view-result)
 can also use this form.
 
 After substitution, each concrete implementation must independently
@@ -48,13 +48,12 @@ See the [indexed read in pcl](libraries/Parser.md#receiving-a-read).
 ## Forwarding a view result
 
 **Adopted for the working specification, unreleased.** In addition to
-bodyless declarations, admit `-> view E` on a generic `func` with a
-body. Reject the form on other declarations with bodies. This extends
-the [initial scope](https://github.com/e-wrks/cod-lang/pull/327).
+bodyless declarations, admit `-> view E` on generic `func` and `proc`
+definitions. Reject the form on other declarations with bodies.
 Ordinary result inference outside this form is unchanged.
 
 For each specialization, `E` states the result type. Infer one definite
-delivery contract and any owner relationship from independent result
+delivery contract and any owner relationship from independent normal result
 evidence in the specialized body. The alternatives are the same as for
 [a bodyless requirement](#bodyless-view-result-requirements). Neither
 `E` alone nor a caller's reception can determine the mode.
@@ -63,14 +62,24 @@ evidence in the specialized body. The alternatives are the same as for
 * A forwarded required readonly reference keeps the selected target,
   actual owner, access and lifetime. This includes a reference to a
   scalar. Its availability for a later bits read does not permit the
-  function to copy it while forwarding.
+  callable to copy it while forwarding.
 
-Apply the [ordinary result rules](#establishing-a-callable-result) to
-explicit returns and eligible value tails. A recursive call with an
+The successful result contract is independent of callable kind.
+Apply the [ordinary result rules](#establishing-a-callable-result).
+A function can use an eligible value tail. A procedure must explicitly
+return its result on every successful path. Its [final statement](#normal-tails-in-a-void-context)
+cannot stand in for that return. A recursive call with an
 undetermined result gives no independent evidence. Check every normal
 completion against the established contract. Reject insufficient
 evidence or incompatible results. In particular, a join cannot silently
 read a loan into bits, invent a target for a value or prolong a loan.
+
+Keep the usual [call permissions](Calls.md#procedure-call-forms)
+and rules for [incoming bindings and checked departures](Calls.md#incoming-bindings-and-checked-departures).
+An invocation of a [bottom-returning symbol](Calls.md#bottom-returning-here-symbols)
+such as `behave Parsing::@reject()` supplies no normal result evidence.
+Exceptions retain their ordinary propagation and cleanup. Neither
+rejection nor exceptional departure delivers an element.
 
 Evaluate a forwarded producer once. Preserve the selected result
 through [cleanup and delivery](#structural-results-and-receiving-lists).
@@ -79,7 +88,7 @@ publishes no fresh binding. See [one indexed read through a helper](libraries/Pa
 
 ### Returning a freshly received element
 
-In a generic function with result `-> view E`, a fresh binding
+In a generic function or procedure with result `-> view E`, a fresh binding
 `view element := producer()` retains the producer's established
 delivery contract. A subsequent `return element` forwards that
 received value or loan. Use the same rule for a fresh binding
@@ -329,7 +338,7 @@ After `view other := it.fork()`, both records read the originally selected text.
 
 The [unreleased named forwarding rule](#returning-a-freshly-received-element)
 preserves a freshly received value or required readonly reference
-when a generic function returns the binding under `-> view E`.
+when a generic function or procedure returns the binding under `-> view E`.
 
 Use [named reception](Storage.md#lexical-records) in `view a:A := x()` for [results admitted by the view kind](Storage.md#results-admitted-by-the-view-kind). Omit the annotation when the result is independently established. This declares fresh bindings. It adds neither `a := y()` on an existing record nor `view b := a` to duplicate one. The ordinary [receiving list](#receiving-destinations-and-overlap) still supports explicit operations on existing destinations.
 

@@ -164,10 +164,20 @@ and counterexamples](../../design/ParserCombinatorLibSupport.md#forward-one-inde
 
 ### Taking one element
 
-The generic helper `take` illustrates [named forwarding](../ResultsAndCleanup.md#returning-a-freshly-received-element)
-under `-> view E`. In this body fragment `i` denotes the session's
-writable index. The caller has established that `i` is readable and
-`past` is the next position in `I`.
+The generic procedure `take` illustrates [named forwarding](../ResultsAndCleanup.md#returning-a-freshly-received-element)
+under the unreleased `-> view E` rule. Let `i` be the session's
+authoritative index. Check it against `input.size` before reading.
+
+At EOF, record the expected element at `input.byte_offset(input.size)`
+and invoke the installed `behave Parsing::@reject()`. Neither read
+`input[input.size]` nor advance the cursor. This [bottom exit](../Calls.md#bottom-returning-here-symbols)
+contributes no normal result. Keep the incoming effect requirement,
+[choice](#backtracking-at-choice), [cut](#committing-to-a-production),
+exception propagation and cleanup rules. Rejection and exceptional
+departure publish no element.
+
+At a readable index, let `past` denote its checked successor in `I`.
+The successful path ends with an explicit return.
 
 ```cod
 view element := input[i]

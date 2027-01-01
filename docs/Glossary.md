@@ -559,7 +559,7 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 In the unreleased form `-> view E`, `E` identifies a type. On a
 [bodyless declaration](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
 the selected implementation fixes delivery. In a
-[generic function](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+[generic function or procedure](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 the specialized body establishes an independent value or a required
 readonly loan and its owner relationship. A fresh binding such as
 `view element := input[i]` receives that result once. Under this

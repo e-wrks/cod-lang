@@ -266,7 +266,7 @@ A lookahead rule often needs the current element without consuming it.
 At a readable position a generic helper can forward the selected read.
 The [unreleased forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 extends the [initial bodyless requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
-to generic functions with bodies.
+to generic functions and procedures with bodies.
 
 ```cod
 func peek(input:const T in O, i:I) -> view E
@@ -302,8 +302,13 @@ its indexed read.
 
 #### Advance after one read
 
-Unlike `peek`, [`take`](../spec/libraries/Parser.md#taking-one-element)
-has work to do between reading and returning. Save the result with
+[`take`](../spec/libraries/Parser.md#taking-one-element) needs the
+current session and its installed rejection destination. Make it a
+generic `proc`. It can deliver the same result as `peek` on success
+while retaining [procedure permissions](../spec/Calls.md#procedure-call-forms).
+A `func` may forward the same read but cannot invoke `behave`.
+
+On a readable input save the result with
 `view element := input[i]`, advance the session by one, then
 `return element`. The [named forwarding rule](../spec/ResultsAndCleanup.md#returning-a-freshly-received-element)
 lets the helper retain the producer's contract across the advance.
@@ -316,6 +321,15 @@ between them is itself a written leaf.
 | Take at 0 | 1 | Loan of the first digit at `[0,1)` |
 | Grammar skips the space at 1 | 2 | First loan still selects the first digit |
 | Take at 2 | 3, EOF | Loan of the second digit at `[2,3)` |
+| Take at EOF | 3, EOF | Reject at byte 3 without a read or an advance |
+
+Record the expected element at `input.byte_offset(input.size)` before
+`behave Parsing::@reject()`. For the single leaf `77`, the EOF index
+is 1 and that byte position is 2. A caller using the index directly
+would report a failure inside the token. Rejection supplies no evidence
+about result mode. Ordinary choice can restore its entry cursor while
+retaining that failure location. An intervening cut can prevent retry.
+A thrown exception follows its own propagation and cleanup rules.
 
 Comparing only spelling would miss an implementation that recovered
 the second digit for the first loan after skipping trivia. Returning

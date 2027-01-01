@@ -429,9 +429,13 @@ its owner or escape failed cleanup.
 For [`take`](ParserCombinatorLibSupport.md#advance-after-one-read),
 compare both returned targets with the original written leaves in
 `7 7`. Inspect the current index after each advance and keep the
-first loan live across the second read. Include the final step to
-EOF. A successful direct return alone leaves named forwarding
-through intervening work unchecked.
+first loan live across the second read. Distinguish the last successful
+advance to EOF from a subsequent rejection there. On `77`, expect
+byte 2 at piece index 1. On empty input expect byte 0. Check that
+both rejections leave the cursor alone and make zero indexed reads.
+Compare retry and cut, and check that exceptional cleanup publishes
+no element. Check the procedure's explicit return independently of
+the function's eligible tail.
 
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
@@ -443,7 +447,7 @@ it stops at the opening bracket even on bytes. Follow the
 for the two callers. [Compiler #1389](https://github.com/e-wrks/cod/blob/cef45d9ed553058a8af797a592c5110d88132595/design/Parsing.md#require-a-view-result-on-a-bodyless-read)
 records the earlier restriction and the syntax stop at `view`.
 The [working rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
-now also admits generic function bodies. Check syntax, selected
+now also admits generic `func` and `proc` bodies. Check syntax, selected
 operations and actual delivery separately. Keep this work independent
 of [production self-hosting](#independent-self-hosting).
 Compare leaf identity, progress and byte locations through
