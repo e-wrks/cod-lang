@@ -293,12 +293,49 @@ may derive minimal edits from the [whole-document result](../docs/IdiomaticsGuid
 Apply them only to the input revision and require their combined effect to
 reproduce the complete result exactly. No diff algorithm is required in `ffe`.
 
-**Implementation boundary.** [The reader at f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/compiler/Concrete.cod#L763-L831)
-already retains the lexical pieces before parsing. A damaged read still uses
-`PartialTree`. The [in-memory formatter](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/design/Parsing.md#format-safe-parts-of-a-damaged-revision)
-can format clean statements between protected copies at module level or
-within one ordinary procedure group. Retire `PartialTree` as missing and
-rejected parts and their consumers move into the shared CST.
+#### Format reliable parents and protect damaged children
+
+In the [three-procedure example](../docs/IdiomaticsGuideline.md#errors-in-separate-procedures),
+`a` lacks an initializer and `c` lacks an assignment source. Each procedure
+contains a complete binding. Copying everything from the first error to the
+last would freeze all three bindings, including the entire body of `b`.
+Choosing a layout for each combination of findings would repeat this
+decision whenever an author moved a statement into another group.
+
+**Use one recursive CST traversal for the whole document.** Apply ordinary
+layout to a parent whose structure is reliable. Visit its children in
+written order, even when a descendant is damaged. At an uncertain child,
+copy the smallest fragment whose boundaries the committed grammar and
+written occurrences establish safely. Include the necessary separators,
+comments and gaps exactly once. Widen to a reliable enclosing boundary
+when either join is uncertain. Keep independently safe siblings editable.
+
+Resume in the enclosing group at the column where the copied bytes end.
+For example, the `}` in `# }` belongs to a comment. The procedure's actual
+closer returns layout to its parent. A protected line may exceed the style
+limit. Keep all missing roles and diagnostics even if one copy covers both
+missing brackets in [the same call](#keep-damage-in-the-shared-tree).
+Never supply a repair.
+
+**Acceptance.** Once a fragment can be protected independently, combining
+it with another supported fragment among siblings, inside a nested group
+or at module level must use the same traversal wherever the joins are
+reliable. Reparse the result. Check the protected bytes, intact structure
+and each diagnostic's role even when positions shift. A second format must
+yield identical bytes. Keep the [delivery and revision guarantees](#deliver-a-whole-document-with-ffe).
+
+**Migration.** The reader already [retains the lexical pieces before parsing](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/compiler/Concrete.cod#L763-L831).
+At [#1355](https://github.com/e-wrks/cod/blob/1fb053d371fe21396d0cb609b2b7b8b374088bf7/compiler/Concrete.cod#L814-L839)
+it retains both fragments, but the procedure layout can resume only
+in the first group. Removing that check would leave the second resume
+site unverified.
+
+Prioritize the [shared traversal](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-by-visiting-the-cst)
+for `ffe`. Reuse verified boundaries while moving protection to committed
+CST nodes. Retire reconstruction from diagnostics, separate damaged layouts
+and `PartialTree` as their callers migrate. This can start before the CST
+migration is complete. [Independent self-hosting](#independent-self-hosting)
+remains the first production priority.
 
 #### Deliver a whole document with `ffe`
 
