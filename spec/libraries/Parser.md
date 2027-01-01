@@ -142,6 +142,26 @@ operations on `E` as the specialized consumer demands them. Conformance
 requires neither a copy operation nor an addressable target for every
 element. [Producer declarations and current coverage](../../design/ParserCombinatorLibSupport.md#receive-the-selected-element)
 
+### Forwarding an indexed read
+
+The following generic helper illustrates the [unreleased forwarding rule](../ResultsAndCleanup.md#forwarding-a-view-result).
+Its body uses only the indexed read of the selected input view.
+
+```cod
+func peek(input:const T in O, i:I) -> view E
+    ∀[E, I, T <: IndexedInput[E,I], const owner O] {
+    return input[i]
+}
+```
+
+Given a readable `i` and established type and owner arguments,
+`view element := peek(input, i)` receives the result of one read.
+The session index stays in place. The byte specialization returns
+independent `UInt8` bits. The piece specialization returns the same
+required readonly loan as the selected read, in its actual revision
+owner. There is no extra member or mode argument. See [the caller
+and counterexamples](../../design/ParserCombinatorLibSupport.md#forward-one-indexed-read).
+
 ## Rune predicates and lexemes
 
 Select these free operations from `pcl/Parsing.cod`. Import `ByteSpan` and `during` from `pcl`. The three ordinary function values implement the [CoD name and operator character tests](../Source.md#unicode-names-and-operator-characters). `symbol` tests one Rune. It cannot decide whether an entire spelling names an available operation. The current vocabulary supplies that decision.

@@ -1905,6 +1905,27 @@ mapping the end position needs only `input.byte_offset(input.size)`.
 It works even on empty input. See [how the implementation fixes the
 result](../design/ParserCombinatorLibSupport.md#receive-the-selected-element).
 
+### Forward a read through a generic function
+
+Use [`-> view E` on a generic function](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+when the function should preserve how its producer delivers `E`.
+This extension is unreleased. For example, the [`peek` helper](../spec/libraries/Parser.md#forwarding-an-indexed-read)
+returns `input[i]` directly. Once you have established the input
+arguments and checked that `i` is readable, receive it with
+
+```cod
+view element := peek(input, i)
+```
+
+The read happens once. Advancing the session later leaves the saved
+byte or the selected leaf unchanged. To get the position at EOF,
+call `input.byte_offset(input.size)` without reading an element.
+
+Keep a borrowed scalar as a loan too. If `input[i]` lends a counter,
+inserting `val saved <- input[i]` and returning `saved` would freeze
+the count. Returning the read directly lets a later read through
+`element` observe an update to the counter. [Compare the two results](#choose-the-result-contract-before-choosing-the-receiver).
+
 ### Keep operator declarations local to a parse
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.
