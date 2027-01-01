@@ -123,7 +123,12 @@ proc answer() -> UInt64 {
 }
 ```
 
-Keep both missing initializers as distinct zero-width error nodes, report both locations and retain the `return`. The file fails compilation. Tools use the [same CST with those errors](ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree). Reuse the grammar for a second file and check that releasing either tree leaves the other usable.
+When the grammar retains each binding, attach a distinct zero-width child
+in its initializer role. Keep the written semicolon with that statement.
+Report both locations and retain the `return`. The file fails compilation.
+Tools reach [each missing child through its parent](ProductionCompilerRoadmap.md#attach-each-error-to-its-grammatical-parent)
+even if an editor combines the messages. Reuse the grammar for a second file
+and check that releasing either tree leaves the other usable.
 
 ## Packaged production parser
 

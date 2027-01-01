@@ -214,12 +214,13 @@ The following six decisions guide production development under [#110](https://gi
 
 1. **Share one lossless concrete syntax tree (CST) per source file revision.** Build it in
    its own region with one production grammar. The [formatter](../docs/IdiomaticsGuideline.md#canonical-code-style)
-   consumes the tree directly. Editor syntax services and the compiler use the same tree.
+   consumes the tree directly. Editor syntax services and the compiler use the
+   [same nodes and occurrences](#one-tree-with-two-ways-to-read-it).
    Preserve each occurrence, comment, gap and delimiter. In `visit() { {{ work() }} }` the
    gap after the first brace determines which invocation opens a [full scope](../spec/Source.md#adjacent-opening-braces).
    The tree can retain immutable bytes and interpret [spans in their revision](../spec/libraries/Parser.md#byte-positions-in-a-revision)
-   behind its interface. [Represent errors in that same tree](#keep-damage-in-the-shared-tree),
-   including in an unfinished edit. Exact replay reproduces only what the author wrote.
+   behind its interface. [Attach each error to its grammatical parent](#attach-each-error-to-its-grammatical-parent)
+   in that tree, including in an unfinished edit. Exact replay reproduces only what the author wrote.
 2. **Form each module world's definitions in its own [CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation).**
    Build from the CST. Distinguish pending work, a failed check and a legitimate absence.
    Complete required relationships with local `ref` edges, including explicit alternatives
@@ -232,7 +233,7 @@ The following six decisions guide production development under [#110](https://gi
    select a target.
 4. **Group once under the defining vocabulary.** An operator family's [rank and associativity](../spec/Source.md#user-defined-infix-fixity)
    travel with its published compile-time vocabulary. Retain written chains and explicit
-   parentheses in the CST. Group the chain before overload resolution.
+   parentheses in the CST. Group the chain for CoD IR before overload resolution.
    The [two clients](#one-expression-two-imports) obtain 14 and 10 from the same spelling.
    An imported body retains its grouped operations in IR even when [its calls change interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls).
    Family identity and method selection still determine behavior. Execute the grouped
@@ -257,6 +258,47 @@ The [Haskell seed translator](#building-from-haskell) keeps its own representati
 Follow [the current adapter](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-one-revision)
 and [planned display updates](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md#display-the-source-modules-answer)
 in the compiler repository.
+
+#### One tree with two ways to read it
+
+In [`0 -> 10; -1 -> 20`](../docs/IdiomaticsGuideline.md#formatting-case-arm-separators),
+the first arm ends and the second starts at a single separator. Following
+every grammatical reference as a child would visit the semicolon twice.
+Merging nodes by byte position would make the opposite mistake in
+`f(x[y[界)`, where two missing closers share a position.
+
+The production CST has four invariants.
+
+1. **One tree per revision.** Each acquired source file revision has one
+   authoritative lossless CST in its own region. This holds for an empty
+   file, an unfinished edit and a file with lexical or syntax errors.
+2. **Containment gives source order.** Recursively visit all children,
+   including comments, separators, missing children and rejected syntax.
+   Each written occurrence appears exactly once. Preserve all gaps and
+   trailing bytes so exact replay reproduces the entire input. Formatting
+   can change the spacing of a replacement while replay stays exact.
+3. **Typed access reaches those same nodes.** A caller can ask directly
+   for a particular grammatical role. In [`read_arm`](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Parser.cod#L2645-L2657),
+   `previous.terminator` and `next.prefix` can refer to the same
+   written semicolon. A second written semicolon has its own occurrence.
+   The [two missing closers](#keep-damage-in-the-shared-tree) are distinct
+   children, one per suffix. Neither contributes any bytes to replay.
+4. **Preserve committed syntax.** Formatting, editor services and semantic
+   analysis leave the written chains, parentheses and child relationships
+   intact. Form grouped operations in [CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation)
+   using the defining vocabulary's [fixities](../spec/Source.md#user-defined-infix-fixity).
+   Only the module containing the occurrence can supply its
+   [semantic display](ModuleWorlds.md#what-the-editor-shows-in-base).
+   Refreshing that answer leaves the syntax unchanged.
+
+**Current implementation and direction.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L134-L142)
+the grammatical `Unit` and the [delimiter tree of `Occurrence` records](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L431-L447)
+are separate. The compiler's [grouping step](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Grouping.cod#L449-L469)
+can overwrite the result of a written chain. Bring the two structures
+together incrementally and keep grouping out of the shared syntax.
+Physical storage and useful derived indexes remain open. An index must
+agree with the selected tree. The [trusted seed translator](#building-from-haskell)
+keeps its separate representation.
 
 #### Keep damage in the shared tree
 
@@ -292,6 +334,52 @@ error. A user selection or line range cannot restrict this operation. An editor
 may derive minimal edits from the [whole-document result](../docs/IdiomaticsGuideline.md#formatting-a-whole-document).
 Apply them only to the input revision and require their combined effect to
 reproduce the complete result exactly. No diff algorithm is required in `ffe`.
+
+#### Attach each error to its grammatical parent
+
+Move the [unfinished binding](../docs/IdiomaticsGuideline.md#an-unfinished-binding-in-a-callback)
+from an `if` group into the [trailing body](../spec/Calls.md#direct-lexical-access)
+of `visit()`. The enclosing call now leads to the block. Inside the block
+the same binding still lacks its initializer. Its semicolon is written,
+and the calls on either side are complete. A formatter that separately
+searches statement groups for damage can miss the callback even when the
+parser retained every child.
+
+**Build the relationship during parsing.** As the production parser
+constructs the one lossless CST, attach each committed error to the
+construct that owns it, in the role where it occurred. The binding owns
+the missing initializer. Each bracket suffix owns a distinct missing closer
+in [the example above](#keep-damage-in-the-shared-tree). Keep rejected
+occurrences and the extent of any uncertain input with the surrounding
+syntax. Preserve a legal [omitted slice bound](../spec/Iteration.md#range-and-slice-values)
+as an omission. Discard tentative children with their alternative,
+including those built by lookahead.
+
+**Decide before writing the fragment.** Make the selected children,
+their roles and their lexical boundaries available at the parent. The
+[ordinary recursive visit](#format-reliable-parents-and-protect-damaged-children)
+can then protect the binding before emitting even its leading gap. By the
+time the formatter reaches the empty child it might already have changed
+the spaces around `<-`. When a join is uncertain, decide at the smallest
+reliable enclosing boundary. The same block operation serves a callback,
+a `catch` clause and a braced case arm. Use [syntax alone](#derive-layout-from-the-cst-alone)
+both to prepare the formatter's view and to produce output. The CLI reports
+diagnostics for the input independently.
+
+**Migration priority.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L639-L747),
+`collect_sections` follows statement groups and alternatives separately.
+Checking its result against the parser's committed children catches the
+missed callback and prevents an unsafe edit. [Other checks](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L1014-L1043)
+still consult completion and reports. Even a second search using only
+syntax would have to rediscover every route to a block.
+
+Prioritize shared construction and traversal now. Stop extending
+`collect_sections` or parallel searches for errors as new grammar cases
+or combinations arise. Keep conservative checks until the ordinary visit
+can account for the affected syntax and bytes, then retire the separate
+searches and checks as each caller moves. Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-by-visiting-the-cst)
+for current coverage. This work adds no prerequisite to
+[independent self-hosting](#independent-self-hosting).
 
 #### Format reliable parents and protect damaged children
 
@@ -693,6 +781,7 @@ The references below point to [Rattle’s December 2026 preview](https://github.
 
 Collect the [design counterexamples](README.md#when-tests-cannot-settle-a-design-question) encountered during CoD¹ as potential requirements for CoD². Use [Rattle's separation of specifications, code and proofs](https://github.com/anthropics/rattle/blob/3237c1496bb7566637d2bacf51c67d8c984d4e56/rattle/docs/GUIDE.md#setting-up-a-crate) as a research reference. For each case, ask what a person must confirm, which proposition captures it, what the implementation would have to demonstrate and which assumptions an independent checker would trust.
 
+* **Recovery inside a callback.** Can a checker follow the [missing initializer](#attach-each-error-to-its-grammatical-parent) through its own binding and block, verify that formatting preserves the protected bytes exactly once and recover the same role after the surrounding calls change width?
 * **Live lexical access.** In the [parser example](https://github.com/e-wrks/cod-seed/blob/a985f20e38d009cc2483147c904261dbf6eda3fb/design/OwnerRelativeReferences.md#managed-targets-before-cod-20), adding an unused loan after a callback made the compiler reject an earlier read. Can a checker establish that each synchronous invocation reads the [live slot of its supplier](https://github.com/e-wrks/cod-lang/blob/v0.7.3/spec/Calls.md#direct-lexical-access), including after an intervening write or backing move?
 * **Module worlds.** For every resolved use, can the checker establish that the effective interpretation and permissions follow from bindings and selection paths admitted in that world? A trace of the keys hashed during compilation leaves this question open. Could the checker reestablish the claim when reusing a cached result? The [parcel example](#one-type-two-module-worlds) exposes a missing premise even when two prices happen to agree.
 * **Scope of a guarantee.** A [returned reader](../spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader) can choose a fresh owner at each successful invocation. What additional evidence would justify promising a single owner for all invocations? Can the checker identify where an explanation silently moves the choice outside the call?
