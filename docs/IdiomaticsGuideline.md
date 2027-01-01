@@ -345,11 +345,18 @@ changing or suppressing the initializer message produced the same
 formatted source shown above. Suppressing it in the [three procedures below](#errors-in-separate-procedures)
 also preserved the complete output and the separate assignment diagnostic.
 
+An intentional omission can look like an unfinished edit. In `items[2..]`
+the [slice](../spec/Iteration.md#range-and-slice-values) leaves its stop
+to the receiving axis. In `val x <- 7 + ;` the operator still needs a
+right operand. In [the #1366 comparison](https://github.com/e-wrks/cod/blob/373c7d25228660a8c93ec2d11eb329bc6e7274fb/workloads/README.md#format-a-file),
+`ffe` formatted the slice and withheld output for the unfinished expression
+even when the operand message was suppressed.
+
 [Full independence](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone)
-remains a design target. For example, the same unfinished binding in
-a trailing callback can still prevent formatting. An editor can hide
-messages in its display. Always [check the command's exit status](#using-the-formatter-command)
-before applying its output.
+remains a design target. An unfinished binding in a trailing callback
+can still prevent formatting the document. Always
+[check the command's exit status](#using-the-formatter-command) before
+applying its output, even when your editor shows no diagnostics.
 
 #### Errors in separate procedures
 

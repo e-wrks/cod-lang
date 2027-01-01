@@ -388,14 +388,28 @@ the reader finds that binding through the committed statements. Both
 keep their complete output even when the initializer report is absent.
 The missing child still determines which statement needs protection.
 
-**The enclosing syntax matters.** The same unfinished binding inside
-an `if` group keeps its bytes in both builds of #1361. Move it into the
-body of a trailing callback and the statement walk no longer reaches it.
-The ordinary command refuses the document. Suppressing the report in
-a private build lets the command change the binding. The reader still
-[consults reports, placement and parse completion](https://github.com/e-wrks/cod/blob/3ddf04817d5c0152a61724ef607f67dd6d228cec/compiler/Concrete.cod#L924-L946).
-Retain the missing child with its committed statement across these
-contexts. A discarded parse must contribute no such site.
+**The enclosing syntax matters.** In #1361 the same unfinished binding
+inside an `if` group kept its bytes in both builds. In a trailing callback
+the statement walk missed it. The ordinary command refused the document,
+but suppressing the report let the private build rewrite the binding.
+[Keeping the committed statement and child together](https://github.com/e-wrks/cod/blob/75f5058d7e1ed2750dda0dbf14ca75db44560e1e/design/Parsing.md#track-missing-statement-payloads-through-commitment)
+made both builds refuse the callback example. A discarded parse must
+contribute no such site, even if it saw damage at the same byte.
+
+**Which child is missing?** In `make Box { x <- ; }` the
+[named field](https://github.com/e-wrks/cod/blob/f8f2fe10b0e4ddc1ad619f2aa61e43e6933cbdd4/design/Parsing.md#retain-the-selected-field-value)
+lacks an initializer. In `make Box { x <- , 7 }` the comma selects
+positional inputs. The first expression lacks an operand. The shared
+prefix `x <-` cannot establish a field boundary. In `items[2..]` the
+[slice](../spec/Iteration.md#range-and-slice-values) deliberately omits
+its stop. A zero-width site alone cannot establish damage either.
+
+In [#1366](https://github.com/e-wrks/cod/blob/373c7d25228660a8c93ec2d11eb329bc6e7274fb/design/Parsing.md#visit-missing-operands-before-grouping)
+the missing operand still prevents a replacement when its report is
+suppressed. The [omitted stop](../docs/IdiomaticsGuideline.md#formatting-and-diagnostic-messages)
+formats normally. The reader still checks parse completion and uses
+reports for placement and other recoveries. Local protection of the damaged
+expressions remains to be delivered.
 
 Until the tree accounts for the affected bytes, keep uncertain boundaries
 conservative. Verify independence by varying the reports for the same tree,
