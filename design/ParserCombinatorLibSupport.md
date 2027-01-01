@@ -300,6 +300,38 @@ lets every input reuse the same code. Adding it as a fourth member
 would make each provider repeat an operation already determined by
 its indexed read.
 
+#### Advance after one read
+
+Unlike `peek`, [`take`](../spec/libraries/Parser.md#taking-one-element)
+has work to do between reading and returning. Save the result with
+`view element := input[i]`, advance the session by one, then
+`return element`. The [named forwarding rule](../spec/ResultsAndCleanup.md#returning-a-freshly-received-element)
+lets the helper retain the producer's contract across the advance.
+
+For the source `7 7`, the two tokens have equal spelling. The space
+between them is itself a written leaf.
+
+| Operation | Current index afterwards | Result |
+| --- | --- | --- |
+| Take at 0 | 1 | Loan of the first digit at `[0,1)` |
+| Grammar skips the space at 1 | 2 | First loan still selects the first digit |
+| Take at 2 | 3, EOF | Loan of the second digit at `[2,3)` |
+
+Comparing only spelling would miss an implementation that recovered
+the second digit for the first loan after skipping trivia. Returning
+`input[i]` after the advance would instead read the space on the first
+call and go out of bounds on the last. Compare each returned target
+with its own retained leaf. A private copy of the piece fails this
+comparison even if it preserves the span.
+
+For a byte input the two digit reads both save `55:UInt8`. For a
+borrowed counter, an authorized update during the intervening work
+remains observable through the returned loan. Always saving bits
+would lose that observation. Borrowing the local receiving slot
+would leave the caller with expired storage. A loan into storage that
+the advance invalidates cannot be returned. The immutable sequence
+keeps its leaves alive in the revision owner.
+
 ### Retry, diagnosis and recovery
 
 Keep the saved retry point, original diagnostic location and recovery

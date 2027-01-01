@@ -77,6 +77,33 @@ through [cleanup and delivery](#structural-results-and-receiving-lists).
 All required owners must survive the loan's uses. A cancelled result
 publishes no fresh binding. See [one indexed read through a helper](libraries/Parser.md#forwarding-an-indexed-read).
 
+### Returning a freshly received element
+
+In a generic function with result `-> view E`, a fresh binding
+`view element := producer()` retains the producer's established
+delivery contract. A subsequent `return element` forwards that
+received value or loan. Use the same rule for a fresh binding
+from an indexed read. The named result supplies the same independent
+evidence as direct forwarding.
+
+Evaluate the producer once at reception. Perform intervening work in
+the written order. Returning the name does not repeat the operation
+or look up the source again.
+
+* Independent bits remain values. They require no surviving source target.
+* A required readonly loan still selects its original target in its
+  actual owner, including when `E` is a scalar. Preserve its access and
+  lifetime. Do not read its payload to prepare the return.
+
+The local binding can end while the selected target survives. Apply
+the ordinary lifetime and cleanup checks through all intervening work
+and delivery. Reject escape from an expiring owner or use of a loan
+invalidated by the intervening operation. Returning the name gives
+no right to borrow the local slot itself or implicitly duplicate a
+[named lexical record](#lexical-record-results).
+
+See [taking one element](libraries/Parser.md#taking-one-element).
+
 ## Normal tails in a void context
 
 In a void context, a path that completes normally supplies no payload. Evaluate the reached work once and discard its unused result. Preserve the producer’s effects, failures, initialization requirements and cleanup. Discard supplies no conversion, overload preference or missing type argument.
@@ -299,6 +326,10 @@ const func RuneIter[O].fork() -> RuneIter[O] ∀[const owner O] {
 After `view other := it.fork()`, both records read the originally selected text. Advancing either updates only its own offset. A bare `return it` or `view other := it` cannot silently fork the named record. No component can acquire stronger access during delivery. [Lexical record declaration and reception](Storage.md#lexical-records)
 
 ## Reception under a view binder
+
+The [unreleased named forwarding rule](#returning-a-freshly-received-element)
+preserves a freshly received value or required readonly reference
+when a generic function returns the binding under `-> view E`.
 
 Use [named reception](Storage.md#lexical-records) in `view a:A := x()` for [results admitted by the view kind](Storage.md#results-admitted-by-the-view-kind). Omit the annotation when the result is independently established. This declares fresh bindings. It adds neither `a := y()` on an existing record nor `view b := a` to duplicate one. The ordinary [receiving list](#receiving-destinations-and-overlap) still supports explicit operations on existing destinations.
 

@@ -426,6 +426,13 @@ of the same type. A later update through a writable path must be
 visible only through the loan. Check that a result cannot outlive
 its owner or escape failed cleanup.
 
+For [`take`](ParserCombinatorLibSupport.md#advance-after-one-read),
+compare both returned targets with the original written leaves in
+`7 7`. Inspect the current index after each advance and keep the
+first loan live across the second read. Include the final step to
+EOF. A successful direct return alone leaves named forwarding
+through intervening work unchecked.
+
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
 In the [concrete EOF comparison](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
