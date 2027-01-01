@@ -98,8 +98,9 @@ second arm must see the same `x` the first arm inspected. Even if a rule
 reads past `x` before rejecting, the grammar owes no rewind.
 
 **Adopted direction.** Give pcl native support for token streams. One
-session has one authoritative logical input cursor. Consumption, lookahead,
-checkpoint restoration and recovery all use it. At a restored position the
+session has one authoritative logical input cursor, its [index in the input](#indexed-inputs).
+Consumption, lookahead, checkpoint restoration and recovery all use it.
+At a restored position the
 next token operation observes the same leaf as on the first visit. Restoring
 only a byte offset while leaving a grammar's mutable current token at `y`
 would silently drop `x`. Keeping an index or a cache consistent with the
@@ -123,9 +124,61 @@ The [released literal matcher](https://github.com/e-wrks/cod-lang/blob/v0.13.1/s
 retains its byte semantics. Existing byte clients can keep using it.
 The [byte example](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/workloads/context/Grammar.cod#L261-L277)
 deliberately leaves the equals sign. Whole-leaf matching gives the wildcard
-rule a different operation. The public interface, cursor representation and
-indexing remain open. Revisit them with the first token-stream caller and
-the existing byte clients before specifying any new public names.
+rule a different operation.
+
+### Indexed inputs
+
+The two `7` tokens in [a call with a comment](../docs/IdiomaticsGuideline.md#following-a-comment-between-arguments)
+start at bytes 6 and 17. In the current lexical sequence they are
+elements 3 and 8, counting from zero. Restoring 8 as a byte position
+would put the parser immediately after the comma.
+
+**Adopted design.** The bundled pcl library owns `IndexedInput[E,I]`, a
+readonly [nominal abstract type](../spec/Storage.md#named-library-capabilities).
+`E` is the element type and `I` the logical index type. A generic rule
+uses the required named OO members through that capability. The selected
+type view must supply the conformance. A same-spelled free helper cannot
+satisfy it.
+
+| Input offered to pcl | Element `E` | Session index `I` | Byte position at the index |
+| --- | --- | --- | --- |
+| `SourceBytes`, the [named array `Bytes`](../spec/libraries/Bytes.md#public-names) | `UInt8` | `ByteOffset` | The index itself |
+| The compiler's immutable sequence for one revision | `Piece` | `PieceIndex` | The first byte of that written leaf |
+
+The interface must let a reader determine the input extent, read the
+element at an in-range index and obtain the original `ByteOffset` at a
+position. **The exclusive end is a position.** It maps to `source.size`
+without reading an element. This holds for both inputs, including an
+empty revision. Two mapped boundaries give the original half-open byte
+span. A position or span alone cannot identify the revision.
+
+Use the [actual leaves](ProductionCompilerRoadmap.md#index-the-written-pieces),
+including comments, whitespace and damaged spellings. Reading an element
+or its byte position leaves the session in place. Consuming a leaf
+advances by one element regardless of its byte length. Trivia skipped
+by a grammar counts toward progress. Restoring the entry index on
+lookahead or ordinary retry makes any trivia consumed since entry
+available again. A loop that merely inspects the current element makes no progress.
+After the final trivia, EOF requires no extra step. A parser-created
+missing child consumes no element.
+
+Keep the input alive through every use, including a retry and any
+independent probe. Each session keeps its own index. A shared mutable
+cursor on the input would let a probe move the live reader. Requiring
+every input to use byte indices would force a token reader to find the
+leaf again and leave interior byte positions ambiguous. With a logical
+index, a malformed quote occupies one element while its diagnostic can
+still identify a byte within it.
+
+**Scope and open choices.** This is the agreed library design. The
+[v0.13.1 API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
+uses byte positions and has no `IndexedInput` requirement for clients.
+Keep `SourceBytes` a synonym of `Bytes`, with its original owner, access
+and lifetime. The compiler owns `Piece` and `PieceIndex`. The precise member
+signatures and the choice of array or vector for the piece sequence remain
+open. Check the first generic reader through both published type views
+before specifying the members. Include a retry after consuming trivia,
+an empty input and a position query at the end of a damaged file.
 
 ### Retry, diagnosis and recovery
 
@@ -153,7 +206,8 @@ starts at its recovery position with the item's entry grammar. Retain
 the recovery rule's changes on success and discard them on failure.
 
 **CoD² proof candidate.** A byte client's observations survive the addition
-of token input. At any token checkpoint a failed arm followed by retry
+of token input. The end position maps to the full byte extent without an
+element read, even on empty input. At any token checkpoint a failed arm followed by retry
 offers the same leaves and grammar state as entering the next arm directly,
 with the specified failure evidence still available. Moving a separate
 session over those leaves cannot change that outcome.
@@ -283,13 +337,13 @@ Check a long mutual transfer chain ending in a forwarded callback, then a deeply
 | Role | Lifetime and contents | Required evidence |
 | --- | --- | --- |
 | Grammar `G` | Reusable rule receivers, configuration, named recursive entries and same-owner child edges | Readonly while interpreting. Construction needs a writable capability for the actual destination. |
-| Input `I` | Source bytes or a token stream with source spans | Lives through every read. An independently retained AST can copy spelling or record source identity and span, with explicit source access to resolve it later. |
-| Run `P` | Current logical stream, offset, position state, delayed errors, branch checkpoints, diagnostics and transient hints | Each invocation or session owns its work. A nested session can temporarily hide the [outer parser binding](SymbolicDynamicScope.md#borrowing-a-parser-context). Its scope restores that binding on exit. An error delivered after rewind must still be readable. |
+| Input `S` | Source bytes or a token stream with source spans | Lives through every read. An independently retained AST can copy spelling or record source identity and span, with explicit source access to resolve it later. |
+| Run `P` | Index in the input, delayed errors, branch checkpoints, diagnostics and transient hints | Each session owns its work. A nested session can temporarily hide the [outer parser binding](SymbolicDynamicScope.md#borrowing-a-parser-context). Its scope restores that binding on exit. An error delivered after rewind must still be readable. |
 | Result `N` | Published AST nodes and same-owner edges, including recovered syntax | Results are usable through the lifetime of their actual owner. A driver may use G for N while their uses fit that lifetime. |
 
-G, I, P and N describe roles. Their names alone imply no inequality between actual owners. For the independently releasable results workload, the driver supplies separate output owners by construction. A regional AST stores ordinary graph edges only to targets in its own backing. A borrowed diagnostic needs a live owner or a copy for later use. [Owner equality and regional edges](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters)
+G, S, P and N describe owner roles. Their names alone imply no inequality between actual owners. For the independently releasable results workload, the driver supplies separate output owners by construction. A regional AST stores ordinary graph edges only to targets in its own backing. A borrowed diagnostic needs a live owner or a copy for later use. [Owner equality and regional edges](RegionalOwnership.md#pointer-variables-and-owner-generic-parameters)
 
-Restoring an entry checkpoint restores the logical input remainder, offset, position state, delayed-error collection and [participating grammar state](../spec/libraries/Parser.md#transactional-parsing-state). A grammar may keep unpublished allocations until run teardown. Reclaiming them earlier requires proof that surviving results remain live. Two examples are the diagnostic retained after choice exhausts its arms and the successful AST returned by `look_ahead` after restoring the cursor. [Full parser and position state](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/State.hs#L38-L111)
+Restoring an entry checkpoint restores the input index and its corresponding byte position, delayed-error collection and [participating grammar state](../spec/libraries/Parser.md#transactional-parsing-state). A grammar may keep unpublished allocations until run teardown. Reclaiming them earlier requires proof that surviving results remain live. Two examples are the diagnostic retained after choice exhausts its arms and the successful AST returned by `look_ahead` after restoring the cursor. [Full parser and position state](https://github.com/mrkkrp/megaparsec/blob/7a40f5d1b13ab4ff4736676566f6adf458aae8a4/Text/Megaparsec/State.hs#L38-L111)
 
 ### When a complete declaration must disappear
 

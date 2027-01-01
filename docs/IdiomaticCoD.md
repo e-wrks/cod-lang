@@ -1843,6 +1843,22 @@ on retry. A separate probe can use its own session on the same leaves.
 Keep source positions in bytes, including the precise location of a bad
 byte inside a token.
 
+### Keep the input index with its revision
+
+In a byte parser, `source.size` is both the end of the input and
+its exclusive [byte position](../spec/libraries/Bytes.md#size-and-length).
+In the planned [`IndexedInput[E,I]` design](../design/ParserCombinatorLibSupport.md#indexed-inputs),
+keep the session's place in the index type `I`. For `SourceBytes` this
+is still `ByteOffset`. For the compiler's written leaves it is
+`PieceIndex`. Ask the input for the corresponding byte position when
+building a span. A saved index only makes sense with its original input.
+
+For example, a reader can pass over the single leaf `..=` in one
+step. Its byte span has length three. After trailing whitespace, the
+end position maps to the size of the original source. Get that position
+without trying to read another element. The [released pcl API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
+continues to expose byte positions.
+
 ### Keep operator declarations local to a parse
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.
