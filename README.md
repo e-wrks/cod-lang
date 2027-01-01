@@ -33,6 +33,7 @@ The most mature drafts come first. Maturity is an editorial judgment about how f
 | [Closed Event Pipelines — Typed Feedback and Nonlocal Return](https://github.com/e-wrks/eps/blob/main/papers/ClosedEventPipelines.md) | How can two filters emit the same items yet disagree on whether the producer should continue? | **Early draft** · Proposed stage signatures and a seat search tracing feedback, return and cleanup |
 | [A Vocabulary for Propagating Event Effects — Composing Domain Rules with Open Event Sinks](https://github.com/e-wrks/eps/blob/main/papers/EventEffectPropagation.md) | Which events can a rule observe across a queue or during a simultaneous update? | **Early draft** · Paired event histories and a proposed delivery protocol |
 | [Objects Are a Poor Man’s Closures](https://github.com/e-wrks/cod-effects/blob/main/papers/ObjectsAreAPoorMansClosures.md) | Who should hear about a room change if enrolment changes between approval and delivery? | **Early draft** · CoD² roster counterexample. Translation and a preservation proof remain open |
+| [Parallel Worlds, Shared Vocabulary — Fusing a Reasonable World from Isolated Parallel Worlds](https://github.com/e-wrks/cod-effects/blob/main/papers/Fuse-A-Reasonable-World-From-Isolated-Parallel-Worlds.md) | What must two libraries agree on to work together if each can extend the same pricing model independently? | **Opening draft** · A shipping example distinguishes rate table updates from changes in method selection |
 
 ### Effects, composition and parsing
 
