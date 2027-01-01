@@ -327,9 +327,42 @@ Formatting again must give identical bytes. Formatting can succeed while parsing
 and compilation still fail. Leave repairs to the author.
 
 **Coverage.** [The file and pipe checks](https://github.com/e-wrks/cod/blob/796424532d4953e21d93c36f03142d5036e2ee97/workloads/ffe/check.py#L742-L791)
-verify the example and an unchanged second result. Some damaged documents
-still have no safe layout. At that revision, missing initializers in two
-separate procedures give status 1 and empty standard output.
+verify the example and an unchanged second result.
+
+#### Errors in separate procedures
+
+Suppose you leave two statements unfinished while editing this document.
+
+```cod
+proc  a( ){
+val x <- ; # }
+val    good  <-  7;
+}
+proc  b( ){val    good  <-  7;}
+proc  c( ){
+val    good  <-  7;
+count = ; # {
+}
+```
+
+The [formatting target](../design/ProductionCompilerRoadmap.md#format-reliable-parents-and-protect-damaged-children)
+is to format all three procedure headers and write `val good <- 7;` in
+each body. Keep `val x <- ; # }` and `count = ; # {` exactly as written,
+including the surrounding line breaks. The braces in those comments
+cannot close or open a group. The first copy ends just before the next
+`val`, so its protected gap receives no extra indentation.
+
+The same rule applies when you move a damaged statement into a nested
+group with reliable boundaries. One copied fragment can contain several
+errors. Each diagnostic still points to the corresponding missing or
+rejected part of the input.
+
+**Coverage at [#1355](https://github.com/e-wrks/cod/blob/1fb053d371fe21396d0cb609b2b7b8b374088bf7/workloads/ffe/Blocks.cod#L940-L975).**
+Each procedure formats successfully on its own. For the combined input
+the reader retains both fragments, but the command returns 1 with empty
+standard output. It reports the missing initializer
+at line 2, byte column 10 and the missing assignment source at line 8,
+byte column 9. Keep the original document on failure.
 See the [current command coverage](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
 
 ### Formatting owner set declarations
