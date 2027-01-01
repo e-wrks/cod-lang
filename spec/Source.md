@@ -99,6 +99,13 @@ Normally use the [bare name](Calls.md#owned-callables) in a composition. For exa
 
 ## View and argument contract binders
 
+**Unreleased result syntax.** Immediately after the result arrow
+of a bodyless declaration, read `view` followed by a type as a
+[result requirement](ResultsAndCleanup.md#bodyless-view-result-requirements).
+In `-> view E ∀[E]` the declaration clause binds the ordinary type
+parameter `E`. The result introduces no additional parameter.
+Keep this use separate from a binder inside the declaration clause.
+
 **[Passability](Calls.md#passability-at-an-action-parameter).** In a generic declaration clause, `view A` binds one result contract admitting [fresh lexical reception](ResultsAndCleanup.md#reception-under-a-view-binder). A declaration still requires `∀[…]` or `forall […]`. The prefix on an individual action parameter has a different scope.
 
 ```cod

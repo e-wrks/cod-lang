@@ -281,6 +281,9 @@ In [the current sequence](../design/ProductionCompilerRoadmap.md#index-the-writt
 the second digit is leaf 8, counting from zero. Using 8 as a byte offset
 would land before the comment. In the [indexed input design](IdiomaticCoD.md#keep-the-input-index-with-its-revision)
 use `input.byte_offset(i)` to get byte 17 at that leaf.
+When the rule also needs the token, [receive the indexed read once](IdiomaticCoD.md#receive-a-byte-or-a-written-leaf).
+The loan must select the second written leaf for `7`. Comparing the
+spelling alone cannot distinguish it from the first.
 
 To check a formatter, replace the file at the same path after parsing.
 Format the original tree and check its revision. Expect `pair(7,` followed
