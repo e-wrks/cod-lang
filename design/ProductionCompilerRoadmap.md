@@ -293,13 +293,43 @@ may derive minimal edits from the [whole-document result](../docs/IdiomaticsGuid
 Apply them only to the input revision and require their combined effect to
 reproduce the complete result exactly. No diff algorithm is required in `ffe`.
 
-**Current boundary.** In [the production reader at 90601181](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/compiler/Concrete.cod#L435-L454),
-a damaged read returns a separate `PartialTree` before constructing the ordered
-occurrences. Move byte preservation ahead of that decision, record missing and
-rejected parts in the shared CST and retire `PartialTree` as its consumers move.
-Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#highlight-a-damaged-revision).
-Make these changes through actual formatter and editor needs. The existing
-bootstrap can proceed throughout.
+**Implementation boundary.** [The reader at f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/compiler/Concrete.cod#L763-L831)
+already retains the lexical pieces before parsing. A damaged read still uses
+`PartialTree`. The [in-memory formatter](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/design/Parsing.md#format-safe-parts-of-a-damaged-revision)
+can format clean statements between protected copies at module level or
+within one ordinary procedure group. Retire `PartialTree` as missing and
+rejected parts and their consumers move into the shared CST.
+
+#### Deliver a whole document with `ffe`
+
+An unsaved buffer has a [missing initializer between two routines](../docs/IdiomaticsGuideline.md#formatting-around-an-error).
+Reading the file on disk would format an older revision. Returning a failure
+status just because the initializer is missing would lose a usable result.
+[Zed's external formatter](https://github.com/zed-industries/zed/blob/a83ce67129ca2ba66addf5f5707cd2aa775f9f5b/crates/project/src/lsp_store.rs#L2857-L2897)
+sends the buffer to standard input and checks process success before accepting
+standard output.
+
+**Adopted command contract.** Both [command forms](../docs/IdiomaticsGuideline.md#using-the-formatter-command)
+operate on one complete revision. Acquire it from the named file for `ffe FILE`
+or read standard input through EOF for `ffe -`. Keep lexical and syntax
+diagnostics on standard error at the input's [byte positions](../spec/libraries/Parser.md#byte-positions-in-a-revision).
+Only the complete formatted source belongs on standard output.
+
+Return 0 when a safe whole-document replacement has been delivered, even
+if the bytes are unchanged or the input has syntax errors. A preview qualifies
+only if it is safe to apply as that replacement. Compilation still fails on
+syntax errors. If the formatter cannot produce a safe result, return a
+nonzero status. Return 74 for I/O failure, including failure to acquire the
+input or to deliver either stream. A failed write may leave a prefix. Callers
+must wait for success and discard output on failure.
+
+The [command at f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/ffe/__main__.cod#L38-L88)
+still takes a path, withholds the missing-initializer result and exits 1 for
+a misplaced-item preview or a missing file. Under the adopted contract a
+missing file is an input failure and returns 74.
+Follow [delivery in the compiler repository](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#deliver-a-formatted-document).
+Implement the two forms incrementally without adding a bootstrap prerequisite.
+Revisit `--check` and its status conventions when a concrete CI caller needs it.
 
 #### Highlight a revision in two stages
 

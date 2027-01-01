@@ -78,7 +78,9 @@ The production parser supplies syntax even while a file is incomplete. The sourc
 analysis then refines the same occurrences. Keep the Zed preview working. Limit native editor
 support to [needs demonstrated in each editor](https://github.com/e-wrks/cod-mate#editor-integrations).
 Offer [whole-document formatting only](docs/IdiomaticsGuideline.md#formatting-a-whole-document).
-An editor can apply the full result with smaller edits on the same revision.
+For an unsaved buffer, the planned adapters send the entire revision to
+[`ffe -`](docs/IdiomaticsGuideline.md#using-the-formatter-command). After a successful
+exit they can apply the full result with smaller edits on that same revision.
 
 The VS Code plan calls for four independently installable extensions and an [extension pack](https://code.visualstudio.com/api/references/extension-manifest#extension-packs) that installs all four.
 
