@@ -126,6 +126,40 @@ Use the qualified form when the cap is the only assertion on a local binding. It
 
 **Storage.** Check every initializer and permitted rebind against the same guarantee, invocation, actual owner, access and lifetime. Preserve the selected receiver, operation interpretation and required evidence through a typed field. A prepared action keeps its earlier selection across replacement and backing movement. A fresh read observes the replacement. [Actual-type dispatch](../design/ModuleWorlds.md#actual-type-dispatch-and-concrete-type-evidence) may still use the concrete receiver. This contract prescribes no extra object header or runtime dictionary.
 
+#### View results of action invocations
+
+**Adopted for the working specification, unreleased.** The result
+of an action invocation signature can be `-> view E`, as in
+`action read:[-> view E] with Parsing in G`. The same form applies
+to a signature with inputs and to `action[-> view E]` in a result.
+`E` names an ordinary type. It introduces no binder or additional
+constraint. Establish the selected producer's [definite result](ResultsAndCleanup.md#bodyless-view-result-requirements)
+independently of its consumers. Each specialization has one delivery
+mode, an independent value or a required readonly loan.
+
+Preserve that complete invocation contract at preparation, storage,
+every permitted rebind, forwarding and composition. Check replacement
+against the established contract, including published owner bounds.
+It cannot change the mode, require stronger access or outlive a
+required owner. A prepared action keeps its selected receiver.
+A subsequent read of a rebound field selects the replacement.
+See [two selections from one field](../design/ParserCombinatorLibSupport.md#replace-a-stored-reader).
+
+The receiver owner G and the owner of a delivered loan have distinct
+roles. Preserve fixed owner relationships and [owners bound at
+invocation](#owners-bound-at-action-invocation). Storing an action
+cannot bind the latter in advance. Check every admitted invocation
+substitution. Different successes may select different actual owners
+within a published bound. Keep each selected target, actual owner,
+access and lifetime together through movement, cleanup and delivery.
+No implicit copy, invented target or lifetime extension is permitted.
+
+Keep the cap, promised operation evidence, incoming requirements and
+checked departures. Use the established result for [composition](libraries/Monad.md#composing-actions-with-view-results).
+The existing `∀[view A]` binds a complete result contract. A fresh
+`view a := read()` receives one invocation's result. Neither spelling
+chooses the producer's delivery mode.
+
 #### Owners bound at action invocation
 
 A receiver-bound action can expose the invocation contract of an ordinary procedure. The outer `in G` identifies the selected receiver's owner. The cap bounds the incoming effects and knowhow evidence establishes the available operations. The bracketed signature governs one call. An action still requires a compatible callable receiver. A procedure declaration alone cannot be passed as a value.
@@ -349,6 +383,13 @@ Declare one or more sets before `proc` or `func`. The optional `∃` marks the e
 
 For each candidate, first map arguments to formals. Each direct `within S` on a readonly loan produced by an input action contributes the action's entire published bound. An exact owner contributes its singleton. Establish S as the least set containing every contribution, their union. One input preserves its bound. [Two readers](../design/ParameterUnification.md#union-at-choice) may contribute different bounds to the same S. Keep the union independent of argument order, repeated identities and the result the caller wants.
 
+The [v0.13.1 rule](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#collecting-producer-bounds)
+covers input actions. The unreleased [`here` extension](#view-results-of-here-producers)
+uses the same collection rule when a view result joins compatible
+readonly loans from synchronous producers. In that case the joined
+producer results supply the contributions directly, without requiring
+a written set parameter.
+
 For example, a reader promising X and one promising either X or Y together establish S as the set containing X and Y. The first reader only has to prove that its results belong to S. An implementation that always returns X under a published bound of X and Y still contributes both possibilities. Each invocation may deliver a different member. Repeated uses of an actual owner still require [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
 
 Check result mode, nominal type, access, lifetime, capability and departures independently. Substitute the established bounds into the result contract and check every normal delivery. The returned action retains that guarantee without exposing the declaration's set names. Constructing the action needs no runtime set value or selection of a member. Collection adds no overload preference.
@@ -431,6 +472,38 @@ A retained ordinary function or functor obeys its own storage and capture contra
 Apply the [opening brace rule](Source.md#adjacent-opening-braces) at each inline or trailing body, including after `=>`. A group adds no callable or cleanup boundary. A full callback has its own invocation, local return and cleanup each time it is called. An exception escaping that invocation follows the callback's declared departure contract. An exception escaping a supplied group propagates to the supplying activation at its call site, bypassing handlers around invocation of the group in the receiver or a forwarder.
 
 For [`retry_once`](../design/CallableStorageAndHereAccess.md#single-brace-bodies-for-a-here-callable), `retry_once() {{{ behave @send(); }}}` supplies a full callback whose inner group shares that invocation. The receiver can catch the first failure. In `retry_once() { {{ behave @send(); }} }` the nested invocation is immediate when the group runs. Its local return ends that invocation. An unhandled failure leaving the group reaches the supplier. Preserve these destinations through synchronous forwarding.
+
+### View results of here producers
+
+**Adopted for the working specification, unreleased.** A synchronous
+`here` formal can require `-> view E`, as in `here first() -> view E`.
+Here `E` names a type. An ordinary type parameter needs no extra
+constraint. Establish the formal's invocation requirements by the
+usual [argument rules](#direct-lexical-access). Each supplied producer
+must independently establish one [definite result](ResultsAndCleanup.md#bodyless-view-result-requirements)
+of that type, including its delivery mode, access, any actual owner
+relationship and lifetime. Two producers of the same type can differ.
+
+Preserve the complete contract on synchronous forwarding. On each
+successful invocation preserve the delivered value or the actual
+readonly target and owner through [fresh reception](ResultsAndCleanup.md#reception-under-a-view-binder),
+cleanup and return. Invoking or forwarding the producer grants no
+additional access, storage duration or permission to retain a callback.
+Check uses against each contract that can reach them.
+
+The [brace rule](Source.md#adjacent-opening-braces) still applies.
+In `() => {{ return e }}` the return completes the callback after
+its own cleanup. In `() => { return e }` the return targets the
+lexical supplier. It supplies no result to the invocation of the
+group. Keep the original destinations for feedback, departure,
+exceptions and deferred work through every forwarder.
+
+The receiver may receive the two results separately. For normal
+paths returning them under one `-> view E`, apply the [view result
+join](ResultsAndCleanup.md#joining-results-of-here-producers). Collect
+the entire published owner bound of each contributing loan, including
+possibilities that the current execution does not select.
+See [choice in pcl](libraries/Parser.md#choosing-an-element).
 
 ### Effect installations in here callbacks
 

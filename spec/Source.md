@@ -101,8 +101,12 @@ Normally use the [bare name](Calls.md#owned-callables) in a composition. For exa
 
 **Unreleased result syntax.** Immediately after the result arrow,
 read `view` followed by a type as a result form. Permit it on a
-[bodyless declaration](ResultsAndCleanup.md#bodyless-view-result-requirements)
-or a [generic function or procedure with a body](ResultsAndCleanup.md#forwarding-a-view-result).
+[bodyless declaration](ResultsAndCleanup.md#bodyless-view-result-requirements),
+a [generic function or procedure with a body](ResultsAndCleanup.md#forwarding-a-view-result),
+a [synchronous `here` formal](Calls.md#view-results-of-here-producers)
+or an [action invocation signature](Calls.md#view-results-of-action-invocations).
+In `action read:[-> view E] with Parsing in G` the result is inside
+the brackets. The cap and receiver placement follow the signature.
 In `-> view E ∀[E]` the declaration clause binds the ordinary type
 parameter `E`. The result introduces no additional parameter.
 Keep this use separate from a binder inside the declaration clause.

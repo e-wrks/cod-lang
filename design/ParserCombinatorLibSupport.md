@@ -346,6 +346,93 @@ would leave the caller with expired storage. A loan into storage that
 the advance invalidates cannot be returned. The immutable sequence
 keeps its leaves alive in the revision owner.
 
+### When an arm returns a span and fails
+
+At byte 8 the digit is `3`. In
+[`choose_digit`](https://github.com/e-wrks/cod/blob/348f1a64f24c73901f2767a76fa938a30a8c2c10/workloads/context/Grammar.cod#L53-L79)
+the left arm tries `4`. An inner item catches the rejection. The
+callback then returns a real span `[8,8)` while the parse outcome still
+records failure. The caller already holds `[7,8)`. These three spans
+distinguish a callback return from publication by choice.
+
+| Path | What the caller can observe |
+| --- | --- |
+| Ordinary rejection | Retry at byte 8. The right arm reads `3`, delivers `[8,9)` and leaves the cursor at 9. |
+| Cut before the inner item | Skip the right arm. Keep the previous `[7,8)` and report failure at byte 8. |
+| Cleanup cancels a prepared delivery | Publish no replacement and follow the applicable departure rules. |
+
+Neither an empty span nor zero bits can identify failure. A parser
+can successfully consume nothing. Use the arm's outcome and required
+cleanup to decide whether its particular result can escape. A checked
+exception propagates without trying the next arm.
+
+The [existing implementation](https://github.com/e-wrks/cod/blob/348f1a64f24c73901f2767a76fa938a30a8c2c10/bundled/pcl/Parsing.cod#L104-L114)
+uses two required reference producers with a common owner. The
+[working signature](../spec/libraries/Parser.md#choosing-an-element)
+lets each synchronous producer establish its own result.
+
+```cod
+proc choice(here first() -> view E, here second() -> view E) -> view E ∀[E]
+```
+
+The order of attempts matters. The [owner bound](ParameterUnification.md#union-at-choice)
+is independent of that order. If both arms lend from X, callers can
+still rely on X. If the first lends from X and the second from Y,
+publish both possibilities. Publishing only X would misdescribe a
+successful retry. Assuming a new common owner would lose the very
+target selected by the successful arm. Keep the selected loan live
+through cleanup and test identity against that arm's original target.
+
+If one arm returns independent `UInt8` bits and the other lends a
+`UInt8`, the shared type alone gives no preserving result mode.
+They can be received separately. For a choice of snapshots, explicitly
+read the borrowed bits while the target is live and return independent
+values on both paths. A caller expecting a lasting loan needs two
+producers that guarantee one.
+
+### Replace a stored reader
+
+A grammar can select a reader now and invoke it on later inputs.
+The [unreleased action signature](../spec/Calls.md#view-results-of-action-invocations)
+`action read:[-> view E] with Parsing in G` keeps the receiver in G.
+It preserves the result contract established for the invocation.
+The [synchronous choice](#when-an-arm-returns-a-span-and-fails)
+needs no stored callback.
+
+Consider a writable typed action field in G. Its established
+invocation lends a readonly piece from the revision supplied at
+the call. Both receivers live in G. One selects the first digit of
+`7 7`, the other the last digit. Prepare an action from the field,
+then replace the selection with the second receiver. Keep the call
+context and revision fixed.
+
+| Invocation | Target to compare by identity |
+| --- | --- |
+| Invoke the prepared action | Original first leaf at `[0,1)` |
+| Read the field again and invoke | Original last leaf at `[2,3)` |
+| Invoke the prepared action again | Original first leaf at `[0,1)` |
+
+Re-reading the field at every invocation would lose the saved
+selection. Using G for the returned loan would give the leaf the
+receiver's lifetime. Repeat with a new revision under a fresh
+[invocation owner](../spec/Calls.md#owners-bound-at-action-invocation).
+Each call must select a leaf of its own revision. Neither receiver
+may retain a loan past the lifetime of its input.
+
+For a scalar contrast, let the field promise a readonly `UInt8`
+loan from X. Reject a replacement returning independent bits, even
+if both give 55, and a replacement lending only from a provably
+different Y. With an established bound of X and Y a compatible
+producer can deliver either. Each success still selects one owner.
+
+The [existing composition rules](../spec/libraries/Monad.md#composing-actions-with-view-results)
+explain the difference between two consumers. A continuation taking
+bits can read them from a successful scalar loan. A continuation
+requiring a writable target cannot use that readonly loan. An
+alternative returning bits cannot join the loan merely because
+the bits are readable. Both operations retain the checked departures
+and capability of their selected receivers.
+
 ### Retry, diagnosis and recovery
 
 Keep the saved retry point, original diagnostic location and recovery

@@ -260,6 +260,42 @@ Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reo
 
 [Manifest example](../../docs/IdiomaticCoD.md#supply-the-current-parse-to-a-reusable-grammar-rule) · [Action results and cleanup](Monad.md#parser-choice-and-sequencing)
 
+### Choosing an element
+
+The following signature illustrates the unreleased [synchronous
+producer rule](../Calls.md#view-results-of-here-producers).
+
+```cod
+proc choice(here first() -> view E, here second() -> view E) -> view E ∀[E]
+```
+
+Each producer establishes its contract independently. The enclosing
+procedure must explicitly return the winning result under one
+[compatible contract](../ResultsAndCleanup.md#joining-results-of-here-producers).
+For readonly loans the bound includes all published possibilities
+from both arms. One successful call delivers just the selected loan.
+The input still requires only its three operations.
+
+Invoke the first arm under the [choice checkpoint](#backtracking-at-choice).
+A producer can return an element while the parse outcome records
+failure. Keep the result private until the arm succeeds and required
+cleanup permits delivery. Discard a rejected arm's result. On
+ordinary rejection restore entry before trying the second arm.
+Respect a [cut](#committing-to-a-production) and propagate exceptions
+under their ordinary rules. A supplier-directed return retains its
+lexical destination. Neither an unsuccessful choice nor a cancelled
+delivery writes the caller's destination.
+
+See [the failed arm that returns a span](../../design/ParserCombinatorLibSupport.md#when-an-arm-returns-a-span-and-fails).
+
+A grammar that retains a reader for later calls can use the unreleased
+[`action read:[-> view E] with Parsing in G`](../Calls.md#view-results-of-action-invocations).
+Preparing it selects the receiver in G. Invoking it observes the
+effective parsing context at that call. Preserve the established
+invocation result through [bind and choice](Monad.md#composing-actions-with-view-results)
+and apply the same success and cleanup requirements. The synchronous
+`here` form gives no permission to store its producer as an action.
+
 ## Committing to a production
 
 `pcl` provides `proc cut() -> void`. It requires the current parse context. A call commits every choice currently open in the innermost recovery item, then returns normally. The outermost parse supplies the initial scope. The call itself consumes no input, registers no diagnostic and publishes no result.

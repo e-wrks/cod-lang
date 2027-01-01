@@ -433,6 +433,20 @@ Each split disproves one implication. Adding a fully independent method leaves t
 
 ### Union at choice
 
+The [released rule for actions](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#collecting-producer-bounds)
+also motivates the unreleased [synchronous producer rule](../spec/Calls.md#view-results-of-here-producers).
+When a `-> view E` result joins two compatible readonly loans, collect
+both published bounds directly. One producer promising X or Y and
+another promising Y or Z yield X, Y and Z, even when today's calls
+both select Y. Branch order and observations of earlier selections
+cannot narrow that contract.
+
+In [pcl choice](ParserCombinatorLibSupport.md#when-an-arm-returns-a-span-and-fails)
+the receiver invokes a producer synchronously. A successful result
+can outlive the invocation only while its selected owner and target
+remain live. Collecting the bound gives no right to store the callback.
+The action example below constructs a reader for later use.
+
 For [choice between two readonly loans](../spec/libraries/Monad.md#invocation-contracts-under-composition), both readers contribute to one set. To see how collection works, isolate that case in the signature below. Assume M is already bound and neither reader has checked departures. The example uses labels lhs and rhs and just T and G as explicit slots. The [bundled declaration](../spec/libraries/Monad.md#capabilities-for-composition) keeps its public labels, result parameter and checked departures. Both forms keep the receiver owner G fixed at construction.
 
 ```cod

@@ -1954,6 +1954,45 @@ digit after the grammar skips ahead to the other `7`. Keep the
 revision alive until the loan's last use. The helper's local binding
 can end earlier. [Follow both reads](../design/ParserCombinatorLibSupport.md#advance-after-one-read).
 
+### Choose between synchronous producers
+
+In the unreleased [`choice` example](../spec/libraries/Parser.md#choosing-an-element),
+each `here` parameter promises `-> view E`. To inspect one result,
+write `view candidate := first()`. Check that the arm succeeded
+before returning `candidate`. A failed arm can still hand back a real
+[span](../design/ParserCombinatorLibSupport.md#when-an-arm-returns-a-span-and-fails).
+
+Use a full callback such as `() => {{ return read() }}` when
+`return` should answer the invocation. A single-brace group
+`() => { return read() }` returns from its lexical supplier.
+Forwarding a group preserves that destination.
+
+If the two arms lend from different owners, keep both owners live
+for the intended use or establish which one you received. Two
+successes with the same bound can select different targets and
+owners. If one arm instead returns a value, decide whether you
+want independent values or loans. Make that choice explicit in
+the producers before joining their results.
+
+### Keep a reader for later calls
+
+For an action receiver in G, the unreleased
+[`action read:[-> view E] with Parsing in G`](../spec/Calls.md#view-results-of-action-invocations)
+preserves what the selected invocation delivers. Write
+`view a := read()` to receive it once. Use `∀[view A]` when you
+want a parameter for the entire result contract.
+
+If you prepare a reader from a typed field, a later rebind affects
+fresh reads of the field. Your saved reader keeps its selection.
+Keep the owner of each borrowed result live for its own uses.
+See [two receivers in one grammar](../design/ParserCombinatorLibSupport.md#replace-a-stored-reader).
+
+For `read >>= k`, check whether the result can supply the actual
+parameter of `k`. For `left <|> right`, check what both alternatives
+can promise on success. A continuation can read a count from a
+loan even when a choice between that loan and independent bits
+would need an explicit [common result](../spec/libraries/Monad.md#composing-actions-with-view-results).
+
 ### Keep operator declarations local to a parse
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.
