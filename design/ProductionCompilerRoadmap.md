@@ -344,6 +344,32 @@ preserving [pcl cursor and checkpoint behavior](ParserCombinatorLibSupport.md#re
 Keep [independent self-hosting](#independent-self-hosting) moving with
 the existing readers and trusted seed translator.
 
+#### Parse the Piece sequence through pcl
+
+Use [native token streams in pcl](ParserCombinatorLibSupport.md#one-input-cursor-per-session)
+for production CoD parsing. Give each session **one logical input cursor**
+over the immutable pieces of the acquired revision. A private lookahead
+session and the live reader can share the leaves and move independently.
+Within either session, token consumption, lookahead, retry and recovery
+must agree on the current input without grammar code synchronizing a
+second cursor. Keep `Piece` in the compiler and the stream capability
+general in pcl.
+
+Start with [the selector choice and its commas](ParserCombinatorLibSupport.md#reuse-the-pieces-with-independent-cursors).
+A wildcard must leave a complete `..=` untouched. After a separator, the
+next significant leaf can start another selector or close the list.
+On retry, restore the same leaf and visible grammar. Keep the original
+diagnostic byte and the recovery position independently available, even
+when the diagnostic points inside a malformed spelling.
+
+The [v0.13.1 byte operations](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
+remain available with their existing meanings. Compare both readers on
+the same inputs during migration, including trivia, malformed bytes and
+discarded probes. Preserve byte spans, cuts, hints and diagnostic history.
+The current reader still refreshes tokens from bytes. Move callers
+incrementally without adding a bootstrap requirement or changing the
+seed translator's parser.
+
 #### Keep damage in the shared tree
 
 In `f(x[y[界)`, the brackets opened after `x` and `y` each lack a closing `]`.

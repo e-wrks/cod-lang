@@ -273,6 +273,10 @@ preserve the comment and the intervening whitespace even though the
 grammar skips straight to the second digit. An editor and `ffe`
 should read [the same written occurrences](../design/ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
 that the parser used. Exact replay preserves the line endings.
+For the [planned token reader](IdiomaticCoD.md#match-a-complete-token),
+consuming the separator and skipping the comment must bring the same
+session to the second digit. Retrying the list item must find that
+same occurrence without a manual token reset.
 
 To check a formatter, replace the file at the same path after parsing.
 Format the original tree and check its revision. Expect `pair(7,` followed
