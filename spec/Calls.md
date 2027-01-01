@@ -561,6 +561,12 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
+The unreleased [`-> view E` requirement](ResultsAndCleanup.md#bodyless-view-result-requirements)
+on a bodyless member also applies to an indexed read. Select the
+implementation by the ordinary call rules before checking its
+definite result against the requirement. A receiving declaration
+cannot resolve an ambiguity.
+
 <a id="named-instance-dispatch"></a>
 
 ### Named instance calls

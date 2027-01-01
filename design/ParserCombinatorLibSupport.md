@@ -135,10 +135,10 @@ would put the parser immediately after the comma.
 
 **Adopted design.** The bundled pcl library owns `IndexedInput[E,I]`, a
 readonly [nominal abstract type](../spec/Storage.md#named-library-capabilities).
-`E` is the element type and `I` the logical index type. A generic rule
-uses the required named OO members through that capability. The selected
-type view must supply the conformance. A same-spelled free helper cannot
-satisfy it.
+`E` is the element type and `I` the logical index type. Both are
+ordinary type parameters. A generic rule uses the required named OO
+members through that capability. The selected type view must supply
+the conformance. A same-spelled free helper cannot satisfy it.
 
 | Input offered to pcl | Element `E` | Session index `I` | Byte position at the index |
 | --- | --- | --- | --- |
@@ -205,6 +205,60 @@ array or vector for the piece sequence remains open. Check the first
 generic reader through both published type views. Include a retry after
 consuming trivia, an empty input and a position query at the end of a
 damaged file.
+
+#### Receive the selected element
+
+Consider a source revision containing just `77`. The byte reader sees
+two elements. The lexer keeps one numeric token spanning both bytes.
+Both end positions map to byte 2. A generic helper returning
+`input.byte_offset(input.size)` needs no operation on `E` and reads no
+element. Its success alone would tell us nothing about result delivery.
+
+At position zero in each input use the [same reception](../spec/libraries/Parser.md#receiving-a-read).
+
+```cod
+view element := input[i]
+```
+
+The byte producer supplies the bits `55:UInt8`. The piece producer lends
+the exact leaf for `77` in the revision owner. A second read of that
+leaf must select the same target. An equal copy could pass every spelling
+and offset check while breaking the link to the grammatical parent.
+Conversely, requiring a target for a byte would exclude an independent
+value. Preserve the [declared result of the indexed read](../spec/libraries/Collections.md#indexed-storage-and-traversal)
+before initializing the fresh binding. A consumer can use a comparison
+on bytes or inspect a piece's site when the corresponding specialization
+supports it. Neither operation is a requirement on `E`.
+
+**Adopted declaration.** The [bodyless requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
+settles how to express these results for an ordinary `E`.
+
+```cod
+export const func IndexedInput[E,I].([])(i:I) -> view E ∀[E,I];
+```
+
+The implementation supplies a definite result. A fixed `val E`
+requirement would demand a copy from the piece producer.
+A fixed `ref const E in O` would promise
+a loan for the byte read. Making `E` an [element-mode parameter](../spec/Storage.md#type-family-specializations-and-callable-kind)
+would change the adopted type arguments. A [`view A` binder](../spec/Source.md#view-and-argument-contract-binders)
+can carry a complete result contract where there is independent evidence
+for `A`. The receiving declaration supplies no such evidence.
+
+**Same element type, different producers.** Consider two implementations
+of a bodyless `count() -> view UInt64`. One gives the current count as
+bits. The other lends the counter's storage as `ref const UInt64 in O`.
+Receive each with `view n := counter.count()` when the count is 3. After
+the owner changes its count to 9, the first binding still reads 3 and
+the second reads 9. The [concrete count examples](../docs/IdiomaticCoD.md#choose-the-result-contract-before-choosing-the-receiver)
+explain why. Inferring a delivery mode from `UInt64` alone would lose
+this distinction. Letting the caller choose would make the receiver
+change the promise.
+
+Preserve the selected contract even when dispatch happens at runtime.
+The implementation cannot switch modes from call to call. The
+[compiler comparison](ProductionCompilerRoadmap.md#index-the-written-pieces)
+tracks implementation separately from the unreleased rule.
 
 ### Retry, diagnosis and recovery
 

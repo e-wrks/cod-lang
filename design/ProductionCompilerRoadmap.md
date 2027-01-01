@@ -380,8 +380,8 @@ revision. Keep both compiler types out of pcl. The input must reach the
 same leaf used by the grammatical parent and by layout. The
 [three readonly operations](ParserCombinatorLibSupport.md#the-indexed-input-contract)
 are `input.size`, `input[i]` and `input.byte_offset(i)`.
-Each provider owes a dense zero-based integer axis. Keep `I` an
-ordinary type parameter. Check the concrete operations wherever the
+Each provider owes a dense zero-based integer axis. Keep `E` and `I`
+ordinary type parameters. Check the concrete operations wherever the
 reader needs zero, comparison or a one-element step returning `I`.
 The nominal capability supplies no implicit conversions between
 piece indices and byte offsets.
@@ -408,10 +408,29 @@ must reach the second digit immediately. A private probe can be at
 `source.size`, without fetching a fifteenth element. A parser that
 drops the final CR would stop one byte early.
 
+**Check what one read delivers.** Use the same `77` revision through
+both nominal views. Byte count 2 and piece count 1 map to the same
+exclusive byte end. Check that mapping first. Then at index zero use
+[`view element := input[i]`](../spec/libraries/Parser.md#receiving-a-read)
+once. Check the independent byte against `55:UInt8`. Check the
+readonly loan by identity against the original leaf, including after
+the session advances. Keep the revision alive. An offset comparison
+alone would allow a copy. Establish the [producer contract](ParserCombinatorLibSupport.md#receive-the-selected-element)
+before inspecting either use. The bodyless `-> view E` requirement
+keeps both element and index type parameters ordinary.
+
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
-These counts describe that example. Native indexed parsing remains
-ahead. Compare leaf identity, progress and byte locations through
+In the [concrete EOF comparison](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
+the two counts map to byte 2. The seed translator still stops on the
+generic nominal declarations. In [fresh indexed reception](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#receive-the-selected-element-once)
+it stops at the opening bracket even on bytes. Follow the
+[engineering record](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
+for the two callers. The declaration question recorded in that
+comparison is now [settled](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements).
+Keep that work independent
+of [production self-hosting](#independent-self-hosting).
+Compare leaf identity, progress and byte locations through
 retry and recovery before retiring the corresponding scans. The storage
 choice between an array and a vector remains open.
 

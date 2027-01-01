@@ -58,8 +58,8 @@ contracts above.
 
 `pcl` owns the readonly [nominal abstract type](../Storage.md#named-library-capabilities)
 `IndexedInput[E,I]`. An input supplies a stable sequence of elements
-of type `E` from one source revision. `I` is an ordinary type parameter
-with no additional generic constraint, nominal bound or knowhow
+of type `E` from one source revision. Both `E` and `I` are ordinary type
+parameters with no additional generic constraint, nominal bound or knowhow
 requirement. **Each implementation** must provide a dense zero-based
 integer axis and represent the exact count in `I`. These are the
 complete member requirements.
@@ -67,7 +67,7 @@ complete member requirements.
 | Readonly use | Domain | Result |
 | --- | --- | --- |
 | `input.size` | Any input | The exact [element count](Collections.md#array-size-and-index-type) in `I`, also the exclusive end. |
-| `input[i]` | `i` of type `I` in `[0, input.size)` | The [indexed read](Collections.md#indexed-storage-and-traversal) of element `E` at `i`, preserving the original target for a borrowed element. |
+| `input[i]` | `i` of type `I` in `[0, input.size)` | The [indexed read](Collections.md#indexed-storage-and-traversal) of element `E` at `i`, preserving the [selected result mode](#receiving-a-read). |
 | `input.byte_offset(i)` | `i` of type `I` in `[0, input.size]` | The position in the original source as a `ByteOffset`. |
 
 Reuse the indexed read and size operations. The only added member is
@@ -105,6 +105,42 @@ and [transactional state](#transactional-parsing-state) unchanged.
 An original diagnostic may name a byte inside an element. Preserve
 that byte separately from the retry and recovery positions.
 [Examples and rationale](../../design/ParserCombinatorLibSupport.md#the-indexed-input-contract)
+
+### Receiving a read
+
+The readonly indexed read uses a [bodyless view result requirement](../ResultsAndCleanup.md#bodyless-view-result-requirements).
+The complete member declarations for this input are
+
+```cod
+export type IndexedInput[E,I];
+export const func IndexedInput[E,I].@size() -> I ∀[E,I];
+export const func IndexedInput[E,I].([])(i:I) -> view E ∀[E,I];
+export const func IndexedInput[E,I].byte_offset(i:I) -> ByteOffset ∀[E,I];
+```
+
+Establish the selected producer's [result contract](../ResultsAndCleanup.md#establishing-a-callable-result)
+independently of reception. `E` identifies the element type. The
+producer determines how it is delivered. Preserve the result mode,
+including the owner and access of a loan.
+
+| Input | Result of one read |
+| --- | --- |
+| `SourceBytes` | Independent `UInt8` bits. The result carries no source target or owner. |
+| The compiler's piece sequence | A required readonly reference to the original `Piece`. Preserve that leaf's identity, actual revision owner, access and lifetime. |
+
+For a readable `i`, a generic consumer can use
+[fresh view reception](../ResultsAndCleanup.md#reception-under-a-view-binder).
+
+```cod
+view element := input[i]
+```
+
+Evaluate the read once. Initialize the fresh binding from its result.
+The byte binding saves the bits. The piece binding retains the selected
+target without copying its payload or extending its lifetime. Check
+operations on `E` as the specialized consumer demands them. Conformance
+requires neither a copy operation nor an addressable target for every
+element. [Producer declarations and current coverage](../../design/ParserCombinatorLibSupport.md#receive-the-selected-element)
 
 ## Rune predicates and lexemes
 

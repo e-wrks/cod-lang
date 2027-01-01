@@ -2,11 +2,48 @@
 
 ## Establishing a callable result
 
-An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
+An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. The [unreleased bodyless `-> view E` requirement](#bodyless-view-result-requirements) leaves the definite delivery contract to the implementation. All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return unless an independent contract requires [void completion](#normal-tails-in-a-void-context). A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
 **Action results.** A declared result supplies the public invocation names and order and constrains every delivery. For inference, first establish a common invocation and capability contract. Require a written result if any corresponding role differs in [public name or position](Calls.md#public-binder-names-on-an-action-result). Diagnose the conflict at the producer independently of any later call.
+
+## Bodyless view result requirements
+
+**Adopted for the working specification, unreleased.** Write
+`-> view E` on a bodyless declaration to require a result of type
+`E` with the delivery mode fixed by the selected implementation.
+Here `E` names a type, including an ordinary type parameter. The
+requirement introduces no binder. Reject this form on a declaration
+with a body.
+
+After substitution, each concrete implementation must independently
+establish one definite result contract. It must deliver either
+
+* an independent value of `E` where ordinary value delivery is valid, or
+* a required readonly reference to `E` with a valid owner and lifetime.
+
+A nullable pointer cannot satisfy the required loan. Preserve the
+actual target, owner, access and lifetime of the selected loan.
+Satisfying this requirement performs no implicit payload copy,
+materialization of an address for a value, or extension of a lifetime.
+A body cannot choose between value and loan on different executions
+of the same implementation.
+
+Apply ordinary [member selection and dispatch](Calls.md#member-selection-and-receiver-access).
+The desired result and the receiving syntax cannot choose a method or
+a mode. Check the selected implementation against every applicable
+requirement. Different implementations can deliver the same `E` in
+different modes. Preserve each admitted contract through specialization
+or dispatch. Check each subsequent use against the contracts that can
+reach it. A use that needs an existing target requires that guarantee
+on every path reaching the use.
+
+Use [fresh reception](#reception-under-a-view-binder) to receive the
+selected result once. The existing [`∀[view A]`](Source.md#view-and-argument-contract-binders)
+binds a complete result contract. In `-> view E` the type is already
+given and the implementation supplies its definite delivery contract.
+See the [indexed read in pcl](libraries/Parser.md#receiving-a-read).
 
 ## Normal tails in a void context
 

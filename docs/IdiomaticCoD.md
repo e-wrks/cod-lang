@@ -413,6 +413,13 @@ the returned bits in new local storage; it does not turn `read_count` into a bor
 borrow in the result signature when target identity matters, and use a value result when the caller
 needs a measurement or decision independent of later mutation.
 
+Under the [unreleased bodyless result rule](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements),
+a library can require `-> view UInt64` when both of those contracts
+serve its callers. Each concrete implementation must still establish
+one definite contract. Use [fresh reception](#receive-a-byte-or-a-written-leaf)
+to keep the selected one. When every caller needs an existing target,
+require the loan explicitly.
+
 For a fresh scalar ref declaration, an independent initializer can materialize local storage.
 Later reference assignment only selects an existing compatible target. Thus updating the existing
 target and selecting a different target remain separate operations. A returned reference also needs
@@ -1852,15 +1859,15 @@ keep the session's place in the index type `I`. For `SourceBytes` this
 is still `ByteOffset`. For the compiler's written leaves it is
 `PieceIndex`. A saved index only makes sense with its original input.
 
-Leave `I` an ordinary type parameter. The input provider owes a dense
+Leave `E` and `I` ordinary type parameters. The input provider owes a dense
 zero-based axis. The compiler checks the operations your generic rule
 uses at specialization. A helper mapping an existing index to a byte
 position has no arithmetic to perform.
 
 For a consuming loop, start at zero in the input's index type.
 While `i < input.size`, read `input[i]` and advance by one element
-when you consume it. Respect the
-axis when writing that step. For a byte cursor the [byte operations](../spec/libraries/Bytes.md#moving-between-endpoints)
+when you consume it. Respect the axis when writing that step.
+For a byte cursor the [byte operations](../spec/libraries/Bytes.md#moving-between-endpoints)
 allow `i + 1:ByteLength` and give a `ByteOffset`. In a piece sequence
 use a step that gives a `PieceIndex`. Advance once for a complete
 comment, however many bytes it contains.
@@ -1873,6 +1880,30 @@ works after consuming trailing whitespace, when `i == input.size`.
 Stop there. Reading `input[i]` at EOF is out of bounds.
 The [released pcl API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
 continues to expose byte positions.
+
+### Receive a byte or a written leaf
+
+The [unreleased indexed reader](../spec/libraries/Parser.md#receiving-a-read)
+declares `-> view E` on its bodyless indexed read. Use one fresh
+binding when the rule needs the current element. Inside
+the branch where `i < input.size`, write
+
+```cod
+view element := input[i]
+```
+
+Use `element` for the rest of that step. The read runs once. Its
+producer has already determined what you receive. For the source
+`77`, the byte at index zero gives independent bits equal to
+`55:UInt8`. At piece index zero you borrow the single original token
+for both digits. Keep its revision alive for every use of the loan.
+Advancing the cursor leaves the earlier selection intact.
+
+Avoid assuming that every element has an address or supports copying.
+Use operations on `E` only where your rule needs them. For example,
+mapping the end position needs only `input.byte_offset(input.size)`.
+It works even on empty input. See [how the implementation fixes the
+result](../design/ParserCombinatorLibSupport.md#receive-the-selected-element).
 
 ### Keep operator declarations local to a parse
 

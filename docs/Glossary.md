@@ -556,6 +556,12 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 #### View kind, arg kind and passability
 
+The unreleased [`-> view E` result requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
+appears on a bodyless declaration. `E` identifies a type. Each
+implementation delivers either an independent value or a required
+readonly loan under its own definite contract. A fresh binding such
+as `view element := input[i]` receives that contract once.
+
 In the [bind contract](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
 
 **`arg P`** binds the complete contract of one formal parameter. **Passability** (`A -> P`) means that a fresh reception of A can supply P under the ordinary argument rules. In `∃[arg P, A -> P] action k:[P -> B]`, k's actual signature supplies P. For instance, a readable `ref UInt64 in N` can supply independent bits to one continuation and a readonly loan to another. Each use retains its own formal. [Parameter qualification](../spec/Calls.md#passability-at-an-action-parameter)
