@@ -101,6 +101,7 @@ Keep an experimental comparison separate from adopting a new overload distinctio
 For the binding and execution rules, see [modules, entry files and startup](../spec/Modules.md).
 
 - [Production compiler roadmap](ProductionCompilerRoadmap.md) — the first pcl-based frontend, [which analysis a workload needs](ProductionCompilerRoadmap.md#deciding-how-much-analysis-to-implement), the scientific data explorer and the multi-process REPL.
+- [From concrete syntax to CoD IR](ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir) — how the formatter, editor and compiler share a revision, and [which declaration an editor shows](ModuleWorlds.md#what-the-editor-shows-in-base) when importing a body changes its calls.
 - [Domain language design: discussion and decision tracker](DomainLanguageDesign.md)
 - [Module worlds and flat TLS bindings](ModuleWorlds.md)
 - [Namespace modules with `__modu__.cod`](NamespaceModules.md)
