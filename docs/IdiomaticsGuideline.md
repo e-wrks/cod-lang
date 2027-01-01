@@ -340,12 +340,16 @@ the message calls it a missing binding value. In `f(x[y[界)`, both
 brackets still lack a closing `]` even if your editor shows a single
 message at the `)`. Hiding that message cannot authorize a repair.
 
-This is the [design target](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone).
-At [#1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#derive-protection-from-committed-syntax)
-changing the initializer label preserves the output. The reader still
-uses registered reports to find damaged statements. For an editor that
-hides diagnostics, filter the display independently of formatting.
-Always [check the command's exit status](#using-the-formatter-command).
+**Coverage.** In [the file and stdin comparisons for #1361](https://github.com/e-wrks/cod/blob/3ddf04817d5c0152a61724ef607f67dd6d228cec/workloads/README.md#format-a-file),
+changing or suppressing the initializer message produced the same
+formatted source shown above. Suppressing it in the [three procedures below](#errors-in-separate-procedures)
+also preserved the complete output and the separate assignment diagnostic.
+
+[Full independence](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone)
+remains a design target. For example, the same unfinished binding in
+a trailing callback can still prevent formatting. An editor can hide
+messages in its display. Always [check the command's exit status](#using-the-formatter-command)
+before applying its output.
 
 #### Errors in separate procedures
 
