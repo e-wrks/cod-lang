@@ -158,6 +158,13 @@ tagged with the tree's revision.
 Formatting uses the written syntax, including [boundaries around errors](#formatting-around-an-error).
 The [CST alone determines layout](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone).
 The command reports input diagnostics separately.
+Keep the operator chain you wrote, including explicit parentheses.
+For example, `ffe` leaves `a ⊗ b + c` unparenthesized and keeps the pair
+in `a ⊗ (b + c)`. The [defining vocabulary](../spec/Source.md#user-defined-infix-fixity)
+determines how the compiler groups the first expression. The
+[two vocabulary examples](../design/ProductionCompilerRoadmap.md#one-expression-two-imports)
+show why guessing a grouping during formatting could change the result.
+
 [Highlighting starts with that same syntax](../design/ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages),
 even on a damaged revision. At the end of `return item.`, highlight the written dot and
 leave the missing member to diagnostics. Keep syntax colors where semantic facts are missing.
@@ -353,10 +360,35 @@ right operand. In [the #1366 comparison](https://github.com/e-wrks/cod/blob/373c
 even when the operand message was suppressed.
 
 [Full independence](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone)
-remains a design target. An unfinished binding in a trailing callback
-can still prevent formatting the document. Always
+remains a design target. Always
 [check the command's exit status](#using-the-formatter-command) before
 applying its output, even when your editor shows no diagnostics.
+
+#### An unfinished binding in a callback
+
+Suppose you leave `count` unfinished inside a [trailing callback](../spec/Calls.md#direct-lexical-access).
+
+```cod
+proc  f( ) {
+    visit() {
+        before(  7 )
+        val count   <-   ; # still working
+        after(  7 )
+    }
+}
+```
+
+The missing initializer [belongs to the binding](../design/ProductionCompilerRoadmap.md#attach-each-error-to-its-grammatical-parent).
+The semicolon ends that statement. The comment and spaces on its line
+should stay exactly as you wrote them while the surrounding calls become
+`before(7)` and `after(7)`. Moving the same statements into an `if` group
+should preserve the same bytes around `count`.
+
+**Current limit.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/design/Parsing.md#track-missing-statement-payloads-through-commitment),
+both `ffe FILE` and `ffe -` report the missing initializer at line 4, byte
+column 26. With `if (ready) {` in place of `visit() {`, both commands format
+the surrounding calls and return 0. For the callback shown above they
+return 1 with empty standard output. Keep the original buffer in that case.
 
 #### Errors in separate procedures
 
@@ -526,6 +558,10 @@ case code of {
     _ -> code
 }
 ```
+
+In `0 -> 10; -1 -> 20`, the semicolon ends the first arm and separates
+the next one. Both arms can refer to [that one occurrence](../design/ProductionCompilerRoadmap.md#one-tree-with-two-ways-to-read-it).
+Write it once. A comment after the separator stays with it.
 
 Use the parsed items and their original tokens to find the first arm's prefix. A
 [misplaced expression before it](../design/DomainLanguageDesign.md#before-the-first-case-arm)

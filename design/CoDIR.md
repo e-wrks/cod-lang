@@ -76,9 +76,10 @@ the data and establishing what happens on failure are separate results.
 ## From a spelling to a checked operation
 
 Build production CoD IR from the [shared concrete syntax tree](ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir).
-The tree records what the author wrote in one revision. Preserve the
-grouping established in the body's defining vocabulary. When an
-[import adds an interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls),
+Read each expression through its [grammatical role](ProductionCompilerRoadmap.md#one-tree-with-two-ways-to-read-it).
+Keep the written chain and explicit parentheses intact in the CST. Record
+the grouped operations in IR under the body's [defining vocabulary](../spec/Source.md#user-defined-infix-fixity).
+When an [import adds an interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls),
 keep the receiving world's resolutions on its own semantic graph.
 
 **The definitions being formed are already part of the module world's CoD IR.**

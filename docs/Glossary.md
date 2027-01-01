@@ -897,8 +897,14 @@ A **compiler profile** is the set of forms and operations supported by a given c
 
 The production **concrete syntax tree (CST)** preserves the structure and exact bytes of one
 source revision, including comments and [damaged syntax](../design/ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree).
-A missing part has an expected role and a position but no written text. A rejected part
-retains its written occurrences. The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
+Following children in source order visits each written occurrence once.
+[Typed grammatical roles](../design/ProductionCompilerRoadmap.md#one-tree-with-two-ways-to-read-it)
+can refer to the same occurrence, as two case arms can share one semicolon.
+The [grammatical parent](../design/ProductionCompilerRoadmap.md#attach-each-error-to-its-grammatical-parent)
+holds a missing child in the expected role. That child has a position but no written text.
+A rejected part retains its written occurrences. The omitted stop in
+[`items[2..]`](../spec/Iteration.md#range-and-slice-values) is valid syntax.
+The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
 serves `ffe`, editor syntax services and the construction of CoD IR.
 Only the module containing an occurrence can supply its [semantic display](../design/ModuleWorlds.md#what-the-editor-shows-in-base).
 
