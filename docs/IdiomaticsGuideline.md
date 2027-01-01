@@ -1,6 +1,6 @@
 # Idiomatics guideline
 
-Guideline revision: 15 · Updated: 2026-12-20
+Guideline revision: 16 · Updated: 2027-01-01
 
 
 ## Purpose and reader
@@ -144,9 +144,23 @@ commit hooks and independent formatting checks as submission or integration gate
 chosen tooling direction and recommended workflow; this document does not install them or specify a
 command, configuration schema or CI provider.
 
-The planned `e-wrks/cod` formatter emits canonical source from the parse result and the complete original UTF-8 text of that same revision. Keep the exact text available while that result is used for formatting. Half-open byte spans identify occurrences in the revision, including when identical tokens occur more than once. The formatter can read comments, token spellings and intervening whitespace from the source and choose canonical layout from the parsed structure. A shared immutable source buffer suffices. The parse result need not copy the whole file or store whitespace on every AST node.
+The planned formatter `ffe` takes a concrete syntax tree (CST) from the production parser and
+`pcl`. The tree supplies the parsed boundaries, each token occurrence and its spelling, and the
+comments in their original positions among those occurrences. `ffe` chooses canonical layout
+directly from the tree.
 
-For acceptance, use repeated literals with a comment between them and uneven spacing. Format from the original parse result, even if a newer revision exists at the same path. Verify canonical spacing, the comment at its intended occurrence, and the same parsed meaning and literal values when the output is parsed. See [source identity during a compiler visit](https://github.com/e-wrks/cod-seed/blob/main/design/CompilerStorage.md). Formatter delivery belongs to `e-wrks/cod`.
+The parser interprets each half-open byte span in its
+[original revision](../spec/libraries/Parser.md#byte-positions-in-a-revision).
+It can share an immutable UTF-8 buffer and recover spellings and comments behind the CST interface.
+The in-memory formatting operation takes only the tree and returns replacement text tagged with
+its revision. An editor can then apply the replacement only to that revision. Editor integration
+can follow the one-file command in [`e-wrks/cod`](https://github.com/e-wrks/cod).
+
+For acceptance, parse a call with two `7` arguments, uneven spacing and a `# 界` comment after the
+comma. Replace the file at the same path before formatting the original tree. Check that the
+result identifies the original revision, uses canonical spacing and keeps the comment after the
+comma and before the second `7`. Reparse the output and verify the same argument order, literal
+values and call structure. Formatting the reparsed tree must give the same text.
 
 Preserve meaning while formatting. In particular, retain necessary separators and callback
 attachment, and preserve the distinction between grouping and a full scope. Follow the confirmed
