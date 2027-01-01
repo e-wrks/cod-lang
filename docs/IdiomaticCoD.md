@@ -1824,6 +1824,25 @@ Here `next` describes the space at 14. Reading the Rune leaves the parser cursor
 
 For a name, select `initial` and `following` from the same child and write `val name <- lexeme(initial, following, "name")`. This accepts `费用2` as a single identifier. Pass your own predicates for a narrower grammar. Choose `token` when the next rule must see the spaces. For example, a unit suffix that must immediately follow a quantity should see any intervening space.
 
+### Match a complete token
+
+In `using "M" { .. }` the wildcard selects [every explicitly published
+entry](../spec/Modules.md#selecting-a-module). Changing the spelling to
+`..=` gives a [different token](../spec/Source.md#dot-tokens).
+Check the entire token before accepting the wildcard. On a miss leave
+the whole leaf available to the next alternative or the diagnostic.
+
+The [v0.13.1 literal matcher](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#rune-predicates-and-lexemes)
+`token("..")` matches two bytes at the start of `..=` and leaves `=`.
+Use it when a byte prefix is what the grammar asks for. A CoD reader
+using that API still needs to establish the full lexical boundary.
+
+The [planned token-stream support](../design/ParserCombinatorLibSupport.md#one-input-cursor-per-session)
+lets a grammar match a whole leaf directly. Let pcl restore the input
+on retry. A separate probe can use its own session on the same leaves.
+Keep source positions in bytes, including the precise location of a bad
+byte inside a token.
+
 ### Keep operator declarations local to a parse
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.

@@ -1,6 +1,6 @@
 # Parser combinator lib support
 
-[Production decision](ProductionCompilerRoadmap.md#the-production-parser) · [Module worlds during parsing](#module-worlds-during-parsing) · [Optional grammar image](#packaged-production-parser)
+[Production decision](ProductionCompilerRoadmap.md#the-production-parser) · [One input cursor per session](#one-input-cursor-per-session) · [Module worlds during parsing](#module-worlds-during-parsing) · [Optional grammar image](#packaged-production-parser)
 
 Can a grammar author put two productions with a shared prefix in either order without rewriting their bodies? The [pcl decision](https://github.com/e-wrks/cod-effects/issues/10#issuecomment-7868323643) puts backtracking at the choice. Megaparsec 9.8.3 supplies an independent implementation for comparison. Its API and its rules for commitment and error selection need not carry over. The first workload is an expression grammar whose next production depends on an operator it just read. The same grammar must parse two source files into independently owned syntax trees. A second workload recovers two malformed declarations and still parses the following statement.
 
@@ -88,6 +88,75 @@ The [numeric example](../examples/syntax/weirdo.cod) needs both decimal points i
 * Check both the compiler and the library on `while变量`, `金额·税率`, `甲⊗+乙`, a combining continuation and a supplementary-plane start. Retain the manifest's ASCII cases, zero lengths and explicit byte limits. Its old lowercase initial predicate is a grammar choice available through the two-predicate form.
 
 The [v0.6.0 acceptance cases](https://github.com/e-wrks/cod-lang/issues/108) cover the [Unicode profile shared by the lexer and pcl](https://github.com/e-wrks/cod-seed/tree/2bdf2a0073af81516e97678f1e2e10ef633cb862/workloads/level-2/unicode-profile).
+
+## One input cursor per session
+
+In [a selector list](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/compiler/grammar/Selections.cod#L204-L219),
+the opening brace commits the request. A choice opened **after** that cut
+can still try the wildcard and then a list of names. On `{ x, y }` the
+second arm must see the same `x` the first arm inspected. Even if a rule
+reads past `x` before rejecting, the grammar owes no rewind.
+
+**Adopted direction.** Give pcl native support for token streams. One
+session has one authoritative logical input cursor. Consumption, lookahead,
+checkpoint restoration and recovery all use it. At a restored position the
+next token operation observes the same leaf as on the first visit. Restoring
+only a byte offset while leaving a grammar's mutable current token at `y`
+would silently drop `x`. Keeping an index or a cache consistent with the
+cursor belongs inside the stream implementation.
+
+Keep the interface general. The [production CoD reader](ProductionCompilerRoadmap.md#parse-the-piece-sequence-through-pcl)
+supplies the revision's immutable sequence of `Piece` nodes. The compiler
+owns that type. The grammar decides which leaves count as trivia and which
+spellings a production accepts. Skipping a comment leaves it in the tree.
+An empty input and a final run of trivia must both allow the reader to
+reach the original EOF.
+
+| Operation | What the next rule observes |
+| --- | --- |
+| Match the CoD wildcard on `..=` | The match fails. The complete `..=` leaf remains at entry. |
+| Read the byte literal `token("..")` on `..=` | The match succeeds. The next byte is `=`. |
+| Look ahead over a name and its following comma | On return the original name is current again. |
+| Retry a rejected alternative that consumed both leaves | The next arm sees the name and the grammar visible at entry. |
+
+The [released literal matcher](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#rune-predicates-and-lexemes)
+retains its byte semantics. Existing byte clients can keep using it.
+The [byte example](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/workloads/context/Grammar.cod#L261-L277)
+deliberately leaves the equals sign. Whole-leaf matching gives the wildcard
+rule a different operation. The public interface, cursor representation and
+indexing remain open. Revisit them with the first token-stream caller and
+the existing byte clients before specifying any new public names.
+
+### Retry, diagnosis and recovery
+
+Keep the saved retry point, original diagnostic location and recovery
+position separate. All three can differ. In the
+[committed recovery example](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/workloads/context/Recovery.cod#L33-L69)
+the original failure is at byte 3. Recovery starts at 4. If recovery
+declines, the residual cursor is 2 and the saved recovery position is
+still 4. Using the failure location for either movement loses information.
+An [invalid byte inside a quote](ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
+can likewise be at 4 in a single leaf spanning `[0,9)`. Keep that precise
+location and the whole spelling. Reporting byte 4 neither splits the leaf
+nor moves the cursor. Preserve [`ByteOffset` and half-open spans](../spec/libraries/Parser.md#byte-positions-in-a-revision)
+in the original revision.
+
+Preserve [choice](../spec/libraries/Parser.md#backtracking-at-choice),
+[cut](../spec/libraries/Parser.md#committing-to-a-production) and
+[transactional state](../spec/libraries/Parser.md#transactional-parsing-state).
+On ordinary rejection restore the checkpoint, including grammar visibility,
+published results, registered diagnostic history and incoming hints. Keep
+failure evidence for the farthest diagnostic, ties and eligible hints.
+Consumption alone never commits. A cut commits choices already open in
+the current recovery item. Recovery receives the original failure and
+starts at its recovery position with the item's entry grammar. Retain
+the recovery rule's changes on success and discard them on failure.
+
+**CoD² proof candidate.** A byte client's observations survive the addition
+of token input. At any token checkpoint a failed arm followed by retry
+offers the same leaves and grammar state as entering the next arm directly,
+with the specified failure evidence still available. Moving a separate
+session over those leaves cannot change that outcome.
 
 ## Module worlds during parsing
 
@@ -283,27 +352,25 @@ Put the decision in the argument list. It knows that `f()` is empty, whether a t
 
 ### Reuse the pieces with independent cursors
 
-The production CoD grammar shares [one lexical sequence](ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
-within a revision. Each parse session keeps its own
-[byte position](../spec/libraries/Parser.md#byte-positions-in-a-revision).
-The pcl rules for parsing other byte streams still apply.
+Independence is between sessions. For example, [probing an exception factory](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/compiler/Parser.cod#L2042-L2068)
+uses a private session. Only its answer escapes. The probe and live reader
+should share [one lexical sequence](ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf),
+each with [one input cursor](#one-input-cursor-per-session). Within a
+session, a grammar author should be able to call a list combinator without
+maintaining a second position.
 
 In `pair( 7, # 界` followed by CRLF and ` 7 )`, the comma occupies
-`[7,8)`. [The list rule](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/bundled/pcl/Parsing.cod#L379-L399)
-advances the byte cursor to 8. [The reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/grammar/reader/Reader.cod#L148-L167)
-must synchronize with that position before it tests for the close.
-Skip the retained whitespace and comment to reach the second `7` at
-byte 17. If the next significant piece is `)` instead, the comma is
+`[7,8)`. After consuming it, skip the retained whitespace and comment
+to reach the second `7` at byte 17. If the next significant piece
+is `)` instead, the comma is
 final and the caller still consumes the close. Reusing the old current
 token after pcl consumes the separator would test the wrong spelling.
 
-On retry, follow the [checkpoint rules](../spec/libraries/Parser.md#transactional-parsing-state)
-for the byte cursor and visible grammar state. Synchronize any cached
-piece position with the restored cursor. Give recovery the original
-failure and its recovery position. A piece index cannot replace a
-byte offset or a checkpoint. In particular, [probing an exception factory](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Parser.cod#L2042-L2068)
-can inspect the same pieces with a private cursor. Only its answer
-escapes. The live reader keeps its token, position and state.
+**Current implementation.** [The list rule](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/bundled/pcl/Parsing.cod#L379-L399)
+advances the byte cursor to 8. [The reader](https://github.com/e-wrks/cod/blob/63e160ce475fdb2bbfda14bcfc72fcd4097566d8/compiler/grammar/reader/Reader.cod#L148-L167)
+explicitly refreshes its token before testing for the close. The production
+migration removes that obligation from the grammar while preserving both
+separator outcomes.
 
 ### Comparing control flow
 
