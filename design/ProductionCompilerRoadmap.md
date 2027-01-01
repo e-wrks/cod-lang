@@ -327,15 +327,15 @@ A second format must yield identical bytes. Keep the [delivery and revision guar
 
 **Migration.** The reader already [retains the lexical pieces before parsing](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/compiler/Concrete.cod#L763-L831).
 At [#1355](https://github.com/e-wrks/cod/blob/1fb053d371fe21396d0cb609b2b7b8b374088bf7/compiler/Concrete.cod#L814-L839)
-it retains both fragments, but the procedure layout can resume only
-in the first group. Removing that check would leave the second resume
-site unverified.
+it retained both fragments, but the procedure layout could resume only
+in the first group. Removing that check alone would have left the second
+resume site unverified. [The shared traversal in #1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#format-by-visiting-the-cst)
+checks each join in its own group. It formats all three procedures as well
+as [nested groups and module statements](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/workloads/ffe/check.py#L714-L735)
+with verified boundaries.
 
-Prioritize the [shared traversal](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-by-visiting-the-cst)
-for `ffe`. Reuse verified boundaries while moving protection to committed
-CST nodes. Retire reconstruction from diagnostics, separate damaged layouts
-and `PartialTree` as their callers migrate. This can start before the CST
-migration is complete. [Independent self-hosting](#independent-self-hosting)
+Retire reconstruction from diagnostics and `PartialTree` as their callers
+move to committed CST nodes. [Independent self-hosting](#independent-self-hosting)
 remains the first production priority.
 
 #### Derive layout from the CST alone
@@ -369,16 +369,22 @@ diagnostics still depends on them.
   outcome changes the meaning of the input syntax.
 
 **Transition.** At [123e7955](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/Concrete.cod#L793-L807)
-the reader still uses the report count, individual reports and parse
-status to prepare layout. It also [matches expectation labels](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/ConcreteProtection.cod#L323-L344)
+the reader used the report count, individual reports and parse
+status to prepare layout. It also [matched expectation labels](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/ConcreteProtection.cod#L323-L344)
 against missing children. In a controlled build, changing just the
 [initializer label](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/Parser.cod#L2102-L2105)
 as above changed a successful replacement into a refusal for both file
 and stdin. The statement still occupied bytes `[37,55)` with LF endings,
 and its initializer was still missing at byte 54.
 
-Move those decisions to committed structure during the recursive traversal
-work. Retain conservative boundaries until the tree can account for the
+At [#1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#derive-protection-from-committed-syntax)
+both labels give the same successful output. In a private build that
+skipped registration for that same missing child, the reader still
+retained the child but the command changed `val count   <-   ;` to
+`val count <-;`. The [layout view still depends on which findings reach the reader](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/compiler/Concrete.cod#L757-L781).
+
+Move those remaining decisions to committed structure. Retain
+conservative boundaries until the tree can account for the
 affected bytes. Verify independence by varying the reports for the same
 tree, including producing none, and comparing both the formatting decision
 and the complete output.

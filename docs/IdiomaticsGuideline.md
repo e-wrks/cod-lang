@@ -341,9 +341,11 @@ brackets still lack a closing `]` even if your editor shows a single
 message at the `)`. Hiding that message cannot authorize a repair.
 
 This is the [design target](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone).
-The transition includes removing the reader's dependence on diagnostic
-labels when it selects protected text. Continue to [check the command's
-exit status](#using-the-formatter-command) before applying a result.
+At [#1359](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/design/Parsing.md#derive-protection-from-committed-syntax)
+changing the initializer label preserves the output. The reader still
+uses registered reports to find damaged statements. For an editor that
+hides diagnostics, filter the display independently of formatting.
+Always [check the command's exit status](#using-the-formatter-command).
 
 #### Errors in separate procedures
 
@@ -361,24 +363,37 @@ count = ; # {
 }
 ```
 
-The [formatting target](../design/ProductionCompilerRoadmap.md#format-reliable-parents-and-protect-damaged-children)
-is to format all three procedure headers and write `val good <- 7;` in
-each body. Keep `val x <- ; # }` and `count = ; # {` exactly as written,
-including the surrounding line breaks. The braces in those comments
-cannot close or open a group. The first copy ends just before the next
-`val`, so its protected gap receives no extra indentation.
+With LF line endings, [the whole-document command](https://github.com/e-wrks/cod/blob/b9d27f3008c8348d5fdde143905e99626ef6c156/workloads/ffe/check.py#L700-L711)
+returns 0 and writes the following source.
+
+```cod
+proc a() {
+val x <- ; # }
+val good <- 7;
+}
+proc b() { val good <- 7; }
+proc c() {
+    val good <- 7;
+count = ; # {
+}
+```
+
+All three headers and `good` bindings change. The [recursive traversal](../design/ProductionCompilerRoadmap.md#format-reliable-parents-and-protect-damaged-children)
+keeps the two unfinished statements, their comments and surrounding
+line breaks intact. The braces in the comments cannot close or open a
+group. The first copy ends just before the next `val`, so the first
+`good` binding starts at the original column. In `c` that binding
+receives the usual indentation.
 
 The same rule applies when you move a damaged statement into a nested
 group with reliable boundaries. One copied fragment can contain several
 errors. Each diagnostic still points to the corresponding missing or
 rejected part of the input.
 
-**Coverage at [#1355](https://github.com/e-wrks/cod/blob/1fb053d371fe21396d0cb609b2b7b8b374088bf7/workloads/ffe/Blocks.cod#L940-L975).**
-Each procedure formats successfully on its own. For the combined input
-the reader retains both fragments, but the command returns 1 with empty
-standard output. It reports the missing initializer
-at line 2, byte column 10 and the missing assignment source at line 8,
-byte column 9. Keep the original document on failure.
+Standard error reports the missing initializer at line 2, byte column 10
+and the missing assignment source at line 8, byte column 9. Adding an
+unsupported error such as `count <-:++ ;` in a later procedure still
+causes a refusal at this revision. Keep the original document on failure.
 See the [current command coverage](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
 
 ### Formatting owner set declarations
