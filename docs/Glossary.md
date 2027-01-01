@@ -899,6 +899,7 @@ The production **concrete syntax tree (CST)** preserves the structure and exact 
 source revision, including comments and damaged syntax. A missing part has a location and no
 written text. The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
 serves `ffe`, editor syntax services and the construction of CoD IR.
+Only the module containing an occurrence can supply its [semantic display](../design/ModuleWorlds.md#what-the-editor-shows-in-base).
 
 The planned [**CoD IR**](../design/CoDIR.md) is the production compiler's intermediate representation of a program's semantic graph. An **elaborated** definition contains the complete meaning established in the receiving module world. A **verbatim** definition identifies unchanged content by a checked path. Both are resolved.
 

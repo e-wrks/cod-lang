@@ -144,8 +144,8 @@ commit hooks and independent formatting checks as submission or integration gate
 chosen tooling direction and recommended workflow; this document does not install them or specify a
 command, configuration schema or CI provider.
 
-The planned formatter `ffe` takes a concrete syntax tree (CST) from the production parser and
-`pcl`. The tree supplies the parsed boundaries, each token occurrence and its spelling, and the
+The formatter `ffe` takes a [concrete syntax tree (CST)](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
+from the production parser and `pcl`. The tree supplies the parsed boundaries, each token occurrence and its spelling, and the
 comments in their original positions among those occurrences. `ffe` chooses canonical layout
 directly from the tree.
 
@@ -154,7 +154,14 @@ The parser interprets each half-open byte span in its
 It can share an immutable UTF-8 buffer and recover spellings and comments behind the CST interface.
 The in-memory formatting operation takes only the tree and returns replacement text tagged with
 its revision. An editor can then apply the replacement only to that revision. Editor integration
-can follow the one-file command in [`e-wrks/cod`](https://github.com/e-wrks/cod).
+can follow the [one-file command](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
+
+Formatting needs only the written syntax. For semantic highlighting or navigation, an editor
+also needs the current analysis of the module containing the occurrence. In the
+[Base and Adapter example](../design/ModuleWorlds.md#what-the-editor-shows-in-base), following
+`price` in Base always leads to Base's chosen declaration, even when Adapter's import invokes
+a different method. If a dependency changes, the editor can keep the unchanged tree while it
+refreshes the affected analysis. Apply a semantic result only if both versions still match.
 
 For acceptance, parse a call with two `7` arguments, uneven spacing and a `# 界` comment after the
 comma. Replace the file at the same path before formatting the original tree. Check that the

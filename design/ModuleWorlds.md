@@ -204,6 +204,32 @@ can contain both checked executions of the same declaration. The module
 worlds must already have decided their meanings. Keep the two outcomes
 and the change of verb as a candidate CoD² proof obligation.
 
+### What the editor shows in Base
+
+Put the cursor on `price` in `return price(s, s)` in `Base.cod`. **Only Base's
+analysis supplies semantic highlighting and navigation for that occurrence.**
+**Go to Definition** leads to the method returning 11. Checking Adapter first,
+opening it in another pane or switching its selection from `using` to `import`
+cannot redirect that link to the method returning 29. Adapter's CoD IR must
+still represent the call that selects the stronger overload under `import`.
+
+The [shared CST](ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
+can store display information directly on the occurrence. A table of answers
+indexed by importing world would offer a spurious choice in Base. Conversely,
+using Base's display link to check Adapter would silently change the result of
+`policy()` from 29 to 11. Trace an imported execution through its checked
+operations and their source locations. Never use that trace to overwrite the
+display in the defining source.
+
+Now move Base's original `price` into a dependency and select it in Base.
+After that edit, keep Base's text fixed and move the selected declaration
+within the dependency. The old navigation location can now be stale even
+though Base's CST is still valid. Invalidate the affected analysis. If its
+replacement finishes before the earlier analysis, the earlier result must
+neither overwrite the new location nor revive a link the new check rejected.
+Keep both the importer and the dependency change as counterexamples for
+[CoD²](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
+
 ## Identity records, aliases and publication
 
 For a [type family](DomainLanguageDesign.md#type-families-and-member-types), resolve the family and its ordered type arguments through their bindings. Two modules that declare their own `deque[T]` define distinct families. A module that re-exports either declaration under a new name preserves its identity and the identities of its member types. The set of methods visible in a receiving world can change which operations are available on a member type while preserving its identity.

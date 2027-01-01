@@ -207,38 +207,56 @@ Build the grammar graph in lexical scope initially. When the graph needs to outl
 
 #### From concrete syntax to CoD IR
 
-**Use one production grammar to build a shared, lossless concrete syntax tree (CST) for a source
-revision.** The [formatter](../docs/IdiomaticsGuideline.md#canonical-code-style) consumes that
-tree directly. An editor can use it for syntax services. The production compiler builds
-[CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation) from the same tree. Retire the
-separately materialized production abstract syntax tree (AST) as its consumers migrate.
+An editor can show the call written in `Base.cod` while the compiler checks an import of
+that body in `Adapter.cod`. Both readers need the original occurrence. Only Base can supply
+the [answer shown at that occurrence](ModuleWorlds.md#what-the-editor-shows-in-base).
+The following six decisions guide production development under [#110](https://github.com/e-wrks/cod-lang/issues/110).
 
-The CST must let a caller reproduce the original text, including comments, whitespace and
-delimiters. Keep distinct occurrences even when their spellings match. For example, in
-`visit() { {{ work() }} }` the gap after the first brace determines which invocation opens
-a [full scope](../spec/Source.md#adjacent-opening-braces). Preserve that distinction in the
-structure. The tree can retain immutable bytes and interpret
-[spans in their revision](../spec/libraries/Parser.md#byte-positions-in-a-revision)
-behind its interface. On a damaged read, preserve the damaged text, the expected role and
-location of each missing part, and the diagnostics. A missing closing brace before the next
-declaration has an insertion site. Keep the next declaration available to the reader and
-omit the inserted brace when reproducing what the author wrote.
-
-Keep the written operands, operators and explicit grouping available until the defining
-module's vocabulary establishes [infix grouping](../spec/Source.md#user-defined-infix-fixity),
-before overload resolution. The [two clients](#one-expression-two-imports) can obtain 14 and
-10 from the same written chain. If a third client imports the first function, its body
-retains the original grouping even when
-[its calls change interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls).
-Record world-specific bindings and checked operations in CoD IR. A formatter can preserve
-the chain without choosing either interpretation.
+1. **Share one lossless concrete syntax tree (CST) per source file revision.** Build it in
+   its own region with one production grammar. The [formatter](../docs/IdiomaticsGuideline.md#canonical-code-style)
+   consumes the tree directly. Editor syntax services and the compiler use the same tree.
+   Preserve each occurrence, comment, gap and delimiter. In `visit() { {{ work() }} }` the
+   gap after the first brace determines which invocation opens a [full scope](../spec/Source.md#adjacent-opening-braces).
+   The tree can retain immutable bytes and interpret [spans in their revision](../spec/libraries/Parser.md#byte-positions-in-a-revision)
+   behind its interface. Preserve damaged text, diagnostics and the expected role and site
+   of each missing part. A missing brace before the next declaration has an insertion site.
+   Keep that declaration available and omit the inserted brace on exact replay.
+2. **Form each module world's definitions in its own [CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation).**
+   Build from the CST. Distinguish pending work, a failed check and a legitimate absence.
+   Complete required relationships with local `ref` edges, including explicit alternatives
+   for generic operations and dynamic dispatch. Keep a single definition graph per world.
+3. **Let the containing module supply the display.** Its analysis can fill fields on CST
+   nodes for semantic highlighting and navigation. While that answer is pending, leave
+   the display pending. Importers keep their interpretations in their own IR. They cannot
+   fill a gap or add alternatives to that display. No checker may use a display field to
+   select a target.
+4. **Group once under the defining vocabulary.** An operator family's [rank and associativity](../spec/Source.md#user-defined-infix-fixity)
+   travel with its published compile-time vocabulary. Retain written chains and explicit
+   parentheses in the CST. Group the chain before overload resolution.
+   The [two clients](#one-expression-two-imports) obtain 14 and 10 from the same spelling.
+   An imported body retains its grouped operations in IR even when [its calls change interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls).
+   Family identity and method selection still determine behavior. Execute the grouped
+   operations without comparing ranks again.
+5. **Reparse edited files in full at first.** In an IDE session, retain the CSTs of unchanged
+   project files. Invalidate dependent semantic results separately, initially for a whole
+   affected module world when needed. The [fresh project reads](CodProjectStructureAndPkgMgmt.md#default-production-project-layout)
+   of `cod` and `cfe` stay in effect.
+6. **Check freshness when publishing and using editor results.** Associate each result with
+   its document revision and, for semantic results, the relevant analysis version. A changed
+   dependency can invalidate Base's display while its text stays fixed. Reject late writes
+   from the old analysis. Let existing readers finish with their original data before
+   reclaiming or reusing its storage.
 
 **Migrate through real `ffe` work alongside [independent self-hosting](#independent-self-hosting).**
 Start with the occurrences and boundaries each caller needs. Typed views over CST nodes and
 temporary adapters for existing readers can keep the compiler working during the transition.
-Remove each adapter as its last consumer moves. Avoid maintaining parallel CST and AST parses.
+Remove each adapter as its last consumer moves. Retire the separate production abstract syntax
+tree (AST) incrementally. Avoid maintaining parallel CST and AST parses.
 The bootstrap can proceed with the existing parser and AST throughout this migration.
 The [Haskell seed translator](#building-from-haskell) keeps its own representation of trusted source.
+Follow [the current adapter](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-one-revision)
+and [planned display updates](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md#display-the-source-modules-answer)
+in the compiler repository.
 
 #### Preserving diagnostic hints after failed recovery
 
@@ -314,7 +332,7 @@ for the earlier single-module builds. The design below concerns production.
 * Show how a real compiler change [improved the experience of maintaining CoD](#improving-cod-through-self-hosting). Compare what the author and reviewer had to find, understand and change before and after, including work moved into a shared library.
 * Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to a seed or the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain how bindings and permissions enter each world and where contributions to one identity merge.
-* Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either AST owner without invalidating the other.
+* Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either session's independently owned tree without invalidating the other.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full feature parity with `cod-seed` is unnecessary for this milestone.
 * Measure parsing time and peak memory on real projects, including an edit followed by a fresh parse of the active package. Distinguish grammar construction from parsing so the cost of retaining or loading the graph can be evaluated.
 

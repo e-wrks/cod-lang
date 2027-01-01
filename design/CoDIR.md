@@ -81,11 +81,19 @@ grouping established in the body's defining vocabulary. When an
 [import adds an interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls),
 keep the receiving world's resolutions on its own semantic graph.
 
-While reading a damaged declaration, the parser may still lack a target.
-A `ptr` can represent an optional link. Preserve the finding and its
-source location as the compiler constructs a partial graph. Continue
-where the grammar allows. Never publish an erroneous tree as a completed
-definition.
+**The definitions being formed are already part of the module world's CoD IR.**
+Enter identities and available signatures there, then connect the bodies
+as checking proceeds. Lookup indexes and temporary work lists can refer to
+that graph. Maintaining another complete definition graph would make every
+[merged contribution](#when-a-definition-changes) a synchronization problem.
+
+For a written result annotation, distinguish a target still awaiting lookup
+from a failed lookup with a located finding. Both differ from a declaration
+that legitimately omits the annotation. A `ptr` can represent an optional
+link, but null alone cannot communicate all three states. Preserve the
+finding and its source location as the compiler constructs a partial graph.
+Continue where the grammar allows. Never publish an erroneous tree as a
+completed definition.
 
 In a completed [module world](ModuleWorlds.md#module-world-inventory),
 resolve required relationships to required local `ref` edges. The target
@@ -94,7 +102,9 @@ declaration, an applied family with its ordered arguments, or a bound
 type parameter. A generic comparison can identify the exact required
 operation and its binder before any concrete implementation is chosen.
 The later substitution has a defined job. It cannot look up the spelling
-again in the caller.
+again in the caller. Likewise, a checked [dynamic dispatch](#from-module-worlds-to-execution)
+can identify the family, alternatives and required runtime evidence. The
+choice of a method at execution leaves no unresolved name in the graph.
 
 Carry the checked parameter modes, owners, access, evaluation order,
 result destinations, effects and cleanup obligations with the operations
@@ -341,7 +351,21 @@ input, such as a quoted [`CodeBlock`](../spec/Modules.md#compile-time-selection-
 The concrete syntax tree can outlive parsing while a consumer needs it.
 The proposal requires no second complete cached tree for every module.
 
-Preserve a reader's source revisions through its last use. Keep live TLS,
+An editor can reserve fields on a CST occurrence for the
+[containing module's display](ModuleWorlds.md#what-the-editor-shows-in-base). Prefer a `ptr` to an
+optional display record in the same CST region and `ref` for required links
+within a completed record. Populate it with detached facts or declaration
+locations tied to their source revisions. Never store a module world's local
+IR pointers or indices there. The checker must work identically with every
+display field empty.
+
+Keep the original data alive and stable for earlier readers. Check the
+document revision and analysis version before making a replacement visible.
+Withhold stale results even when their storage is still live. A [reuse manager](../docs/Glossary.md#spare-and-destructive-reuse)
+can recycle storage only after its last use. Reusing a slot establishes
+nothing about the validity of the next result.
+
+Keep each source revision through its last use. Keep live TLS,
 parse scratch, LLVM handles and session diagnostics outside the image.
 Changing the selection through C invalidates D's dependent result.
 Reporting the error in D must leave B's shared image untouched. Rebuild
