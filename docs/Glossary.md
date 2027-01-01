@@ -24,7 +24,7 @@ Use this glossary to identify a term or source form. Follow the section links fo
 | `cod` (Compile on Demand) | Compile and run an entry immediately on the current host. Leave no user executable. |
 | `cfe` (Compile for Ever) | Build and save an optimized executable for the host or a supported cross target. There is no `--run` mode. |
 | `codp` | Manage packages. |
-| `ffe` (Format For Ever) | Format CoD source. |
+| `ffe` (Format For Ever) | Format a [whole CoD document](IdiomaticsGuideline.md#formatting-a-whole-document). |
 | `codup` | Install the toolchain and target components. |
 
 [Toolchain repositories](../README.md#compiler-repositories) · [Compiler stages](#compiler-stages-and-profiles) · [Compilation and execution targets](../design/AheadOfTimeExecutionPreparation.md)
@@ -895,9 +895,10 @@ The C++ seed and booter use [manually prepared project and package roots](../des
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
 
-The production **concrete syntax tree (CST)** preserves the structure and exact text of one
-source revision, including comments and damaged syntax. A missing part has a location and no
-written text. The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
+The production **concrete syntax tree (CST)** preserves the structure and exact bytes of one
+source revision, including comments and [damaged syntax](../design/ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree).
+A missing part has an expected role and a position but no written text. A rejected part
+retains its written occurrences. The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
 serves `ffe`, editor syntax services and the construction of CoD IR.
 Only the module containing an occurrence can supply its [semantic display](../design/ModuleWorlds.md#what-the-editor-shows-in-base).
 

@@ -123,7 +123,7 @@ proc answer() -> UInt64 {
 }
 ```
 
-Keep both missing initializers as distinct zero-width error nodes, report both locations and retain the `return`. The file fails compilation. Recovery supplies the partial tree to tools. Reuse the grammar for a second file and check that releasing either tree leaves the other usable.
+Keep both missing initializers as distinct zero-width error nodes, report both locations and retain the `return`. The file fails compilation. Tools use the [same CST with those errors](ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree). Reuse the grammar for a second file and check that releasing either tree leaves the other usable.
 
 ## Packaged production parser
 

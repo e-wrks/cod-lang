@@ -77,13 +77,15 @@ Zed and VS Code will share [one highlighting service](design/ProductionCompilerR
 The production parser supplies syntax even while a file is incomplete. The source module's
 analysis then refines the same occurrences. Keep the Zed preview working. Limit native editor
 support to [needs demonstrated in each editor](https://github.com/e-wrks/cod-mate#editor-integrations).
+Offer [whole-document formatting only](docs/IdiomaticsGuideline.md#formatting-a-whole-document).
+An editor can apply the full result with smaller edits on the same revision.
 
 The VS Code plan calls for four independently installable extensions and an [extension pack](https://code.visualstudio.com/api/references/extension-manifest#extension-packs) that installs all four.
 
 | Extension | Responsibility |
 | --- | --- |
 | Language support | Register `.cod` files and provide the native editing support needed in VS Code. |
-| Formatter | Run the installed `ffe` command to format CoD source. |
+| Formatter | Run the installed `ffe` command on the entire document. |
 | Language server client | Connect VS Code to the CoD language server over LSP, including both highlighting stages. |
 | Debugger | Use `lldb-dap` to launch programs, set source breakpoints, step and inspect variables. |
 

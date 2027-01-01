@@ -218,9 +218,8 @@ The following six decisions guide production development under [#110](https://gi
    Preserve each occurrence, comment, gap and delimiter. In `visit() { {{ work() }} }` the
    gap after the first brace determines which invocation opens a [full scope](../spec/Source.md#adjacent-opening-braces).
    The tree can retain immutable bytes and interpret [spans in their revision](../spec/libraries/Parser.md#byte-positions-in-a-revision)
-   behind its interface. Preserve damaged text, diagnostics and the expected role and site
-   of each missing part. A missing brace before the next declaration has an insertion site.
-   Keep that declaration available and omit the inserted brace on exact replay.
+   behind its interface. [Represent errors in that same tree](#keep-damage-in-the-shared-tree),
+   including in an unfinished edit. Exact replay reproduces only what the author wrote.
 2. **Form each module world's definitions in its own [CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation).**
    Build from the CST. Distinguish pending work, a failed check and a legitimate absence.
    Complete required relationships with local `ref` edges, including explicit alternatives
@@ -259,6 +258,49 @@ Follow [the current adapter](https://github.com/e-wrks/cod/blob/main/design/Pars
 and [planned display updates](https://github.com/e-wrks/cod/blob/main/design/CompilerState.md#display-the-source-modules-answer)
 in the compiler repository.
 
+#### Keep damage in the shared tree
+
+In `f(x[y[界)`, the brackets opened after `x` and `y` each lack a closing `]`.
+Keep the written `)` with the call. Give each opening its own missing closer at the byte
+position just before that parenthesis. Indexing errors by position alone would
+lose one of the two roles. Exact replay must still produce `f(x[y[界)`.
+
+**Start with the bytes of each acquired revision.** Preserve ordered token and
+comment occurrences, every intervening gap and all trailing bytes. Retain the
+whole extent of a malformed spelling even if its diagnostic points inside it.
+Account for skipped input and any tail the reader could not classify. This
+lexical information must survive a failure before the first declaration.
+Build grammatical structure over those same occurrences.
+
+* A missing part has a zero-width node in the expected role. Distinct nodes
+  can share a [byte position](../spec/libraries/Parser.md#byte-positions-in-a-revision).
+* A rejected part has a node retaining the written occurrences. Keep its
+  diagnostic and the structure recovered on either side. For example, preserve
+  a rejected `using` item for the editor. It supplies no selection or binding.
+
+Preserve the [choice](../spec/libraries/Parser.md#backtracking-at-choice),
+[commitment](../spec/libraries/Parser.md#committing-to-a-production) and recovery
+rules of pcl. Only the selected path contributes structure. A failed tentative
+branch cannot publish a request or definition. An error still fails compilation.
+The formatter can independently [format the safe parts](../docs/IdiomaticsGuideline.md#formatting-around-an-error)
+of the same revision. Treat collapsing the two missing closers or publishing
+a discarded request as counterexamples for [CoD²](#counterexamples-for-proof-research).
+
+**Format the whole revision.** The CST determines which spans need protection.
+Apply the same canonical style everywhere else, including on both sides of an
+error. A user selection or line range cannot restrict this operation. An editor
+may derive minimal edits from the [whole-document result](../docs/IdiomaticsGuideline.md#formatting-a-whole-document).
+Apply them only to the input revision and require their combined effect to
+reproduce the complete result exactly. No diff algorithm is required in `ffe`.
+
+**Current boundary.** In [the production reader at 90601181](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/compiler/Concrete.cod#L435-L454),
+a damaged read returns a separate `PartialTree` before constructing the ordered
+occurrences. Move byte preservation ahead of that decision, record missing and
+rejected parts in the shared CST and retire `PartialTree` as its consumers move.
+Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#highlight-a-damaged-revision).
+Make these changes through actual formatter and editor needs. The existing
+bootstrap can proceed throughout.
+
 #### Highlight a revision in two stages
 
 **Use one service for Zed and VS Code.** Stop typing immediately after the dot in this file.
@@ -293,7 +335,8 @@ proc later() -> UInt64 { return 7 }
 
 Keep the written `<-`, separator and [comment](../spec/Source.md#delimiters-and-literals).
 Highlight the recovered declaration of `later`. Preserve the diagnostic at the gap.
-Syntax coverage gives no permission to accept the file or offer a formatter replacement.
+The file still fails compilation. Highlighting can use the written tokens immediately.
+Formatting also needs [safe boundaries around the error](../docs/IdiomaticsGuideline.md#formatting-around-an-error).
 Treat a refresh that erases the comment or the later declaration as a counterexample
 for [CoD²](#counterexamples-for-proof-research).
 
@@ -388,7 +431,7 @@ for the earlier single-module builds. The design below concerns production.
 * Show how a real compiler change [improved the experience of maintaining CoD](#improving-cod-through-self-hosting). Compare what the author and reviewer had to find, understand and change before and after, including work moved into a shared library.
 * Resolve, check and lower representative multi-module programs in the production compiler. Compare immediate execution with a later launch of the saved program. Change a local source without committing, then change only a [dependency revision](#package-cache). Both builds must honor the selected inputs. Report unsupported inputs at their source locations. No silent handoff to a seed or the booter.
 * Preserve [module-world isolation](#one-type-two-module-worlds) when reusing declaration identities. Explain how bindings and permissions enter each world and where contributions to one identity merge.
-* Parse [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers) into usable partial trees, retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either session's independently owned tree without invalidating the other.
+* Recover through [damaged files](ParserCombinatorLibSupport.md#recovering-two-missing-initializers), retaining original byte spans and later independent diagnostics. Reject compilation of a recovered file with errors. Reuse the grammar across independent sessions and release either session's independently owned tree without invalidating the other. The [shared CST migration](#keep-damage-in-the-shared-tree) can continue alongside this work.
 * Exercise [module-dependent expression grouping](#one-expression-two-imports) and compare observable results with independent expectations. Record supported forms and remaining limits. Full feature parity with `cod-seed` is unnecessary for this milestone.
 * Measure parsing time and peak memory on real projects, including an edit followed by a fresh parse of the active package. Distinguish grammar construction from parsing so the cost of retaining or loading the graph can be evaluated.
 
