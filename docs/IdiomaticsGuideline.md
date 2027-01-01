@@ -151,12 +151,12 @@ directly from the tree.
 
 The parser interprets each half-open byte span in its
 [original revision](../spec/libraries/Parser.md#byte-positions-in-a-revision).
-It can share an immutable UTF-8 buffer and recover spellings and comments behind the CST interface.
-The in-memory formatting operation takes only the tree and returns replacement text tagged with
-its revision. An editor can then apply the replacement only to that revision. Editor integration
-can follow the [one-file command](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
+It can share the immutable source bytes and recover spellings and comments behind the CST interface.
+The in-memory operation returns a [whole-document replacement](#formatting-a-whole-document)
+tagged with the tree's revision.
 
-Formatting needs only the written syntax. [Highlighting starts with that same syntax](../design/ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages),
+Formatting uses the written syntax, including [boundaries around errors](#formatting-around-an-error).
+[Highlighting starts with that same syntax](../design/ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages),
 even on a damaged revision. At the end of `return item.`, highlight the written dot and
 leave the missing member to diagnostics. Keep syntax colors where semantic facts are missing.
 Semantic refinements and navigation come from the module containing the occurrence. In the
@@ -254,6 +254,60 @@ Formatting alone must preserve the original binding and control destinations.
 Use all other confirmed style rules consistently. Bring unconfirmed formatting details to design
 discussion when needed; do not invent extra options or exceptions to the 100-column limit. This
 decision concerns CoD source and does not impose a line-width gate on Markdown prose or links.
+
+### Formatting a whole document
+
+`ffe` formats **the whole document only**. Canonical layout can depend on both
+sides of a selection. For example, wrapping a sum declaration aligns all its
+alternative markers together. Neither an editor selection nor a range of lines
+on the command line can limit the operation.
+
+Offer document formatting only in the IDE. The editor can replace the entire
+text or compute minimal edits from the full result. Apply them only to the
+revision that supplied the tree. Together they must reproduce the complete
+output exactly, including changes outside the selection. Computing a diff is
+optional and belongs in the adapter.
+
+### Formatting around an error
+
+Suppose you run `ffe` while the initializer of `count` is still missing.
+
+```cod
+proc  first( ) -> UInt64 {return  1}
+val count   <-   ; # still working
+proc  later(  ) -> UInt64 { return  7 }
+```
+
+**Target output.** Format both routines. Copy the middle statement, its spaces,
+terminator and comment exactly. Keep the diagnostic for the missing initializer.
+
+```cod
+proc first() -> UInt64 { return 1 }
+val count   <-   ; # still working
+proc later() -> UInt64 { return 7 }
+```
+
+The [missing expression](../design/ProductionCompilerRoadmap.md#keep-damage-in-the-shared-tree)
+occupies zero bytes. Protecting only that position would let the formatter change
+the statement you are editing. Use the CST to protect the smallest enclosing span
+whose boundaries are reliable. Include any separator, comment or gap needed to
+preserve the reading on either side. Widen the span when a boundary is uncertain.
+For instance, keep the gap in `visit() { {{ work() }} }` so the outer brace still
+opens a group. At EOF after
+`return item.`, keep the unfinished text. Supply neither a member name nor a closer.
+
+Copy protected bytes verbatim, even across a line longer than 100 columns.
+Format every independently safe part of the document, applying the column limit
+to the layout `ffe` produces. Reparse the result to check that intact code retains
+its structure and each diagnostic still identifies the same erroneous construct.
+Formatting again must give identical bytes. Formatting can succeed while parsing
+and compilation still fail. Leave repairs to the author.
+
+**Current behavior.** [The one-file command at 90601181](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/workloads/README.md#format-a-file)
+reports the missing initializer and withholds output. It already offers a
+[`Preview` for misplaced case items](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/design/Parsing.md#keep-case-boundaries)
+when the rest of the syntax is intact. The target above extends that protection
+to lexical and syntax errors. This design makes no change to command exit codes.
 
 ### Formatting owner set declarations
 
