@@ -201,9 +201,44 @@ Before successful self-hosting, [keep syntax recovery simple](https://github.com
 
 `e-wrks/cod` carries its own [bundled pcl](https://github.com/e-wrks/cod/tree/main/bundled/pcl). Develop it independently of the copy in `e-wrks/cod-seed` for now. Choose a common home later. The public namespace remains [`pcl`](../spec/Modules.md#parser-combinator-library-namespace). The booter keeps its handwritten parser. Consider a [backport](../docs/DesignTopics.md#production-parser-combinators) separately when there is a demonstrable benefit.
 
-Use combinators where they express the grammar clearly. A production can also use ordinary CoD procedures, loops and recursion with the same pcl session. For example, the expression reader consults the [current module's operator vocabulary](#one-expression-two-imports) before parsing the right operand. Both styles share [transactional parsing state](ParserCombinatorLibSupport.md#module-worlds-during-parsing), commitment and recovery.
+Use combinators where they express the grammar clearly. A production can also use ordinary CoD procedures, loops and recursion with the same pcl session. Both styles share [transactional parsing state](ParserCombinatorLibSupport.md#module-worlds-during-parsing), commitment and recovery.
 
 Build the grammar graph in lexical scope initially. When the graph needs to outlive that scope, construct it in an owned region with a grammar root. Publishing and loading a [`cod.grammar` DBMR](ParserCombinatorLibSupport.md#packaged-production-parser) is a later, optional optimization. Both commands can use the in-memory grammar independently of the [package cache](#package-cache).
+
+#### From concrete syntax to CoD IR
+
+**Use one production grammar to build a shared, lossless concrete syntax tree (CST) for a source
+revision.** The [formatter](../docs/IdiomaticsGuideline.md#canonical-code-style) consumes that
+tree directly. An editor can use it for syntax services. The production compiler builds
+[CoD IR](CoDIR.md#from-a-spelling-to-a-checked-operation) from the same tree. Retire the
+separately materialized production abstract syntax tree (AST) as its consumers migrate.
+
+The CST must let a caller reproduce the original text, including comments, whitespace and
+delimiters. Keep distinct occurrences even when their spellings match. For example, in
+`visit() { {{ work() }} }` the gap after the first brace determines which invocation opens
+a [full scope](../spec/Source.md#adjacent-opening-braces). Preserve that distinction in the
+structure. The tree can retain immutable bytes and interpret
+[spans in their revision](../spec/libraries/Parser.md#byte-positions-in-a-revision)
+behind its interface. On a damaged read, preserve the damaged text, the expected role and
+location of each missing part, and the diagnostics. A missing closing brace before the next
+declaration has an insertion site. Keep the next declaration available to the reader and
+omit the inserted brace when reproducing what the author wrote.
+
+Keep the written operands, operators and explicit grouping available until the defining
+module's vocabulary establishes [infix grouping](../spec/Source.md#user-defined-infix-fixity),
+before overload resolution. The [two clients](#one-expression-two-imports) can obtain 14 and
+10 from the same written chain. If a third client imports the first function, its body
+retains the original grouping even when
+[its calls change interpretation](ModuleWorlds.md#importing-a-helper-can-change-its-calls).
+Record world-specific bindings and checked operations in CoD IR. A formatter can preserve
+the chain without choosing either interpretation.
+
+**Migrate through real `ffe` work alongside [independent self-hosting](#independent-self-hosting).**
+Start with the occurrences and boundaries each caller needs. Typed views over CST nodes and
+temporary adapters for existing readers can keep the compiler working during the transition.
+Remove each adapter as its last consumer moves. Avoid maintaining parallel CST and AST parses.
+The bootstrap can proceed with the existing parser and AST throughout this migration.
+The [Haskell seed translator](#building-from-haskell) keeps its own representation of trusted source.
 
 #### Preserving diagnostic hints after failed recovery
 
@@ -226,7 +261,7 @@ behave @print(rate());
 | `cod` | Compile for the host and run immediately, like the booter’s `--run`. Print 42 once. Leave the user's installed executable untouched. |
 | `cfe` | Build and save the executable without starting it. There is no `--run` mode. Launching the saved program later prints 42 once. |
 
-Both commands use the same compiler. Follow a source revision through the initial pcl grammar, syntax trees with byte spans, module worlds, checked operations and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. After selecting the findings to report, send [structured records to the scoped `@logger`](ProductionFileIO.md#compiler-diagnostics-through-logging) supplied through the bundled `Logging` cap. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
+Both commands use the same compiler. Follow a source revision through the [shared CST and CoD IR](#from-concrete-syntax-to-cod-ir), module-world checks and native code generation. Keep inputs, diagnostics and outputs explicit so the eventual REPL can use the same compiler entry. After selecting the findings to report, send [structured records to the scoped `@logger`](ProductionFileIO.md#compiler-diagnostics-through-logging) supplied through the bundled `Logging` cap. A failed compilation cannot launch a stale program or publish a replacement. Only `cfe` offers cross-builds as target support arrives. Let actual package and formatting needs drive `codp` and `ffe`.
 
 The [release targets](https://github.com/e-wrks/cod-seed/blob/72ccdcfc85a6c6861dbc505a1f1e92f8f67974b9/booter/docs/CompilerPipeline.md#running-with-cod-and-building-with-cfe)
 for `cfe` are experimental availability in the first release and formal

@@ -895,6 +895,11 @@ The C++ seed and booter use [manually prepared project and package roots](../des
 
 A **compiler profile** is the set of forms and operations supported by a given compiler path. Declaration checking, code generation and self-compilation establish distinct results.
 
+The production **concrete syntax tree (CST)** preserves the structure and exact text of one
+source revision, including comments and damaged syntax. A missing part has a location and no
+written text. The planned [shared tree](../design/ProductionCompilerRoadmap.md#from-concrete-syntax-to-cod-ir)
+serves `ffe`, editor syntax services and the construction of CoD IR.
+
 The planned [**CoD IR**](../design/CoDIR.md) is the production compiler's intermediate representation of a program's semantic graph. An **elaborated** definition contains the complete meaning established in the receiving module world. A **verbatim** definition identifies unchanged content by a checked path. Both are resolved.
 
 [Build and self-check](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/README.md#build-on-linux-x86-64) · [Compiler operations](https://github.com/e-wrks/cod-seed/blob/1e6dd973afe2683052527ba8846483e75f3248fe/booter/docs/CompilerPipeline.md#independently-selectable-compiler-operations)
