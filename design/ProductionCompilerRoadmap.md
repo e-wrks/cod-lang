@@ -323,12 +323,14 @@ nonzero status. Return 74 for I/O failure, including failure to acquire the
 input or to deliver either stream. A failed write may leave a prefix. Callers
 must wait for success and discard output on failure.
 
-The [command at f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/ffe/__main__.cod#L38-L88)
-still takes a path, withholds the missing-initializer result and exits 1 for
-a misplaced-item preview or a missing file. Under the adopted contract a
-missing file is an input failure and returns 74.
-Follow [delivery in the compiler repository](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#deliver-a-formatted-document).
-Implement the two forms incrementally without adding a bootstrap prerequisite.
+[File input](https://github.com/e-wrks/cod/pull/1351) and
+[standard input](https://github.com/e-wrks/cod/pull/1352) now share the same
+delivery path for protected replacements and safe placement previews.
+A missing file is an input failure and returns 74.
+[File and pipe comparisons](https://github.com/e-wrks/cod/blob/796424532d4953e21d93c36f03142d5036e2ee97/workloads/ffe/check.py#L742-L791)
+cover the same unfinished initializer, an empty document and a failed
+stream read after a complete chunk. Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#deliver-a-formatted-document)
+for the remaining limits. Neither compiler entry depends on this work.
 Revisit `--check` and its status conventions when a concrete CI caller needs it.
 
 #### Highlight a revision in two stages

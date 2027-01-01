@@ -270,10 +270,12 @@ optional and belongs in the adapter.
 
 ### Using the formatter command
 
-**Adopted behavior, being implemented.** `ffe FILE` reads the named file
-and leaves it in place. `ffe -` reads standard input through EOF. Use the
-second form for an unsaved buffer. Send the whole revision and close the
-input stream. An empty stream supplies an empty document.
+`ffe FILE` reads the named file and leaves it in place. To read a file
+literally named `-`, use `ffe ./-`.
+
+`ffe -` reads standard input through EOF. Use this form for an unsaved
+buffer. Send the whole revision and close the input stream. An empty
+stream supplies an empty document.
 
 | Outcome | Exit status | What the caller can use |
 | --- | --- | --- |
@@ -297,10 +299,10 @@ val count   <-   ; # still working
 proc  later(  ) -> UInt64 { return  7 }
 ```
 
-**Target output.** With this unsaved buffer as input to `ffe -`, report the
-missing initializer at line 2, byte column 18 on standard error. Return 0
-after delivering the following source on standard output. Both routines
-change. The middle statement, its spaces, terminator and comment stay intact.
+With this unsaved buffer as input, `ffe -` reports the missing initializer
+at line 2, byte column 18 on standard error. It returns 0 after writing
+the following source to standard output. Both routines change. The middle
+statement, its spaces, terminator and comment stay intact.
 
 ```cod
 proc first() -> UInt64 { return 1 }
@@ -324,11 +326,10 @@ its structure and each diagnostic still identifies the same erroneous construct.
 Formatting again must give identical bytes. Formatting can succeed while parsing
 and compilation still fail. Leave repairs to the author.
 
-**Implementation at [f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/workloads/README.md#format-a-file).**
-The in-memory formatter handles this example. The command still treats `-`
-as a filename. Given this file by path, it reports the missing initializer
-with status 1 and empty standard output. A preview for misplaced case items
-also exits 1, even when it prints source. Discard that preview.
+**Coverage.** [The file and pipe checks](https://github.com/e-wrks/cod/blob/796424532d4953e21d93c36f03142d5036e2ee97/workloads/ffe/check.py#L742-L791)
+verify the example and an unchanged second result. Some damaged documents
+still have no safe layout. At that revision, missing initializers in two
+separate procedures give status 1 and empty standard output.
 See the [current command coverage](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
 
 ### Formatting owner set declarations
