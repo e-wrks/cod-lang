@@ -564,8 +564,8 @@ Resolve the operation in the call’s selected module interpretation. The writte
 The unreleased [`-> view E` requirement](ResultsAndCleanup.md#bodyless-view-result-requirements)
 on a bodyless member also applies to an indexed read. Select the
 implementation by the ordinary call rules before checking its
-definite result against the requirement. For a [generic function
-body](ResultsAndCleanup.md#forwarding-a-view-result), establish that
+definite result against the requirement. For a [generic function or
+procedure with a body](ResultsAndCleanup.md#forwarding-a-view-result), establish that
 contract in the selected specialization. A receiving declaration cannot
 resolve an ambiguity.
 

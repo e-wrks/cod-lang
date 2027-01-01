@@ -102,7 +102,7 @@ Normally use the [bare name](Calls.md#owned-callables) in a composition. For exa
 **Unreleased result syntax.** Immediately after the result arrow,
 read `view` followed by a type as a result form. Permit it on a
 [bodyless declaration](ResultsAndCleanup.md#bodyless-view-result-requirements)
-or a [generic function with a body](ResultsAndCleanup.md#forwarding-a-view-result).
+or a [generic function or procedure with a body](ResultsAndCleanup.md#forwarding-a-view-result).
 In `-> view E ∀[E]` the declaration clause binds the ordinary type
 parameter `E`. The result introduces no additional parameter.
 Keep this use separate from a binder inside the declaration clause.

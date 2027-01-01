@@ -1926,6 +1926,34 @@ inserting `val saved <- input[i]` and returning `saved` would freeze
 the count. Returning the read directly lets a later read through
 `element` observe an update to the counter. [Compare the two results](#choose-the-result-contract-before-choosing-the-receiver).
 
+### Save the element before advancing
+
+Use a generic `proc` for [`take`](../spec/libraries/Parser.md#taking-one-element)
+when the parser must reject at EOF. The unreleased `-> view E` result
+works with both callable kinds. Choose the kind for the operations
+you need. Only the procedure can use the installed rejection symbol.
+
+Check the session index `i` first. At EOF, record the expectation at
+`input.byte_offset(input.size)` and invoke `behave Parsing::@reject()`.
+Leave the cursor there. You need no dummy element for that path.
+
+On success, [name the received element](../spec/ResultsAndCleanup.md#returning-a-freshly-received-element).
+Here `past` is the checked successor of `i`.
+
+```cod
+view element := input[i]
+i <- past
+return element
+```
+
+Write `return element` explicitly. A bare final expression in a
+procedure would discard the result. A second
+lookup would select something else. In `7 7`, one step from the
+first digit reaches the space. The saved loan still names the first
+digit after the grammar skips ahead to the other `7`. Keep the
+revision alive until the loan's last use. The helper's local binding
+can end earlier. [Follow both reads](../design/ParserCombinatorLibSupport.md#advance-after-one-read).
+
 ### Keep operator declarations local to a parse
 
 Suppose the first line of a formula file declares `+` and the next line uses it. An editor first tries reading the file as a single statement followed by EOF. The statement succeeds, but EOF fails. When the editor retries with a list of statements, the first line must still introduce `+` for the first time.

@@ -266,7 +266,7 @@ A lookahead rule often needs the current element without consuming it.
 At a readable position a generic helper can forward the selected read.
 The [unreleased forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 extends the [initial bodyless requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
-to generic functions with bodies.
+to generic functions and procedures with bodies.
 
 ```cod
 func peek(input:const T in O, i:I) -> view E
@@ -299,6 +299,52 @@ Keeping `peek` a [generic helper](../spec/libraries/Parser.md#forwarding-an-inde
 lets every input reuse the same code. Adding it as a fourth member
 would make each provider repeat an operation already determined by
 its indexed read.
+
+#### Advance after one read
+
+[`take`](../spec/libraries/Parser.md#taking-one-element) needs the
+current session and its installed rejection destination. Make it a
+generic `proc`. It can deliver the same result as `peek` on success
+while retaining [procedure permissions](../spec/Calls.md#procedure-call-forms).
+A `func` may forward the same read but cannot invoke `behave`.
+
+On a readable input save the result with
+`view element := input[i]`, advance the session by one, then
+`return element`. The [named forwarding rule](../spec/ResultsAndCleanup.md#returning-a-freshly-received-element)
+lets the helper retain the producer's contract across the advance.
+
+For the source `7 7`, the two tokens have equal spelling. The space
+between them is itself a written leaf.
+
+| Operation | Current index afterwards | Result |
+| --- | --- | --- |
+| Take at 0 | 1 | Loan of the first digit at `[0,1)` |
+| Grammar skips the space at 1 | 2 | First loan still selects the first digit |
+| Take at 2 | 3, EOF | Loan of the second digit at `[2,3)` |
+| Take at EOF | 3, EOF | Reject at byte 3 without a read or an advance |
+
+Record the expected element at `input.byte_offset(input.size)` before
+`behave Parsing::@reject()`. For the single leaf `77`, the EOF index
+is 1 and that byte position is 2. A caller using the index directly
+would report a failure inside the token. Rejection supplies no evidence
+about result mode. Ordinary choice can restore its entry cursor while
+retaining that failure location. An intervening cut can prevent retry.
+A thrown exception follows its own propagation and cleanup rules.
+
+Comparing only spelling would miss an implementation that recovered
+the second digit for the first loan after skipping trivia. Returning
+`input[i]` after the advance would instead read the space on the first
+call and go out of bounds on the last. Compare each returned target
+with its own retained leaf. A private copy of the piece fails this
+comparison even if it preserves the span.
+
+For a byte input the two digit reads both save `55:UInt8`. For a
+borrowed counter, an authorized update during the intervening work
+remains observable through the returned loan. Always saving bits
+would lose that observation. Borrowing the local receiving slot
+would leave the caller with expired storage. A loan into storage that
+the advance invalidates cannot be returned. The immutable sequence
+keeps its leaves alive in the revision owner.
 
 ### Retry, diagnosis and recovery
 

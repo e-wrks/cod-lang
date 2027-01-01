@@ -162,6 +162,35 @@ required readonly loan as the selected read, in its actual revision
 owner. There is no extra member or mode argument. See [the caller
 and counterexamples](../../design/ParserCombinatorLibSupport.md#forward-one-indexed-read).
 
+### Taking one element
+
+The generic procedure `take` illustrates [named forwarding](../ResultsAndCleanup.md#returning-a-freshly-received-element)
+under the unreleased `-> view E` rule. Let `i` be the session's
+authoritative index. Check it against `input.size` before reading.
+
+At EOF, record the expected element at `input.byte_offset(input.size)`
+and invoke the installed `behave Parsing::@reject()`. Neither read
+`input[input.size]` nor advance the cursor. This [bottom exit](../Calls.md#bottom-returning-here-symbols)
+contributes no normal result. Keep the incoming effect requirement,
+[choice](#backtracking-at-choice), [cut](#committing-to-a-production),
+exception propagation and cleanup rules. Rejection and exceptional
+departure publish no element.
+
+At a readable index, let `past` denote its checked successor in `I`.
+The successful path ends with an explicit return.
+
+```cod
+view element := input[i]
+i <- past
+return element
+```
+
+Read once at the original index, advance one element and return the
+received binding. The new position can be EOF. The return performs
+no read there. Like [`peek`](#forwarding-an-indexed-read), the helper
+uses the indexed read and adds no member to the input. The grammar
+still decides when to skip trivia. [Example with two identical spellings](../../design/ParserCombinatorLibSupport.md#advance-after-one-read)
+
 ## Rune predicates and lexemes
 
 Select these free operations from `pcl/Parsing.cod`. Import `ByteSpan` and `during` from `pcl`. The three ordinary function values implement the [CoD name and operator character tests](../Source.md#unicode-names-and-operator-characters). `symbol` tests one Rune. It cannot decide whether an entire spelling names an available operation. The current vocabulary supplies that decision.
