@@ -901,6 +901,10 @@ Following children in source order visits each written occurrence once.
 In the shared tree design a [`Piece`](../design/ProductionCompilerRoadmap.md#use-each-piece-as-a-written-leaf)
 is a written leaf supplied by the production lexer. It retains a nonempty
 span of the revision, including whitespace or damaged bytes where present.
+In the planned [indexed input](../design/ParserCombinatorLibSupport.md#indexed-inputs),
+`PieceIndex` denotes a position in the compiler's sequence of written
+leaves. The input maps it to a `ByteOffset` in that revision. The end
+position has no leaf.
 [Typed grammatical roles](../design/ProductionCompilerRoadmap.md#one-tree-with-two-ways-to-read-it)
 can refer to the same occurrence, as two case arms can share one semicolon.
 The [grammatical parent](../design/ProductionCompilerRoadmap.md#attach-each-error-to-its-grammatical-parent)

@@ -352,8 +352,7 @@ over the immutable pieces of the acquired revision. A private lookahead
 session and the live reader can share the leaves and move independently.
 Within either session, token consumption, lookahead, retry and recovery
 must agree on the current input without grammar code synchronizing a
-second cursor. Keep `Piece` in the compiler and the stream capability
-general in pcl.
+second cursor. The session records [its index in the input](#index-the-written-pieces).
 
 Start with [the selector choice and its commas](ParserCombinatorLibSupport.md#reuse-the-pieces-with-independent-cursors).
 A wildcard must leave a complete `..=` untouched. After a separator, the
@@ -369,6 +368,43 @@ discarded probes. Preserve byte spans, cuts, hints and diagnostic history.
 The current reader still refreshes tokens from bytes. Move callers
 incrementally without adding a bootstrap requirement or changing the
 seed translator's parser.
+
+#### Index the written pieces
+
+Use pcl's planned [`IndexedInput[E,I]`](ParserCombinatorLibSupport.md#indexed-inputs)
+for both inputs. A byte reader uses `IndexedInput[UInt8,ByteOffset]`
+through the existing `SourceBytes` alias of `Bytes`. The compiler supplies
+`IndexedInput[Piece,PieceIndex]` over the immutable written leaves of one
+revision. Keep both compiler types out of pcl. The input must reach the
+same leaf used by the grammatical parent and by layout.
+
+In the [commented call](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/workloads/ffe/Lexical.cod#L161-L165)
+the source ends with a carriage return after `# end`. Counting the
+current pieces from zero gives these positions.
+
+| Logical position | Current piece | Original byte span |
+| --- | --- | --- |
+| 3 | First `7` | `[6,7)` |
+| 4 | Comma | `[7,8)` |
+| 5 | Space | `[8,9)` |
+| 6 | `# 界` | `[9,14)` |
+| 7 | CRLF and a space | `[14,17)` |
+| 8 | Second `7` | `[17,18)` |
+| 13 | Final CR | `[26,27)` |
+| 14 | Exclusive end | Empty span `[27,27)` |
+
+Retrying from position 5 must revisit the space. Retrying from 8
+must reach the second digit immediately. A private probe can be at
+14 throughout. Ask the input for the byte position of 14 to obtain
+`source.size` without fetching a fifteenth element. A parser that drops
+trailing trivia would stop one byte early.
+
+**Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
+links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
+These counts describe that example. Native indexed parsing remains
+ahead. Compare leaf identity, progress and byte locations through
+retry and recovery before retiring the corresponding scans. Choose
+the physical storage and exact member signatures with those callers.
 
 #### Keep damage in the shared tree
 
