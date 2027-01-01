@@ -268,6 +268,25 @@ revision that supplied the tree. Together they must reproduce the complete
 output exactly, including changes outside the selection. Computing a diff is
 optional and belongs in the adapter.
 
+### Using the formatter command
+
+**Adopted behavior, being implemented.** `ffe FILE` reads the named file
+and leaves it in place. `ffe -` reads standard input through EOF. Use the
+second form for an unsaved buffer. Send the whole revision and close the
+input stream. An empty stream supplies an empty document.
+
+| Outcome | Exit status | What the caller can use |
+| --- | --- | --- |
+| Complete replacement delivered | 0 | Standard output contains only the full source, even when unchanged. |
+| Formatting cannot produce a safe replacement | Nonzero | Keep the original document. Discard any preview. |
+| Input, output or diagnostic I/O fails | 74 | Discard the output, even if some bytes arrived. |
+
+Read lexical and syntax diagnostics from standard error. They refer to the
+input revision. A diagnostic can accompany status 0. Wait for the exit status
+before applying any output, and discard the result if the document has changed.
+The [design rationale](../design/ProductionCompilerRoadmap.md#deliver-a-whole-document-with-ffe)
+explains how editors use the two streams.
+
 ### Formatting around an error
 
 Suppose you run `ffe` while the initializer of `count` is still missing.
@@ -278,8 +297,10 @@ val count   <-   ; # still working
 proc  later(  ) -> UInt64 { return  7 }
 ```
 
-**Target output.** Format both routines. Copy the middle statement, its spaces,
-terminator and comment exactly. Keep the diagnostic for the missing initializer.
+**Target output.** With this unsaved buffer as input to `ffe -`, report the
+missing initializer at line 2, byte column 18 on standard error. Return 0
+after delivering the following source on standard output. Both routines
+change. The middle statement, its spaces, terminator and comment stay intact.
 
 ```cod
 proc first() -> UInt64 { return 1 }
@@ -303,11 +324,12 @@ its structure and each diagnostic still identifies the same erroneous construct.
 Formatting again must give identical bytes. Formatting can succeed while parsing
 and compilation still fail. Leave repairs to the author.
 
-**Current behavior.** [The one-file command at 90601181](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/workloads/README.md#format-a-file)
-reports the missing initializer and withholds output. It already offers a
-[`Preview` for misplaced case items](https://github.com/e-wrks/cod/blob/90601181d507610fdcac6ea430185affa0791b5f/design/Parsing.md#keep-case-boundaries)
-when the rest of the syntax is intact. The target above extends that protection
-to lexical and syntax errors. This design makes no change to command exit codes.
+**Implementation at [f4161b3f](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/workloads/README.md#format-a-file).**
+The in-memory formatter handles this example. The command still treats `-`
+as a filename. Given this file by path, it reports the missing initializer
+with status 1 and empty standard output. A preview for misplaced case items
+also exits 1, even when it prints source. Discard that preview.
+See the [current command coverage](https://github.com/e-wrks/cod/blob/main/workloads/README.md#format-a-file).
 
 ### Formatting owner set declarations
 
