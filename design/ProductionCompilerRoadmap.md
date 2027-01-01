@@ -302,8 +302,9 @@ last would freeze all three bindings, including the entire body of `b`.
 Choosing a layout for each combination of findings would repeat this
 decision whenever an author moved a statement into another group.
 
-**Use one recursive CST traversal for the whole document.** Apply ordinary
-layout to a parent whose structure is reliable. Visit its children in
+**Use one recursive CST traversal for the whole document.** Derive
+[layout and protection from the CST alone](#derive-layout-from-the-cst-alone).
+Apply ordinary layout to a parent whose structure is reliable. Visit its children in
 written order, even when a descendant is damaged. At an uncertain child,
 copy the smallest fragment whose boundaries the committed grammar and
 written occurrences establish safely. Include the necessary separators,
@@ -321,8 +322,8 @@ Never supply a repair.
 it with another supported fragment among siblings, inside a nested group
 or at module level must use the same traversal wherever the joins are
 reliable. Reparse the result. Check the protected bytes, intact structure
-and each diagnostic's role even when positions shift. A second format must
-yield identical bytes. Keep the [delivery and revision guarantees](#deliver-a-whole-document-with-ffe).
+and the role of each missing or rejected part even when positions shift.
+A second format must yield identical bytes. Keep the [delivery and revision guarantees](#deliver-a-whole-document-with-ffe).
 
 **Migration.** The reader already [retains the lexical pieces before parsing](https://github.com/e-wrks/cod/blob/f4161b3fb74ef019afe6f55e0c9d5b1e7bca7cc7/compiler/Concrete.cod#L763-L831).
 At [#1355](https://github.com/e-wrks/cod/blob/1fb053d371fe21396d0cb609b2b7b8b374088bf7/compiler/Concrete.cod#L814-L839)
@@ -336,6 +337,51 @@ CST nodes. Retire reconstruction from diagnostics, separate damaged layouts
 and `PartialTree` as their callers migrate. This can start before the CST
 migration is complete. [Independent self-hosting](#independent-self-hosting)
 remains the first production priority.
+
+#### Derive layout from the CST alone
+
+In the [unfinished binding](../docs/IdiomaticsGuideline.md#formatting-around-an-error),
+changing the expectation label from `initializer` to `binding value` leaves
+the same `MissingInitializer` child before the same semicolon. The formatter
+must still protect the statement and its trailing comment and format both
+routines. In [the call with two missing brackets](#keep-damage-in-the-shared-tree),
+one protected fragment can cover both roles whether the editor shows two
+messages, combines them or hides them.
+
+**For a fixed source revision and concrete structure, both layout eligibility
+and output bytes are independent of diagnostics.** Varying the labels, count,
+rendering, grouping, severity, order or suppression of reports cannot affect
+either result. This applies when preparing the tree for layout and when
+writing the output. A recursive writer that receives spans inferred from
+diagnostics still depends on them.
+
+* The production parser can use failure evidence for [choice and recovery](../spec/libraries/Parser.md#backtracking-at-choice).
+  Preserve the committed syntax, including missing and rejected children
+  and any unclassified input, independently of which findings are reported.
+* Use the CST's written occurrences, gaps, grammar roles and reliable
+  enclosing boundaries to decide where ordinary layout can resume. Widen
+  protection locally when the structure is uncertain. Neither global parse
+  status nor CoD IR selects a layout. A suppressed error cannot establish
+  that a boundary is safe.
+* The [command](#deliver-a-whole-document-with-ffe) delivers input diagnostics
+  separately. A failure to write them is an I/O failure. A spelling that
+  cannot fit in editable code can cause a formatting failure. Neither
+  outcome changes the meaning of the input syntax.
+
+**Transition.** At [123e7955](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/Concrete.cod#L793-L807)
+the reader still uses the report count, individual reports and parse
+status to prepare layout. It also [matches expectation labels](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/ConcreteProtection.cod#L323-L344)
+against missing children. In a controlled build, changing just the
+[initializer label](https://github.com/e-wrks/cod/blob/123e795509238aa31d015baf296f3b107d1cc565/compiler/Parser.cod#L2102-L2105)
+as above changed a successful replacement into a refusal for both file
+and stdin. The statement still occupied bytes `[37,55)` with LF endings,
+and its initializer was still missing at byte 54.
+
+Move those decisions to committed structure during the recursive traversal
+work. Retain conservative boundaries until the tree can account for the
+affected bytes. Verify independence by varying the reports for the same
+tree, including producing none, and comparing both the formatting decision
+and the complete output.
 
 #### Deliver a whole document with `ffe`
 

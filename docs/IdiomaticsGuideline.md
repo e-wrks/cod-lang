@@ -156,6 +156,8 @@ The in-memory operation returns a [whole-document replacement](#formatting-a-who
 tagged with the tree's revision.
 
 Formatting uses the written syntax, including [boundaries around errors](#formatting-around-an-error).
+The [CST alone determines layout](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone).
+The command reports input diagnostics separately.
 [Highlighting starts with that same syntax](../design/ProductionCompilerRoadmap.md#highlight-a-revision-in-two-stages),
 even on a damaged revision. At the end of `return item.`, highlight the written dot and
 leave the missing member to diagnostics. Keep syntax colors where semantic facts are missing.
@@ -322,12 +324,26 @@ opens a group. At EOF after
 Copy protected bytes verbatim, even across a line longer than 100 columns.
 Format every independently safe part of the document, applying the column limit
 to the layout `ffe` produces. Reparse the result to check that intact code retains
-its structure and each diagnostic still identifies the same erroneous construct.
+its structure and each missing or rejected part keeps its role.
 Formatting again must give identical bytes. Formatting can succeed while parsing
 and compilation still fail. Leave repairs to the author.
 
 **Coverage.** [The file and pipe checks](https://github.com/e-wrks/cod/blob/796424532d4953e21d93c36f03142d5036e2ee97/workloads/ffe/check.py#L742-L791)
 verify the example and an unchanged second result.
+
+#### Formatting and diagnostic messages
+
+Changing how errors are reported must leave the formatting decision and
+the resulting bytes unchanged for the same document and syntax tree.
+For example, the missing initializer above still belongs to `count` if
+the message calls it a missing binding value. In `f(x[y[界)`, both
+brackets still lack a closing `]` even if your editor shows a single
+message at the `)`. Hiding that message cannot authorize a repair.
+
+This is the [design target](../design/ProductionCompilerRoadmap.md#derive-layout-from-the-cst-alone).
+The transition includes removing the reader's dependence on diagnostic
+labels when it selects protected text. Continue to [check the command's
+exit status](#using-the-formatter-command) before applying a result.
 
 #### Errors in separate procedures
 
