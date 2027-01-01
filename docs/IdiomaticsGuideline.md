@@ -279,7 +279,8 @@ session to the second digit. Retrying the list item must find that
 same occurrence without a manual token reset.
 In [the current sequence](../design/ProductionCompilerRoadmap.md#index-the-written-pieces)
 the second digit is leaf 8, counting from zero. Using 8 as a byte offset
-would land before the comment. [Keep the index with its input](IdiomaticCoD.md#keep-the-input-index-with-its-revision).
+would land before the comment. In the [indexed input design](IdiomaticCoD.md#keep-the-input-index-with-its-revision)
+use `input.byte_offset(i)` to get byte 17 at that leaf.
 
 To check a formatter, replace the file at the same path after parsing.
 Format the original tree and check its revision. Expect `pair(7,` followed
@@ -407,11 +408,13 @@ should stay exactly as you wrote them while the surrounding calls become
 `before(7)` and `after(7)`. Moving the same statements into an `if` group
 should preserve the same bytes around `count`.
 
-**Current limit.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/design/Parsing.md#track-missing-statement-payloads-through-commitment),
-both `ffe FILE` and `ffe -` report the missing initializer at line 4, byte
-column 26. With `if (ready) {` in place of `visit() {`, both commands format
-the surrounding calls and return 0. For the callback shown above they
-return 1 with empty standard output. Keep the original buffer in that case.
+**Observed behavior.** [Compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/design/Parsing.md#track-missing-statement-payloads-through-commitment)
+formatted the `if` example but withheld the callback. At
+[compiler #1384](https://github.com/e-wrks/cod/blob/52c032f461824b28a946d591ca1610923e8ac1f9/workloads/README.md#format-a-file),
+both `ffe FILE` and `ffe -` format the surrounding calls in both
+examples and return 0. They still report the missing initializer at
+line 4, byte column 26 in the original input. The same check passes
+in a catch clause and a braced case arm.
 
 #### Errors in separate procedures
 

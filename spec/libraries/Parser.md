@@ -49,6 +49,63 @@ A span denotes `[first,past)` with `first <= past <= source.size` in one revisio
 
 For example, the compiler can give `read_rune` its cursor and `source.size` directly. With the cursor at `token.first`, it can give `reject_token` the length `byte_distance(token.first, token.past)`. The compiler and pcl use the same brands throughout. The [grammar mark](#transactional-parsing-state), diagnostic counts, storage widths and Rune values have separate roles.
 
+## Indexed inputs
+
+**Adopted for the working specification, unreleased.** The
+[v0.13.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
+continues to use byte positions. Existing byte clients keep the
+contracts above.
+
+`pcl` owns the readonly [nominal abstract type](../Storage.md#named-library-capabilities)
+`IndexedInput[E,I]`. An input supplies a stable sequence of elements
+of type `E` from one source revision. `I` is an ordinary type parameter
+with no additional generic constraint, nominal bound or knowhow
+requirement. **Each implementation** must provide a dense zero-based
+integer axis and represent the exact count in `I`. These are the
+complete member requirements.
+
+| Readonly use | Domain | Result |
+| --- | --- | --- |
+| `input.size` | Any input | The exact [element count](Collections.md#array-size-and-index-type) in `I`, also the exclusive end. |
+| `input[i]` | `i` of type `I` in `[0, input.size)` | The [indexed read](Collections.md#indexed-storage-and-traversal) of element `E` at `i`, preserving the original target for a borrowed element. |
+| `input.byte_offset(i)` | `i` of type `I` in `[0, input.size]` | The position in the original source as a `ByteOffset`. |
+
+Reuse the indexed read and size operations. The only added member is
+`byte_offset`. None of these observations moves the cursor. At
+`i == input.size` the session is at EOF. `input.byte_offset(input.size)`
+returns the exclusive byte end of the original source, including trailing
+trivia. Never read `input[input.size]`. An empty input has size zero,
+one valid cursor position and byte end `0:ByteOffset`.
+
+* [`SourceBytes`](Bytes.md#public-names) is the named array `Bytes`.
+  It supplies `IndexedInput[UInt8,ByteOffset]`. For every cursor
+  position `i`, including EOF, `input.byte_offset(i) == i`.
+* The production compiler supplies `IndexedInput[Piece,PieceIndex]`
+  over the immutable written leaves of a revision. Each read reaches
+  the original leaf. For a readable `i`, `input.byte_offset(i)` is
+  `input[i].site.first`. Include whitespace, comments and damaged
+  spellings. Missing syntax consumes no element. Both types belong
+  to the compiler.
+
+The input index is the session's single logical cursor. Start at zero.
+Advance only from a readable position, by one element per step. Check
+each operation the generic implementation demands at specialization,
+including forming zero, comparing indices and obtaining the successor
+in `I`. Apply ordinary [operator selection](../Calls.md#overload-resolution)
+and [numeric brand rules](../Storage.md#numeric-brands). A demanded
+operation that cannot be supplied for the concrete type fails checking.
+The input conformance implies no arithmetic operations on arbitrary types.
+
+The grammar controls trivia consumption. Skipping leading or trailing
+trivia counts as progress.
+Restoring a checkpoint restores the index in the same input.
+Separate sessions may share the sequence and move independently.
+Keep [choice and hints](#backtracking-at-choice), [cut](#committing-to-a-production)
+and [transactional state](#transactional-parsing-state) unchanged.
+An original diagnostic may name a byte inside an element. Preserve
+that byte separately from the retry and recovery positions.
+[Examples and rationale](../../design/ParserCombinatorLibSupport.md#the-indexed-input-contract)
+
 ## Rune predicates and lexemes
 
 Select these free operations from `pcl/Parsing.cod`. Import `ByteSpan` and `during` from `pcl`. The three ordinary function values implement the [CoD name and operator character tests](../Source.md#unicode-names-and-operator-characters). `symbol` tests one Rune. It cannot decide whether an entire spelling names an available operation. The current vocabulary supplies that decision.

@@ -333,13 +333,14 @@ byte 4 is invalid inside `[0,9)`. Both `#` characters still belong to
 the quote. Starting a new scan at the bad byte could turn the second
 one into a comment.
 
-**Current coverage.** The [concrete reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Concrete.cod#L1007-L1023)
+**Migration from the byte reader.** The [concrete reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Concrete.cod#L1007-L1023)
 already retains [pieces through EOF](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/ConcreteLexical.cod#L64-L100).
 It can repeat the trivia scan to recover a malformed spelling's start.
 The [grammar reader](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/TokenReader.cod#L28-L47)
 still scans from the byte cursor, [lookahead](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Parser.cod#L2042-L2068)
-scans again and the [layout adapter](https://github.com/e-wrks/cod/blob/6c5a70899e137b5f627613e066f12531f2eb20f7/compiler/Concrete.cod#L387-L444)
-builds separate occurrences. Migrate these callers incrementally while
+scans again. Since [compiler #1380](https://github.com/e-wrks/cod/blob/1f3db47c9522b3ce7fa8178d155f4e0c3de01f54/design/Parsing.md#use-piece-as-the-written-leaf)
+each temporary layout occurrence borrows the actual written piece.
+Migrate the grammar readers incrementally while
 preserving [pcl cursor and checkpoint behavior](ParserCombinatorLibSupport.md#reuse-the-pieces-with-independent-cursors).
 Keep [independent self-hosting](#independent-self-hosting) moving with
 the existing readers and trusted seed translator.
@@ -371,12 +372,19 @@ seed translator's parser.
 
 #### Index the written pieces
 
-Use pcl's planned [`IndexedInput[E,I]`](ParserCombinatorLibSupport.md#indexed-inputs)
+Use pcl's [`IndexedInput[E,I]`](../spec/libraries/Parser.md#indexed-inputs)
 for both inputs. A byte reader uses `IndexedInput[UInt8,ByteOffset]`
 through the existing `SourceBytes` alias of `Bytes`. The compiler supplies
 `IndexedInput[Piece,PieceIndex]` over the immutable written leaves of one
 revision. Keep both compiler types out of pcl. The input must reach the
-same leaf used by the grammatical parent and by layout.
+same leaf used by the grammatical parent and by layout. The
+[three readonly operations](ParserCombinatorLibSupport.md#the-indexed-input-contract)
+are `input.size`, `input[i]` and `input.byte_offset(i)`.
+Each provider owes a dense zero-based integer axis. Keep `I` an
+ordinary type parameter. Check the concrete operations wherever the
+reader needs zero, comparison or a one-element step returning `I`.
+The nominal capability supplies no implicit conversions between
+piece indices and byte offsets.
 
 In the [commented call](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/workloads/ffe/Lexical.cod#L161-L165)
 the source ends with a carriage return after `# end`. Counting the
@@ -395,16 +403,17 @@ current pieces from zero gives these positions.
 
 Retrying from position 5 must revisit the space. Retrying from 8
 must reach the second digit immediately. A private probe can be at
-14 throughout. Ask the input for the byte position of 14 to obtain
-`source.size` without fetching a fifteenth element. A parser that drops
-trailing trivia would stop one byte early.
+14 throughout. Here `input.size` is 14 in the piece domain.
+`input.byte_offset(input.size)` gives `27:ByteOffset`, the value of
+`source.size`, without fetching a fifteenth element. A parser that
+drops the final CR would stop one byte early.
 
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
 These counts describe that example. Native indexed parsing remains
 ahead. Compare leaf identity, progress and byte locations through
-retry and recovery before retiring the corresponding scans. Choose
-the physical storage and exact member signatures with those callers.
+retry and recovery before retiring the corresponding scans. The storage
+choice between an array and a vector remains open.
 
 #### Keep damage in the shared tree
 
@@ -472,18 +481,16 @@ a `catch` clause and a braced case arm. Use [syntax alone](#derive-layout-from-t
 both to prepare the formatter's view and to produce output. The CLI reports
 diagnostics for the input independently.
 
-**Migration priority.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L639-L747),
-`collect_sections` follows statement groups and alternatives separately.
-Checking its result against the parser's committed children catches the
-missed callback and prevents an unsafe edit. [Other checks](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L1014-L1043)
-still consult completion and reports. Even a second search using only
-syntax would have to rediscover every route to a block.
-
-Prioritize shared construction and traversal now. Stop extending
-`collect_sections` or parallel searches for errors as new grammar cases
-or combinations arise. Keep conservative checks until the ordinary visit
-can account for the affected syntax and bytes, then retire the separate
-searches and checks as each caller moves. Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-by-visiting-the-cst)
+**Migration.** At [compiler #1374](https://github.com/e-wrks/cod/blob/1046720ee7b172cdfa8c2187939251436fd4fcd9/compiler/Concrete.cod#L639-L747),
+`collect_sections` followed statement groups and alternatives separately.
+Checking its result against the parser's committed children caught the
+missed callback and prevented an unsafe edit. [Compiler #1384](https://github.com/e-wrks/cod/blob/52c032f461824b28a946d591ca1610923e8ac1f9/design/Parsing.md#keep-damage-on-its-grammatical-owner)
+removed that search. The shared traversal now checks the selected block
+and the actual pieces on either side of the binding. Preserve those
+identities through indexed input. Completion, placement and report
+coverage can still veto layout. Retire conservative checks as the
+ordinary traversal accounts for the remaining syntax and bytes.
+Avoid new parallel searches for errors. Follow the [engineering record](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#format-by-visiting-the-cst)
 for current coverage. This work adds no prerequisite to
 [independent self-hosting](#independent-self-hosting).
 

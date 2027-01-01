@@ -145,12 +145,38 @@ satisfy it.
 | `SourceBytes`, the [named array `Bytes`](../spec/libraries/Bytes.md#public-names) | `UInt8` | `ByteOffset` | The index itself |
 | The compiler's immutable sequence for one revision | `Piece` | `PieceIndex` | The first byte of that written leaf |
 
-The interface must let a reader determine the input extent, read the
-element at an in-range index and obtain the original `ByteOffset` at a
-position. **The exclusive end is a position.** It maps to `source.size`
-without reading an element. This holds for both inputs, including an
-empty revision. Two mapped boundaries give the original half-open byte
-span. A position or span alone cannot identify the revision.
+#### The indexed input contract
+
+The [unreleased contract](../spec/libraries/Parser.md#indexed-inputs)
+reuses `input[i]` and `input.size`. The only added operation is
+`input.byte_offset(i)`. Zero gives the first position and the size
+gives the exclusive end. Consecutive indices differ by one.
+Separate `start`, `next`, `end` and `item` members would duplicate these
+operations and make a builtin array supply a second way to read it.
+
+**What the provider promises.** A conforming implementation supplies
+contiguous integer positions starting at zero, with the exact count
+representable in `I`. The nominal requirement applies to the input.
+Leave `I` an ordinary type parameter. There is no extra index bound or
+knowhow requirement. An input that skips an index violates the contract
+even if its three operations type-check.
+
+**What the generic caller demands.** A rule that maps a saved position
+to a byte location can use `input.byte_offset(i)` without adding one.
+A consuming loop must be able to form zero, compare against
+`input.size` and advance a readable index by one with a result in `I`.
+Check those operations at the concrete uses. For a byte input,
+`0:ByteOffset` and [`i + 1:ByteLength`](../spec/libraries/Bytes.md#moving-between-endpoints)
+give positions in the right domain. The same expression on a piece
+index would need its own applicable operation. Sharing an integer
+representation supplies no such cross-brand operation.
+
+**The exclusive end is a position.** Read elements in `[0, size)`
+and map positions in `[0, size]`. For a span ending at EOF the caller
+needs `input.byte_offset(input.size)` even when no last element exists.
+Taking the end from the last significant token would also lose trailing
+trivia. Two mapped boundaries give the original half-open byte span.
+A position or span alone cannot identify the revision.
 
 Use the [actual leaves](ProductionCompilerRoadmap.md#index-the-written-pieces),
 including comments, whitespace and damaged spellings. Reading an element
@@ -170,15 +196,15 @@ leaf again and leave interior byte positions ambiguous. With a logical
 index, a malformed quote occupies one element while its diagnostic can
 still identify a byte within it.
 
-**Scope and open choices.** This is the agreed library design. The
+**Delivery.** The
 [v0.13.1 API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
 uses byte positions and has no `IndexedInput` requirement for clients.
 Keep `SourceBytes` a synonym of `Bytes`, with its original owner, access
-and lifetime. The compiler owns `Piece` and `PieceIndex`. The precise member
-signatures and the choice of array or vector for the piece sequence remain
-open. Check the first generic reader through both published type views
-before specifying the members. Include a retry after consuming trivia,
-an empty input and a position query at the end of a damaged file.
+and lifetime. The compiler owns `Piece` and `PieceIndex`. The choice of
+array or vector for the piece sequence remains open. Check the first
+generic reader through both published type views. Include a retry after
+consuming trivia, an empty input and a position query at the end of a
+damaged file.
 
 ### Retry, diagnosis and recovery
 
