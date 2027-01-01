@@ -260,6 +260,46 @@ The implementation cannot switch modes from call to call. The
 [compiler comparison](ProductionCompilerRoadmap.md#index-the-written-pieces)
 tracks implementation separately from the unreleased rule.
 
+#### Forward one indexed read
+
+A lookahead rule often needs the current element without consuming it.
+At a readable position a generic helper can forward the selected read.
+The [unreleased forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+extends the [initial bodyless requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
+to generic functions with bodies.
+
+```cod
+func peek(input:const T in O, i:I) -> view E
+    ∀[E, I, T <: IndexedInput[E,I], const owner O] {
+    return input[i]
+}
+```
+
+The input and the generic arguments establish the read independently
+of the caller receiving it. After specialization, the return expression
+supplies the delivery mode and any owner relationship. A second
+lookup to recover the owner would evaluate the producer twice.
+The helper neither advances the session nor handles EOF. At the end,
+map the position without calling `peek`.
+
+| Selected read | What `view element := peek(input, i)` retains |
+| --- | --- |
+| First byte of `77` | Independent bits equal to `55:UInt8`. |
+| The sole piece of `77` | The original readonly leaf in the revision owner. A copy with the same span fails the identity check. |
+| A readonly loan of a stored `UInt64` | The selected scalar target. A later permitted update from 3 to 9 through another path is visible through the loan. |
+
+The last example rules out choosing delivery by classifying `E` as
+bits. Likewise, a helper that returns the stored loan on one normal
+path and an independent computed zero on another has no single
+preserving contract. Reject that join. If the intent is a snapshot,
+declare a value result and perform the read explicitly. A loan into
+a temporary owner retired by the helper would still be invalid.
+
+Keeping `peek` a [generic helper](../spec/libraries/Parser.md#forwarding-an-indexed-read)
+lets every input reuse the same code. Adding it as a fourth member
+would make each provider repeat an operation already determined by
+its indexed read.
+
 ### Retry, diagnosis and recovery
 
 Keep the saved retry point, original diagnostic location and recovery

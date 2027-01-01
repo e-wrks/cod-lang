@@ -419,6 +419,13 @@ alone would allow a copy. Establish the [producer contract](ParserCombinatorLibS
 before inspecting either use. The bodyless `-> view E` requirement
 keeps both element and index type parameters ordinary.
 
+Then compare the direct read with [forwarding through `peek`](ParserCombinatorLibSupport.md#forward-one-indexed-read).
+Keep one producer evaluation, its actual result and the unchanged
+session index. Compare a borrowed scalar with an independent value
+of the same type. A later update through a writable path must be
+visible only through the loan. Check that a result cannot outlive
+its owner or escape failed cleanup.
+
 **Migration.** The [current lexical sequence](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/compiler/ConcreteLexical.cod#L12-L31)
 links pieces and [layout borrows them](https://github.com/e-wrks/cod/blob/d5394c23255561afcce80157863182404743dcdb/design/Parsing.md#use-piece-as-the-written-leaf).
 In the [concrete EOF comparison](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
@@ -426,9 +433,11 @@ the two counts map to byte 2. The seed translator still stops on the
 generic nominal declarations. In [fresh indexed reception](https://github.com/e-wrks/cod/blob/3805915e37306dbbb3423c2e343283dd3ecfabe5/design/HaskellSeed.md#receive-the-selected-element-once)
 it stops at the opening bracket even on bytes. Follow the
 [engineering record](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
-for the two callers. The declaration question recorded in that
-comparison is now [settled](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements).
-Keep that work independent
+for the two callers. [Compiler #1389](https://github.com/e-wrks/cod/blob/cef45d9ed553058a8af797a592c5110d88132595/design/Parsing.md#require-a-view-result-on-a-bodyless-read)
+records the earlier restriction and the syntax stop at `view`.
+The [working rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+now also admits generic function bodies. Check syntax, selected
+operations and actual delivery separately. Keep this work independent
 of [production self-hosting](#independent-self-hosting).
 Compare leaf identity, progress and byte locations through
 retry and recovery before retiring the corresponding scans. The storage

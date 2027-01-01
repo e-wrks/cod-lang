@@ -556,11 +556,13 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 #### View kind, arg kind and passability
 
-The unreleased [`-> view E` result requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
-appears on a bodyless declaration. `E` identifies a type. Each
-implementation delivers either an independent value or a required
-readonly loan under its own definite contract. A fresh binding such
-as `view element := input[i]` receives that contract once.
+In the unreleased form `-> view E`, `E` identifies a type. On a
+[bodyless declaration](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
+the selected implementation fixes delivery. In a
+[generic function](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+the specialized body establishes an independent value or a required
+readonly loan and its owner relationship. A fresh binding such as
+`view element := input[i]` receives that result once.
 
 In the [bind contract](../spec/libraries/Monad.md#invocation-contracts-under-composition), **`view A`** binds a result contract admitting lossless [lexical reception](../spec/ResultsAndCleanup.md#reception-under-a-view-binder). A [lexical record](#lexical-record) is one possible result. A scalar or a complete action can also qualify.
 
