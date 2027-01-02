@@ -409,6 +409,12 @@ Use `action report = scoreAndScale(x, k, scale)` with a fresh writable fixture. 
 
 The [bind decision](https://github.com/e-wrks/cod-lang/issues/77#issuecomment-7841770330) requires one [`Monad[M]`](../spec/libraries/Monad.md#capabilities-for-composition) to support both handoffs. A scalar-only provider fails the first one. A fixed view argument fails the second. Each continuation supplies its own formal.
 
+The [shared callable signature grammar](ProductionCompilerRoadmap.md#share-callable-signatures)
+keeps the name `score` on the enclosing parameter and the positional
+`view const Hit[G]` on the invocation. The checker needs both the
+producer's result and this [formal contract](../spec/Calls.md#passability-at-an-action-parameter)
+to establish the first handoff.
+
 See [mixed selections and owner evidence](https://github.com/e-wrks/cod-seed/blob/main/design/ComposedActions.md#where-owner-evidence-comes-from)
 for what a private encoding can establish about this example.
 

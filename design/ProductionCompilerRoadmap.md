@@ -300,6 +300,62 @@ Physical storage and useful derived indexes remain open. An index must
 agree with the selected tree. The [trusted seed translator](#building-from-haskell)
 keeps its separate representation.
 
+#### Share callable signatures
+
+In the [CoD v0.13.1 scoring example](https://github.com/e-wrks/cod-lang/blob/v0.13.1/design/ActionReceiverConstraints.md#L397-L408),
+`read` produces a fresh record, `score` borrows it and `scale` takes
+the resulting number. The first bind checks the result of `read`
+against the input of `score`.
+
+```cod
+action read:[-> Hit[G]] with M in G,
+action score:[view const Hit[G] -> UInt64] with M in G,
+action scale:[UInt64 -> UInt64] with M in G
+```
+
+`score` names a parameter of `scoreAndScale`. Inside the brackets,
+`view const Hit[G]` is one intentionally positional input. The inspector’s
+method names the same input `view item:const Hit[G]`. Requiring a name
+inside the brackets would reject the client. Dropping `view const` would
+lose how the continuation receives the record. A different nominal
+view with the same layout cannot supply this
+[handoff](../spec/Calls.md#passability-at-an-action-parameter).
+
+**Extend the [recursive result rule](#parse-result-contracts-recursively)
+to the whole callable signature.** Share the grammar and lossless CST
+node kinds for signatures, inputs and results across ordinary `func` and
+`proc`, `here` callbacks, action invocations, knowhow operations and
+function types. Reuse the same rules when a callable occurs inside an
+input or result. Each occurrence has its own children. A consumer can
+select the input, result or clause by grammatical role and also walk
+the [written pieces](#use-each-piece-as-a-written-leaf) in source order.
+
+* Keep named and positional inputs distinct. Where a name is required
+  but missing, retain a located error in that role. Preserve parameter
+  qualifications, modes, access, type arguments, owner relationships,
+  written [ellipses](../spec/Calls.md#formal-parameter-packs) and
+  [defaults](../spec/Calls.md#argument-binding-and-defaults) where permitted.
+* Keep each arrow with its production. In
+  [`∃[arg P, A -> P] action k:[P -> B]`](../spec/Source.md#view-and-argument-contract-binders)
+  the first arrow asks whether a freshly received A can supply P.
+  The second separates the invocation's input P from its result B.
+  Treating both as result arrows loses the obligation on the first handoff.
+* Keep [invocation binders](../spec/Calls.md#owners-bound-at-action-invocation)
+  inside their signature. In the example, the factory supplies G.
+  Its uses in `Hit[G]` and `in G` identify the owner of the borrowed tree
+  and the action's receiver placement respectively. Retain caps and
+  departures on the callable that declares them.
+
+Each enclosing form owns its delimiters, permitted omissions and
+[recovery boundaries](#attach-each-error-to-its-grammatical-parent).
+Sharing syntax preserves the distinct rules for `here` control
+destinations, action storage and capability, and function and procedure
+effects. Reading a signature cannot establish passability or delivery.
+Migrate incrementally from the shipment result and the scoring input.
+Track [implementation and coverage](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#read-result-contracts-recursively)
+in the compiler. This adds no language forms or prerequisite for
+[independent self-hosting](#independent-self-hosting).
+
 #### Parse result contracts recursively
 
 The [CoD v0.13.1 shipment procedure](https://github.com/e-wrks/cod-lang/blob/v0.13.1/docs/IdiomaticCoD.md#L1537-L1547)
