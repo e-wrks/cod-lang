@@ -6,6 +6,10 @@ example](Quote.lean) works through the symbol, family and method roles
 with local tokens for one signature. Its definitions and proofs are
 specific to that case.
 
+[Follow a parser call](Coverage.md#which-signature-supplies-the-input)
+from the two predicates of `token` to the private continuation input of
+bind and the result owners of choice. This describes data coverage.
+
 ## Which line did the reader use?
 
 [ReaderLine.lean](ReaderLine.lean) follows the production

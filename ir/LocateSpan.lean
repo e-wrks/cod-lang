@@ -46,7 +46,7 @@ def caller : Body :=
   let firstCall : Call := {
     site := atSpan 2331 2382, scope := frame
     writtenName := some ⟨⟨"locate_source_position", atSpan 2331 2353⟩, ⟨7⟩⟩
-    target := .lexical locateFamily, substitution := [.owner s, .owner r]
+    target := .lexical locateFamily, substitution := [.argument (.owner s), .argument (.owner r)]
     explicitArguments := [
       ⟨⟨90⟩, atSpan 2354 2360, none, input, .selected (.read (.input source)) (shared bytes)⟩,
       ⟨⟨91⟩, atSpan 2362 2367, none, lines, .selected (.read (.input starts)) (shared lineTable)⟩,

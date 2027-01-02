@@ -70,6 +70,7 @@ inductive Definition (contents : Type) where
 
 inductive Role where
   | type | owner | ownerSet | resultOwner | mode | requirement | input | field
+  | cap | result | departures | argumentContract
   | construction | regionBuild | point | element | traversal | registration
   | functorContract | functor | actionContract | action | placement | endpoint
   | binding | scope | body | hereBody | call | argument | localValue | installation
@@ -106,6 +107,11 @@ inductive Owner where
   | symbolic (symbol : Id .symbol)
   | container  -- the actual backing of the enclosing record
 
+-- A generic head can require Monad[M] before M has a concrete ceiling.
+inductive CapRef where
+  | declared (id : Id .cap)
+  | parameter (slot : Link .cap)
+
 mutual
   inductive TypeRef where
     | nominal (id : Id .type)
@@ -116,6 +122,7 @@ mutual
     | type (value : TypeRef)
     | mode (value : Mode)
     | callable (kind : CallableKind)
+    | cap (value : CapRef)
     | owner (value : Owner)
     -- SliceValue type arguments can leave either bound to its receiving
     -- axis. A missing step has its own marker, even on a unit-stride axis.
@@ -123,7 +130,14 @@ mutual
     | defaultAdvance
 end
 
+-- Keep the declared domain of A in choice and view A in bind.
+inductive ResultDomain where
+  | ordinary | view
+
 inductive Binder where
+  | cap (slot : Link .cap) (name : Name)
+  | result (slot : Link .result) (name : Name) (domain : ResultDomain)
+  | departures (slot : Link .departures) (name : Name)
   | type (slot : Link .type) (name : Name)
   | owner (slot : Link .owner) (name : Name) (access : Access)
   | mode (slot : Link .mode) (name : Name)
@@ -217,15 +231,21 @@ structure ResultOwner where
   bound : OwnerBound
 
 inductive Result where
+  | parameter (slot : Link .result)  -- a complete result, including any owner bound
   | void | bottom
   | payload (value : Payload)
   -- Sharing follows repeated binder links in the payload. Equal bounds
   -- on separate binders do not establish a shared owner.
   | bounded (first : ResultOwner) (others : List ResultOwner) (value : Payload)
 
+-- X | Y can combine two still-open sets. Each may later be empty.
+inductive CheckedDeparture where
+  | exception (type : TypeRef)
+  | parameter (slot : Link .departures)
+
 structure Effects where
   incoming : List (Id .symbol)
-  checked : List TypeRef
+  checked : List CheckedDeparture
 
 structure Signature where
   ownerSets : Std.HashMap (Link .ownerSet) Name  -- no call positions
@@ -245,12 +265,17 @@ structure FunctorContract where
 structure ActionContract where
   owner : Owner
   invocation : Signature
-  cap : Option (Id .cap)
+  cap : Option CapRef
 
 inductive Input where
   | ordinary (storage : Storage)
   | function (contract : Signature)  -- lexical holder of receiverless code
   | hereBody (contract : Signature)
+  -- ∃[arg P, A -> P] qualifies just this action formal. Its invocation
+  -- has one positional input referring back to P. A is in the outer scope.
+  | qualifiedAction (binder : Link .argumentContract) (name : Name)
+      (producer : Result) (contract : Link .actionContract)
+  | witness (binder : Link .argumentContract)
 
 inductive SymbolContract where
   | variable (parameters : Parameters) (storage : Storage)
@@ -272,10 +297,16 @@ structure Capability where
   declared : List (Id .symbol)
   included : List (Id .symbol)
 
+-- The head promises a signature even before an implementation is
+-- selected. The family key also reaches the operation in World.families.
+structure OperationContract where
+  family : Id .family
+  signature : Signature
+
 structure Knowhow where
   origin : Name
   parameters : Parameters
-  operations : List (Id .family)
+  operations : List OperationContract
 
 /- Checked uses and departures inside a body -/
 
@@ -314,7 +345,10 @@ inductive CallTarget where
   | iterator (contract : TypeRef) (family : Id .family)
   | qualified (start : TypeRef) (family : Id .family)
   | predecessor (family : Id .family) (method : Id .method)
+  -- A generic caller uses its prerequisite. A concrete caller demands
+  -- the implementation for the established head arguments at this site.
   | required (constraint : Link .requirement) (operation : Id .family)
+  | operation (demand : Requirement) (operation : Id .family)
   | function (input : Link .input)  -- invoke the selection in this formal
   | hereBody (input : Link .input)
   | functor (selection : Link .functor)
@@ -461,6 +495,8 @@ inductive Operand where
   -- Retain the published bound for collection or an inclusion check.
   | action (selection : Link .action) (offered : Link .actionContract)
   | supplied (site : Link .hereBody)
+  -- Read the existing callable in this activation, e.g. both occurrences
+  -- of accept in token(accept, accept, label).
   | forwarded (input : Link .input)
 
 structure Argument where
@@ -561,12 +597,20 @@ inductive DefaultRequest where
   | omitted
   | named (site : Span) (label : Name)  -- the whole request and the name after ->
 
+-- In public binder order. A checked call can substitute a whole
+-- result (including a view or an action) and an empty checked set.
+-- A private argument witness is obtained from the offered action instead.
+inductive GenericActual where
+  | argument (value : TypeArgument)
+  | result (contract : Result)
+  | departures (checked : List CheckedDeparture)
+
 structure Call where
   site : Span  -- begins at the first written token, including a grouped receiver
   scope : Link .scope
   writtenName : Option NameUse  -- a world binding, absent for calls through formals
   target : CallTarget
-  substitution : List TypeArgument
+  substitution : List GenericActual
   explicitArguments : List Argument  -- written order, regardless of formal position
   -- Both lists follow formal order. Prepare caller defaults after all
   -- explicit operands. Definition defaults have no pre-entry argument.
@@ -1082,6 +1126,7 @@ inductive DeferredFailures where
 
 inductive PreparedArgument where
   | function (value : FunctionValue)
+  | action (selection : LiveAction)
   | functor (value : FunctorValue)
   | scalar (value : Scalar)
   | scalarLoan (target : ScalarTarget .payload) (access : Access)

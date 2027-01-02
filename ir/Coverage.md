@@ -15,7 +15,7 @@ to check the declarations with Lean 4.37.1.
 | [Effective definitions](../design/CoDIR.md#one-identity-one-effective-definition) | Covered | A type or family key reaches one `Definition` in a world, either elaborated or verbatim. Its direct location can skip a forwarding module on the access route. |
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) preserves [shared and independent owners](#which-two-trees-share-an-owner). [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
-| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. Generic cap evidence and handler snapshots remain open. |
+| [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. [Recursive signatures](#which-signature-supplies-the-input) retain cap parameters, continuation witnesses and checked departures. Evidence search and handler snapshots remain open. |
 | [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), [backed functor fields](#which-receiver-produces-the-batch), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. General holders, applied operation evidence and executable tag encoding remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
@@ -694,6 +694,72 @@ Order and repetitions leave the bound unchanged. On an input,
 `within (S | X)` requires an inclusion check. It supplies no
 contribution to S, even if the offered bound is exactly X and Y.
 The signature still needs a direct source for S.
+
+## Which signature supplies the input?
+
+Follow [Requests](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/workloads/rules/Requests.cod#L24-L35)
+from `(using_ <|> import_) >>= module_name` to the predicates in
+`token(initial, following, "module name")`. Each level uses the
+[shared signature](../design/CoDIR.md#share-semantic-callable-signatures).
+The links below belong to the receiving world. These examples follow
+CoD v0.13.1.
+
+* **Two selections.** On `a1.`, [token](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#rune-predicates-and-lexemes)
+  needs `following` to accept the digit. The two `Input.function`
+  contracts each have a positional Rune input and a Boolean result.
+  Only the enclosing procedure needs the parsing context and rejection
+  exit. The [lexer](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/compiler/Lexer.cod#L177-L181)
+  supplies both functions directly to [rune_end](#which-predicate-gets-the-first-rune).
+  The [forwarding overload](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/bundled/pcl/Parsing.cod#L224-L250)
+  passes `accept` twice to the three-input `token`. Once `head` accepts
+  the first Rune, that procedure passes `tail` twice to `rune_end`.
+  Two argument links can use `Operand.forwarded` with the same input
+  link to read the retained function in the enclosing activation.
+* **Distinct operation families.** [The declarations](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/bundled/monad/Operations.cod#L7-L20)
+  put M on each knowhow. Its `OperationContract` retains the promised
+  family and signature. For a prerequisite follow `CallTarget.required`
+  to the requirement. For the concrete choice and bind in Requests,
+  `CallTarget.operation` carries the demand with `CapRef.declared` Parsing.
+  Keep the two family keys distinct. At preparation the call link
+  reaches `Interpretation.calls` and the selected family interpretation
+  and method in [Rules](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/bundled/pcl/Rules.cod#L34-L81).
+* **One witness per continuation.** For [bind](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#passability-at-an-action-parameter),
+  follow `Argument.formal` to `k` and its `Input.qualifiedAction`.
+  Its producer is `Result.parameter A`. The one positional input in
+  `k`'s invocation uses `Input.witness P`. Follow the offered contract
+  on `Operand.action` through `World.actionContracts` to the invocation
+  and its actual formal in `World.inputs`. In Requests this is the
+  Boolean input of `module_name`.
+  In [scoreAndScale](https://github.com/e-wrks/cod-lang/blob/v0.13.1/design/ActionReceiverConstraints.md#can-one-monad-handle-a-view-and-a-value-in-the-same-chain)
+  the first witness borrows fresh `Hit[G]` slots through a readonly view.
+  The next takes independent `UInt64` bits. P is private to the qualified
+  input. A caller cannot fill it with `where`. The public substitution
+  in binder order carries A, B, X, Y and G.
+  Each of X and Y can be empty. Their union belongs to the returned
+  action's invocation. Construction alone invokes neither child.
+* **Two possible owners.** For [choice](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Monad.md#invocation-contracts-under-composition)
+  the public substitution carries A, X, Y and G. For two readonly tree
+  loans, each offered invocation retains its own bound. A
+  `GenericActual.result` can carry their [combined result](#which-owners-can-abc-supply)
+  bounded by (L,R). Each successful invocation opens N afresh. Choosing
+  L once leaves R possible next time. G fixes the receiver placement at
+  construction.
+
+`PreparedArgument.action` keeps the live selection through preparation.
+The stored `Requests.head` field uses `Storage.actionField`. A rebind
+via `Assignment.action` still needs to meet that field's contract.
+A synchronous `here` input instead retains its supplying activation
+and [exit destinations](#a-callback-after-cleanup). Neither the cap
+nor an empty set of departures can substitute for that evidence.
+
+These are data paths. The [private receiver](https://github.com/e-wrks/cod/blob/eb99026f9041c28ff092572d19116371beabc08a/bundled/pcl/Rules.cod#L7-L19)
+stores the continuation through a formal pack. The graph still lacks
+that pack and its correspondence with P. Passability, capture-avoiding
+substitution, binder correspondence, implementation and rebind checks,
+and overload ranking remain open. One call can supply the same owner
+twice. An implementation requiring a shared owner would fail a second
+call with independent owners. The [five judgments](../design/CoDIR.md#what-can-each-judgment-solve)
+differ in which roles may vary. No expected result breaks an overload tie.
 
 ## Which predicate gets the first Rune?
 
