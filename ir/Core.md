@@ -38,6 +38,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   trap 'rm -r "$out"' EXIT
   lean -DwarningAsError=true -o "$out/Graph.olean" Graph.lean
   export LEAN_PATH="$out"
+  lean -DwarningAsError=true Supplies.lean
   lean -DwarningAsError=true -o "$out/Core.olean" Core.lean
   lean -DwarningAsError=true Named.lean
   lean -DwarningAsError=true -o "$out/Position.olean" Position.lean
