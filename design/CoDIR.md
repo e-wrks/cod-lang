@@ -212,17 +212,62 @@ destinations. A lookup index can point into this graph. Copying a local
 link into another world or maintaining a second set of definitions
 breaks the connection to the effective definition.
 
-Build on the CoD¹ [`Signature` and its uses](../ir/Graph.lean). At
-[this revision](https://github.com/e-wrks/cod-lang/blob/c4e9841dab4d9ceae5505cd4a2f047d9f9810747/ir/Graph.lean#L215-L257),
-ordered input links already reach formals with nested function and
-`here` signatures. Action and functor contracts carry an invocation
-signature. A parameter-level argument witness still needs an explicit
-account. Follow the caller through these links as
-[data coverage grows](#coverage-and-order-of-work). Keep executable
-reference behavior and [production verification](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md)
+Build on the CoD¹ [`Signature` and its uses](../ir/Graph.lean).
+Ordered input links reach formals with nested function and `here`
+signatures. Action and functor contracts carry an invocation signature.
+[Follow the continuation](../ir/Coverage.md#which-signature-supplies-the-input)
+from its private witness to the supplied action's formal. Relating that
+formal to the pack stored in the private receiver remains open.
+Keep [data coverage](#coverage-and-order-of-work), executable reference
+behavior and [production verification](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md#share-semantic-callable-signatures)
 separate. Production can use a different physical representation and
 migrate as compiler and pcl callers need it. No Lean build, proof or
 upfront refactor gates [independent self-hosting](ProductionCompilerRoadmap.md#independent-self-hosting).
+
+### First joint review of callable signatures
+
+Start at the [production lexer](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/Lexer.cod#L158-L180).
+After `@` it supplies `initial` and `following` to `rune_end`. Once a word
+has started, it supplies `following` twice. In [pcl's `token`](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/bundled/pcl/Parsing.cod#L224-L250),
+`head` tests the first Rune and the first two arguments of
+`rune_end(tail, tail, …)` read the same holder.
+
+Development mainline owns the production CoD IR architecture, including
+matching, selection and execution preparation. Development side writes
+the [engineering design](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md#share-semantic-callable-signatures)
+and leads the function type migration through syntax and formation.
+Design coordinates review and acceptance. Review shared representations
+and matching while alternatives are open. Follow the same call together.
+
+1. In the [shared concrete syntax tree](ProductionCompilerRoadmap.md#share-callable-signatures),
+   each of `head` and `tail` has its own `func(Rune) -> bool`. Preserve
+   the outer name and the inner positional input at its written type.
+   The selected function's parameter name belongs to its declaration.
+2. Resolve both nested types in the receiving world's definition graph.
+   Check each written argument against its own formal. Retain its site,
+   formal link and selected function value, including the interpretation
+   and method, even when both selections agree.
+3. Follow each selection through forwarding and execution preparation.
+   Preparation consumes the choice established by checking. A closed
+   `RunePredicate` representation is valid when the resolved contract
+   justifies it. Looking up a predicate again by spelling could change
+   the choice.
+
+Use the [Spelling comparison](../ir/Coverage.md#which-predicate-gets-the-first-rune)
+alongside the lexer. The [fixture predicates](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/workloads/predicates/Spelling.cod#L10-L24)
+accept only 界 and 🚀 respectively. On `!界🚀🚀界` over [1, 15), expect
+exclusive byte offsets 12 for `initial, following`, 1 for
+`following, initial` and 4 for `initial, initial`. The last result
+alone cannot reveal a lost formal link. Inspect both links as well.
+
+Next compare ordinary methods and synchronous `here` callbacks. Preserve
+the supplying activation and control destinations. Before allowing a
+second callback input, follow it through header copying. The
+[current admission rule](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/formation/Methods.cod#L418-L423)
+excludes it and [`copy_parameter`](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/formation/Methods.cod#L232-L243)
+would drop it. Return to [bind and choice](#which-signature-owns-the-promise)
+and [independent owners](#what-can-each-judgment-solve) as callers
+need those judgments.
 
 ## One identity, one effective definition
 
