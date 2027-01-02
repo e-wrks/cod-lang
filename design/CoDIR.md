@@ -120,6 +120,110 @@ recursive calls can have the same span and different live variables.
 After backing growth, locate a captured place against its owner's
 current base.
 
+## Share semantic callable signatures
+
+In CoD v0.13.1, [`token(initial, following, "name")`](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#rune-predicates-and-lexemes)
+tests the first Rune with `initial` and later Runes with `following`.
+On `a1.` it accepts `a1` and leaves the dot. Using `initial` twice
+would leave the digit too. The [bundled procedure](https://github.com/e-wrks/cod/blob/9c54efd4480e4c011b93bb621ec201243631d873/bundled/pcl/Parsing.cod#L224-L250)
+has two named inputs, `head` and `tail`, with the same nested signature
+`func(Rune) -> bool`. Each predicate takes one positional input by value.
+Keep the two selections distinct even when a caller supplies the same
+function value twice. The procedure uses the parsing context supplied
+by `during` and signals rejection through `Parsing::@reject`. The
+predicate returns a Boolean.
+
+**Use one recursive semantic signature model.** Resolve the
+[shared signature syntax](ProductionCompilerRoadmap.md#share-callable-signatures)
+into the receiving module world's existing definition graph. Ordinary
+`func` and `proc` declarations, synchronous `here` callbacks, action
+invocations, knowhow operations, function types and functor types all
+use the same representations for formal inputs, results, generic
+parameters, owner relationships, requirements and effects. Follow
+another signature whenever an input or result describes a callable.
+Preserve observable labels, order, defaults, modes, access, presence
+and dependencies at each level. A spelling alone cannot identify a
+binder across nested scopes.
+
+### What can each judgment solve?
+
+Share matching, [binder correspondence and capture-avoiding substitution](../docs/Glossary.md#binders-and-equations),
+owner constraints and compatibility checks. Identify the flexible
+variables at each use. A single test asking whether two signatures
+can be made equal would accept the wrong implementation below.
+
+| Judgment | What the checker can establish |
+| --- | --- |
+| [Generic instantiation](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#declaration-and-call-clauses) | Supply or infer the declaration's open arguments at this use. Two independent owner parameters can receive the same actual owner. |
+| [Argument passability](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#passability-at-an-action-parameter) | For a qualified continuation, take its actual formal contract as the private witness. Check whether the freshly received producer result can supply it. Keep the witness fixed inside the implementation. |
+| [Callable compatibility](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#public-binder-names-on-an-action-result) | Establish correspondence by role under the promised interface. Keep promised roles rigid. Check the supplied callable's inputs, result dependencies, authority and effects under that correspondence. |
+| [Implementation checking](ParameterUnification.md#a-comparison-with-independent-owners) | Fix the required head and keep its operation's independent roles arbitrary. Solve for the implementation's permitted parameters so it serves every admitted call. |
+| [Overload resolution](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#overload-resolution) | Check each candidate with its own open parameters against the call facts. Rank applicable declarations under the call form's rules. A desired result cannot break a tie. |
+
+For `cross_cmp`, let the required inputs come from X and Y. A private
+implementation can declare T before S and take its inputs from S and T.
+Their uses establish S ↔ X and T ↔ Y. Preserve the public positions and
+labels through that permutation. An implementation taking both inputs
+from S would also need X = Y. One successful call on a shared store
+leaves the split-store call unanswered. This is a
+[counterexample for proof research](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
+
+### Which signature owns the promise?
+
+Follow the [two operations in CoD v0.13.1](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Monad.md#invocation-contracts-under-composition).
+Preserve the [declared operation family and its evidence](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Monad.md#capabilities-for-composition)
+through both calls.
+
+* In `Monad::(>>=)`, M belongs to the head. Each use of the operation
+  has its own A and B. In `∃[arg P, A -> P] action k:[P -> B]` the
+  qualification scopes P to the continuation. Its operand supplies P.
+  The caller cannot choose P with `where`. The first arrow requires
+  passability. The second belongs to k's invocation. In
+  [`(read >>= score) >>= scale`](ActionReceiverConstraints.md#can-one-monad-handle-a-view-and-a-value-in-the-same-chain),
+  score borrows a fresh `Hit[G]` through `view const Hit[G]`. Scale
+  receives independent `UInt64` bits. A single `Monad[M]` must support
+  both. Fixing one input mode for the implementation loses a handoff.
+* In `Alternative::(<|>)`, two ready readers can lend readonly T from
+  L and R. [Collect their published bounds](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#collecting-producer-bounds)
+  into S. With exact L and R the bound is `(L,R)` in either order.
+  In `[const owner N within S] ref const T in N` the bound is established
+  outside N. Open N afresh on each success. Choosing L once cannot
+  constrain the next invocation. Equal bounds on separate result
+  binders establish no equality between the returned owners.
+
+Fix the receiver placement G at construction. Give each invocation
+fresh actuals for its own binders. Retain the cap and checked departures
+`X | Y` of these operations. Check every action storage and rebind
+against the promised invocation contract, actual owner, access, lifetime and
+[capability contract](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#capability-contracts-for-actions).
+Preserve the distinction between a function value and a receiver-bound
+functor value, the permissions of `func` and `proc`, and the supplier
+activation and control destinations of [`here`](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#direct-lexical-access).
+Matching effects alone cannot establish any of these distinctions.
+
+### Follow a checked call in its world
+
+Recreate local links from authorized descriptions and defining keys in
+each receiving world. Follow [both interpretations of an imported helper](ModuleWorlds.md#importing-a-helper-can-change-its-calls).
+Keep the substitution, required operation or established selection,
+evidence, interpretation and delivery obligations reachable from the
+checked call. Retain operand order and the result, failure and cleanup
+destinations. A lookup index can point into this graph. Copying a local
+link into another world or maintaining a second set of definitions
+breaks the connection to the effective definition.
+
+Build on the CoD¹ [`Signature` and its uses](../ir/Graph.lean). At
+[this revision](https://github.com/e-wrks/cod-lang/blob/c4e9841dab4d9ceae5505cd4a2f047d9f9810747/ir/Graph.lean#L215-L257),
+ordered input links already reach formals with nested function and
+`here` signatures. Action and functor contracts carry an invocation
+signature. A parameter-level argument witness still needs an explicit
+account. Follow the caller through these links as
+[data coverage grows](#coverage-and-order-of-work). Keep executable
+reference behavior and [production verification](https://github.com/e-wrks/cod/blob/main/design/CoDIR.md)
+separate. Production can use a different physical representation and
+migrate as compiler and pcl callers need it. No Lean build, proof or
+upfront refactor gates [independent self-hosting](ProductionCompilerRoadmap.md#independent-self-hosting).
+
 ## One identity, one effective definition
 
 The compiler can express its own distinctions with ordinary
