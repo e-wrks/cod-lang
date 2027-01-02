@@ -54,6 +54,8 @@ through both visitors and two builders.
 after restoring the session history.
 [Kept.lean](Kept.lean) checks [which owner supplies each link](Core.md#which-owner-supplies-the-retained-finding)
 when keeping the report and matching its declaration note.
+[Linked.lean](Linked.lean) follows [both revisions](Core.md#can-the-right-location-show-the-wrong-line)
+to the client excerpt and the provider's printed location.
 [Payload.lean](Payload.lean) checks [which subscript fails first](Core.md#which-subscript-fails-first)
 when copying the retained bytes. Follow the [old tail](Core.md#which-links-survive-an-interrupted-copy)
 when a later copy stops before linking its node.

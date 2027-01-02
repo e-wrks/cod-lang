@@ -250,12 +250,16 @@ def wrongLine : Sites :=
   { sites with start := { sites.start with index := rhs } }
 
 -- Check the argument keys and both actual loans before displaying the offsets.
-def rangeOf (v : Visit) (base : Nat) (args : PreparedArguments) : Option (Int × Int) := do
+def rangeFrom (v : Visit) (source : RecordSelection) (base : Nat)
+    (args : PreparedArguments) : Option (Int × Int) := do
   let [(a, .borrow output), (b, .borrow input), (c, .scalar (.integer (.nominal x) lo)),
       (d, .scalar (.integer (.nominal y) hi))] := args | none
   guard ([a.index, b.index, c.index, d.index] == [base, base + 1, base + 2, base + 3])
   guard (x == offset && y == offset)
-  let .present (.lexical ⟨7⟩ ⟨1⟩) .readOnly := input | none
+  match input, source with
+  | .present (.managed r x) .readOnly, .managed s y => guard (r == s && x == y)
+  | .present (.lexical a x) .readOnly, .lexical b y => guard (a == b && x == y)
+  | _, _ => none
   match output, v.output with
   | .present (.managed r x) .writable, .present (.managed s y) .writable =>
     guard (r == s && x == y)
@@ -263,6 +267,10 @@ def rangeOf (v : Visit) (base : Nat) (args : PreparedArguments) : Option (Int ×
     guard (a == b && x == y)
   | _, _ => none
   return (lo, hi)
+
+-- Report.cod has one fixed lexical byte array for both visible ranges.
+def rangeOf (v : Visit) (base : Nat) (args : PreparedArguments) : Option (Int × Int) :=
+  rangeFrom v (.lexical ⟨7⟩ ⟨1⟩) base args
 
 private def ranges (v : Visit) (g := sites) : Option (Nat × Nat × (Int × Int) × (Int × Int)) := do
   let some ⟨_, [.renderPosition (.present (.lexical ⟨8⟩ ⟨71⟩) .readOnly) row col,
