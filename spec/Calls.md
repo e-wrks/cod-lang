@@ -128,8 +128,7 @@ Use the qualified form when the cap is the only assertion on a local binding. It
 
 #### View results of action invocations
 
-**Adopted for the working specification, unreleased.** The result
-of an action invocation signature can be `-> view E`, as in
+The result of an action invocation signature can be `-> view E`, as in
 `action read:[-> view E] with Parsing in G`. The same form applies
 to a signature with inputs and to `action[-> view E]` in a result.
 `E` names an ordinary type. It introduces no binder or additional
@@ -383,12 +382,10 @@ Declare one or more sets before `proc` or `func`. The optional `∃` marks the e
 
 For each candidate, first map arguments to formals. Each direct `within S` on a readonly loan produced by an input action contributes the action's entire published bound. An exact owner contributes its singleton. Establish S as the least set containing every contribution, their union. One input preserves its bound. [Two readers](../design/ParameterUnification.md#union-at-choice) may contribute different bounds to the same S. Keep the union independent of argument order, repeated identities and the result the caller wants.
 
-The [v0.13.1 rule](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#collecting-producer-bounds)
-covers input actions. The unreleased [`here` extension](#view-results-of-here-producers)
-uses the same collection rule when a view result joins compatible
-readonly loans from synchronous producers. In that case the joined
-producer results supply the contributions directly, without requiring
-a written set parameter.
+Use the same collection rule when a view result joins compatible
+readonly loans from [synchronous `here` producers](#view-results-of-here-producers).
+The joined results contribute their bounds directly. No written set
+parameter is required.
 
 For example, a reader promising X and one promising either X or Y together establish S as the set containing X and Y. The first reader only has to prove that its results belong to S. An implementation that always returns X under a published bound of X and Y still contributes both possibilities. Each invocation may deliver a different member. Repeated uses of an actual owner still require [identity](ResultsAndCleanup.md#receiving-and-testing-an-owner).
 
@@ -475,8 +472,7 @@ For [`retry_once`](../design/CallableStorageAndHereAccess.md#single-brace-bodies
 
 ### View results of here producers
 
-**Adopted for the working specification, unreleased.** A synchronous
-`here` formal can require `-> view E`, as in `here first() -> view E`.
+A synchronous `here` formal can require `-> view E`, as in `here first() -> view E`.
 Here `E` names a type. An ordinary type parameter needs no extra
 constraint. Establish the formal's invocation requirements by the
 usual [argument rules](#direct-lexical-access). Each supplied producer
@@ -634,7 +630,7 @@ Resolve the operation in the call’s selected module interpretation. The writte
 | `x[i]`, `x[i] <- v`, `x[i] = target` | Indexed read, indexed value transfer and indexed reference binding each have their own receiver family. For ordinary indexing, try fixed methods across all eligible OO and free families before considering variadic methods. See the [per-operation priority](libraries/Collections.md#bounds-and-indexed-destinations) for abstract defaults and free operators. |
 | `make T(args)` | The selected constructor initializes a destination under its owner. Constructor `super(args)` initializes the embedded direct parent. |
 
-The unreleased [`-> view E` requirement](ResultsAndCleanup.md#bodyless-view-result-requirements)
+The [`-> view E` requirement](ResultsAndCleanup.md#bodyless-view-result-requirements)
 on a bodyless member also applies to an indexed read. Select the
 implementation by the ordinary call rules before checking its
 definite result against the requirement. For a [generic function or

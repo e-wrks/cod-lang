@@ -99,7 +99,7 @@ Normally use the [bare name](Calls.md#owned-callables) in a composition. For exa
 
 ## View and argument contract binders
 
-**Unreleased result syntax.** Immediately after the result arrow,
+**Result syntax.** Immediately after the result arrow,
 read `view` followed by a type as a result form. Permit it on a
 [bodyless declaration](ResultsAndCleanup.md#bodyless-view-result-requirements),
 a [generic function or procedure with a body](ResultsAndCleanup.md#forwarding-a-view-result),

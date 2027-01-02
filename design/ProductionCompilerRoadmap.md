@@ -397,7 +397,7 @@ be omitted, supplies the delimiters and sets the recovery boundary.
 Both receivers live in G. Moving the binder across `[` would change
 which loans the caller can prove share an owner.
 
-**Recover at the inner result.** In the [unreleased working rule](../spec/Calls.md#view-results-of-action-invocations)
+**Recover at the inner result.** In the [action result rule](../spec/Calls.md#view-results-of-action-invocations)
 for `-> action[-> view E] with Parsing in G`, the invocation owns
 `view E`. Its producer determines the delivery mode and, for a loan,
 the owner relationship. The receiver's `in G` alone establishes neither.
@@ -579,7 +579,7 @@ it stops at the opening bracket even on bytes. Follow the
 [engineering record](https://github.com/e-wrks/cod/blob/main/design/HaskellSeed.md#map-the-end-of-an-indexed-input)
 for the two callers. [Compiler #1389](https://github.com/e-wrks/cod/blob/cef45d9ed553058a8af797a592c5110d88132595/design/Parsing.md#require-a-view-result-on-a-bodyless-read)
 records the earlier restriction and the syntax stop at `view`.
-The [working rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+The [forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 now also admits generic `func` and `proc` bodies. Check syntax, selected
 operations and actual delivery separately. Keep this work independent
 of [production self-hosting](#independent-self-hosting).

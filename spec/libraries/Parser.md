@@ -51,10 +51,8 @@ For example, the compiler can give `read_rune` its cursor and `source.size` dire
 
 ## Indexed inputs
 
-**Adopted for the working specification, unreleased.** The
-[v0.13.1 parser API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
-continues to use byte positions. Existing byte clients keep the
-contracts above.
+Existing byte parsers keep their [byte positions](#byte-positions-in-a-revision)
+and public operations.
 
 `pcl` owns the readonly [nominal abstract type](../Storage.md#named-library-capabilities)
 `IndexedInput[E,I]`. An input supplies a stable sequence of elements
@@ -144,7 +142,7 @@ element. [Producer declarations and current coverage](../../design/ParserCombina
 
 ### Forwarding an indexed read
 
-The following generic helper illustrates the [unreleased forwarding rule](../ResultsAndCleanup.md#forwarding-a-view-result).
+The following generic helper illustrates the [forwarding rule](../ResultsAndCleanup.md#forwarding-a-view-result).
 Its body uses only the indexed read of the selected input view.
 
 ```cod
@@ -165,7 +163,7 @@ and counterexamples](../../design/ParserCombinatorLibSupport.md#forward-one-inde
 ### Taking one element
 
 The generic procedure `take` illustrates [named forwarding](../ResultsAndCleanup.md#returning-a-freshly-received-element)
-under the unreleased `-> view E` rule. Let `i` be the session's
+under the `-> view E` rule. Let `i` be the session's
 authoritative index. Check it against `input.size` before reading.
 
 At EOF, record the expected element at `input.byte_offset(input.size)`
@@ -262,7 +260,7 @@ Choice ends when an arm succeeds. In `(p <|> q) *> r`, rejection by r cannot reo
 
 ### Choosing an element
 
-The following signature illustrates the unreleased [synchronous
+The following signature illustrates the [synchronous
 producer rule](../Calls.md#view-results-of-here-producers).
 
 ```cod
@@ -288,7 +286,7 @@ delivery writes the caller's destination.
 
 See [the failed arm that returns a span](../../design/ParserCombinatorLibSupport.md#when-an-arm-returns-a-span-and-fails).
 
-A grammar that retains a reader for later calls can use the unreleased
+A grammar that retains a reader for later calls can declare
 [`action read:[-> view E] with Parsing in G`](../Calls.md#view-results-of-action-invocations).
 Preparing it selects the receiver in G. Invoking it observes the
 effective parsing context at that call. Preserve the established
