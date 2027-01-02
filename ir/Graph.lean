@@ -1125,6 +1125,7 @@ inductive DeferredFailures where
   | finalizing (entry : Link .registration) (pending : List Raised)
 
 inductive PreparedArgument where
+  | hereBody (supplied : LiveHere)  -- retain the original synchronous supply
   | function (value : FunctionValue)
   | action (selection : LiveAction)
   | functor (value : FunctorValue)
