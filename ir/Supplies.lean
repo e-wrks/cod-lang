@@ -77,13 +77,13 @@ structure Group where
   bound : BoundInputs
   locals : List (Link .input × Link .input)  -- body slot to signature input
 
-def enter (owners : Owners) (slot : Link .input) (live : LiveHere)
+-- These callers share positional entry for required record loans
+-- and Boolean values. Resolve the literal at its original supply site.
+def enterGroup (formals : List (Link .input × Formal)) (bodies : List (Link .hereBody × HereBody))
+    (scope : Link .scope) (owners : Owners) (slot : Link .input) (live : LiveHere)
     (args : List Argument) (read : Read) : Option Group := do
   let ⟨_, .hereBody signature, none⟩ ← formals.lookup slot | none
-  let body ← match live.site with
-    | ⟨1⟩ => pure outer
-    | ⟨2⟩ => pure inner
-    | _ => none
+  let body ← bodies.lookup live.site
   let .parameters locals := body.header | none
   let .supplier ret := body.returns | none
   guard (body.supplier == scope && ret == scope)
@@ -100,6 +100,10 @@ def enter (owners : Owners) (slot : Link .input) (live : LiveHere)
     saved := (arg.slot, prepared) :: saved
     bound := (formal, ParameterSource.prepared arg.slot) :: bound
   return ⟨live, saved.reverse, bound.reverse, locals.zip signature.inputs⟩
+
+def enter (owners : Owners) (slot : Link .input) (live : LiveHere)
+    (args : List Argument) (read : Read) : Option Group :=
+  enterGroup formals [(⟨1⟩, outer), (⟨2⟩, inner)] scope owners slot live args read
 
 def Group.get (g : Group) (name : Link .input) : Option PreparedArgument := do
   let formal ← g.locals.lookup name

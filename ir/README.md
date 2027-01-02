@@ -26,6 +26,8 @@ in `parse_source`. The current answer supplies two loans and a Boolean
 after the cursor has advanced. [Offered.lean](Offered.lean) checks
 [which caller may select a private name](Coverage.md#does-the-public-name-grant-direct-access-to-the-leaf)
 even when both callers already know its spelling.
+[CapRelay.lean](CapRelay.lean) follows a named selection and a wildcard
+to [the original supplier’s layer](Coverage.md#which-activation-can-mark-the-cap-member).
 
 ## Which line did the reader use?
 

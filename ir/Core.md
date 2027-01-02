@@ -40,6 +40,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   export LEAN_PATH="$out"
   lean -DwarningAsError=true -o "$out/Supplies.olean" Supplies.lean
   lean -DwarningAsError=true Offered.lean
+  lean -DwarningAsError=true CapRelay.lean
   lean -DwarningAsError=true -o "$out/Core.olean" Core.lean
   lean -DwarningAsError=true Named.lean
   lean -DwarningAsError=true -o "$out/Position.olean" Position.lean

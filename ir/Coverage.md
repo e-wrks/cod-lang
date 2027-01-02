@@ -609,6 +609,49 @@ family is projected. Assume the other items succeed and no local conflicts
 arise. The example omits filesystem discovery, general admission, diagnostic
 delivery and unwinding. It runs independently of production and the build.
 
+## Which activation can mark the cap member?
+
+[CapRelay.lean](CapRelay.lean) follows the [capability relay](https://github.com/e-wrks/cod-lang/issues/201#issuecomment-8310817134)
+in the third review. [DefaultParsing.cod](https://github.com/e-wrks/cod/blob/dbcd98f8b85ee895886fbd19459eca212d1c3871/workloads/projects/writers/DefaultParsing.cod#L1)
+asks for `P { @reject }` by name and `R {..}` by wildcard. Both reach
+[Parsing](https://github.com/e-wrks/cod/blob/dbcd98f8b85ee895886fbd19459eca212d1c3871/bundled/pcl/Parsing.cod#L32-L35).
+Only `@reject` is public under CoD v0.14.0 [Selecting cap members](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Modules.md#selecting-cap-members).
+
+[Run the Lean graph](Core.md#run-the-lean-graph). [default_cap](https://github.com/e-wrks/cod/blob/dbcd98f8b85ee895886fbd19459eca212d1c3871/compiler/Formation.cod#L5167-L5185)
+supplies the original bodies. [select_symbols](https://github.com/e-wrks/cod/blob/dbcd98f8b85ee895886fbd19459eca212d1c3871/compiler/Formation.cod#L6722-L6771)
+forwards both for a name. A wildcard forwards `accept` through
+`all_symbols` first. Each `PreparedArgument.hereBody` retains the
+same activation and literal site under [Direct lexical access](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Calls.md#direct-lexical-access).
+The relay checks the complete ordered lists after mapping each declaration's
+owner roles into the same context. Changing only the last D to N fails
+even though the first two inputs still match.
+
+[public_member](https://github.com/e-wrks/cod/blob/dbcd98f8b85ee895886fbd19459eca212d1c3871/compiler/Formation.cod#L6575-L6621)
+uses the same positional entry operation as `found`. The two D loans
+remain readonly. The supplier's captured layer carries its own
+[allocation authority](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Storage.md#owner-qualified-construction).
+
+| Actual | Formal | Local slot |
+| --- | --- | --- |
+| Current site in N | `selector` | 41, selector |
+| Declaring key in D | `origin` | 42, origin |
+| Selected requirement in D | `offered` | 43, member |
+
+* Adding private `@active` before `@reject` invokes unary `absent`
+  and then delivers the later selector to `accept`.
+* Two supplies at the same site reach separate captured layers.
+  A different grant in the same region cannot authorize the mark.
+* A synthetic second layer competes for `@reject`. Wildcard traversal
+  reports the conflict once without invoking either body. It visits
+  the other public names with the original wildcard selector.
+
+**Limits.** Supply resolved signatures, owner correspondences, live
+captures and ordered rows with one entry per spelling per layer.
+The observation ends at the requested mark, absence entry or conflict.
+It omits duplicate mark detection, storage, diagnostics and unwinding.
+Only these required readonly product inputs and void groups are covered.
+Production invocation and self-hosting have separate evidence.
+
 ## When can the targets be compared?
 
 In [`sameTarget`](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator),
