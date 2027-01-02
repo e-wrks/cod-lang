@@ -23,7 +23,9 @@ renderer returns false.
 
 [Supplies.lean](Supplies.lean) follows [two nested groups](Coverage.md#which-answer-reaches-the-nested-body)
 in `parse_source`. The current answer supplies two loans and a Boolean
-after the cursor has advanced.
+after the cursor has advanced. [Offered.lean](Offered.lean) checks
+[which caller may select a private name](Coverage.md#does-the-public-name-grant-direct-access-to-the-leaf)
+even when both callers already know its spelling.
 
 ## Which line did the reader use?
 

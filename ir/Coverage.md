@@ -572,6 +572,43 @@ handling nor unwinding. Preparing the two body literals themselves stays
 open. [Production #1480](https://github.com/e-wrks/cod/pull/1480) compared
 formation and copying of the wider signatures separately from invocation.
 
+## Does the public name grant direct access to the leaf?
+
+[Offered.lean](Offered.lean) continues the [third joint review](../design/CoDIR.md#third-joint-review-of-callable-signatures)
+from those same two groups. Under CoD v0.14.0 [Public selectors](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Modules.md#public-selectors),
+a parent interface can name private definitions along an explicit relative
+path. The [discovery decision](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L382)
+uses the written path, package and [resolved directory](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L249-L257).
+The caller advances the cursor before invoking `found`. The Boolean
+still comes from the answer just consumed.
+
+[Run the Lean graph](Core.md#run-the-lean-graph). For a named ordinary
+`using` item, `step` takes the request and destination from the outer
+group. It looks up the delivered entries and origin separately. Lookup
+starts with the original spelling in the provider's public table.
+
+* `parentHit` proves the parent receives the leaf's private `identify`
+  as `signature_id`. In `directMiss`, the first line of `Private.cod`
+  receives `identify` through the public interface. Its second request
+  still misses at bytes `[65,73)`, the [reported site](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/__main__.cod#L45-L47).
+  The earlier binding survives. Both proofs leave any remaining answers intact.
+* `bothOrders` pairs the local leaf with a synthetic sibling reached via
+  `./../signatures2/Leaf.cod`. Both have a private `identify`. Only the
+  local leaf supplies it, whether the permission bits are true then false
+  or false then true. Dropping the slash after `signatures` grants too much.
+* Under [Normal tails in a void context](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/ResultsAndCleanup.md#normal-tails-in-a-void-context),
+  normal completion of each group continues in its invoker. A failed
+  provider skips `found`, so even a wrong continuation there goes unused.
+  An unresolved item reaches that continuation without looking up a name.
+
+**Limits.** Supply the live groups, exact signature and owner roles as
+above, resolved ASCII file paths in one project, request sites, provider
+tables and unresolved flags. Check writable W and N grants and the two
+normal continuation edges with no intervening cleanup. Only the named
+family is projected. Assume the other items succeed and no local conflicts
+arise. The example omits filesystem discovery, general admission, diagnostic
+delivery and unwinding. It runs independently of production and the build.
+
 ## When can the targets be compared?
 
 In [`sameTarget`](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator),
