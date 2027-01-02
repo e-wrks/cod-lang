@@ -763,11 +763,11 @@ differ in which roles may vary. No expected result breaks an overload tie.
 
 ## Which predicate gets the first Rune?
 
-[Spelling](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/predicates/Spelling.cod#L10-L24)
+[Spelling](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/workloads/predicates/Spelling.cod#L10-L24)
 passes two [function values](../docs/Glossary.md#function-value) to
-[`rune_end`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/bundled/pcl/RuneInput.cod#L10-L23).
+[`rune_end`](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/bundled/pcl/RuneInput.cod#L10-L23).
 Both have contract `func(Rune) -> bool`. On
-[`!界🚀🚀界`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/predicates/__main__.cod#L5-L7) at [1, 15),
+[`!界🚀🚀界`](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/workloads/predicates/__main__.cod#L5-L7) at [1, 15),
 `initial` accepts 界 and `following` accepts 🚀. The byte boundaries
 after the first three accepted scalars are 4, 8 and 12.
 
@@ -799,11 +799,56 @@ links can retain the same selection. The middle call consumes · at
 [7, 9) in [`总价2·税率`](https://github.com/e-wrks/cod/blob/b2ac3a7d27424fdc52e067afef06ac4bd218dfa8/workloads/unicode/__main__.cod#L5-L8).
 The three expected ends are 7, 9 and 15.
 
-This covers [receiverless code](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage)
-with a checked, closed contract. A [functor value](../docs/Glossary.md#functor-value)
-also needs a receiver. An action retains its own selection, and a
-`here` input needs the supplying activation. These are supplied examples
-of the data. Resolving compatibility, decoding and execution remain open.
+The [first joint signature review](../design/CoDIR.md#first-joint-review-of-callable-signatures)
+uses these links for CoD v0.13.1 [function values](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#callable-selection-and-storage).
+A [functor value](../docs/Glossary.md#functor-value) also needs a receiver.
+An action retains its own selection. A `here` input needs the supplying
+activation. This example accepts only receiverless function values.
+
+### Run the predicate checks
+
+From `ir/` with Lean 4.37.1, run [Predicates.lean](Predicates.lean).
+
+```sh
+(
+  set -e
+  out=$(mktemp -d)
+  trap 'rm -r "$out"' EXIT
+  lean -DwarningAsError=true -o "$out/Graph.olean" Graph.lean
+  LEAN_PATH="$out" lean -DwarningAsError=true Predicates.lean
+)
+```
+
+Expect `some (12, 1, 4)` in table order. The last two runs exchange
+the selected values and repeat the first value at the original argument
+sites. Both edits preserve the two nested types. Reading only the head
+slot would give `some (4, 1, 4)`, hiding the error on the last two runs.
+
+* `tied` checks the [overload boundary](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#overload-resolution).
+  With two closed methods matching the single Rune input, `pick`
+  returns no selection regardless of their results. Only after finding
+  one input match does it check function kind, Boolean result and effects.
+* `retained` checks preparation, entry and both calls for **any** two
+  function values at the Spelling sites. Each invocation gets its
+  original family, interpretation and method. The two values may agree.
+* `bothTail` starts after [token](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/bundled/pcl/Parsing.cod#L224-L242)
+  has accepted the first Rune. Its two forwarded operands read the
+  same tail holder. Sending the second one from the head holder would
+  break this theorem while leaving all three Spelling results intact.
+* `threeEnds` checks the concrete selections through the loop. Each
+  accepted Rune advances to its supplied past. A refusal returns the
+  current byte offset before that advance.
+
+The Lean example takes the local declarations, resolved bindings,
+family interpretations, call sites and closed candidates as given.
+It uses the relevant entries of `World.inputs` and the argument map
+of `Interpretation.functions`. The invocation sites are already
+classified as calls through formals. The source loan and range are
+valid. The four [decoded](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/bundled/pcl/RuneDecode.cod#L9-L17)
+scalars, their byte boundaries and the two predicate bodies are supplied.
+The check does not derive source resolution, general compatibility,
+UTF-8 decoding, parser rejection or cleanup. The [lexer's predicates](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/Lexer.cod#L158-L180)
+have different bodies. Production verification remains independent.
 
 ## Which receiver produces the batch?
 

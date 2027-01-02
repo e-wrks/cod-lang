@@ -112,8 +112,6 @@ theorem fromSaved (call : Call) (read : Operand → α) (bound : BoundInputs) :
       cases (prepare call id).lookup key <;> cases tail <;> rfl
     · simp
 
-deriving instance ReflBEq, LawfulBEq for Id
-
 def lineIndex : Operand := .selected (.read (.localValue low)) (.value (.nominal wordType))
 def lineStart : Operand := .selected (.read (.element pick)) (.value (.nominal offset))
 def requested : Operand := .selected (.read (.input given)) (.value (.nominal offset))

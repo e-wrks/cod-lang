@@ -12,7 +12,7 @@ inductive Declaration where
 structure Id (role : Declaration) where
   high : UInt64
   low : UInt64
-  deriving BEq, Hashable
+  deriving BEq, Hashable, ReflBEq, LawfulBEq
 
 inductive PackageRef where
   | samePackage
@@ -80,7 +80,7 @@ inductive Role where
 -- enclosing input. No index crosses a verbatim path into another world.
 structure Link (role : Role) where
   index : Nat
-  deriving BEq, Hashable
+  deriving BEq, Hashable, DecidableEq, ReflBEq, LawfulBEq
 
 inductive Access where
   | readOnly | writable

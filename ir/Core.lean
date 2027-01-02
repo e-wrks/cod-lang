@@ -69,8 +69,6 @@ def miswired : Body :=
       { call with explicitArguments := call.explicitArguments.modify 2 fun arg =>
           { arg with operand := .selected (.read (.localValue lo)) (.value (.nominal offset)) } } }
 
-deriving instance DecidableEq, ReflBEq, LawfulBEq for Link
-
 structure Projection where
   base : Link .input
   field : Link .field
