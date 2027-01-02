@@ -323,15 +323,98 @@ Record reference behavior separately. Neither proofs nor a general
 refactor are prerequisites. Reuse the [recovery review](https://github.com/e-wrks/cod/pull/1456)
 for required producer results, nullable recovery and rejection.
 
-Preserve ordered formal lists. Keep the current zero or one input
-limit for callbacks in this review. [Admission](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/formation/Methods.cod#L434-L440)
+The second review kept invocation to zero or one input while preserving
+ordered formal lists. [Admission](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/formation/Methods.cod#L434-L440)
 and [copying](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/formation/Methods.cod#L232-L243)
-must advance together when [`form`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Formation.cod#L8274-L8279),
-[`deliver`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Discovery.cod#L411-L415)
-or [`group_chain`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Grouping.cod#L694-L700)
-needs more inputs. Return to [bind and choice](#which-signature-owns-the-promise)
+had to advance together for the [next two callers](#third-joint-review-of-callable-signatures).
+Return to [bind and choice](#which-signature-owns-the-promise)
 and [independent owners](#what-can-each-judgment-solve) as callers
 need those judgments.
+
+### Third joint review of callable signatures
+
+Who may select `identify`? The [parent interface][parent-entry] selects
+it from `./Leaf.cod` and publishes it as `signature_id`. An [ordinary
+client][private-client] first loads the interface through `./grammar`.
+Its own direct selection from the leaf must still fail. The alias preserves
+the defining identity. Permission to see the private name belongs to the
+particular selection under [CoD v0.14.0 public selectors][selectors].
+
+In [`Revision.parse_source`][supplies] both `here` bodies use single braces.
+Trace each operand in written order to its selected formal and then
+to the corresponding local slot of the supplied body. Share
+[argument binding][arguments] and preparation with ordinary calls where
+the rules agree.
+
+| Invocation | What the supplied body receives |
+| --- | --- |
+| [`form` calls `from_file(scope, select)`][outer-call] | `dest` borrows the writable `Bindings` in W. `request` borrows the writable `Request` in N. Preserve each role's allocation grant. |
+| [`deliver` calls `found(entries, answer.parent, origin)`][inner-call] | Keep the readonly `Bindings` and `FileOrigin` targets in D distinct. Save the current answer's Boolean between them. |
+
+Choosing by type alone can substitute `entries` for `dest`. Both D loans
+share an owner, but only `origin` supplies the package and path. The inner
+group reads `dest` and `request` from the current outer invocation in the
+supplying `parse_source` activation. A second activation at the same site
+cannot supply those slots. Preserve [supplier-directed control][lexical] and
+cleanup through both groups. Normal [void fallthrough][void-tail] resumes
+the invoker. Neither group introduces a separate return or cleanup scope.
+
+Review delivery in steps under [the third review decision][review-three].
+
+1. Start with a void group that falls through. Check the ordered
+   correspondence, then observe the values and loan targets in the body.
+2. Enter the nested group. After matching the request site, advance
+   `pending.current` exactly once before invoking `found`. A
+   `FailedProvider` consumes its answer and skips `found`. An `Available`
+   answer for an unresolved request enters `found` and skips
+   [`select_group`][select-group]. In each case the next request must
+   still get its own answer.
+3. For a resolved request, follow the outer slots, current bit and
+   selected origin through to [lookup][private-lookup]. [Discovery][discovery-bit]
+   computes the bit from the relative path, package and selecting file.
+   Put a parent selection before an ordinary one and then reverse them.
+   Reading the next answer's bit can deny the parent or admit the
+   ordinary client.
+   Check both outcomes against the two callers above.
+
+[Ordered signature formation][ordered-inputs] and [copying a complete
+method type][copy-review] establish which inputs survive publication.
+The [seed-built reader observations][seed-observations] show which calls
+the source makes. Record production checking, execution of the emitted
+calls and the [independent build](ProductionCompilerRoadmap.md#independent-self-hosting)
+separately.
+
+The [CoD¹ example](../ir/Coverage.md#which-answer-reaches-the-nested-body)
+takes selected signatures, live supplies, owner substitutions, answers and
+unresolved flags as inputs. It stops before the origin projections and
+private lookup.
+
+Development mainline owns production CoD IR. Development side drafts the
+[engineering design][engineering-three] first and coordinates changes with
+mainline. Design reviews and accepts each step. Proofing works just ahead
+of the corresponding production work. Independent self-hosting comes first
+and requires no general refactor, Lean build or proof. When [`group_chain`][group-chain]
+needs this path, distinguish `transfers` from `blocked` even though both
+take `first` and `past` as ordered `ByteOffset` inputs.
+
+[parent-entry]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/grammar/signatures/__modu__.cod#L4-L5
+[private-client]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/Private.cod#L1-L2
+[selectors]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Modules.md#public-selectors
+[supplies]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Revision.cod#L217-L226
+[arguments]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Calls.md#argument-binding-and-defaults
+[outer-call]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Formation.cod#L8436-L8446
+[inner-call]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L411-L437
+[lexical]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Calls.md#direct-lexical-access
+[void-tail]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/ResultsAndCleanup.md#normal-tails-in-a-void-context
+[review-three]: https://github.com/e-wrks/cod-lang/issues/201#issuecomment-8308203632
+[select-group]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Formation.cod#L3180-L3188
+[private-lookup]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Formation.cod#L2809-L2824
+[ordered-inputs]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/design/CoDIR.md#keep-every-input-of-a-synchronous-body
+[copy-review]: https://github.com/e-wrks/cod/pull/1497#pullrequestreview-6590335278
+[discovery-bit]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L376-L384
+[seed-observations]: https://github.com/e-wrks/cod/blob/97112834739649e7765762ead80da180cf7faa93/design/CoDIR.md#compare-successive-permissions
+[engineering-three]: https://github.com/e-wrks/cod/blob/97112834739649e7765762ead80da180cf7faa93/design/CoDIR.md#follow-the-ordered-inputs-through-delivery
+[group-chain]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Grouping.cod#L694-L700
 
 ## One identity, one effective definition
 
