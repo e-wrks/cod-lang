@@ -260,12 +260,76 @@ exclusive byte offsets 12 for `initial, following`, 1 for
 `following, initial` and 4 for `initial, initial`. The last result
 alone cannot reveal a lost formal link. Inspect both links as well.
 
-Next compare ordinary methods and synchronous `here` callbacks. Preserve
-the supplying activation and control destinations. Before allowing a
-second callback input, follow it through header copying. The
-[current admission rule](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/formation/Methods.cod#L418-L423)
-excludes it and [`copy_parameter`](https://github.com/e-wrks/cod/blob/d35568220ac843b428dbf3ef2c06b592f443d9a9/compiler/formation/Methods.cod#L232-L243)
-would drop it. Return to [bind and choice](#which-signature-owns-the-promise)
+### Second joint review of callable signatures
+
+Which diagnostic reaches the writer? In
+[`report_findings`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L100-L110),
+`reports.visit()` lends each diagnostic to a synchronous body. The
+body keeps a finding in the project and renders it before the visit
+continues. Follow the [same signature model](#share-semantic-callable-signatures)
+through the ordinary calls and the `here` handoff. CoD v0.13.1 governs
+[bundle order and borrowing](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#parser-library-api),
+[direct lexical access](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#direct-lexical-access)
+and [owner authority](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Storage.md#owner-qualified-construction).
+
+| Call | Which owner supplies the loan? | What must survive? |
+| --- | --- | --- |
+| [`collect_issue`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/DiagnosticBundles.cod#L24-L28) | The run supplies `owner P`. | The method can allocate a view entry in P. Its `ref issue:const Diagnostic in P` still gives readonly access to that target. |
+| [`visit` calling `observe`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/DiagnosticBundles.cod#L137-L152) | The same written input refers to the enclosing visitor's `const owner P`. | Lend the selected target in the live run. The loan grants no allocation in P. |
+| [`keep_finding`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L295-L310) | The session and error use run P. The project supplies S for the [retained result](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/DiagnosticStorage.cod#L97-L109) via `where [S -> N]`. | Use the original issue to match the registration. Keep the copy, both lists and their bytes in S. |
+| [`render_finding`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L329-L339) calling [`render_diagnostic`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/Diagnostics.cod#L212-L225) | Project S supplies both the renderer's P for the copy and its S for the client's source and line starts. Writer M supplies O. | Bind each role at this call. Matching P by spelling would send the renderer back to the parse run. |
+
+Each call to `observe` enters the double-brace body supplied by this
+activation of `report_findings`. Keep its live `session`, `reached`,
+`client` and `messages`. Each invocation has its own local return and
+cleanup. Only normal completion lets `visit` advance to the next entry.
+Share the representation of formal inputs. Give each input its own
+position, label and link to the enclosing binder. In particular,
+`observe` names the callback, `issue` names its formal and `error`
+binds the loan in the supplied body.
+
+**Compare three observations.** These are also
+[counterexamples for CoD²](ProductionCompilerRoadmap.md#counterexamples-for-proof-research).
+
+1. Register two distinct issues at one offset, with only one tied to
+   a denied access. Visit both, newest first. A terminal failure at
+   that offset precedes both registrations. Even equal contents
+   must leave the declaration note with the registered target.
+   [`reported`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L237-L257)
+   checks [reference identity](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Source.md#reference-identity)
+   while both selections belong to P.
+2. After retiring the run, follow the retained findings in order.
+   Check every expected item, custom message and byte against values
+   recorded before retirement. [Render from the document](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L436-L450)
+   using the client's indexed revision for the excerpt, even when
+   the note names another file.
+3. In a separate live visit, let the middle issue's `unexpected_past`
+   exceed the source size. The current finding is already linked.
+   The builder keeps earlier output and the current filename and colon.
+   Rendering returns false before writing the position. Skip the excerpt
+   and note. The callback's `assert rendered` fails and the next
+   entry is never visited. A successfully rendered syntax error can
+   still give the reader a normal negative result.
+
+**Review in steps.** Development mainline owns production CoD IR and
+continues the line lookup. Development side drafts the
+[engineering design](https://github.com/e-wrks/cod/blob/bc91a42888e8341651324858228b1a38e0dc8d03/design/CoDIR.md#follow-a-diagnostic-through-a-visitor)
+first and coordinates shared changes with mainline. Design
+reviews the alternatives and accepts each step. Proofing works just
+ahead of the relevant step from [the live visit](../ir/Core.md#the-live-visit).
+Distinguish the bounded visitor and its supplied outcomes, actual
+rendering and the complete [self-hosting build](ProductionCompilerRoadmap.md#independent-self-hosting).
+Record reference behavior separately. Neither proofs nor a general
+refactor are prerequisites. Reuse the [recovery review](https://github.com/e-wrks/cod/pull/1456)
+for required producer results, nullable recovery and rejection.
+
+Preserve ordered formal lists. Keep the current zero or one input
+limit for callbacks in this review. [Admission](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/formation/Methods.cod#L434-L440)
+and [copying](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/formation/Methods.cod#L232-L243)
+must advance together when [`form`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Formation.cod#L8274-L8279),
+[`deliver`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Discovery.cod#L411-L415)
+or [`group_chain`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Grouping.cod#L694-L700)
+needs more inputs. Return to [bind and choice](#which-signature-owns-the-promise)
 and [independent owners](#what-can-each-judgment-solve) as callers
 need those judgments.
 
