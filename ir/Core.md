@@ -44,6 +44,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Distance.olean" Distance.lean
   lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
   lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
+  lean -DwarningAsError=true Coordinates.lean
   lean -DwarningAsError=true Location.lean
   lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
   lean -DwarningAsError=true -o "$out/Render.olean" Render.lean
@@ -260,6 +261,42 @@ and fresh targets are given. Search, overflow, error object construction,
 cleanup, handlers and writes to the caller's final record are outside.
 An unsupported path yields `none`. The failed assertion is a distinct
 observation with an error and no receipt.
+
+## Which coordinate belongs to each label?
+
+[Coordinates.lean](Coordinates.lean) resolves the labels in the
+[`source_position` return](https://github.com/e-wrks/cod/blob/37b8f631df82e22b8cf619e6b40269d348a9953a/bundled/pcl/SourceStorage.cod#L9-L12)
+and the [receiving list](https://github.com/e-wrks/cod/blob/37b8f631df82e22b8cf619e6b40269d348a9953a/bundled/pcl/SourceStorage.cod#L37-L39)
+against the same declared result. CoD v0.14.0 specifies
+[written preparation order](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/ResultsAndCleanup.md#reception-under-a-view-binder)
+and [receiving destinations](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/ResultsAndCleanup.md#receiving-destinations-and-overlap).
+An omitted source label uses the local name. In
+`{ val c <- byte_column, val l <- line }`, the explicit source labels
+choose the fields and the local links still choose the destinations.
+
+Run the [Lean sequence](#run-the-lean-graph). At index 1, line start 7
+and byte 9 the result is 2:3. Swapping complete entries on just one
+side exposes a positional implementation. Swapping both can hide it.
+
+| Edit | Prepared in written order | Fresh locals by target |
+| --- | --- | --- |
+| Return column first | 32 → 3, 31 → 2 | 51 → 2, 52 → 3 |
+| Receive column first | 31 → 2, 32 → 3 | 52 → 3, 51 → 2 |
+| Return column first with distance inputs 9 and 7 | Empty before the assertion | No receipt |
+
+`byField` proves the final point receives line `low + 1` and column
+`past - first + 1` for both orders on each side when `first ≤ past`.
+The proof follows the two return expressions through the distance check,
+fresh locals and final field reads. Exchanging **only** the return labels
+legally changes the answer to 3:2. A duplicate return label cannot supply
+the pair. Two distinct locals can both read the same result field.
+
+Supply the selected two-field declaration, expression sites, fresh local
+links and storage, one activation and the successful search inputs.
+The theorem uses mathematical integers for representable arithmetic.
+The examples vary the return and receipt fragments independently.
+Parsing, selection of primitive operations, overflow, cleanup and
+production execution are outside this result.
 
 ## Which line owns an exact start?
 
