@@ -93,7 +93,7 @@ def stores : Distance.Points :=
       (.transferBits (.read (.localValue ⟨9⟩))) ⟨[], .returnTo ⟨9⟩⟩, []⟩
 
 -- Read each fresh local by its own slot within this invocation.
-private def store (target : RecordSelection) (locals : List ScalarDelivery)
+def store (target : RecordSelection) (locals : List ScalarDelivery)
     (pc : Link .point) : Option (ScalarDelivery × Destination) := do
   let some ⟨_, _, .assign (.field (.input base) key .writable (.value (.nominal ty)))
     (.transferBits (.read (.localValue slot))) ⟨[], next⟩, []⟩ := stores[pc]? | none

@@ -78,8 +78,8 @@ def receive (caller : Caller) (finish : Completion) (fields : Pending) :
 
 -- Only the ordinary ByteLength return reaches the caller's + 1 site.
 -- Out-of-domain arithmetic on a damaged edge is outside the example.
-private def resume (g : Points) (caller : Caller) (finish : Completion)
-    (pending : Pending) (first past : Int) (op : Operation) : Option Observation := do
+def resume (g : Points) (caller : Caller) (finish : Completion)
+    (pending : Pending) (low first past : Int) (op : Operation) : Option Observation := do
   match op with
   | .raiseError error ⟨[], .propagate⟩ => return ⟨pending, some error, none⟩
   | .returnValue (.fromBacking (.nominal toType)
@@ -88,8 +88,17 @@ private def resume (g : Points) (caller : Caller) (finish : Completion)
       frame == distanceScope && first <= past)
     let some ⟨_, _, .prepareField field (.result add) ⟨[], .next next⟩, []⟩ := g[saveColumn]? | none
     guard (add == columnAdd)
-    let all := pending ++ [(field, word (past - first + 1))]
-    let some ⟨_, _, .returnFields ⟨[], .returnTo scope⟩, []⟩ := g[next]? | none
+    -- When the column was written first, the line operand still
+    -- awaits preparation. A failed distance never reaches it.
+    let saved := pending ++ [(field, word (past - first + 1))]
+    let (all, last) ← match pending with
+      | [] => do
+        let some ⟨_, _, .prepareField key (.result call) ⟨[], .next last⟩, []⟩ := g[next]? | none
+        guard (call == lineAdd)
+        pure (saved ++ [(key, word (low + 1))], last)
+      | [_] => pure (saved, next)
+      | _ => none
+    let some ⟨_, _, .returnFields ⟨[], .returnTo scope⟩, []⟩ := g[last]? | none
     guard (scope == positionScope)
     return ⟨all, none, some (← receive caller finish all)⟩
   | _ => none
@@ -113,7 +122,7 @@ def run (g : Points) (entry : Destination) (caller : Caller) (finish : Completio
     | _ => none
   let next ← successor g first past
   let some p := g[next]? | none
-  resume g caller finish pending first past p.operation
+  resume g caller finish pending low first past p.operation
 
 theorem interrupted (caller : Caller) (finish : Completion) (low first past : Int)
     (bad : past < first) :
@@ -146,17 +155,17 @@ theorem freshWrites (caller : Caller) (low first past : Int) (ok : first ≤ pas
 -- The search supplies the index and the selected line start. The offset
 -- operand still reads the original input of locate_source_position.
 def afterSearch (site : Call) (index first atByte : Int)
-    (entry := Destination.next saveLine) : Option Observation := do
+    (entry := Destination.next saveLine) (g := points) : Option Observation := do
   let bound ← bind formals site
   let [some (.scalar (.integer (.nominal t) i)), some (.scalar (.integer (.nominal u) x)),
        some (.scalar (.integer (.nominal v) y))] ←
     enter (prepare site (readInputs index first atByte)) bound | none
   guard (t == wordType && u == offset && v == offset)
-  run points entry ⟨⟨1⟩, siteKey⟩ site.completion i x y
+  run g entry ⟨⟨1⟩, siteKey⟩ site.completion i x y
 
 -- Display the prepared fields and writes by their separate keys.
 -- A missing receipt differs from successful delivery to an empty list.
-private def inspect (out : Option Observation) :
+def inspect (out : Option Observation) :
     Option (List (Nat × Int) × Option String × Option (List (Nat × Int))) := do
   let some report := out | none
   let fields ← report.prepared.mapM fun (key, value) => do
