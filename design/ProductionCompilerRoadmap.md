@@ -350,7 +350,9 @@ Each enclosing form owns its delimiters, permitted omissions and
 [recovery boundaries](#attach-each-error-to-its-grammatical-parent).
 Sharing syntax preserves the distinct rules for `here` control
 destinations, action storage and capability, and function and procedure
-effects. Reading a signature cannot establish passability or delivery.
+effects. Resolve each occurrence into the receiving world's
+[shared semantic signature model](CoDIR.md#share-semantic-callable-signatures).
+Reading a signature cannot establish passability or delivery.
 Migrate incrementally from the shipment result and the scoring input.
 Track [implementation and coverage](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#read-result-contracts-recursively)
 in the compiler. This adds no language forms or prerequisite for
