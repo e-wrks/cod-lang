@@ -59,7 +59,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Working.olean" Working.lean
   lean -DwarningAsError=true -o "$out/Saved.olean" Saved.lean
   lean -DwarningAsError=true -o "$out/Payload.olean" Payload.lean
-  lean -DwarningAsError=true Kept.lean
+  lean -DwarningAsError=true -o "$out/Kept.olean" Kept.lean
+  lean -DwarningAsError=true Visitor.lean
 )
 ```
 
@@ -414,6 +415,10 @@ The reader needs its own prepared `source_position` to locate that
 syntax error. The input’s damaged call cannot provide it.
 
 ### The live visit
+
+[Visitor.lean](Visitor.lean) follows the [loan and refusal](Coverage.md#which-issue-reaches-the-observer)
+through the later `report_findings` wrapper. The caller below shows
+the earlier inline visit.
 
 In [`analyze`](https://github.com/e-wrks/cod/blob/cf045f4f4d9cc5daf15f6b3a409bbfcb83991137/compiler/Project.cod#L74-L95)
 the read owns the source, line starts and reached revision.

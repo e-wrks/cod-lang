@@ -16,7 +16,7 @@ to check the declarations with Lean 4.37.1.
 | [Type and parameter uses](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#declaration-and-call-clauses) | Partial | `TypeRef`, `Parameters` and `Signature` connect ordered arguments, owner roles and constraints. A [bounded result](#which-owner-did-the-producer-select) preserves [shared and independent owners](#which-two-trees-share-an-owner). [Owner set parameters](#which-owners-can-abc-supply) relate producer bounds. An [explicit union](#which-reader-supplies-the-tree) can combine established bounds. Packs remain open. |
 | [Values and places](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Storage.md#binding-access-and-placement) | Partial | `Place` follows fields and selected array elements. [Owner tests](#when-can-the-targets-be-compared) can establish a common owner for [reference identity](#two-diagnostics-with-one-span). `Assignment` distinguishes binding from bits transfer. Ordered [literal arrays](#one-cursor-for-two-names) admit repeated elements. [Numeric brand conversions](Core.md#which-bytes-reached-the-comparison) retain the way into or out of the exact backing. General expressions, overloaded indexing and transfer policies remain open. |
 | [Calls and effects](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#incoming-bindings-and-checked-departures) | Partial | `Call` links arguments to inputs, separates checked failures from incoming symbols and records the call form. [Parameter defaults](#which-call-requested-the-location) separate caller preparation from entry. [Recursive signatures](#which-signature-supplies-the-input) retain cap parameters, continuation witnesses and checked departures. Evidence search and handler snapshots remain open. |
-| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), [backed functor fields](#which-receiver-produces-the-batch), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and synchronous `here` inputs have separate paths. General holders, applied operation evidence and executable tag encoding remain open. |
+| [Callable storage](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/Calls.md#callable-selection-and-storage) | Partial | [Function arguments](#which-predicate-gets-the-first-rune), [backed functor fields](#which-receiver-produces-the-batch), typed action fields, [returned action views](#which-receiver-did-the-factory-return), [reader owner openings](#when-does-the-reader-supply-h) and [synchronous `here` inputs](#which-issue-reaches-the-observer) have separate paths. General holders, applied operation evidence and executable tag encoding remain open. |
 | [Structural results](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#structural-results-and-receiving-lists) | Partial | `prepareField` records each operand before return. [Saved scalars](#which-value-reaches-the-column) retain integer and Boolean results even when omitted. `receiveFields` shares [receiver targets](#one-header-for-each-handoff) with handoffs. [Scalar reception](#what-still-reads-the-payload) separates saved bits from borrowed reads and slot binding. [Result owners](#which-region-did-this-call-return) survive required reads before omission cleanup. Subobject overlap and lifetime checks remain open. |
 | [Control and cleanup](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#deferred-failures-and-return-state) | Partial | `Body.entry` and `ExitPath` connect calls, tests, presence arms, bounded ranges and full scopes. [Deferred calls](#two-registrations-at-one-site) save prepared inputs. [Handlers](#one-visit-to-the-queue) retain eligible failures. [Tail transfer](#a-callback-after-cleanup) separates preparation from entry. [Handoffs](#one-traversal-two-call-forms) keep feedback separate from break. [Ranges and slices](#one-slice-several-uses) keep construction separate from traversal. Axis resolution remains open. |
 | [Exception ownership](https://github.com/e-wrks/cod-lang/blob/v0.11.0/spec/ResultsAndCleanup.md#exception-ownership) | Partial | [Draining a batch](#who-still-owns-a) separates retained members, the loop's obligation and the body failure. [A transparent catch](#which-object-does-the-holder-take) retains the matched object and incoming tip. [The relay](#who-forwards-the-upload-failure) transfers the owner on entry. [Automatic wrapping](#which-cause-does-the-retry-keep) records a fresh object. Matching and trace storage remain open. |
@@ -469,6 +469,60 @@ the payloads or tests the owners at runtime.
 This records supplied selections and checked place operands. Owner
 checking, general expressions, absence outside regions (including
 `null in here`) and execution remain open.
+
+### Which issue reaches the observer?
+
+[Visitor.lean](Visitor.lean) follows [`report_findings`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/compiler/Project.cod#L100-L110)
+in the [second joint review](../design/CoDIR.md#second-joint-review-of-callable-signatures).
+CoD v0.13.1 specifies [bundle order](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#parser-library-api),
+[lexical access](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#direct-lexical-access)
+and [allocation authority](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Storage.md#owner-qualified-construction).
+
+**Existing data.** Both ordinary and nested `Signature` inputs use ordered
+formal links. The nested `observe` has one input, `issue`. The double-brace
+body binds it as `error`. Its `HereBody` records the four captures and its
+own return destination. `LiveHere` identifies the supplying activation and
+site. No wider callback or new graph representation is needed here.
+
+**What is proved.** For any issue key, `sameIssue` delivers the same
+readonly selection to both formals. [`collect_issue`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/DiagnosticBundles.cod#L24-L28)
+also needs permission to allocate in P. A readonly grant suffices for
+[`visit`](https://github.com/e-wrks/cod/blob/af9a3b1f595a9b9f8b11405df53cdd1a8d6bfe46/bundled/pcl/DiagnosticBundles.cod#L137-L152).
+`supplierKept` recovers the original supplier through the callback slot.
+Given a renderer returning false, `refused` preserves the linked finding,
+the earlier completions and the reported effects, then records the failed
+assertion and enclosing release obligation for any remaining continuation.
+
+**Run the examples.** Follow [Run the Lean graph](Core.md#run-the-lean-graph).
+The last two lines show each retained payload and whether it has a note.
+In the synthetic bundle, a terminal at byte 9 precedes two registrations,
+both at byte 9, newest first. Only registration 2 has a denied access.
+Substituting the
+older loan for the newer keeps both messages and loses the note.
+
+| Visit | Saved in project S | What happens next |
+| --- | --- | --- |
+| Three valid spans | `("!", false), ("same", true), ("same", false)` | Read both kinds of chain, their bytes and the note from S. Repeat lookup without P using a fresh writer. Each point is 2:3 with past 17. |
+| Middle past 19, size 18 | `("!", false), ("same", true)` | One completed rendering. The next keeps the filename and colon, returns false before point initialization and triggers `assert rendered`. No third entry. |
+
+The [line lookup](Core.md#which-writes-survive-a-failed-line-lookup)
+also distinguishes empty starts (no writes) from `[0,7,19]` (point 2:3,
+no past write). Both return false. Exchanging the distance inputs raises
+`AssertionFailedError` inside the lookup and bypasses the callback test.
+
+**Supplied facts.** Start with selected declarations, a live supplier,
+an indexed client revision, a writer and successful allocations.
+`Saved.finish` checks the proposed visit order against the collected keys.
+[Retention](Core.md#which-owner-supplies-the-retained-finding)
+copies under `[S -> N]` and matches the original issue in P. The
+renderer's separate P and S both receive project S. O receives writer M.
+Assume the filename and colon completed and that a successful lookup
+finishes the remaining rendering, including any note. Completion keys
+stand for those earlier writes. The failure observation precedes unwind.
+Release is an obligation for `analyze` on exit. Physical cleanup, lifetime
+checking, exceptional I/O, full output and command delivery remain outside
+this example. [Recovery](https://github.com/e-wrks/cod/pull/1456) remains
+separate. The input here is required.
 
 ## When can the targets be compared?
 
