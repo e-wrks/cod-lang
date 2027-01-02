@@ -15,6 +15,12 @@ forwards its tail twice.
 from the two predicates of `token` to the private continuation input of
 bind and the result owners of choice. This describes data coverage.
 
+[Follow the visitor](Coverage.md#which-issue-reaches-the-observer) from
+the diagnostic loan to the retained finding. Two errors at the same byte
+with the same message can differ in which one gets a declaration note.
+[Visitor.lean](Visitor.lean) also checks where the visit stops if the
+renderer returns false.
+
 ## Which line did the reader use?
 
 [ReaderLine.lean](ReaderLine.lean) follows the production
