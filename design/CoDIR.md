@@ -384,18 +384,19 @@ the source makes. Record production checking, execution of the emitted
 calls and the [independent build](ProductionCompilerRoadmap.md#independent-self-hosting)
 separately.
 
-The [CoD¹ example](../ir/Coverage.md#which-answer-reaches-the-nested-body)
+The [CoD¹ delivery example](../ir/Coverage.md#which-answer-reaches-the-nested-body)
 takes selected signatures, live supplies, owner substitutions, answers and
 unresolved flags as inputs. It stops before the origin projections and
-private lookup.
+private lookup. The [lookup example](../ir/Coverage.md#does-the-public-name-grant-direct-access-to-the-leaf)
+continues with normalized paths and provider tables. It checks the
+parent permission and the earlier public binding that survives the
+direct miss.
 
 Development mainline owns production CoD IR. Development side drafts the
 [engineering design][engineering-three] first and coordinates changes with
 mainline. Design reviews and accepts each step. Proofing works just ahead
 of the corresponding production work. Independent self-hosting comes first
-and requires no general refactor, Lean build or proof. When [`group_chain`][group-chain]
-needs this path, distinguish `transfers` from `blocked` even though both
-take `first` and `past` as ordered `ByteOffset` inputs.
+and requires no general refactor, Lean build or proof.
 
 [parent-entry]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/grammar/signatures/__modu__.cod#L4-L5
 [private-client]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/Private.cod#L1-L2
@@ -414,7 +415,88 @@ take `first` and `past` as ordered `ByteOffset` inputs.
 [discovery-bit]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L376-L384
 [seed-observations]: https://github.com/e-wrks/cod/blob/97112834739649e7765762ead80da180cf7faa93/design/CoDIR.md#compare-successive-permissions
 [engineering-three]: https://github.com/e-wrks/cod/blob/97112834739649e7765762ead80da180cf7faa93/design/CoDIR.md#follow-the-ordered-inputs-through-delivery
-[group-chain]: https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Grouping.cod#L694-L700
+
+### Fourth joint review of callable signatures
+
+In [`Reported.cod`][reported-alias], why can `out <+> input` stand on
+its own before `emit(out)`? The two selections of `<+>` reach one
+transfer family. Its alias keeps the [defining fixity][alias-fixity].
+Now give [`Combine`][combine-example] the same right-associative rank of
+100 and select its ordinary `<+>` instead. The operands group the same
+way. The ordinary family cannot make this standalone expression a
+transfer. Substituting `blocked` for `transfers` makes the opposite
+mistake. It can reject the genuine alias even when lookup succeeded.
+
+[`Revision.parse_source`][group-supplies] supplies three full bodies to
+[`group_chain`][group-chain]. Two have exactly the signature
+`(first:ByteOffset, past:ByteOffset) -> bool`. A signature can tell us
+whether a body fits. Only the [argument binding][arguments] tells us
+**which body to invoke**.
+
+| Supplied body | Where its answer matters |
+| --- | --- |
+| `transfers` | [`complete`][complete-chain] asks whether the selected family for this spelling is the transfer family. |
+| `blocked` | [`operator_row`][row-and-operand] asks whether a failed request explains an absent spelling. A successful infix lookup skips the call. `visible_operand` can forward the same body to `operator_row`. |
+| `selected` | For an explicit free bracket operator such as [`([])(table, id)`][bracket-call], `visible_operand` lends the actual spelling by readonly `ref` to a `ByteSpan` in N. A hit skips `blocked`. A miss passes the two offsets to `blocked`. |
+
+Follow each actual in written order to its formal and then to the
+corresponding local slot, as in the [third review][review-three].
+Read `first` and then `past` once each. Reversing them still passes two
+`ByteOffset` values but loses the half-open range. Follow each body through
+forwarding to the particular supplying activation. All three read
+the live scope and source. Only `blocked` also needs the failed requests.
+Under [CoD v0.14.0 direct lexical access][lexical], each `{{ ... }}`
+invocation owns its return and cleanup. Deliver its Boolean to that
+invocation's caller, then continue there.
+
+Check the [fourth review decision][review-four] in stages.
+
+1. Check both bindings and their relays. At execution observe the
+   selected body, its arguments, the returned Boolean and the calls
+   skipped. The same final diagnostic can hide an extra invocation.
+2. In [`RelayPoint.cod`][relay-point], [right association][infix-tie]
+   gives `out <+> (middle <- input)` followed by a separate return.
+   The alias occupies bytes [176,179) and the written transfer [187,189).
+   Check the [grouped expression][relay-tree] as well as the answer for
+   the outer operator. The ordinary family at the same rank fails the
+   transfer check. In `Reported.cod`, check [the binary statement and
+   following call][reported-tree] with the alias at [223,226).
+3. In `a ⊗ b ⊕ c`, let a [failed provider][failed-request] account for
+   an absent `⊗`. A [positive answer][failed-spelling] suppresses the
+   secondary report without supplying a rank. Keep the dependency
+   error and check `⊕` independently even though the chain can no
+   longer group. Now select a real `⊗` family without a fixity.
+   Both uses need a report at the
+   [complete token span][alias-fixity]. Restoring the first fixity
+   skips `blocked` for `⊗` and leaves the second operator error.
+
+Development side drafts the [engineering design][engineering-four] first.
+Development mainline owns production CoD IR and implements each step as
+the compiler needs it. Design coordinates acceptance. Proofing works just
+ahead of the relevant changes. Distinguish seed-built reader observations,
+CoD¹ reference behavior under stated assumptions, production checking,
+emitted execution and the independent build. The [readonly void
+relay][void-relay] exercises a different caller. The third review's nested
+single-brace groups and independent self-hosting retain priority. This
+review adds no general refactor, Lean or proof prerequisite.
+
+[review-four]: https://github.com/e-wrks/cod-lang/issues/201#issuecomment-8311248713
+[group-supplies]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Revision.cod#L232-L243
+[group-chain]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Grouping.cod#L694-L765
+[complete-chain]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Grouping.cod#L618-L692
+[row-and-operand]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Grouping.cod#L559-L594
+[failed-request]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Revision.cod#L184-L210
+[failed-spelling]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/compiler/Formation.cod#L1442-L1456
+[bracket-call]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/vector/Client.cod#L4-L8
+[reported-alias]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/prepare.sh#L245-L267
+[relay-point]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/prepare.sh#L181-L196
+[combine-example]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/types/Combine.cod#L1-L6
+[relay-tree]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/Read.cod#L3689-L3700
+[reported-tree]: https://github.com/e-wrks/cod/blob/e9c1d1d8f68168407c02d425589ab17b9c129a7a/workloads/projects/Read.cod#L3718-L3721
+[alias-fixity]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Modules.md#selecting-user-defined-infix-operators
+[infix-tie]: https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Source.md#user-defined-infix-fixity
+[void-relay]: https://github.com/e-wrks/cod/pull/1511#pullrequestreview-6591004266
+[engineering-four]: https://github.com/e-wrks/cod/blob/4a774b27201746b877afccccf06dd69083f3104c/design/CoDIR.md#follow-the-two-boolean-callbacks
 
 ## One identity, one effective definition
 
