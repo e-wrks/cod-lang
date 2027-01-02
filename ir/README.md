@@ -56,6 +56,8 @@ after restoring the session history.
 when keeping the report and matching its declaration note.
 [Linked.lean](Linked.lean) follows [both revisions](Core.md#can-the-right-location-show-the-wrong-line)
 to the client excerpt and the provider's printed location.
+[Details.lean](Details.lean) checks [which bytes follow the header](Core.md#which-bytes-follow-the-header)
+through the retained custom and expected lists.
 [Payload.lean](Payload.lean) checks [which subscript fails first](Core.md#which-subscript-fails-first)
 when copying the retained bytes. Follow the [old tail](Core.md#which-links-survive-an-interrupted-copy)
 when a later copy stops before linking its node.

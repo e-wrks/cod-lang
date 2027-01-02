@@ -40,20 +40,20 @@ structure Observation where
 
 private def quoted (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.SpanOps)
     (refuse : Decimal.Refusal) (v : Render.Visit) (out : RecordSelection)
-    (writes : List ScalarDelivery) (s : Escape.State) : Option Excerpt.Outcome := do
+    (writes : List ScalarDelivery) (s : Escape.State) (src : Visible.Input) : Option Excerpt.Outcome := do
   let a : Decimal.Attempt := ⟨⟨v.activation, opening⟩, out, .literal "  unexpected \""⟩
   match ← Decimal.write appends.calls refuse s.builder a with
   | .refused builder attempt => return .refused { s with builder } attempt
   | .done builder =>
     let .enterVisible args ← Render.unexpected g v writes | none
-    let (.ofNat lo, .ofNat hi) ← Render.rangeOf v 119 args | none
-    guard (lo ≤ hi && hi ≤ Visible.report.size)
-    let result ← Excerpt.start appends ops refuse out Visible.report lo hi builder
+    let (lo, hi) ← Visible.bounds v src 119 args
+    let result ← Excerpt.start appends ops refuse out src.bytes lo hi builder
     Excerpt.afterWalk appends refuse out ⟨v.activation, closing⟩ "\"\n" result
 
 def afterLF (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.SpanOps)
     (refuse : Decimal.Refusal) (v : Render.Visit) (fields : Fields)
-    (writes : List ScalarDelivery) (result : Excerpt.Outcome) : Option Observation := do
+    (writes : List ScalarDelivery) (result : Excerpt.Outcome) (src := Visible.reportInput) :
+    Option Observation := do
   match result with
   | .refused s a => return ⟨s, .refused a⟩
   | .spanRefused s lo hi => return ⟨s, .spanRefused lo hi⟩
@@ -67,7 +67,7 @@ def afterLF (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.SpanOps)
     | .absent q .readOnly => guard (p == q)
     | _ => none
     let printed ← match fields.kind with
-      | .bytes => quoted g appends ops refuse v out writes s
+      | .bytes => quoted g appends ops refuse v out writes s src
       | .atEnd =>
         Excerpt.afterWalk appends refuse out ⟨v.activation, endOfInput⟩
           "  unexpected end of input\n" (.done s)
@@ -79,9 +79,9 @@ def afterLF (g : Render.Sites) (appends : Escape.Sites) (ops : Visible.SpanOps)
 
 def run (v : Render.Visit) (fields : Fields) (initial : Decimal.State)
     (refuse : Decimal.Refusal) (appends := sites) (g := Render.sites)
-    (ops := Visible.supplied.toSpanOps) : Option Observation := do
-  let (result, writes) ← Excerpt.throughLF v initial refuse appends ops
-  afterLF g appends ops refuse v fields writes result
+    (ops := Visible.supplied.toSpanOps) (src := Visible.reportInput) : Option Observation := do
+  let (result, writes) ← Excerpt.throughLF v initial refuse appends ops src
+  afterLF g appends ops refuse v fields writes result src
 
 -- A live custom head takes precedence even if unexpected_at has changed
 -- the kind. Neither the bytes path nor the expected list is visited.
