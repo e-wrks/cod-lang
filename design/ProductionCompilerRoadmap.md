@@ -300,6 +300,64 @@ Physical storage and useful derived indexes remain open. An index must
 agree with the selected tree. The [trusted seed translator](#building-from-haskell)
 keeps its separate representation.
 
+#### Parse result contracts recursively
+
+The [CoD v0.13.1 shipment procedure](https://github.com/e-wrks/cod-lang/blob/v0.13.1/docs/IdiomaticCoD.md#L1537-L1547)
+returns a job. Invoking the job later produces a report ID. Its header
+contains two result positions.
+
+```cod
+-> action[-> ReportId] with Shipping throwing QuoteUnavailable in O
+```
+
+The outer result is the action. Its signature contains the inner
+result `ReportId`. The [cap](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#asserting-and-forwarding-a-cap),
+checked exception ceiling and receiver owner belong to that action.
+Attaching `throwing QuoteUnavailable` to `shipment` would put the
+departure on the call that prepares the job.
+
+**Use one recursive grammar rule and one kind of lossless CST node for
+a written result contract.** Ordinary `func` and `proc` declarations,
+`here` callbacks, action invocation signatures, knowhow operations and
+function types all use it. Give each occurrence its own node. When the
+result contains another callable signature, read its result by the same
+rule. Preserve the written modes, binders, components and nested types
+with their [pieces in source order](#use-each-piece-as-a-written-leaf),
+including comments. The enclosing grammar decides whether a result may
+be omitted, supplies the delimiters and sets the recovery boundary.
+
+**Keep each binder at its written level.** Compare the two
+[returned readers in v0.13.1](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/ResultsAndCleanup.md#opening-an-owner-on-a-returned-reader).
+
+| Result fragment | When the producer supplies H |
+| --- | --- |
+| `-> [const owner H within (A,B)] action[-> ref const Tree in H] with Parsing in G` | Once when it delivers the action. |
+| `-> action[-> [const owner H within (A,B)] ref const Tree in H] with Parsing in G` | On each successful invocation of that action. |
+
+Both receivers live in G. Moving the binder across `[` would change
+which loans the caller can prove share an owner.
+
+**Recover at the inner result.** In the [unreleased working rule](../spec/Calls.md#view-results-of-action-invocations)
+for `-> action[-> view E] with Parsing in G`, the invocation owns
+`view E`. Its producer determines the delivery mode and, for a loan,
+the owner relationship. The receiver's `in G` alone establishes neither.
+If the author deletes `E`, retain a [zero-width missing type](#attach-each-error-to-its-grammatical-parent)
+on the inner result before `]`. Keep the bracket, cap and receiver owner.
+For a [`here` producer](../spec/Calls.md#view-results-of-here-producers),
+`here read() -> view , count:UInt64` leaves the
+comma and the next parameter to the enclosing list.
+
+**Start with ordinary routines returning actions.** [Compiler #1397](https://github.com/e-wrks/cod/pull/1397)
+could read a nested action result but stopped at `action` in
+`proc wrap() -> action[-> E] in G`. Adding a separate action case to
+each caller would repeat that gap for the next result form. Migrate
+callers incrementally through the shared rule and node. Keep
+callable-specific legality and effects in checking. Reading the
+signature establishes no claim about checking or delivering its result.
+Track [production coverage](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#retain-each-action-invocation-result)
+separately. The migration adds no prerequisite to
+[independent self-hosting](#independent-self-hosting).
+
 #### Use each Piece as a written leaf
 
 Consider the [two arguments in `pair`](../docs/IdiomaticsGuideline.md#following-a-comment-between-arguments).
