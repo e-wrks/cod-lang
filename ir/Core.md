@@ -62,7 +62,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Payload.olean" Payload.lean
   lean -DwarningAsError=true -o "$out/Kept.olean" Kept.lean
   lean -DwarningAsError=true -o "$out/Visitor.olean" Visitor.lean
-  lean -DwarningAsError=true Linked.lean
+  lean -DwarningAsError=true -o "$out/Linked.olean" Linked.lean
+  lean -DwarningAsError=true Details.lean
 )
 ```
 
@@ -1074,8 +1075,8 @@ Both notes identify the [same declaration](https://github.com/e-wrks/cod/blob/8e
 CoD v0.14.0 defines [byte positions in a revision](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/libraries/Parser.md#byte-positions-in-a-revision).
 Sharing the read owner S does not make the two revisions interchangeable.
 
-[Run the Lean graph](#run-the-lean-graph). The last two observations
-cover separate points in [`render_finding`](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/compiler/Project.cod#L329-L339).
+[Run the Lean graph](#run-the-lean-graph). Linked.lean prints two
+observations at separate points in [`render_finding`](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/compiler/Project.cod#L329-L339).
 
 | Report | Offset | Printed position | Input to `append_visible_bytes` |
 | --- | --- | --- | --- |
@@ -1102,6 +1103,43 @@ line. The arrays and file prefixes are supplied. Each observation starts
 with the relevant filename and colon already written. The comparison
 omits the intervening output, actual byte escaping, allocation and
 complete command delivery.
+
+## Which bytes follow the header?
+
+[Details.lean](Details.lean) continues the client path from
+[Linked.lean](#can-the-right-location-show-the-wrong-line) through
+[the visible ranges and both branches](https://github.com/e-wrks/cod/blob/979aaefe71aae5784f1ff28aacc87d7edf709cc7/bundled/pcl/Diagnostics.cod#L222-L239).
+The previous example for Report uses one lexical array. Here the source
+comes from the selected revision in the project read. The same read
+holds the retained issue, list nodes and copied payloads. The parse run
+is gone. Each visible range checks the prepared readonly source and
+writable builder against the selected targets before walking any bytes.
+See CoD v0.14.0 [Byte positions in a revision](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/libraries/Parser.md#byte-positions-in-a-revision).
+
+* Both [Private.cod](https://github.com/e-wrks/cod/blob/979aaefe71aae5784f1ff28aacc87d7edf709cc7/workloads/projects/writers/Private.cod#L1-L3)
+  findings have unexpected bytes and a custom head. Each prints its
+  own excerpt and retained message. Redirect only the source edge to
+  an array with `界xxxx.cod` in place of `Grammar.cod`. The length stays
+  109, the first position stays 1:38 and the range stays [0,46).
+  The escaped excerpt must change. An identical array in a different
+  region cannot fill in for a missing source.
+* In a separate read of [Relative.cod](https://github.com/e-wrks/cod/blob/979aaefe71aae5784f1ff28aacc87d7edf709cc7/workloads/projects/graph/Relative.cod#L2)
+  the excerpt spans [26,53). The second walk uses [33,48) of the same
+  array for `./cod/operators`. Only then does the expected list supply
+  [the label `module path`](https://github.com/e-wrks/cod/blob/979aaefe71aae5784f1ff28aacc87d7edf709cc7/compiler/Discovery.cod#L451).
+
+[Run the Lean graph](#run-the-lean-graph) to print the first client
+detail and the relative-path detail. Refusing the span [9,12) for `界`
+leaves the first builder ending in `using \"./`, with the cursor at 9.
+Given entry and a refused span in the first walk, `beforeLists` proves
+that the same partial output and pending range reach the caller for
+any tag and both lists. The caller skips even the excerpt LF.
+
+These checks supply the file prefix, arrays and starts, the successfully
+selected operations and the validation and append responses. They assume
+a successful position and header append. The changed source tests one
+link with the findings held fixed. No parsing of that edit, declaration
+note output, command delivery or compiler verification is claimed.
 
 ## Which subscript fails first?
 

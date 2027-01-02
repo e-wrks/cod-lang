@@ -111,16 +111,29 @@ def walk (g : Sites) (ops : Supplied) (bytes : Array UInt8) (past : Nat) :
     | .departed prior lo hi => return .departed prior lo hi
 
 -- Report.cod:57–60, the bytes of the particular readonly source
--- checked by Render.rangeOf. The prior content belongs to v.output.
+-- checked by Render.rangeFrom. The prior content belongs to v.output.
 def report : Array UInt8 :=
   #[63,10,231,149,140,240,159,154,128,65,66,9,0,255,194,128,92,34,226,130,13,10]
 
-def entry (v : Render.Visit) (initial : Decimal.State) :
+-- Both calls use the same selected source. Check the prepared loans
+-- and the two ByteOffsets before letting a walk consume its bytes.
+structure Input where
+  target : RecordSelection
+  bytes : Array UInt8
+
+def reportInput : Input := ⟨.lexical ⟨7⟩ ⟨1⟩, report⟩
+
+def bounds (v : Render.Visit) (src : Input) (base : Nat) (args : PreparedArguments) :
+    Option (Nat × Nat) := do
+  let (.ofNat lo, .ofNat hi) ← Render.rangeFrom v src.target base args | none
+  guard (v.size == src.bytes.size && lo ≤ hi && hi ≤ src.bytes.size)
+  return (lo, hi)
+
+def entry (v : Render.Visit) (initial : Decimal.State) (src := reportInput) :
     Option (Nat × Nat × Decimal.State × List ScalarDelivery) := do
   let some (.excerpt s writes (.enterVisible args)) :=
     Header.run Render.sites Header.sites (fun _ _ => false) v initial | none
-  let (.ofNat lo, .ofNat hi) ← Render.rangeOf v 115 args | none
-  guard (v.size == report.size && lo ≤ hi && hi ≤ report.size)
+  let (lo, hi) ← bounds v src 115 args
   return (lo, hi, s, writes)
 
 def run (g : Sites) (ops : Supplied) (v : Render.Visit) (initial : Decimal.State) :

@@ -50,10 +50,11 @@ def finish (g : Escape.Sites) (refuse : Decimal.Refusal) (out : RecordSelection)
     (caller : ActivationRef) := afterWalk g refuse out ⟨caller, newline⟩ "\n"
 
 def throughLF (v : Render.Visit) (initial : Decimal.State) (refuse : Decimal.Refusal)
-    (g : Escape.Sites) (ops : Visible.SpanOps) : Option (Outcome × List ScalarDelivery) := do
-  let (lo, hi, builder, writes) ← Visible.entry v initial
+    (g : Escape.Sites) (ops : Visible.SpanOps) (src := Visible.reportInput) :
+    Option (Outcome × List ScalarDelivery) := do
+  let (lo, hi, builder, writes) ← Visible.entry v initial src
   let .present out .writable := v.output | none
-  let result ← start g ops refuse out Visible.report lo hi builder
+  let result ← start g ops refuse out src.bytes lo hi builder
   return (← finish g refuse out v.activation result, writes)
 
 def run (v : Render.Visit) (initial : Decimal.State) (refuse : Decimal.Refusal)

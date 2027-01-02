@@ -72,22 +72,29 @@ def visit (s : State) (out : RecordLoan) (frame : ActivationRef) : Render.Visit 
 
 private def allow : Decimal.Refusal := fun _ _ => false
 
+-- The same suffix follows a working issue or a retained one. A
+-- departure in the excerpt or unexpected text reaches neither list.
+def deliver (input : Expected.Input) (messages : Std.HashMap (Key .custom) Message)
+    (entry : Unexpected.Observation) (ops : Visible.SpanOps) (refuse : Decimal.Refusal) :
+    Option Excerpt.Outcome := do
+  match entry.exit with
+  | .spanRefused lo hi => return .spanRefused entry.lastWalk lo hi
+  | .refused attempt => return .refused entry.lastWalk attempt
+  | .toExpected .. => return (← Expected.run input entry ops refuse).result
+  | .toCustom .. =>
+    let result ← CustomOutput.run ⟨messages, input.payloads⟩ entry ops refuse
+    match result.stop with
+    | .complete | .noFurtherSpelling => return .done result.lastWalk
+    | .refused _ a => return .refused result.lastWalk a
+    | .spanRefused _ lo hi => return .spanRefused result.lastWalk lo hi
+
 -- Only successful visits. The last, out-of-range visit stops at lookup.
 def render (s : State) (out : RecordLoan) (prior : Decimal.State) : Option Decimal.State := do
   let v := visit s out ⟨prior.next⟩
   let entry ← Unexpected.run v (fields s) { prior with next := prior.next + 1 } allow
-  match entry.exit with
-  | .toExpected .. =>
-    let input : Expected.Input := ⟨{ (s.issue, s.heads) }, s.items, s.payloads⟩
-    let result ← Expected.run input entry CustomOutput.spans allow
-    let .done complete := result.result | none
-    return complete.builder
-  | .toCustom .. =>
-    let result ← CustomOutput.run ⟨s.messages, s.payloads⟩ entry CustomOutput.spans allow
-    match result.stop with
-    | .complete | .noFurtherSpelling => return result.lastWalk.builder
-    | _ => none
-  | _ => none
+  let input : Expected.Input := ⟨{ (s.issue, s.heads) }, s.items, s.payloads⟩
+  let .done complete ← deliver input s.messages entry CustomOutput.spans allow | none
+  return complete.builder
 
 -- Clamp to the available length before adding. Even the largest
 -- requested count has the same effect as exactly the remaining bytes.
