@@ -186,11 +186,11 @@ private def client : Text :=
   ⟨⟨s, ⟨1⟩⟩, ⟨s, ⟨2⟩⟩, .project, "Private.cod", [useSite, selection]⟩
 private def provider : Text := ⟨⟨s, ⟨3⟩⟩, ⟨s, ⟨4⟩⟩, .bundled, parsing, []⟩
 private def homonym : Text := ⟨⟨s, ⟨5⟩⟩, ⟨s, ⟨6⟩⟩, .project, parsing, []⟩
-private def reached := [client, homonym, provider]
+def reached := [client, homonym, provider]
 
 -- Keep both callbacks of writers/Private.cod in one read. Only S is
 -- returned. The homonym is an added project text at the same path.
-private def pair : Option (Finding × Finding × Store) := do
+def pair : Option (Finding × Finding × Store) := do
   let r := Saved.inaccessible (← Saved.initial ⟨2⟩) 37 Saved.firstMessage
   let r := Saved.inaccessible r 90 Saved.secondMessage
   let (r, [a,b]) ← Saved.finish r .consumedSuccess [1,0] | none

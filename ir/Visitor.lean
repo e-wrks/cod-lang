@@ -163,11 +163,10 @@ def keep (c : Context) (args : Actuals) (prior : Project) (error : RecordLoan) :
   guard (p == c.run.work.issue.owner && n == prior.store.owner && p != n)
   Kept.keep prior.store [c.text, c.provider] c.text c.run error
 
--- Supply the two distinct targets of the client's revision in S.
 -- The issue fields are read only through the project store.
-def lookup (store : Kept.Store) (f : Kept.Finding) (text : Kept.Text) (output : RecordLoan)
-    (args : Actuals) (size : Nat) (starts : Array Nat) (frame : ActivationRef)
-    (inner : Call) : Option Render.Lookup := do
+def renderInputs (store : Kept.Store) (f : Kept.Finding) (text : Kept.Text) (output : RecordLoan)
+    (args : Actuals) (source index : TargetRef) (size : Nat) (starts : Array Nat)
+    (frame : ActivationRef) : Option Render.Visit := do
   let some ⟨o, .writable⟩ := args.lookup renderO | none
   let some ⟨p, .readOnly⟩ := args.lookup renderP | none
   let some ⟨s, .readOnly⟩ := args.lookup renderS | none
@@ -175,13 +174,18 @@ def lookup (store : Kept.Store) (f : Kept.Finding) (text : Kept.Text) (output : 
   guard (m == o && f.client == text.key)
   guard (p == f.issue.owner && p == store.owner && s == text.revision.owner)
   let h ← store.issues[f.issue]?
-  let v : Render.Visit := {
+  return {
     output, prior := [.filename, .append ":"], finding := f.issue.loan
-    input := .present (.managed s ⟨3⟩) .readOnly
-    index := .present (.managed s ⟨4⟩) .readOnly
+    input := .present (.managed s source) .readOnly
+    index := .present (.managed s index) .readOnly
     size, table := starts, first := h.first, stop := h.past
     showUnexpected := false, activation := frame }
-  Render.lookup v inner
+
+-- Supply the two distinct targets of the synthetic client's revision in S.
+def lookup (store : Kept.Store) (f : Kept.Finding) (text : Kept.Text) (output : RecordLoan)
+    (args : Actuals) (size : Nat) (starts : Array Nat) (frame : ActivationRef)
+    (inner : Call) : Option Render.Lookup := do
+  Render.lookup (← renderInputs store f text output args ⟨3⟩ ⟨4⟩ size starts frame) inner
 
 -- The suffix after successful lookup is assumed to finish. A normal
 -- false reaches assert rendered. A lookup departure bypasses that test.

@@ -45,7 +45,7 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Search.olean" Search.lean
   lean -DwarningAsError=true -o "$out/LocateSpan.olean" LocateSpan.lean
   lean -DwarningAsError=true Coordinates.lean
-  lean -DwarningAsError=true Location.lean
+  lean -DwarningAsError=true -o "$out/Location.olean" Location.lean
   lean -DwarningAsError=true -o "$out/ReaderLine.olean" ReaderLine.lean
   lean -DwarningAsError=true -o "$out/Render.olean" Render.lean
   lean -DwarningAsError=true -o "$out/Decimal.olean" Decimal.lean
@@ -61,7 +61,8 @@ From `ir/` with Lean 4.37.1, run in a POSIX shell.
   lean -DwarningAsError=true -o "$out/Saved.olean" Saved.lean
   lean -DwarningAsError=true -o "$out/Payload.olean" Payload.lean
   lean -DwarningAsError=true -o "$out/Kept.olean" Kept.lean
-  lean -DwarningAsError=true Visitor.lean
+  lean -DwarningAsError=true -o "$out/Visitor.olean" Visitor.lean
+  lean -DwarningAsError=true Linked.lean
 )
 ```
 
@@ -1064,6 +1065,43 @@ revision identities, package mapping, successful fresh allocation
 and the merged custom input. The example omits conflict recording,
 finding-list insertion, rendering and cleanup. It checks availability
 through S alone without simulating disposal of P.
+
+## Can the right location show the wrong line?
+
+Yes. [Linked.lean](Linked.lean) uses the two retained findings for
+[`@active` in Private.cod](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/workloads/projects/writers/Private.cod#L1-L3).
+Both notes identify the [same declaration](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/bundled/pcl/Parsing.cod#L32-L34).
+CoD v0.14.0 defines [byte positions in a revision](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/libraries/Parser.md#byte-positions-in-a-revision).
+Sharing the read owner S does not make the two revisions interchangeable.
+
+[Run the Lean graph](#run-the-lean-graph). The last two observations
+cover separate points in [`render_finding`](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/compiler/Project.cod#L329-L339).
+
+| Report | Offset | Printed position | Input to `append_visible_bytes` |
+| --- | --- | --- | --- |
+| Client selection | 37 | 1:38 | Client bytes [0,46) |
+| Client use | 90 | 3:43 | Client bytes [48,108) |
+| Each declaration note | 1218 | 33:10 | No excerpt in `write_location` |
+
+* The primary path follows the [visitor's inputs](Coverage.md#which-issue-reaches-the-observer)
+  through line lookup and decimal output to the [excerpt arguments](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/bundled/pcl/Diagnostics.cod#L212-L222).
+  Using the provider's line starts keeps the first header at 1:38 but
+  requests [0,95). Changing only the source array preserves both headers
+  **and both ranges**. Checking the array loan detects that substitution.
+* After assumed client success, [`write_declaration`](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/compiler/Project.cod#L312-L325)
+  supplies the declaration offset to [`write_location`](https://github.com/e-wrks/cod/blob/8ef407e9cb583b674b9ed22147f00e18dc71a7ca/compiler/Project.cod#L260-L267).
+  That call needs only the point. Reusing the client's line starts
+  produces 4:1110. Refusing the final zero on the original input keeps
+  `bundled/pcl/Parsing.cod:33:1`.
+
+`clientInputs` proves the handoff to `Visitor.renderInputs` for any note,
+given the client lookup, the two revision edges and the array observations.
+No provider data is needed there. The checks use the 109-byte client and
+a 1,269-byte prefix of Parsing.cod through the LF after the declaration
+line. The arrays and file prefixes are supplied. Each observation starts
+with the relevant filename and colon already written. The comparison
+omits the intervening output, actual byte escaping, allocation and
+complete command delivery.
 
 ## Which subscript fails first?
 
