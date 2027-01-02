@@ -21,6 +21,10 @@ with the same message can differ in which one gets a declaration note.
 [Visitor.lean](Visitor.lean) also checks where the visit stops if the
 renderer returns false.
 
+[Supplies.lean](Supplies.lean) follows [two nested groups](Coverage.md#which-answer-reaches-the-nested-body)
+in `parse_source`. The current answer supplies two loans and a Boolean
+after the cursor has advanced.
+
 ## Which line did the reader use?
 
 [ReaderLine.lean](ReaderLine.lean) follows the production

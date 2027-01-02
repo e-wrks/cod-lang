@@ -524,6 +524,54 @@ checking, exceptional I/O, full output and command delivery remain outside
 this example. [Recovery](https://github.com/e-wrks/cod/pull/1456) remains
 separate. The input here is required.
 
+## Which answer reaches the nested body?
+
+[Supplies.lean](Supplies.lean) follows the two groups in
+[`parse_source`](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Revision.cod#L217-L226).
+Both are single-brace supplies. Each keeps its site and the live
+`parse_source` activation. The return destination belongs to the
+supplier under CoD v0.14.0 [Direct lexical access](https://github.com/e-wrks/cod-lang/blob/v0.14.0/spec/Calls.md#direct-lexical-access).
+
+| Invocation operand | Signature input | Group slot | Delivered as |
+| --- | --- | --- | --- |
+| [`scope`](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Formation.cod#L8439-L8446) | `from_file.dest` | 31 | Writable Bindings in W |
+| `select` | `from_file.request` | 32 | Writable Request in N |
+| [`entries`](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Discovery.cod#L411-L435) | `found.entries` | 33 | Readonly Bindings in D |
+| `answer.parent` | `found.parent` | 34 | Saved Boolean |
+| `origin` | `found.origin` | 35 | Readonly FileOrigin in D |
+
+For these positional calls, `enter` checks each argument against the
+ordered signature. A group slot refers to the corresponding formal.
+The formal refers to a prepared argument by its own link. The inner
+group reads slots 31 and 32 through its captures. Choosing by type alone
+could confuse the two Bindings. Choosing by owner alone could exchange
+the two D loans.
+
+[Run the Lean graph](Core.md#run-the-lean-graph). The [parent entry](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/grammar/signatures/__modu__.cod#L4)
+and [another client](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/workloads/projects/graph/Private.cod#L2)
+both select `identify` from the same leaf. Only the former receives
+`parent = true`, which matters to [private lookup](https://github.com/e-wrks/cod/blob/05df93178665dca0ba018fe148725a530e8a8907/compiler/Formation.cod#L2809-L2824).
+
+* For a matching site, `advanced` proves that the nested invocation gets
+  the current offer with the cursor already on the remaining answers.
+  `failed` proves that a failed provider consumes one answer and skips
+  invocation entirely.
+* At the parent site, `delivered` checks both ordered handoffs for any
+  destination, entries and origin targets, either Boolean and any suffix.
+  `unresolved` still enters `found` but skips `select_group`. A separate
+  synthetic sequence consumes a failed, unresolved and resolved answer
+  in that order. A supply from a different activation cannot read
+  these outer slots.
+
+**Limits.** Supply the selected signatures, live groups, owner substitutions,
+matched source roles, discovery answers and unresolved flags. The example
+checks exact prepared modes. It stops at the inputs to `select_group`,
+before projecting the origin's package and path or admitting any names.
+Missing evidence and failed checks give `none`. It models neither assertion
+handling nor unwinding. Preparing the two body literals themselves stays
+open. [Production #1480](https://github.com/e-wrks/cod/pull/1480) compared
+formation and copying of the wider signatures separately from invocation.
+
 ## When can the targets be compared?
 
 In [`sameTarget`](../design/RegionalAndLexicalStorageRefactor.md#reference-identity-and-the-is-operator),
