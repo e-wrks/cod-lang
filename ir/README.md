@@ -6,6 +6,11 @@ example](Quote.lean) works through the symbol, family and method roles
 with local tokens for one signature. Its definitions and proofs are
 specific to that case.
 
+[Run the predicate checks](Coverage.md#run-the-predicate-checks) to
+follow the selected functions through `rune_end`. The Spelling example
+checks three byte offsets. A separate proof checks that `token`
+forwards its tail twice.
+
 [Follow a parser call](Coverage.md#which-signature-supplies-the-input)
 from the two predicates of `token` to the private continuation input of
 bind and the result owners of choice. This describes data coverage.
