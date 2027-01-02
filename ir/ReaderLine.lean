@@ -79,7 +79,7 @@ def positionCall : Call :=
   let out := Storage.borrow ⟨.nominal LocateSpan.pointType, p, .writable, .required⟩
   { site := span 1009 1064, scope := frame
     writtenName := some ⟨⟨"locate_source_position", span 1009 1031⟩, ⟨6⟩⟩
-    target := .lexical LocateSpan.locateFamily, substitution := [.owner owner, .owner p]
+    target := .lexical LocateSpan.locateFamily, substitution := [.argument (.owner owner), .argument (.owner p)]
     explicitArguments := [
       ⟨⟨111⟩, span 1032 1038, none, LocateSpan.input,
         .selected (.read (.input source)) (shared bytes)⟩,

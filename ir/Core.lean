@@ -35,7 +35,8 @@ def word : Body :=
   let result := Storage.value (.nominal bool)
   let call : Call := {
     site := span 1071 1111, scope, writtenName := some ⟨⟨"named", span 1071 1076⟩, ⟨1⟩⟩
-    target := .lexical named, substitution := [.owner (.parameter n), .owner (.parameter t)]
+    target := .lexical named,
+    substitution := [.argument (.owner (.parameter n)), .argument (.owner (.parameter t))]
     explicitArguments := [
       ⟨⟨1⟩, span 1077 1081, none, ⟨4⟩, .selected (.read (.input text))
         (.borrow ⟨.nominal bytes, .parameter n, .readOnly, .required⟩)⟩,
@@ -94,7 +95,7 @@ private def returning (body : Body) (targets : Choices) (pc : Destination) :
   guard (use.interpretation == context && use.family == named && method == selected)
   let some call := body.calls[key]? | none
   let .lexical family := call.target | none
-  let [.owner (.parameter a), .owner (.parameter b)] := call.substitution | none
+  let [.argument (.owner (.parameter a)), .argument (.owner (.parameter b))] := call.substitution | none
   guard (family == named && a == n && b == t && call.scope == body.scope)
   guard (call.callerDefaults.isEmpty && call.definitionDefaults.isEmpty &&
     call.effects.incoming.isEmpty && call.effects.checked.isEmpty && call.failures.isEmpty)
