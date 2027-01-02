@@ -2,7 +2,7 @@
 
 ## Establishing a callable result
 
-An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. The unreleased `-> view E` form names the result type and leaves the definite delivery contract to the [selected implementation](#bodyless-view-result-requirements) or [specialized body](#forwarding-a-view-result). All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
+An explicit result or an independently established compatible declaration supplies the result contract, including mode, type, access and owner. The `-> view E` form names the result type and leaves the definite delivery contract to the [selected implementation](#bodyless-view-result-requirements) or [specialized body](#forwarding-a-view-result). All applicable promises must agree. Otherwise infer from independent normal completions. Recursive uses of the undetermined result supply no independent evidence. Check remaining paths against the established result, including recursive paths and expected enum members. Call-site reception and a candidate overload’s desired result cannot select the method.
 
 A value-producing join uses the unique least common admissible result under the applicable type, access and owner relations. Widen independent numeric values only by whole-type lossless compatibility. A borrow must retain a live compatible target and owner. A path with bottom result `⊥` has no normal successor. Falling through supplies no required value. Diagnose a statically established missing result. A missing required return at runtime raises `MissingReturnError`. Normal completion of a procedure without an explicit value return is void. A function’s eligible value tail supplies its return unless an independent contract requires [void completion](#normal-tails-in-a-void-context). A double-braced full scope `{{ ... }}` establishes and invokes its own niladic callable, including inside a procedure. Its own returns and tails complete that invocation. [Enum result positions](Source.md#expected-enum-members)
 
@@ -10,8 +10,7 @@ A value-producing join uses the unique least common admissible result under the 
 
 ## Bodyless view result requirements
 
-**Adopted for the working specification, unreleased.** Write
-`-> view E` on a bodyless declaration to require a result of type
+Write `-> view E` on a bodyless declaration to require a result of type
 `E` with the delivery mode fixed by the selected implementation.
 Here `E` names a type, including an ordinary type parameter. The
 requirement introduces no binder. The same form is available on
@@ -49,9 +48,8 @@ See the [indexed read in pcl](libraries/Parser.md#receiving-a-read).
 
 ## Forwarding a view result
 
-**Adopted for the working specification, unreleased.** In addition to
-bodyless declarations, admit `-> view E` on generic `func` and `proc`
-definitions. Reject the form on other declarations with bodies.
+In addition to bodyless declarations, admit `-> view E` on generic
+`func` and `proc` definitions. Reject the form on other declarations with bodies.
 Ordinary result inference outside this form is unchanged.
 
 For each specialization, `E` states the result type. Infer one definite
@@ -117,7 +115,7 @@ See [taking one element](libraries/Parser.md#taking-one-element).
 
 ### Joining results of here producers
 
-**Unreleased.** Each specialization of an enclosing `-> view E`
+Each specialization of an enclosing `-> view E`
 callable must still have one definite delivery mode. It may forward
 the results of two [`here` producers](Calls.md#view-results-of-here-producers)
 directly when their contracts join under the following rules.
@@ -371,7 +369,7 @@ with result `-> view E`, receive the established contract of that
 invocation. A fresh binding of a loan preserves the actual target
 and owner selected on that success, including for scalar `E`.
 
-The [unreleased named forwarding rule](#returning-a-freshly-received-element)
+The [named forwarding rule](#returning-a-freshly-received-element)
 preserves a freshly received value or required readonly reference
 when a generic function or procedure returns the binding under `-> view E`.
 

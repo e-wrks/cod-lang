@@ -147,7 +147,7 @@ the conformance. A same-spelled free helper cannot satisfy it.
 
 #### The indexed input contract
 
-The [unreleased contract](../spec/libraries/Parser.md#indexed-inputs)
+The [indexed input contract](../spec/libraries/Parser.md#indexed-inputs)
 reuses `input[i]` and `input.size`. The only added operation is
 `input.byte_offset(i)`. Zero gives the first position and the size
 gives the exclusive end. Consecutive indices differ by one.
@@ -196,9 +196,9 @@ leaf again and leave interior byte positions ambiguous. With a logical
 index, a malformed quote occupies one element while its diagnostic can
 still identify a byte within it.
 
-**Delivery.** The
-[v0.13.1 API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
-uses byte positions and has no `IndexedInput` requirement for clients.
+**Delivery.** Existing [byte clients](../spec/libraries/Parser.md#byte-positions-in-a-revision)
+keep their byte positions. The [bundled library](https://github.com/e-wrks/cod/blob/2fe955688f3fce8e0e5fc829387d5c1fbf15d479/bundled/pcl/README.md#indexed-input-contract)
+still lists the generic interface as planned.
 Keep `SourceBytes` a synonym of `Bytes`, with its original owner, access
 and lifetime. The compiler owns `Piece` and `PieceIndex`. The choice of
 array or vector for the piece sequence remains open. Check the first
@@ -258,13 +258,13 @@ change the promise.
 Preserve the selected contract even when dispatch happens at runtime.
 The implementation cannot switch modes from call to call. The
 [compiler comparison](ProductionCompilerRoadmap.md#index-the-written-pieces)
-tracks implementation separately from the unreleased rule.
+tracks compiler and bundled library coverage separately.
 
 #### Forward one indexed read
 
 A lookahead rule often needs the current element without consuming it.
 At a readable position a generic helper can forward the selected read.
-The [unreleased forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
+The [forwarding rule](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 extends the [initial bodyless requirement](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
 to generic functions and procedures with bodies.
 
@@ -368,7 +368,7 @@ exception propagates without trying the next arm.
 
 The [existing implementation](https://github.com/e-wrks/cod/blob/348f1a64f24c73901f2767a76fa938a30a8c2c10/bundled/pcl/Parsing.cod#L104-L114)
 uses two required reference producers with a common owner. The
-[working signature](../spec/libraries/Parser.md#choosing-an-element)
+[generic choice example](../spec/libraries/Parser.md#choosing-an-element)
 lets each synchronous producer establish its own result.
 
 ```cod
@@ -393,7 +393,7 @@ producers that guarantee one.
 ### Replace a stored reader
 
 A grammar can select a reader now and invoke it on later inputs.
-The [unreleased action signature](../spec/Calls.md#view-results-of-action-invocations)
+The [action signature](../spec/Calls.md#view-results-of-action-invocations)
 `action read:[-> view E] with Parsing in G` keeps the receiver in G.
 It preserves the result contract established for the invocation.
 The [synchronous choice](#when-an-arm-returns-a-span-and-fails)

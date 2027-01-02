@@ -556,7 +556,7 @@ A **callable view** is held in lexical storage. An action view borrows its recei
 
 #### View kind, arg kind and passability
 
-In the unreleased form `-> view E`, `E` identifies a type. On a
+In the result form `-> view E`, `E` identifies a type. On a
 [bodyless declaration](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements)
 the selected implementation fixes delivery. In a
 [generic function or procedure](../spec/ResultsAndCleanup.md#forwarding-a-view-result)

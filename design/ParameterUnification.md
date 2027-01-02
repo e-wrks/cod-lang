@@ -434,7 +434,7 @@ Each split disproves one implication. Adding a fully independent method leaves t
 ### Union at choice
 
 The [released rule for actions](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/Calls.md#collecting-producer-bounds)
-also motivates the unreleased [synchronous producer rule](../spec/Calls.md#view-results-of-here-producers).
+also motivates the [synchronous producer rule](../spec/Calls.md#view-results-of-here-producers).
 When a `-> view E` result joins two compatible readonly loans, collect
 both published bounds directly. One producer promising X or Y and
 another promising Y or Z yield X, Y and Z, even when today's calls

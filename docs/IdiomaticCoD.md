@@ -413,7 +413,7 @@ the returned bits in new local storage; it does not turn `read_count` into a bor
 borrow in the result signature when target identity matters, and use a value result when the caller
 needs a measurement or decision independent of later mutation.
 
-Under the [unreleased bodyless result rule](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements),
+Under the [bodyless result rule](../spec/ResultsAndCleanup.md#bodyless-view-result-requirements),
 a library can require `-> view UInt64` when both of those contracts
 serve its callers. Each concrete implementation must still establish
 one definite contract. Use [fresh reception](#receive-a-byte-or-a-written-leaf)
@@ -1839,13 +1839,14 @@ entry](../spec/Modules.md#selecting-a-module). Changing the spelling to
 Check the entire token before accepting the wildcard. On a miss leave
 the whole leaf available to the next alternative or the diagnostic.
 
-The [v0.13.1 literal matcher](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#rune-predicates-and-lexemes)
+The [byte-oriented literal matcher](../spec/libraries/Parser.md#rune-predicates-and-lexemes)
 `token("..")` matches two bytes at the start of `..=` and leaves `=`.
 Use it when a byte prefix is what the grammar asks for. A CoD reader
 using that API still needs to establish the full lexical boundary.
 
-The [planned token-stream support](../design/ParserCombinatorLibSupport.md#one-input-cursor-per-session)
-lets a grammar match a whole leaf directly. Let pcl restore the input
+The [indexed input contract](../spec/libraries/Parser.md#indexed-inputs)
+lets a grammar match a whole leaf directly. The [bundled implementation](https://github.com/e-wrks/cod/blob/2fe955688f3fce8e0e5fc829387d5c1fbf15d479/bundled/pcl/README.md#indexed-input-contract)
+still uses byte input. Let pcl restore the input
 on retry. A separate probe can use its own session on the same leaves.
 Keep source positions in bytes, including the precise location of a bad
 byte inside a token.
@@ -1854,7 +1855,7 @@ byte inside a token.
 
 In a byte parser, `source.size` is both the end of the input and
 its exclusive [byte position](../spec/libraries/Bytes.md#size-and-length).
-Under the [unreleased `IndexedInput[E,I]` contract](../spec/libraries/Parser.md#indexed-inputs),
+Under the [`IndexedInput[E,I]` contract](../spec/libraries/Parser.md#indexed-inputs),
 keep the session's place in the index type `I`. For `SourceBytes` this
 is still `ByteOffset`. For the compiler's written leaves it is
 `PieceIndex`. A saved index only makes sense with its original input.
@@ -1878,12 +1879,12 @@ and current position `i`, get the two endpoints from
 `input.byte_offset(first)` and `input.byte_offset(i)`. This still
 works after consuming trailing whitespace, when `i == input.size`.
 Stop there. Reading `input[i]` at EOF is out of bounds.
-The [released pcl API](https://github.com/e-wrks/cod-lang/blob/v0.13.1/spec/libraries/Parser.md#byte-positions-in-a-revision)
+The [byte-oriented pcl API](../spec/libraries/Parser.md#byte-positions-in-a-revision)
 continues to expose byte positions.
 
 ### Receive a byte or a written leaf
 
-The [unreleased indexed reader](../spec/libraries/Parser.md#receiving-a-read)
+The [indexed reader](../spec/libraries/Parser.md#receiving-a-read)
 declares `-> view E` on its bodyless indexed read. Use one fresh
 binding when the rule needs the current element. Inside
 the branch where `i < input.size`, write
@@ -1909,7 +1910,7 @@ result](../design/ParserCombinatorLibSupport.md#receive-the-selected-element).
 
 Use [`-> view E` on a generic function](../spec/ResultsAndCleanup.md#forwarding-a-view-result)
 when the function should preserve how its producer delivers `E`.
-This extension is unreleased. For example, the [`peek` helper](../spec/libraries/Parser.md#forwarding-an-indexed-read)
+For example, the [`peek` helper](../spec/libraries/Parser.md#forwarding-an-indexed-read)
 returns `input[i]` directly. Once you have established the input
 arguments and checked that `i` is readable, receive it with
 
@@ -1929,7 +1930,7 @@ the count. Returning the read directly lets a later read through
 ### Save the element before advancing
 
 Use a generic `proc` for [`take`](../spec/libraries/Parser.md#taking-one-element)
-when the parser must reject at EOF. The unreleased `-> view E` result
+when the parser must reject at EOF. The `-> view E` result
 works with both callable kinds. Choose the kind for the operations
 you need. Only the procedure can use the installed rejection symbol.
 
@@ -1956,7 +1957,7 @@ can end earlier. [Follow both reads](../design/ParserCombinatorLibSupport.md#adv
 
 ### Choose between synchronous producers
 
-In the unreleased [`choice` example](../spec/libraries/Parser.md#choosing-an-element),
+In the [`choice` example](../spec/libraries/Parser.md#choosing-an-element),
 each `here` parameter promises `-> view E`. To inspect one result,
 write `view candidate := first()`. Check that the arm succeeded
 before returning `candidate`. A failed arm can still hand back a real
@@ -1976,7 +1977,7 @@ the producers before joining their results.
 
 ### Keep a reader for later calls
 
-For an action receiver in G, the unreleased
+For an action receiver in G, the declaration
 [`action read:[-> view E] with Parsing in G`](../spec/Calls.md#view-results-of-action-invocations)
 preserves what the selected invocation delivers. Write
 `view a := read()` to receive it once. Use `∀[view A]` when you

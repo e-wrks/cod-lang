@@ -110,7 +110,7 @@ In pcl, use [ordinary result forwarding](../ResultsAndCleanup.md#lexical-record-
 
 #### Composing actions with view results
 
-The unreleased [invocation result form](../Calls.md#view-results-of-action-invocations)
+The [invocation result form](../Calls.md#view-results-of-action-invocations)
 uses the [existing operation declarations](#capabilities-for-composition)
 unchanged. It adds no binder, candidate or overload preference.
 
