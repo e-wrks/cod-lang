@@ -354,6 +354,8 @@ effects. Resolve each occurrence into the receiving world's
 [shared semantic signature model](CoDIR.md#share-semantic-callable-signatures).
 Reading a signature cannot establish passability or delivery.
 Migrate incrementally from the shipment result and the scoring input.
+For function types, [follow the lexer's two predicate arguments](CoDIR.md#first-joint-review-of-callable-signatures)
+from their written sites through checking and execution preparation.
 Track [implementation and coverage](https://github.com/e-wrks/cod/blob/main/design/Parsing.md#read-result-contracts-recursively)
 in the compiler. This adds no language forms or prerequisite for
 [independent self-hosting](#independent-self-hosting).
